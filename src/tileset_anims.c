@@ -929,10 +929,17 @@ static void HandleStateCtionTilesetAnimCleanup(u16 a1)
 
 static void HandleStateCtionTilesetAnimInitialize(u16 a1)
 {
+#if JAPANESE && REVISION == 0 && POKEMON_BOX
+    if (a1 % 0x40 == 1)
+    {
+        HandleADDRBattleController(a1 / 0x40);
+    }
+#else
     if (a1 % 2 == 1)
     {
         HandleADDRBattleController(a1 / 2);
     }
+#endif
     if (a1 % 8 == 1)
     {
         HandleADDRLinkOpponent(a1 / 8);

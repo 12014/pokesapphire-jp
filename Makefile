@@ -91,8 +91,8 @@ JSONPROC  := tools/jsonproc/jsonproc$(EXE)
 
 PERL := perl
 
-ASFLAGS  := -mcpu=arm7tdmi -I include -I asm --defsym $(GAME_VERSION)=1 --defsym REVISION=$(GAME_REVISION) --defsym $(GAME_LANGUAGE)=1 --defsym DEBUG=$(DEBUG) --defsym MODERN=$(MODERN)
-CPPFLAGS := -iquote include -Werror -Wno-trigraphs -D $(GAME_VERSION) -D REVISION=$(GAME_REVISION) -D $(GAME_LANGUAGE) -D DEBUG=$(DEBUG) -D MODERN=$(MODERN)
+ASFLAGS  := -mcpu=arm7tdmi -I include -I asm --defsym $(GAME_VERSION)=1 --defsym REVISION=$(GAME_REVISION) --defsym POKEMON_BOX=$(POKEMON_BOX) --defsym $(GAME_LANGUAGE)=1 --defsym DEBUG=$(DEBUG) --defsym MODERN=$(MODERN)
+CPPFLAGS := -iquote include -Werror -Wno-trigraphs -D $(GAME_VERSION) -D REVISION=$(GAME_REVISION) -D POKEMON_BOX=$(POKEMON_BOX) -D $(GAME_LANGUAGE) -D DEBUG=$(DEBUG) -D MODERN=$(MODERN)
 ifeq ($(MODERN),0)
 CPPFLAGS += -I tools/agbcc/include -nostdinc -undef
 CC1FLAGS := -g -mthumb-interwork -Wimplicit -Wparentheses -Wunused -Werror -O2 -fhex-asm
@@ -180,8 +180,8 @@ endif
 
 #### Main Rules ####
 
-GAME_TARGETS := ruby ruby_rev1 sapphire sapphire_debug sapphire_rev1 sapphire_rev2
-ALL_BUILDS := ruby_jp ruby_jp_rev1 sapphire_jp sapphire_jp_debug sapphire_jp_rev1 sapphire_jp_rev2
+GAME_TARGETS := ruby ruby_rev1 ruby_rev0_box sapphire sapphire_debug sapphire_rev1 sapphire_rev0_box sapphire_rev2
+ALL_BUILDS := ruby_jp ruby_jp_rev1 ruby_jp_rev0_box sapphire_jp sapphire_jp_debug sapphire_jp_rev1 sapphire_jp_rev0_box sapphire_jp_rev2
 MODERN_BUILDS := $(ALL_BUILDS:%=%_modern)
 
 # Available targets
@@ -341,27 +341,33 @@ $(BUILD_DIR)/%.o: %.s $$(ASM_DEP)
 # "friendly" target names for convenience sake
 ruby:              ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0
 ruby_rev1:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1
+ruby_rev0_box:     ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0 POKEMON_BOX=1
 
 sapphire:          ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0
 sapphire_debug:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1
 sapphire_rev1:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1
+sapphire_rev0_box: ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0 POKEMON_BOX=1
 sapphire_rev2:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2
 
 modern:                   ; @$(MAKE) GAME_VERSION=SAPPHIRE MODERN=1
 ruby_modern:              ; @$(MAKE) GAME_VERSION=RUBY MODERN=1
 ruby_rev1_modern:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1 MODERN=1
+ruby_rev0_box_modern:     ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0 POKEMON_BOX=1 MODERN=1
 
 sapphire_modern:          ; @$(MAKE) GAME_VERSION=SAPPHIRE MODERN=1
 sapphire_debug_modern:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1 MODERN=1
 sapphire_rev1_modern:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1 MODERN=1
+sapphire_rev0_box_modern: ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0 POKEMON_BOX=1 MODERN=1
 sapphire_rev2_modern:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2 MODERN=1
 
 compare_ruby:              ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0 COMPARE=1
 compare_ruby_rev1:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1 COMPARE=1
+compare_ruby_rev0_box:     ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0 POKEMON_BOX=1 COMPARE=1
 
 compare_sapphire:          ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0 COMPARE=1
 compare_sapphire_debug:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1 COMPARE=1
 compare_sapphire_rev1:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1 COMPARE=1
+compare_sapphire_rev0_box: ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0 POKEMON_BOX=1 COMPARE=1
 compare_sapphire_rev2:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2 COMPARE=1
 
 

@@ -55,8 +55,15 @@ For Japanese Ruby revisions 0 and 1, run
     make -j16 ruby_rev1
     make compare_ruby_rev1
 
+For the Japanese Pokémon Box editions of Ruby and Sapphire (Rev 0), run
+
+    make -j16 ruby_rev0_box
+    make compare_ruby_rev0_box
+    make -j16 sapphire_rev0_box
+    make compare_sapphire_rev0_box
+
 Each build has its own object directory. You can switch versions without
-cleaning. Use `make clean` to remove all four builds.
+cleaning. Use `make clean` to remove all six builds.
 
 ## Notes
 

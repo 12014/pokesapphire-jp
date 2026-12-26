@@ -4,6 +4,7 @@
 GAME_VERSION  ?= SAPPHIRE
 GAME_REVISION ?= 0
 GAME_LANGUAGE ?= JAPANESE
+POKEMON_BOX   ?= 0
 DEBUG         ?= 0
 MODERN        ?= 0
 COMPARE       ?= 0
@@ -49,6 +50,16 @@ else
   $(error unknown revision $(GAME_REVISION))
 endif
 endif
+endif
+
+# Pokémon Box uses the Japanese revision 0 header.
+ifeq ($(POKEMON_BOX), 1)
+ifneq ($(GAME_REVISION), 0)
+  $(error Pokémon Box requires GAME_REVISION=0)
+endif
+  BUILD_NAME := $(BUILD_NAME)_rev0_box
+else ifneq ($(POKEMON_BOX), 0)
+  $(error unknown POKEMON_BOX value $(POKEMON_BOX))
 endif
 
 # Debug
