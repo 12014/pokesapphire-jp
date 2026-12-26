@@ -1,6 +1,7 @@
 ### Build Configuration ###
 
 # Default variables
+GAME_VERSION  ?= SAPPHIRE
 GAME_REVISION ?= 0
 GAME_LANGUAGE ?= JAPANESE
 DEBUG         ?= 0
@@ -10,9 +11,20 @@ COMPARE       ?= 0
 # For gbafix
 MAKER_CODE  := 01
 
-BUILD_NAME := sapphire
-TITLE      := POKEMON SAPP
-GAME_CODE  := AXP
+# Version
+ifeq ($(GAME_VERSION), RUBY)
+  BUILD_NAME := ruby
+  TITLE      := POKEMON RUBY
+  GAME_CODE  := AXV
+else
+ifeq ($(GAME_VERSION), SAPPHIRE)
+  BUILD_NAME := sapphire
+  TITLE      := POKEMON SAPP
+  GAME_CODE  := AXP
+else
+  $(error unknown version $(GAME_VERSION))
+endif
+endif
 
 MAP_VERSION := $(BUILD_NAME)
 
@@ -28,10 +40,14 @@ endif
 ifeq ($(GAME_REVISION), 0)
   BUILD_NAME := $(BUILD_NAME)
 else
+ifeq ($(GAME_REVISION), 1)
+  BUILD_NAME := $(BUILD_NAME)_rev1
+else
 ifeq ($(GAME_REVISION), 2)
   BUILD_NAME := $(BUILD_NAME)_rev2
 else
   $(error unknown revision $(GAME_REVISION))
+endif
 endif
 endif
 

@@ -91,8 +91,8 @@ JSONPROC  := tools/jsonproc/jsonproc$(EXE)
 
 PERL := perl
 
-ASFLAGS  := -mcpu=arm7tdmi -I include -I asm --defsym SAPPHIRE=1 --defsym REVISION=$(GAME_REVISION) --defsym $(GAME_LANGUAGE)=1 --defsym DEBUG=$(DEBUG) --defsym MODERN=$(MODERN)
-CPPFLAGS := -iquote include -Werror -Wno-trigraphs -D SAPPHIRE -D REVISION=$(GAME_REVISION) -D $(GAME_LANGUAGE) -D DEBUG=$(DEBUG) -D MODERN=$(MODERN)
+ASFLAGS  := -mcpu=arm7tdmi -I include -I asm --defsym $(GAME_VERSION)=1 --defsym REVISION=$(GAME_REVISION) --defsym $(GAME_LANGUAGE)=1 --defsym DEBUG=$(DEBUG) --defsym MODERN=$(MODERN)
+CPPFLAGS := -iquote include -Werror -Wno-trigraphs -D $(GAME_VERSION) -D REVISION=$(GAME_REVISION) -D $(GAME_LANGUAGE) -D DEBUG=$(DEBUG) -D MODERN=$(MODERN)
 ifeq ($(MODERN),0)
 CPPFLAGS += -I tools/agbcc/include -nostdinc -undef
 CC1FLAGS := -g -mthumb-interwork -Wimplicit -Wparentheses -Wunused -Werror -O2 -fhex-asm
@@ -180,8 +180,8 @@ endif
 
 #### Main Rules ####
 
-GAME_TARGETS := sapphire sapphire_debug sapphire_rev2
-ALL_BUILDS := sapphire_jp sapphire_jp_debug sapphire_jp_rev2
+GAME_TARGETS := ruby ruby_rev1 sapphire sapphire_debug sapphire_rev1 sapphire_rev2
+ALL_BUILDS := ruby_jp ruby_jp_rev1 sapphire_jp sapphire_jp_debug sapphire_jp_rev1 sapphire_jp_rev2
 MODERN_BUILDS := $(ALL_BUILDS:%=%_modern)
 
 # Available targets
@@ -339,19 +339,30 @@ $(BUILD_DIR)/%.o: %.s $$(ASM_DEP)
 	@$(AS) $(ASFLAGS) $< -o $@
 
 # "friendly" target names for convenience sake
-sapphire:          ; @$(MAKE) GAME_REVISION=0
-sapphire_debug:    ; @$(MAKE) DEBUG=1
-sapphire_rev2:     ; @$(MAKE) GAME_REVISION=2
+ruby:              ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0
+ruby_rev1:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1
 
-modern:                   ; @$(MAKE) MODERN=1
+sapphire:          ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0
+sapphire_debug:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1
+sapphire_rev1:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1
+sapphire_rev2:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2
 
-sapphire_modern:          ; @$(MAKE) MODERN=1
-sapphire_debug_modern:    ; @$(MAKE) DEBUG=1 MODERN=1
-sapphire_rev2_modern:     ; @$(MAKE) GAME_REVISION=2 MODERN=1
+modern:                   ; @$(MAKE) GAME_VERSION=SAPPHIRE MODERN=1
+ruby_modern:              ; @$(MAKE) GAME_VERSION=RUBY MODERN=1
+ruby_rev1_modern:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1 MODERN=1
 
-compare_sapphire:          ; @$(MAKE) GAME_REVISION=0 COMPARE=1
-compare_sapphire_debug:    ; @$(MAKE) DEBUG=1 COMPARE=1
-compare_sapphire_rev2:     ; @$(MAKE) GAME_REVISION=2 COMPARE=1
+sapphire_modern:          ; @$(MAKE) GAME_VERSION=SAPPHIRE MODERN=1
+sapphire_debug_modern:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1 MODERN=1
+sapphire_rev1_modern:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1 MODERN=1
+sapphire_rev2_modern:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2 MODERN=1
+
+compare_ruby:              ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=0 COMPARE=1
+compare_ruby_rev1:         ; @$(MAKE) GAME_VERSION=RUBY GAME_REVISION=1 COMPARE=1
+
+compare_sapphire:          ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=0 COMPARE=1
+compare_sapphire_debug:    ; @$(MAKE) GAME_VERSION=SAPPHIRE DEBUG=1 COMPARE=1
+compare_sapphire_rev1:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=1 COMPARE=1
+compare_sapphire_rev2:     ; @$(MAKE) GAME_VERSION=SAPPHIRE GAME_REVISION=2 COMPARE=1
 
 
 include audio_rules.mk

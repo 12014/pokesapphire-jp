@@ -27,6 +27,10 @@
 #define REVISION 0
 #endif
 
+#if JAPANESE && REVISION == 1
+#define BUGFIX_BERRY
+#endif
+
 // Fixed in Emerald.
 // #define BUGFIX_SETMONIVS
 

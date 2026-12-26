@@ -43,8 +43,20 @@ The default build is Japanese Sapphire revision 0. Build and verify it with
     make -j16
     make compare
 
+For Japanese Sapphire revision 1, run
+
+    make -j16 sapphire_rev1
+    make compare_sapphire_rev1
+
+For Japanese Ruby revisions 0 and 1, run
+
+    make -j16 ruby
+    make compare_ruby
+    make -j16 ruby_rev1
+    make compare_ruby_rev1
+
 Each build has its own object directory. You can switch versions without
-cleaning. Use `make clean` to remove all builds.
+cleaning. Use `make clean` to remove all four builds.
 
 ## Notes
 
