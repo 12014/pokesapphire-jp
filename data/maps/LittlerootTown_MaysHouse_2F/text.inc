@@ -1,0 +1,106 @@
+RivalsHouse_2F_Text_MayGettingReady::
+	.string "ポケモンは　たいりょく　まんたん！\n"
+	.string "どうぐも　これで　よし‥‥と！$"
+
+RivalsHouse_2F_Text_MayWhoAreYou::
+	.string "えっ‥‥！？\n"
+	.string "あなた　だれ‥‥　なの？\p"
+	.string "‥‥　‥‥　‥‥　‥‥\n"
+	.string "‥‥　‥‥　‥‥　‥‥\p"
+	.string "あなたが　{PLAYER}{KUN}‥‥\n"
+	.string "そうか　きょう　ひっこし　だったんだ‥‥\p"
+	.string "あ　あたし　ハルカ！\n"
+	.string "よ　よろしくね\p"
+	.string "あたし‥‥\n"
+	.string "せかいじゅうの　ポケモンと\l"
+	.string "ともだちに　なるのが　ゆめ　なの‥‥\p"
+	.string "で　でね\n"
+	.string "おとうさん‥‥　オダマキはかせ　から\l"
+	.string "{PLAYER}{KUN}の　おなはし　きいて\p"
+	.string "あたし　{PLAYER}{KUN}　とも\n"
+	.string "おともだちに　なれたらなあ‥‥\l"
+	.string "なんて　おもってたの‥‥\p"
+	.string "あっ　あたしったら　{PLAYER}{KUN}と\n"
+	.string "はじめて　おはなし　してるのに\l"
+	.string "なに　いってんだろ‥‥\p"
+	.string "てへへ‥‥\p"
+	.string "あっ　いけない！\p"
+	.string "あたし　おとうさんの　おてつだいで\n"
+	.string "やせいの　ポケモン\l"
+	.string "つかまえに　いくところ　だったんだ！\p"
+	.string "{PLAYER}{KUN}\n"
+	.string "まっ　また　あとでね！$"
+
+RivalsHouse_2F_Text_BrendanGettingReady::
+	.string "ポケモンは　たいりょく　まんたん\n"
+	.string "どうぐも　これで　だいじょうぶ　‥‥か$"
+
+RivalsHouse_2F_Text_BrendanWhoAreYou::
+	.string "おまえ‥‥\p"
+	.string "だれ？\p"
+	.string "あっ　おまえが　となりに\n"
+	.string "ひっこして　きた　{PLAYER}か‥‥\p"
+	.string "ふうん\n"
+	.string "おんなのこ　だったんだ‥‥\p"
+	.string "とうさん‥‥　オダマキはかせ　から\n"
+	.string "となりに　ひっこして　くるのは\l"
+	.string "ジムリーダーの　こども　って　きいてたから\l"
+	.string "かってに　おとこ　だと　おもってたよ\p"
+	.string "オレは　ユウキ\n"
+	.string "まあ　おとなりさんに　なったことだし\l"
+	.string "これから　よろしくな\p"
+	.string "おや？　{PLAYER}は\n"
+	.string "ポケモン　もってないのか？\p"
+	.string "よかったら　オレが\n"
+	.string "つかまえてきて　やろうか？\p"
+	.string "って　わすれてた‥‥\p"
+	.string "オレ　とうさんの　てつだいで\n"
+	.string "やせいの　ポケモン\l"
+	.string "つかまえに　いく　ところ　だったんだ\p"
+	.string "また　こんどな！$"
+
+RivalsHouse_2F_Text_MayJustCheckingMyPokedex::
+	.string "ハルカ『{PLAYER}{KUN}！\p"
+	.string "あたし　いまね\n"
+	.string "ポケモンずかんを　ながめていたの\p"
+	.string "みつけた　だけで\n"
+	.string "つかまえていない　ポケモンや\l"
+	.string "しんか　しそうな　ポケモン\l"
+	.string "まだまだ　いっぱい　いるんだよね\p"
+	.string "こんどは　どこに\n"
+	.string "ポケモン　つかまえに　いこうかな？$"
+
+RivalsHouse_2F_Text_MayWhereShouldIGoNext::
+	.string "ハルカ『こんどは　どこに\n"
+	.string "ポケモン　つかまえに　いこうかな？\p"
+	.string "いった　さきで　また\n"
+	.string "{PLAYER}{KUN}と　であったりして！？$"
+
+RivalsHouse_2F_Text_BrendanJustCheckingMyPokedex::
+	.string "ユウキ『{PLAYER}か\p"
+	.string "いま　ポケモンずかんを\n"
+	.string "チェック　してたんだ\p"
+	.string "まだまだ　つかまえていない\n"
+	.string "ポケモンも　いるけど\l"
+	.string "かなり　いい　かんじだろ？\p"
+	.string "こうして　ずかんを　みていると\n"
+	.string "また　ぼうけんに　いきたくなるな$"
+
+RivalsHouse_2F_Text_BrendanWhereShouldIGoNext::
+	.string "ユウキ『こんどは　どこで\n"
+	.string "ポケモン　つかまえるか　なやむな‥‥\p"
+	.string "もし　ポケモン　つかまえているとき\n"
+	.string "{PLAYER}と　であったら\l"
+	.string "しょうぶ　してやろうか？$"
+
+sTextData137::
+	.string "ポケモンの　えほんが\n"
+	.string "たくさん　そろっている！$"
+
+sTextData042::
+	.string "『ポケモンの　しゅるいと　ぶんぷ』\n"
+	.string "『ヒトと　ポケモンの　きょうぞん』\l"
+	.string "『はじめて　まなぶ　ポケモンがく』\p"
+	.string "オダマキはかせが　かいた　ほんが\n"
+	.string "たくさん　ならんでいる！$"
+

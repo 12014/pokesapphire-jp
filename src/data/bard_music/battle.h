@@ -1,0 +1,5 @@
+#ifndef GUARD_DATA_BARD_MUSIC_BATTLE_H
+#define GUARD_DATA_BARD_MUSIC_BATTLE_H
+
+
+#endif

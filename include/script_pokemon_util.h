@@ -1,0 +1,13 @@
+#ifndef GUARD_SCRIPT_POKEMON_UTIL_H
+#define GUARD_SCRIPT_POKEMON_UTIL_H
+
+void MainCallbackSelectedOrderFromParty(void);
+void SetBattleTowerPlayerParty(void);
+void ReducePlayerPartyToThree(void);
+void ScrSpecial_HealPlayerParty(void);
+u8 ScriptGiveMon(u16, u8, u16, u32, u32, u8);
+u8 ScriptGiveEgg(u16);
+void CreateScriptedWildMon(u16, u8, u16);
+void ScriptSetMonMoveSlot(u8, u16, u8);
+
+#endif // GUARD_SCRIPT_POKEMON_UTIL_H

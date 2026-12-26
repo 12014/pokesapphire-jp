@@ -1,0 +1,1105 @@
+ENTRY(Start)
+
+gNumMusicPlayers = 4;
+gMaxLines = 60;
+
+MEMORY
+{
+    EWRAM (rwx) : ORIGIN = 0x02000000, LENGTH = 256K
+    IWRAM (rwx) : ORIGIN = 0x03000000, LENGTH = 32K
+    ROM   (rx)  : ORIGIN = 0x08000000, LENGTH = 8M
+}
+
+SECTIONS {
+    . = 0x2000000;
+
+    ewram (NOLOAD) :
+    ALIGN(4)
+    {
+        INCLUDE "sym_ewram.ld"
+
+        . = 0x40000;
+    } > EWRAM
+
+    . = 0x3000000;
+
+    iwram (NOLOAD) :
+    ALIGN(4)
+    {
+        /* .bss starts at 0x3000000 */
+        INCLUDE "sym_bss.ld"
+        EXCLUDE_FILE(
+            *dp-bit.o *fp-bit.o *m4a.o
+            src/main.o src/sprite.o src/text.o src/string_util.o src/link.o
+        ) *(.bss);
+        EXCLUDE_FILE(*dp-bit.o *fp-bit.o *m4a.o) *(.bss.*);
+
+        src/main.o(.bss);
+        src/sprite.o(.bss);
+        src/text.o(iwram_text_state);
+        src/text.o(.bss);
+        src/string_util.o(.bss);
+        src/link.o(.bss);
+
+        . = ALIGN(4);
+        *libgcc.a:dp-bit.o(.bss);
+        . = ALIGN(8);
+        *libgcc.a:fp-bit.o(.bss);
+
+        /* .bss.code contains the 0x800-byte m4a RAM buffer. */
+        . = ALIGN(4);
+        src/m4a.o(.bss.code);
+        . = ALIGN(16);
+
+        /* COMMON starts at 0x3001760 */
+        INCLUDE "sym_common.ld"
+        *libc.a:sbrkr.o(COMMON);
+        *(COMMON);
+        end = .;
+        . = 0x8000;
+    } > IWRAM
+
+    . = 0x8000000;
+
+    .text :
+    ALIGN(4)
+    {
+        src/crt0.o(.text);
+        src/main.o(.text);
+        src/sprite.o(.text);
+        src/text.o(.text);
+        src/string_util.o(.text);
+        src/link.o(.text);
+        src/rtc.o(.text);
+        src/main_menu.o(.text);
+        src/battle_controllers.o(.text);
+        src/decompress.o(.text);
+        src/battle_bg.o(.text);
+        src/battle_main.o(.text);
+        src/battle_util.o(.text);
+        src/battle_script_commands.o(.text);
+        src/battle_controller_player.o(.text);
+        src/battle_gfx_sfx_util.o(.text);
+        src/battle_controller_opponent.o(.text);
+        src/battle_ai_switch_items.o(.text);
+        src/battle_controller_link_opponent.o(.text);
+        src/pokemon_1.o(.text);
+        src/calculate_base_damage.o(.text);
+        src/pokemon_2.o(.text);
+        src/pokemon_item_effect.o(.text);
+        src/pokemon_3.o(.text);
+        src/trig.o(.text);
+        src/random.o(.text);
+        src/util.o(.text);
+        src/daycare.o(.text);
+        src/egg_hatch.o(.text);
+        src/battle_interface.o(.text);
+        src/battle_anim_smokescreen.o(.text);
+        src/pokeball.o(.text);
+        src/load_save.o(.text);
+        src/trade.o(.text);
+        src/berry_blender.o(.text);
+        src/play_time.o(.text);
+        src/new_game.o(.text);
+        src/overworld.o(.text);
+        src/fieldmap.o(.text);
+        src/metatile_behavior.o(.text);
+        src/field_camera.o(.text);
+        src/field_door.o(.text);
+        src/field_player_avatar.o(.text);
+        src/event_object_movement.o(.text);
+        src/field_message_box.o(.text);
+        src/event_object_lock.o(.text);
+        src/text_window.o(.text);
+        src/script.o(.text);
+        src/scrcmd.o(.text);
+        src/field_control_avatar.o(.text);
+        src/event_data.o(.text);
+        src/coord_event_weather.o(.text);
+        src/field_tasks.o(.text);
+        src/clock.o(.text);
+        src/reset_rtc_screen.o(.text);
+        src/party_menu.o(.text);
+        src/start_menu.o(.text);
+        src/menu.o(.text);
+        src/tileset_anims.o(.text);
+        src/palette.o(.text);
+        src/sound.o(.text);
+        src/battle_anim.o(.text);
+        src/battle_anim_mons.o(.text);
+        src/task.o(.text);
+        src/reshow_battle_screen.o(.text);
+        src/battle_anim_status_effects.o(.text);
+        src/title_screen.o(.text);
+        src/field_weather.o(.text);
+        src/field_weather_effect.o(.text);
+        src/field_screen_effect.o(.text);
+        src/battle_setup.o(.text);
+        src/cable_club.o(.text);
+        src/debug/mori_debug_menu.o(.text);
+        src/trainer_see.o(.text);
+        src/wild_encounter.o(.text);
+        src/field_effect.o(.text);
+        src/scanline_effect.o(.text);
+        src/pokemon_menu.o(.text);
+        src/option_menu.o(.text);
+        src/pokedex.o(.text);
+        src/trainer_card.o(.text);
+        src/save_menu_util.o(.text);
+        src/battle_party_menu.o(.text);
+        src/font3_latin.o(.text);
+        src/pokemon_storage_system.o(.text);
+        src/pokemon_storage_system_3.o(.text);
+        src/pokemon_icon.o(.text);
+        src/pokemon_summary_screen.o(.text);
+        src/script_movement.o(.text);
+        src/fldeff_cut.o(.text);
+        src/mail_data.o(.text);
+        src/map_name_popup.o(.text);
+        src/item_menu.o(.text);
+        src/item_menu_icons.o(.text);
+        src/battle_anim_mon_movement.o(.text);
+        src/item.o(.text);
+        src/debug/matsuda_debug_menu.o(.text);
+        src/debug/crash.o(.text);
+        src/contest.o(.text);
+        src/shop.o(.text);
+        src/fldeff_escalator.o(.text);
+        src/berry.o(.text);
+        src/script_menu.o(.text);
+        src/naming_screen.o(.text);
+        src/money.o(.text);
+        src/contest_effect.o(.text);
+        src/record_mixing.o(.text);
+        src/debug/sound_check_menu.o(.text);
+        src/secret_base.o(.text);
+        src/tv.o(.text);
+        src/contest_util.o(.text);
+        src/script_pokemon_util.o(.text);
+        src/field_poison.o(.text);
+        src/pokemon_size_record.o(.text);
+        src/give_gift_ribbon_to_party.o(.text);
+        src/pc_screen_effect.o(.text);
+        src/fldeff_misc.o(.text);
+        src/field_special_scene.o(.text);
+        src/rotating_gate.o(.text);
+        src/safari_zone.o(.text);
+        src/contest_link.o(.text);
+        src/item_use.o(.text);
+        src/battle_anim_effects_1.o(.text);
+        src/battle_anim_effects_2.o(.text);
+        src/battle_anim_water.o(.text);
+        src/battle_anim_fire.o(.text);
+        src/battle_anim_electric.o(.text);
+        src/battle_anim_ice.o(.text);
+        src/battle_anim_fight.o(.text);
+        src/battle_anim_poison.o(.text);
+        src/battle_anim_flying.o(.text);
+        src/battle_anim_psychic.o(.text);
+        src/battle_anim_bug.o(.text);
+        src/battle_anim_rock.o(.text);
+        src/battle_anim_ghost.o(.text);
+        src/battle_anim_dragon.o(.text);
+        src/battle_anim_dark.o(.text);
+        src/battle_anim_ground.o(.text);
+        src/battle_anim_normal.o(.text);
+        src/battle_anim_utility_funcs.o(.text);
+        src/battle_intro.o(.text);
+        src/bike.o(.text);
+        src/easy_chat.o(.text);
+        src/easy_chat_2.o(.text);
+        src/pokenav_before.o(.text);
+        src/pokenav.o(.text);
+        src/trainers_eye.o(.text);
+        src/mon_markings.o(.text);
+        src/mauville_old_man.o(.text);
+        src/mail.o(.text);
+        src/menu_helpers.o(.text);
+        src/script_pokemon_util_80F99CC.o(.text);
+        src/dewford_trend.o(.text);
+        src/heal_location.o(.text);
+        src/region_map.o(.text);
+        src/image_processing_effects.o(.text);
+        src/decoration.o(.text);
+        src/slot_machine.o(.text);
+        src/contest_painting.o(.text);
+        src/battle_ai_script_commands.o(.text);
+        src/trader.o(.text);
+        src/starter_choose.o(.text);
+        src/wallclock.o(.text);
+        src/fldeff_rocksmash.o(.text);
+        src/fldeff_dig.o(.text);
+        src/pokeblock.o(.text);
+        src/fldeff_flash.o(.text);
+        src/post_battle_event_funcs.o(.text);
+        src/time_events.o(.text);
+        src/birch_pc.o(.text);
+        src/hof_pc.o(.text);
+        src/field_specials.o(.text);
+        src/battle_records.o(.text);
+        src/pokedex_area_screen.o(.text);
+        src/evolution_scene.o(.text);
+        src/roulette.o(.text);
+        src/pokedex_cry_screen.o(.text);
+        src/coins.o(.text);
+        src/landmark.o(.text);
+        src/fldeff_strength.o(.text);
+        src/battle_transition.o(.text);
+        src/battle_controller_link_partner.o(.text);
+        src/battle_message.o(.text);
+        src/choose_party.o(.text);
+        src/cable_car.o(.text);
+        src/palette_util.o(.text);
+        src/unused_8124F94.o(.text);
+        src/save.o(.text);
+        src/mystery_event_script.o(.text);
+        src/field_effect_helpers.o(.text);
+        src/contest_ai.o(.text);
+        src/unused_81258BC.o(.text);
+        src/battle_anim_sound_tasks.o(.text);
+        src/battle_controller_safari.o(.text);
+        src/fldeff_sweetscent.o(.text);
+        src/battle_anim_effects_3.o(.text);
+        src/move_relearner.o(.text);
+        src/fldeff_softboiled.o(.text);
+        src/decoration_inventory.o(.text);
+        src/roamer.o(.text);
+        src/battle_tower.o(.text);
+        src/use_pokeblock.o(.text);
+        src/battle_controller_wally.o(.text);
+        src/player_pc.o(.text);
+        src/intro.o(.text);
+        src/field_region_map.o(.text);
+        src/battle_anim_throw.o(.text);
+        src/hall_of_fame.o(.text);
+        src/credits.o(.text);
+        src/lottery_corner.o(.text);
+        src/diploma.o(.text);
+        src/berry_tag_screen.o(.text);
+        src/mystery_event_menu.o(.text);
+        src/save_failed_screen.o(.text);
+        src/braille_puzzles.o(.text);
+        src/pokeblock_feed.o(.text);
+        src/clear_save_data_screen.o(.text);
+        src/intro_credits_graphics.o(.text);
+        src/evolution_graphics.o(.text);
+        src/bard_music.o(.text);
+        src/fldeff_teleport.o(.text);
+        src/debug/unknown_debug_menu.o(.text);
+        src/battle/anim/note_rain.o(.text);
+        src/data.o(.text);
+        src/data/battle_moves.o(.text);
+        src/graphics.o(.text);
+        src/mystery_event_msg.o(.text);
+        src/strings.o(.text);
+    } > ROM =0
+
+    remaining_text :
+    ALIGN(4)
+    {
+        EXCLUDE_FILE(src/agb_flash*.o *libagbsyscall.a:* src/libgcnmultiboot.o src/libisagbprn.o src/m4a*.o src/siirtc.o *libgcc.a:* *libc.a:*) *(.text);
+        EXCLUDE_FILE(src/agb_flash*.o *libagbsyscall.a:* src/libgcnmultiboot.o src/libisagbprn.o src/m4a*.o src/siirtc.o *libgcc.a:* *libc.a:*) *(.text.*);
+    } > ROM =0
+
+    script_data :
+    ALIGN(4)
+    {
+        data/event_scripts.o(.rodata);
+        data/event_scripts.o(script_data);
+        data/battle_anim_scripts.o(script_data);
+        data/battle_scripts_1.o(script_data);
+        data/maps.o(script_data);
+        data/field_effect_scripts.o(script_data);
+        data/battle_scripts_2.o(script_data);
+        data/battle_ai_scripts.o(script_data);
+        data/contest_ai_scripts.o(script_data);
+        data/mystery_event_script_cmd_table.o(script_data);
+        data/debug_mystery_event_scripts.o(script_data);
+    } > ROM =0
+
+    lib_text :
+    ALIGN(4)
+    {
+        src/libgcnmultiboot.o(.text);
+        src/m4a_1.o(.text);
+        src/m4a.o(.text);
+        src/agb_flash.o(.text);
+        src/agb_flash_1m.o(.text);
+        src/agb_flash_mx.o(.text);
+        src/siirtc.o(.text);
+        *libagbsyscall.a:ArcTan2.o(.text);
+        *libagbsyscall.a:BgAffineSet.o(.text);
+        *libagbsyscall.a:CpuFastSet.o(.text);
+        *libagbsyscall.a:CpuSet.o(.text);
+        *libagbsyscall.a:LZ77UnCompVram.o(.text);
+        *libagbsyscall.a:LZ77UnCompWram.o(.text);
+        *libagbsyscall.a:ObjAffineSet.o(.text);
+        *libagbsyscall.a:RLUnCompVram.o(.text);
+        *libagbsyscall.a:RLUnCompWram.o(.text);
+        *libagbsyscall.a:RegisterRamReset.o(.text);
+        *libagbsyscall.a:SoftReset.o(.text);
+        *libagbsyscall.a:Sqrt.o(.text);
+        *libagbsyscall.a:VBlankIntrWait.o(.text);
+        *libgcc.a:*_call_via_rX*.o(.text);
+        *libgcc.a:*_divsi3*.o(.text);
+        *libgcc.a:*_dvmd_tls*.o(.text);
+        *libgcc.a:*_fixunsdfsi*.o(.text);
+        *libgcc.a:*_fixunssfsi*.o(.text);
+        *libgcc.a:*_modsi3*.o(.text);
+        *libgcc.a:*_muldi3*.o(.text);
+        *libgcc.a:*_udivdi3*.o(.text);
+        *libgcc.a:*_udivsi3*.o(.text);
+        *libgcc.a:*_umodsi3*.o(.text);
+        *libgcc.a:*dp-bit*.o(.text);
+        *libgcc.a:*fp-bit*.o(.text);
+        *libgcc.a:*_lshrdi3*.o(.text);
+        *libgcc.a:*_negdi2*.o(.text);
+        *libgcc.a:*_arm_addsubdf3.o*(.text);
+        *libgcc.a:*_arm_addsubsf3.o*(.text);
+        *libgcc.a:*_arm_cmpsf2.o*(.text);
+        *libgcc.a:*_arm_fixsfsi.o*(.text);
+        *libgcc.a:*_arm_muldivdf3.o*(.text);
+        *libgcc.a:*_arm_muldivsf3.o*(.text);
+        *libgcc.a:*_arm_truncdfsf2.o*(.text);
+        *libgcc.a:*_clzdi2.o*(.text);
+        *libgcc.a:*_clzsi2.o*(.text);
+        *libc.a:*memcpy*.o(.text);
+        *libc.a:*memset*.o(.text);
+        *libc.a:*strcmp*.o(.text);
+        *libc.a:*vfprintf*.o(.text);
+        *libc.a:*vsprintf*.o(.text);
+        *libc.a:*fvwrite*.o(.text);
+        *libc.a:*locale*.o(.text);
+        *libc.a:*findfp*.o(.text);
+        *libc.a:*fflush*.o(.text);
+        *libc.a:*wsetup*.o(.text);
+        *libc.a:*mbtowc_r*.o(.text);
+        *libc.a:*s_isinf*.o(.text);
+        *libc.a:*s_isnan*.o(.text);
+        *libc.a:*memchr*.o(.text);
+        *libc.a:*strlen*.o(.text);
+        *libc.a:*dtoa*.o(.text);
+        *libc.a:*memmove*.o(.text);
+        *libc.a:*stdio*.o(.text);
+        *libc.a:*mprec*.o(.text);
+        *libc.a:*mallocr*.o(.text);
+        *libc.a:*fwalk*.o(.text);
+        *libc.a:*freer*.o(.text);
+        *libc.a:*makebuf*.o(.text);
+        *libc.a:*readr*.o(.text);
+        *libc.a:*writer*.o(.text);
+        *libc.a:*lseekr*.o(.text);
+        *libc.a:*closer*.o(.text);
+        *libc.a:*callocr*.o(.text);
+        *libc.a:*sbrkr*.o(.text);
+        *libc.a:*mlock*.o(.text);
+        *libc.a:*fstatr*.o(.text);
+        *libc.a:*libcfunc*.o(.text);
+        *libc.a:*syscalls*.o(.text);
+        *libc.a:*errno*.o(.text);
+        src/libisagbprn.o(.text);
+    } > ROM =0
+
+    .rodata :
+    ALIGN(4)
+    {
+        src/main.o(.rodata);
+        PROVIDE(gGameLanguage = gGameRevisionMetadata + 1);
+        src/sprite.o(.rodata);
+        . += 0x8; /* Why the gap? */
+        src/text.o(.rodata.* .rodata);
+        src/string_util.o(.rodata);
+        src/link.o(.rodata);
+        src/rtc.o(.rodata);
+        src/main_menu.o(.rodata);
+		src/battle_controllers.o(.rodata);
+        data/mon_attrs.o(.rodata);
+        src/decompress.o(.rodata);
+        src/data.o(.rodata);
+        src/battle_bg.o(.rodata);
+        data/btl_attrs.o(.rodata.btl_attrs_before_ability);
+		src/battle_main.o(.rodata);
+        data/btl_attrs.o(.rodata.btl_attrs_after_ability);
+        src/battle_script_commands.o(.rodata);
+        src/battle_controller_player.o(.rodata);
+        data/smokescreen.o(.rodata); /* why is smokescreen rodata way up here and not in the correct location? */
+        data/battle_7.o(.rodata);
+        src/battle_controller_opponent.o(.rodata);
+        src/battle_ai_switch_items.o(.rodata);
+        src/battle_controller_link_opponent.o(.rodata);
+        src/data/battle_moves.o(.rodata);
+        src/battle_util.o(.rodata);
+        src/pokemon_1.o(.rodata);
+        src/pokemon_1.o(.data); /* gEvolutionTable needs to be non-const to match */
+        src/calculate_base_damage.o(.rodata);
+        src/pokemon_2.o(.rodata);
+        src/pokemon_item_effect.o(.rodata);
+        src/pokemon_3.o(.rodata);
+        . = ALIGN(4);
+        src/trig.o(.rodata);
+        src/random.o(.rodata);
+        src/util.o(.rodata);
+        src/daycare.o(.rodata.sEggMoveData);
+        src/daycare.o(.rodata.* .rodata);
+        src/egg_hatch.o(.rodata.eggHatchAssets);
+        src/egg_hatch.o(.rodata);
+        src/battle_interface.o(.rodata.* .rodata);
+        src/pokeball.o(.rodata);
+        src/trade.o(.rodata.* .rodata);
+        src/battle_anim_smokescreen.o(.rodata);
+        src/load_save.o(.rodata);
+        src/berry_blender.o(.rodata);
+        src/play_time.o(.rodata);
+        src/overworld.o(.rodata);
+        src/tilesets.o(.rodata);
+        data/tilesets.o(.rodata);
+        data/maps.o(.rodata);
+        src/fieldmap.o(.rodata);
+        src/field_camera.o(.rodata);
+        src/field_door.o(.rodata);
+        src/field_player_avatar.o(.rodata);
+        src/event_object_movement.o(.rodata);
+        src/event_object_lock.o(.rodata);
+        src/text_window.o(.rodata);
+        src/script.o(.rodata);
+        src/field_control_avatar.o(.rodata);
+        src/event_data.o(.rodata);
+        src/coord_event_weather.o(.rodata);
+        src/clock.o(.rodata);
+        src/field_tasks.o(.rodata);
+        src/reset_rtc_screen.o(.rodata);
+        src/party_menu.o(.rodata);
+        src/start_menu.o(.rodata);
+        src/menu.o(.rodata);
+        src/tileset_anims.o(.rodata);
+        src/palette.o(.rodata);
+        src/sound.o(.rodata);
+        src/battle_anim.o(.rodata);
+        src/new_game.o(.rodata);
+        src/scrcmd.o(.rodata);
+        src/metatile_behavior.o(.rodata);
+        src/battle_anim_mons.o(.rodata);
+        data/map_events.o(.rodata);
+        src/battle_anim_status_effects_data.o(.rodata);
+        src/battle_anim_status_effects.o(.rodata);
+        src/title_screen.o(.rodata);
+        src/field_weather.o(.rodata);
+        src/field_weather_effect.o(.rodata);
+        src/field_screen_effect.o(.rodata);
+        src/battle_setup.o(.rodata);
+        src/cable_club.o(.rodata);
+        src/debug/mori_debug_menu.o(.rodata);
+        src/trainer_see.o(.rodata);
+        src/wild_encounter.o(.rodata);
+        src/field_effect.o(.rodata);
+        src/scanline_effect.o(.rodata);
+        src/save_menu_util.o(.rodata);
+        src/pokemon_menu.o(.rodata);
+        src/option_menu.o(.rodata);
+        src/pokedex.o(.rodata);
+        src/trainer_card.o(.rodata);
+        src/battle_party_menu.o(.rodata);
+        src/pokemon_storage_system.o(.rodata);
+        src/pokemon_storage_system_3.o(.rodata);
+        src/pokemon_icon.o(.rodata);
+        src/pokemon_summary_screen.o(.rodata);
+        src/fldeff_cut.o(.rodata);
+        src/fldeff_teleport.o(.rodata);
+        src/fldeff_sweetscent.o(.rodata);
+        src/fldeff_strength.o(.rodata);
+        src/field_message_box.o(.rodata);
+        src/item_menu.o(.rodata.bagMenu);
+        src/item_menu.o(.rodata);
+        src/item_menu_icons.o(.rodata);
+        src/battle_anim_mon_movement.o(.rodata);
+        src/item.o(.rodata);
+        src/debug/matsuda_debug_menu.o(.rodata);
+        src/contest.o(.rodata);
+        src/shop.o(.rodata);
+        src/fldeff_escalator.o(.rodata);
+        src/berry.o(.rodata);
+        src/script_menu.o(.rodata);
+        src/naming_screen.o(.rodata);
+        src/money.o(.rodata);
+        src/contest_effect.o(.rodata);
+        src/record_mixing.o(.data);
+        src/record_mixing.o(.rodata);
+        src/debug/sound_check_menu.o(.rodata);
+        src/secret_base.o(.rodata);
+        src/tv.o(.rodata);
+        src/contest_util.o(.rodata);
+        src/pokemon_size_record.o(.rodata);
+        src/give_gift_ribbon_to_party.o(.rodata);
+        src/pc_screen_effect.o(.rodata);
+        src/fldeff_misc.o(.rodata);
+        src/field_special_scene.o(.rodata);
+        src/rotating_gate.o(.rodata);
+        src/item_use.o(.rodata);
+        src/battle_anim_effects_1.o(.rodata);
+        src/battle_anim_effects_2.o(.rodata);
+        src/reshow_battle_screen.o(.rodata);
+        src/font3_latin.o(.rodata);
+        src/map_name_popup.o(.rodata);
+        src/battle_anim_water.o(.rodata);
+        src/battle_anim_fire.o(.rodata);
+        src/battle_anim_electric.o(.rodata);
+        src/battle_anim_ice.o(.rodata);
+        src/battle_anim_fight.o(.rodata);
+        src/battle_anim_poison.o(.rodata);
+        src/battle_anim_flying.o(.rodata);
+        src/battle_anim_psychic.o(.rodata);
+        src/battle_anim_bug.o(.rodata);
+        src/battle_anim_rock.o(.rodata.sBattleAnimOverlayData);
+        src/battle_anim_rock.o(.rodata);
+        src/battle_anim_ghost.o(.rodata);
+        src/battle_anim_dragon.o(.rodata);
+        src/battle_anim_dark.o(.rodata);
+        src/battle_anim_ground.o(.rodata);
+        src/battle_anim_normal.o(.rodata);
+        src/battle_anim_utility_funcs.o(.rodata);
+        src/battle_intro.o(.rodata);
+        src/bike.o(.rodata);
+        src/bike.o(.rodata.bike_speeds_before_tricks);
+        src/bike.o(.rodata.sAcroBikeTrickData);
+        src/easy_chat.o(.rodata.gMysteryEventPhrase);
+        src/easy_chat.o(.rodata.gBerryMasterWifePhrases);
+        src/easy_chat.o(.rodata.gEasyChatStruct);
+        src/easy_chat.o(.rodata.gEasyChatWindowTilemapOffsets);
+        src/easy_chat.o(.rodata.gEasyChatPromptTexts);
+        src/easy_chat.o(.rodata.gEasyChatData014);
+        src/easy_chat.o(.rodata);
+        src/easy_chat_2.o(.rodata.InterviewPalette_0);
+        src/easy_chat_2.o(.rodata.InterviewPalette_1);
+        src/easy_chat_2.o(.rodata);
+        src/pokenav_before.o(.rodata);
+        src/mon_markings.o(.rodata.*);
+        src/mauville_old_man.o(.rodata);
+        src/mail_data.o(.rodata);
+        src/mail.o(.rodata);
+        src/menu_helpers.o(.rodata);
+        src/heal_location.o(.rodata);
+        src/region_map.o(.rodata);
+        src/image_processing_effects.o(.rodata);
+        src/decoration.o(.rodata);
+        src/slot_machine.o(.rodata);
+        src/contest_painting.o(.rodata);
+        src/battle_ai_script_commands.o(.rodata);
+        src/trader.o(.rodata);
+        src/starter_choose.o(.rodata);
+        src/wallclock.o(.rodata);
+        src/pokeblock.o(.rodata);
+        src/fldeff_flash.o(.rodata);
+        src/time_events.o(.rodata);
+        src/field_specials.o(.rodata);
+        src/battle_records.o(.rodata);
+        src/pokedex_area_screen.o(.rodata);
+        src/link.o(.rodata.gOtherText_LinkStandby2);
+        src/evolution_scene.o(.rodata.sTradeTextBase);
+        src/strings2.o(.rodata.gOtherText_YesNoAndPlayer);
+        src/evolution_scene.o(.rodata);
+        src/roulette.o(.rodata);
+        src/pokedex_cry_screen.o(.rodata);
+        src/landmark.o(.rodata);
+        src/battle_transition.o(.rodata.sBigPokeball_Tileset) src/battle_transition.o(.rodata.sPokeballTrail_Tileset) src/battle_transition.o(.rodata.sPokeball_Gfx) src/battle_transition.o(.rodata.sEliteFour_Tileset) src/battle_transition.o(.rodata.sUnusedBrendan_Gfx) src/battle_transition.o(.rodata.sUnusedLass_Gfx) src/battle_transition.o(.rodata.sShrinkingBoxTileset) src/battle_transition.o(.rodata.ui_scene_gap_0030) src/battle_transition.o(.rodata.sPhase1_Tasks) src/battle_transition.o(.rodata.sPhase2_Tasks) src/battle_transition.o(.rodata.sMainTransitionPhases) src/battle_transition.o(.rodata.sPhase2_Transition_Blur_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Swirl_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Shuffle_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_BigPokeball_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_PokeballsTrail_Funcs) src/battle_transition.o(.rodata.sPokeballsTrail_StartXCoords) src/battle_transition.o(.rodata.sPokeballsTrail_Delays) src/battle_transition.o(.rodata.sPokeballsTrail_Speeds) src/battle_transition.o(.rodata.sPhase2_Transition_Clockwise_BlackFade_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Ripple_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Wave_Funcs) src/battle_transition.o(.rodata.sPhase2_Mugshot_Transition_Funcs) src/battle_transition.o(.rodata.sMugshotsTrainerPicIDsTable) src/battle_transition.o(.rodata.sMugshotsOpponentRotationScales) src/battle_transition.o(.rodata.sMugshotsOpponentCoords) src/battle_transition.o(.rodata.sMugshotTrainerPicFuncs) src/battle_transition.o(.rodata.sTrainerPicSlideSpeeds) src/battle_transition.o(.rodata.sTrainerPicSlideAccels) src/battle_transition.o(.rodata.sPhase2_Transition_Slice_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_WhiteFade_Funcs) src/battle_transition.o(.rodata.sWhiteBarsFade_StartDelays) src/battle_transition.o(.rodata.sPhase2_Transition_GridSquares_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Shards_Funcs) src/battle_transition.o(.rodata.sAngledWipes_MoveData) src/battle_transition.o(.rodata.sAngledWipes_EndDelays) src/battle_transition.o(.rodata.sPhase1_TransitionAll_Funcs) src/battle_transition.o(.rodata.sSpriteImage_Pokeball) src/battle_transition.o(.rodata.sSpriteAnim_Pokeball) src/battle_transition.o(.rodata.sSpriteAnimTable_Pokeball) src/battle_transition.o(.rodata.sSpriteAffineAnim_Pokeball1) src/battle_transition.o(.rodata.sSpriteAffineAnim_Pokeball2) src/battle_transition.o(.rodata.sSpriteAffineAnimTable_Pokeball) src/battle_transition.o(.rodata.sSpriteTemplate_Pokeball) src/battle_transition.o(.rodata.scattered_gap_117) src/battle_transition.o(.rodata.gFieldEffectObjectPalette10) src/battle_transition.o(.rodata.gFieldEffectObjectPaletteInfo10) src/battle_transition.o(.rodata.sMugshotPal_Sydney) src/battle_transition.o(.rodata.sMugshotPal_Phoebe) src/battle_transition.o(.rodata.sMugshotPal_Glacia) src/battle_transition.o(.rodata.sMugshotPal_Drake) src/battle_transition.o(.rodata.sMugshotPal_Steven) src/battle_transition.o(.rodata.sMugshotPal_Brendan) src/battle_transition.o(.rodata.sMugshotPal_May) src/battle_transition.o(.rodata.sOpponentMugshotsPals) src/battle_transition.o(.rodata.sPlayerMugshotsPals) src/battle_transition.o(.rodata.sFieldEffectPal_Pokeball) src/battle_transition.o(.rodata.gSpritePalette_Pokeball) src/battle_transition.o(.rodata.sBigPokeball_Tilemap) src/battle_transition.o(.rodata.sMugshotsTilemap);
+        src/slot_machine.o(.rodata.slot_machine_anims);
+        src/battle_controller_link_partner.o(.rodata);
+        src/battle_message.o(.rodata*);
+        src/choose_party.o(.rodata);
+        src/cable_car.o(.rodata);
+        src/save.o(.rodata.s*);
+        src/field_effect_helpers.o(.rodata.sBridgeReflectionVerticalOffsets .rodata.gShadowEffectTemplateIds .rodata.gShadowVerticalOffsets .rodata.gFadeFootprintsTireTracksFuncs .rodata.gAshFieldEffectFuncs .rodata.gSurfBlobDirectionAnims .rodata.gFieldEffectHeightChangeIntervals);
+        src/contest_ai.o(.rodata);
+        src/battle_controller_safari.o(.rodata);
+        src/battle_anim_effects_3.o(.rodata);
+        src/move_relearner.o(.rodata);
+        src/decoration_inventory.o(.rodata);
+        src/roamer.o(.rodata);
+        src/battle_tower.o(.rodata);
+        src/use_pokeblock.o(.rodata);
+        src/battle_controller_wally.o(.rodata);
+        src/player_pc.o(.rodata);
+        src/intro.o(.rodata);
+        src/battle_anim_throw.o(.rodata*);
+        src/hall_of_fame.o(.rodata);
+        src/credits.o(.rodata);
+        src/lottery_corner.o(.rodata);
+        src/diploma.o(.rodata);
+        src/strings.o(.rodata);
+        src/contest.o(.rodata.ContestString_Beauty2 .rodata.ContestString_Cuteness .rodata.ContestString_Smartness .rodata.ContestString_Toughness);
+        src/strings2.o(.rodata);
+        src/berry_tag_screen.o(.rodata);
+        src/strings2.o(.strings_late);
+        src/save_failed_screen.o(.rodata);
+        src/pokeblock_feed.o(.rodata.sPokeblockFeedLayout);
+        src/pokeblock_feed.o(.rodata.sMonPokeblockAnims);
+        src/pokeblock_feed.o(.rodata);
+        src/pokeblock_feed.o(.rodata.sPokeblockFeedTrailing);
+        src/strings2.o(.rodata.savePrompts);
+        src/intro_credits_graphics.o(.rodata);
+        src/evolution_graphics.o(.rodata);
+        src/bard_music.o(.rodata);
+        src/debug/unknown_debug_menu.o(.rodata);
+        src/mystery_event_msg.o(.rodata);
+        src/m4a_tables.o(.rodata);
+        data/sound_data.o(.rodata);
+    } > ROM =0
+
+    song_data :
+    ALIGN(4)
+    {
+        sound/songs/midi/mus_dummy.o(.rodata);
+        sound/songs/midi/se_use_item.o(.rodata);
+        sound/songs/midi/se_pc_login.o(.rodata);
+        sound/songs/midi/se_pc_off.o(.rodata);
+        sound/songs/midi/se_pc_on.o(.rodata);
+        sound/songs/midi/se_select.o(.rodata);
+        sound/songs/midi/se_win_open.o(.rodata);
+        sound/songs/midi/se_wall_hit.o(.rodata);
+        sound/songs/midi/se_door.o(.rodata);
+        sound/songs/midi/se_exit.o(.rodata);
+        sound/songs/midi/se_ledge.o(.rodata);
+        sound/songs/midi/se_bike_bell.o(.rodata);
+        sound/songs/midi/se_not_effective.o(.rodata);
+        sound/songs/midi/se_effective.o(.rodata);
+        sound/songs/midi/se_super_effective.o(.rodata);
+        sound/songs/midi/se_ball_open.o(.rodata);
+        sound/songs/midi/se_faint.o(.rodata);
+        sound/songs/midi/se_flee.o(.rodata);
+        sound/songs/midi/se_sliding_door.o(.rodata);
+        sound/songs/midi/se_ship.o(.rodata);
+        sound/songs/midi/se_bang.o(.rodata);
+        sound/songs/midi/se_pin.o(.rodata);
+        sound/songs/midi/se_boo.o(.rodata);
+        sound/songs/midi/se_ball.o(.rodata);
+        sound/songs/midi/se_contest_place.o(.rodata);
+        sound/songs/midi/se_a.o(.rodata);
+        sound/songs/midi/se_i.o(.rodata);
+        sound/songs/midi/se_u.o(.rodata);
+        sound/songs/midi/se_e.o(.rodata);
+        sound/songs/midi/se_o.o(.rodata);
+        sound/songs/midi/se_n.o(.rodata);
+        sound/songs/midi/se_success.o(.rodata);
+        sound/songs/midi/se_failure.o(.rodata);
+        sound/songs/midi/se_exp.o(.rodata);
+        sound/songs/midi/se_bike_hop.o(.rodata);
+        sound/songs/midi/se_switch.o(.rodata);
+        sound/songs/midi/se_click.o(.rodata);
+        sound/songs/midi/se_fu_zaku.o(.rodata);
+        sound/songs/midi/se_contest_condition_lose.o(.rodata);
+        sound/songs/midi/se_lavaridge_fall_warp.o(.rodata);
+        sound/songs/midi/se_ice_stairs.o(.rodata);
+        sound/songs/midi/se_ice_break.o(.rodata);
+        sound/songs/midi/se_ice_crack.o(.rodata);
+        sound/songs/midi/se_fall.o(.rodata);
+        sound/songs/midi/se_unlock.o(.rodata);
+        sound/songs/midi/se_warp_in.o(.rodata);
+        sound/songs/midi/se_warp_out.o(.rodata);
+        sound/songs/midi/se_repel.o(.rodata);
+        sound/songs/midi/se_rotating_gate.o(.rodata);
+        sound/songs/midi/se_truck_move.o(.rodata);
+        sound/songs/midi/se_truck_stop.o(.rodata);
+        sound/songs/midi/se_truck_unload.o(.rodata);
+        sound/songs/midi/se_truck_door.o(.rodata);
+        sound/songs/midi/se_berry_blender.o(.rodata);
+        sound/songs/midi/se_card.o(.rodata);
+        sound/songs/midi/se_save.o(.rodata);
+        sound/songs/midi/se_ball_bounce_1.o(.rodata);
+        sound/songs/midi/se_ball_bounce_2.o(.rodata);
+        sound/songs/midi/se_ball_bounce_3.o(.rodata);
+        sound/songs/midi/se_ball_bounce_4.o(.rodata);
+        sound/songs/midi/se_ball_trade.o(.rodata);
+        sound/songs/midi/se_ball_throw.o(.rodata);
+        sound/songs/midi/se_note_c.o(.rodata);
+        sound/songs/midi/se_note_d.o(.rodata);
+        sound/songs/midi/se_note_e.o(.rodata);
+        sound/songs/midi/se_note_f.o(.rodata);
+        sound/songs/midi/se_note_g.o(.rodata);
+        sound/songs/midi/se_note_a.o(.rodata);
+        sound/songs/midi/se_note_b.o(.rodata);
+        sound/songs/midi/se_note_c_high.o(.rodata);
+        sound/songs/midi/se_puddle.o(.rodata);
+        sound/songs/midi/se_bridge_walk.o(.rodata);
+        sound/songs/midi/se_itemfinder.o(.rodata);
+        sound/songs/midi/se_ding_dong.o(.rodata);
+        sound/songs/midi/se_balloon_red.o(.rodata);
+        sound/songs/midi/se_balloon_blue.o(.rodata);
+        sound/songs/midi/se_balloon_yellow.o(.rodata);
+        sound/songs/midi/se_breakable_door.o(.rodata);
+        sound/songs/midi/se_mud_ball.o(.rodata);
+        sound/songs/midi/se_field_poison.o(.rodata);
+        sound/songs/midi/se_escalator.o(.rodata);
+        sound/songs/midi/se_thunderstorm.o(.rodata);
+        sound/songs/midi/se_thunderstorm_stop.o(.rodata);
+        sound/songs/midi/se_downpour.o(.rodata);
+        sound/songs/midi/se_downpour_stop.o(.rodata);
+        sound/songs/midi/se_rain.o(.rodata);
+        sound/songs/midi/se_rain_stop.o(.rodata);
+        sound/songs/midi/se_thunder.o(.rodata);
+        sound/songs/midi/se_thunder2.o(.rodata);
+        sound/songs/midi/se_elevator.o(.rodata);
+        sound/songs/midi/se_low_health.o(.rodata);
+        sound/songs/midi/se_exp_max.o(.rodata);
+        sound/songs/midi/se_roulette_ball.o(.rodata);
+        sound/songs/midi/se_roulette_ball2.o(.rodata);
+        sound/songs/midi/se_taillow_wing_flap.o(.rodata);
+        sound/songs/midi/se_shop.o(.rodata);
+        sound/songs/midi/se_contest_heart.o(.rodata);
+        sound/songs/midi/se_contest_curtain_rise.o(.rodata);
+        sound/songs/midi/se_contest_curtain_fall.o(.rodata);
+        sound/songs/midi/se_contest_icon_change.o(.rodata);
+        sound/songs/midi/se_contest_icon_clear.o(.rodata);
+        sound/songs/midi/se_contest_mons_turn.o(.rodata);
+        sound/songs/midi/se_shiny.o(.rodata);
+        sound/songs/midi/se_intro_blast.o(.rodata);
+        sound/songs/midi/se_mugshot.o(.rodata);
+        sound/songs/midi/se_applause.o(.rodata);
+        sound/songs/midi/se_vend.o(.rodata);
+        sound/songs/midi/se_orb.o(.rodata);
+        sound/songs/midi/se_dex_scroll.o(.rodata);
+        sound/songs/midi/se_dex_page.o(.rodata);
+        sound/songs/midi/se_pokenav_on.o(.rodata);
+        sound/songs/midi/se_pokenav_off.o(.rodata);
+        sound/songs/midi/se_dex_search.o(.rodata);
+        sound/songs/midi/se_egg_hatch.o(.rodata);
+        sound/songs/midi/se_ball_tray_enter.o(.rodata);
+        sound/songs/midi/se_ball_tray_ball.o(.rodata);
+        sound/songs/midi/se_ball_tray_exit.o(.rodata);
+        sound/songs/midi/se_glass_flute.o(.rodata);
+        sound/songs/midi/se_m_thunderbolt.o(.rodata);
+        sound/songs/midi/se_m_thunderbolt2.o(.rodata);
+        sound/songs/midi/se_m_harden.o(.rodata);
+        sound/songs/midi/se_m_nightmare.o(.rodata);
+        sound/songs/midi/se_m_vital_throw.o(.rodata);
+        sound/songs/midi/se_m_vital_throw2.o(.rodata);
+        sound/songs/midi/se_m_bubble.o(.rodata);
+        sound/songs/midi/se_m_bubble2.o(.rodata);
+        sound/songs/midi/se_m_bubble3.o(.rodata);
+        sound/songs/midi/se_m_rain_dance.o(.rodata);
+        sound/songs/midi/se_m_cut.o(.rodata);
+        sound/songs/midi/se_m_string_shot.o(.rodata);
+        sound/songs/midi/se_m_string_shot2.o(.rodata);
+        sound/songs/midi/se_m_rock_throw.o(.rodata);
+        sound/songs/midi/se_m_gust.o(.rodata);
+        sound/songs/midi/se_m_gust2.o(.rodata);
+        sound/songs/midi/se_m_double_slap.o(.rodata);
+        sound/songs/midi/se_m_double_team.o(.rodata);
+        sound/songs/midi/se_m_razor_wind.o(.rodata);
+        sound/songs/midi/se_m_icy_wind.o(.rodata);
+        sound/songs/midi/se_m_thunder_wave.o(.rodata);
+        sound/songs/midi/se_m_comet_punch.o(.rodata);
+        sound/songs/midi/se_m_mega_kick.o(.rodata);
+        sound/songs/midi/se_m_mega_kick2.o(.rodata);
+        sound/songs/midi/se_m_crabhammer.o(.rodata);
+        sound/songs/midi/se_m_jump_kick.o(.rodata);
+        sound/songs/midi/se_m_flame_wheel.o(.rodata);
+        sound/songs/midi/se_m_flame_wheel2.o(.rodata);
+        sound/songs/midi/se_m_flamethrower.o(.rodata);
+        sound/songs/midi/se_m_fire_punch.o(.rodata);
+        sound/songs/midi/se_m_toxic.o(.rodata);
+        sound/songs/midi/se_m_sacred_fire.o(.rodata);
+        sound/songs/midi/se_m_sacred_fire2.o(.rodata);
+        sound/songs/midi/se_m_ember.o(.rodata);
+        sound/songs/midi/se_m_take_down.o(.rodata);
+        sound/songs/midi/se_m_blizzard.o(.rodata);
+        sound/songs/midi/se_m_blizzard2.o(.rodata);
+        sound/songs/midi/se_m_scratch.o(.rodata);
+        sound/songs/midi/se_m_vicegrip.o(.rodata);
+        sound/songs/midi/se_m_wing_attack.o(.rodata);
+        sound/songs/midi/se_m_fly.o(.rodata);
+        sound/songs/midi/se_m_sand_attack.o(.rodata);
+        sound/songs/midi/se_m_razor_wind2.o(.rodata);
+        sound/songs/midi/se_m_bite.o(.rodata);
+        sound/songs/midi/se_m_headbutt.o(.rodata);
+        sound/songs/midi/se_m_surf.o(.rodata);
+        sound/songs/midi/se_m_hydro_pump.o(.rodata);
+        sound/songs/midi/se_m_whirlpool.o(.rodata);
+        sound/songs/midi/se_m_horn_attack.o(.rodata);
+        sound/songs/midi/se_m_tail_whip.o(.rodata);
+        sound/songs/midi/se_m_mist.o(.rodata);
+        sound/songs/midi/se_m_poison_powder.o(.rodata);
+        sound/songs/midi/se_m_bind.o(.rodata);
+        sound/songs/midi/se_m_dragon_rage.o(.rodata);
+        sound/songs/midi/se_m_sing.o(.rodata);
+        sound/songs/midi/se_m_perish_song.o(.rodata);
+        sound/songs/midi/se_m_pay_day.o(.rodata);
+        sound/songs/midi/se_m_dig.o(.rodata);
+        sound/songs/midi/se_m_dizzy_punch.o(.rodata);
+        sound/songs/midi/se_m_self_destruct.o(.rodata);
+        sound/songs/midi/se_m_explosion.o(.rodata);
+        sound/songs/midi/se_m_absorb_2.o(.rodata);
+        sound/songs/midi/se_m_absorb.o(.rodata);
+        sound/songs/midi/se_m_screech.o(.rodata);
+        sound/songs/midi/se_m_bubble_beam.o(.rodata);
+        sound/songs/midi/se_m_bubble_beam2.o(.rodata);
+        sound/songs/midi/se_m_supersonic.o(.rodata);
+        sound/songs/midi/se_m_belly_drum.o(.rodata);
+        sound/songs/midi/se_m_metronome.o(.rodata);
+        sound/songs/midi/se_m_bonemerang.o(.rodata);
+        sound/songs/midi/se_m_lick.o(.rodata);
+        sound/songs/midi/se_m_psybeam.o(.rodata);
+        sound/songs/midi/se_m_faint_attack.o(.rodata);
+        sound/songs/midi/se_m_swords_dance.o(.rodata);
+        sound/songs/midi/se_m_leer.o(.rodata);
+        sound/songs/midi/se_m_swagger.o(.rodata);
+        sound/songs/midi/se_m_swagger2.o(.rodata);
+        sound/songs/midi/se_m_heal_bell.o(.rodata);
+        sound/songs/midi/se_m_confuse_ray.o(.rodata);
+        sound/songs/midi/se_m_snore.o(.rodata);
+        sound/songs/midi/se_m_brick_break.o(.rodata);
+        sound/songs/midi/se_m_giga_drain.o(.rodata);
+        sound/songs/midi/se_m_psybeam2.o(.rodata);
+        sound/songs/midi/se_m_solar_beam.o(.rodata);
+        sound/songs/midi/se_m_petal_dance.o(.rodata);
+        sound/songs/midi/se_m_teleport.o(.rodata);
+        sound/songs/midi/se_m_minimize.o(.rodata);
+        sound/songs/midi/se_m_sketch.o(.rodata);
+        sound/songs/midi/se_m_swift.o(.rodata);
+        sound/songs/midi/se_m_reflect.o(.rodata);
+        sound/songs/midi/se_m_barrier.o(.rodata);
+        sound/songs/midi/se_m_detect.o(.rodata);
+        sound/songs/midi/se_m_lock_on.o(.rodata);
+        sound/songs/midi/se_m_moonlight.o(.rodata);
+        sound/songs/midi/se_m_charm.o(.rodata);
+        sound/songs/midi/se_m_charge.o(.rodata);
+        sound/songs/midi/se_m_strength.o(.rodata);
+        sound/songs/midi/se_m_hyper_beam.o(.rodata);
+        sound/songs/midi/se_m_waterfall.o(.rodata);
+        sound/songs/midi/se_m_reversal.o(.rodata);
+        sound/songs/midi/se_m_acid_armor.o(.rodata);
+        sound/songs/midi/se_m_sandstorm.o(.rodata);
+        sound/songs/midi/se_m_tri_attack.o(.rodata);
+        sound/songs/midi/se_m_tri_attack2.o(.rodata);
+        sound/songs/midi/se_m_encore.o(.rodata);
+        sound/songs/midi/se_m_encore2.o(.rodata);
+        sound/songs/midi/se_m_baton_pass.o(.rodata);
+        sound/songs/midi/se_m_milk_drink.o(.rodata);
+        sound/songs/midi/se_m_attract.o(.rodata);
+        sound/songs/midi/se_m_attract2.o(.rodata);
+        sound/songs/midi/se_m_morning_sun.o(.rodata);
+        sound/songs/midi/se_m_flatter.o(.rodata);
+        sound/songs/midi/se_m_sand_tomb.o(.rodata);
+        sound/songs/midi/se_m_grasswhistle.o(.rodata);
+        sound/songs/midi/se_m_spit_up.o(.rodata);
+        sound/songs/midi/se_m_dive.o(.rodata);
+        sound/songs/midi/se_m_earthquake.o(.rodata);
+        sound/songs/midi/se_m_twister.o(.rodata);
+        sound/songs/midi/se_m_sweet_scent.o(.rodata);
+        sound/songs/midi/se_m_yawn.o(.rodata);
+        sound/songs/midi/se_m_sky_uppercut.o(.rodata);
+        sound/songs/midi/se_m_stat_increase.o(.rodata);
+        sound/songs/midi/se_m_heat_wave.o(.rodata);
+        sound/songs/midi/se_m_uproar.o(.rodata);
+        sound/songs/midi/se_m_hail.o(.rodata);
+        sound/songs/midi/se_m_cosmic_power.o(.rodata);
+        sound/songs/midi/se_m_teeter_dance.o(.rodata);
+        sound/songs/midi/se_m_stat_decrease.o(.rodata);
+        sound/songs/midi/se_m_haze.o(.rodata);
+        sound/songs/midi/se_m_hyper_beam2.o(.rodata);
+        sound/songs/midi/mus_littleroot_test.o(.rodata);
+        sound/songs/midi/mus_gsc_route38.o(.rodata);
+        sound/songs/midi/mus_caught.o(.rodata);
+        sound/songs/midi/mus_victory_wild.o(.rodata);
+        sound/songs/midi/mus_victory_gym_leader.o(.rodata);
+        sound/songs/midi/mus_victory_league.o(.rodata);
+        sound/songs/midi/mus_c_comm_center.o(.rodata);
+        sound/songs/midi/mus_gsc_pewter.o(.rodata);
+        sound/songs/midi/mus_c_vs_legend_beast.o(.rodata);
+        sound/songs/midi/mus_route101.o(.rodata);
+        sound/songs/midi/mus_route110.o(.rodata);
+        sound/songs/midi/mus_route120.o(.rodata);
+        sound/songs/midi/mus_petalburg.o(.rodata);
+        sound/songs/midi/mus_oldale.o(.rodata);
+        sound/songs/midi/mus_gym.o(.rodata);
+        sound/songs/midi/mus_surf.o(.rodata);
+        sound/songs/midi/mus_petalburg_woods.o(.rodata);
+        sound/songs/midi/mus_level_up.o(.rodata);
+        sound/songs/midi/mus_heal.o(.rodata);
+        sound/songs/midi/mus_obtain_badge.o(.rodata);
+        sound/songs/midi/mus_obtain_item.o(.rodata);
+        sound/songs/midi/mus_evolved.o(.rodata);
+        sound/songs/midi/mus_obtain_tmhm.o(.rodata);
+        sound/songs/midi/mus_lilycove_museum.o(.rodata);
+        sound/songs/midi/mus_route122.o(.rodata);
+        sound/songs/midi/mus_oceanic_museum.o(.rodata);
+        sound/songs/midi/mus_evolution_intro.o(.rodata);
+        sound/songs/midi/mus_evolution.o(.rodata);
+        sound/songs/midi/mus_move_deleted.o(.rodata);
+        sound/songs/midi/mus_encounter_girl.o(.rodata);
+        sound/songs/midi/mus_encounter_male.o(.rodata);
+        sound/songs/midi/mus_abandoned_ship.o(.rodata);
+        sound/songs/midi/mus_fortree.o(.rodata);
+        sound/songs/midi/mus_birch_lab.o(.rodata);
+        sound/songs/midi/mus_b_tower.o(.rodata);
+        sound/songs/midi/mus_encounter_swimmer.o(.rodata);
+        sound/songs/midi/mus_cave_of_origin.o(.rodata);
+        sound/songs/midi/mus_obtain_berry.o(.rodata);
+        sound/songs/midi/mus_awaken_legend.o(.rodata);
+        sound/songs/midi/mus_slots_jackpot.o(.rodata);
+        sound/songs/midi/mus_slots_win.o(.rodata);
+        sound/songs/midi/mus_too_bad.o(.rodata);
+        sound/songs/midi/mus_roulette.o(.rodata);
+        sound/songs/midi/mus_link_contest_p1.o(.rodata);
+        sound/songs/midi/mus_link_contest_p2.o(.rodata);
+        sound/songs/midi/mus_link_contest_p3.o(.rodata);
+        sound/songs/midi/mus_link_contest_p4.o(.rodata);
+        sound/songs/midi/mus_encounter_rich.o(.rodata);
+        sound/songs/midi/mus_verdanturf.o(.rodata);
+        sound/songs/midi/mus_rustboro.o(.rodata);
+        sound/songs/midi/mus_poke_center.o(.rodata);
+        sound/songs/midi/mus_route104.o(.rodata);
+        sound/songs/midi/mus_route119.o(.rodata);
+        sound/songs/midi/mus_cycling.o(.rodata);
+        sound/songs/midi/mus_poke_mart.o(.rodata);
+        sound/songs/midi/mus_littleroot.o(.rodata);
+        sound/songs/midi/mus_mt_chimney.o(.rodata);
+        sound/songs/midi/mus_encounter_female.o(.rodata);
+        sound/songs/midi/mus_lilycove.o(.rodata);
+        sound/songs/midi/mus_route111.o(.rodata);
+        sound/songs/midi/mus_help.o(.rodata);
+        sound/songs/midi/mus_underwater.o(.rodata);
+        sound/songs/midi/mus_victory_trainer.o(.rodata);
+        sound/songs/midi/mus_title.o(.rodata);
+        sound/songs/midi/mus_intro.o(.rodata);
+        sound/songs/midi/mus_encounter_may.o(.rodata);
+        sound/songs/midi/mus_encounter_intense.o(.rodata);
+        sound/songs/midi/mus_encounter_cool.o(.rodata);
+        sound/songs/midi/mus_route113.o(.rodata);
+        sound/songs/midi/mus_encounter_aqua.o(.rodata);
+        sound/songs/midi/mus_follow_me.o(.rodata);
+        sound/songs/midi/mus_encounter_brendan.o(.rodata);
+        sound/songs/midi/mus_ever_grande.o(.rodata);
+        sound/songs/midi/mus_encounter_suspicious.o(.rodata);
+        sound/songs/midi/mus_victory_aqua_magma.o(.rodata);
+        sound/songs/midi/mus_cable_car.o(.rodata);
+        sound/songs/midi/mus_game_corner.o(.rodata);
+        sound/songs/midi/mus_dewford.o(.rodata);
+        sound/songs/midi/mus_safari_zone.o(.rodata);
+        sound/songs/midi/mus_victory_road.o(.rodata);
+        sound/songs/midi/mus_aqua_magma_hideout.o(.rodata);
+        sound/songs/midi/mus_sailing.o(.rodata);
+        sound/songs/midi/mus_mt_pyre.o(.rodata);
+        sound/songs/midi/mus_slateport.o(.rodata);
+        sound/songs/midi/mus_mt_pyre_exterior.o(.rodata);
+        sound/songs/midi/mus_school.o(.rodata);
+        sound/songs/midi/mus_hall_of_fame.o(.rodata);
+        sound/songs/midi/mus_fallarbor.o(.rodata);
+        sound/songs/midi/mus_sealed_chamber.o(.rodata);
+        sound/songs/midi/mus_contest_winner.o(.rodata);
+        sound/songs/midi/mus_contest.o(.rodata);
+        sound/songs/midi/mus_encounter_magma.o(.rodata);
+        sound/songs/midi/mus_intro_battle.o(.rodata);
+        sound/songs/midi/mus_weather_kyogre.o(.rodata);
+        sound/songs/midi/mus_weather_groudon.o(.rodata);
+        sound/songs/midi/mus_sootopolis.o(.rodata);
+        sound/songs/midi/mus_contest_results.o(.rodata);
+        sound/songs/midi/mus_hall_of_fame_room.o(.rodata);
+        sound/songs/midi/mus_trick_house.o(.rodata);
+        sound/songs/midi/mus_encounter_twins.o(.rodata);
+        sound/songs/midi/mus_encounter_elite_four.o(.rodata);
+        sound/songs/midi/mus_encounter_hiker.o(.rodata);
+        sound/songs/midi/mus_contest_lobby.o(.rodata);
+        sound/songs/midi/mus_encounter_interviewer.o(.rodata);
+        sound/songs/midi/mus_encounter_champion.o(.rodata);
+        sound/songs/midi/mus_credits.o(.rodata);
+        sound/songs/midi/mus_end.o(.rodata);
+        sound/songs/midi/mus_vs_wild.o(.rodata);
+        sound/songs/midi/mus_vs_aqua_magma.o(.rodata);
+        sound/songs/midi/mus_vs_trainer.o(.rodata);
+        sound/songs/midi/mus_vs_gym_leader.o(.rodata);
+        sound/songs/midi/mus_vs_champion.o(.rodata);
+        sound/songs/midi/mus_vs_regi.o(.rodata);
+        sound/songs/midi/mus_vs_kyogre_groudon.o(.rodata);
+        sound/songs/midi/mus_vs_rival.o(.rodata);
+        sound/songs/midi/mus_vs_elite_four.o(.rodata);
+        sound/songs/midi/mus_vs_aqua_magma_leader.o(.rodata);
+    } > ROM =0
+
+    lib_rodata :
+    ALIGN(4)
+    {
+		src/m4a.o(.rodata);
+        src/agb_flash.o(.rodata);
+        src/agb_flash_1m.o(.rodata);
+        src/agb_flash_mx.o(.rodata);
+        src/agb_flash_le.o(.rodata);
+        src/siirtc.o(.rodata);
+        *libgcc.a:_udivdi3.o(.rodata);
+        *libc.a(.rodata);
+        *libc.a(.data);
+        src/libisagbprn.o(.rodata);
+        src/script_movement.o(.rodata);
+        src/debug/crash.o(.rodata);
+        src/pc_screen_effect.o(.data);
+        src/script_pokemon_util.o(.rodata);
+        src/field_poison.o(.rodata);
+        src/safari_zone.o(.rodata);
+        src/contest_link.o(.rodata);
+        src/easy_chat_2.o(.data);
+        src/pokenav.o(.rodata);
+        src/trainers_eye.o(.rodata);
+        src/script_pokemon_util_80F99CC.o(.rodata);
+        src/dewford_trend.o(.rodata);
+        src/fldeff_rocksmash.o(.rodata);
+        src/post_battle_event_funcs.o(.rodata);
+        src/birch_pc.o(.rodata);
+        src/hof_pc.o(.rodata);
+        src/coins.o(.rodata);
+        src/evolution_scene.o(.rodata);
+        src/pokedex_cry_screen.o(.data);
+        src/palette_util.o(.rodata);
+        src/unused_8124F94.o(.rodata);
+        src/mystery_event_script.o(.rodata);
+        src/unused_81258BC.o(.rodata);
+        src/battle_anim_sound_tasks.o(.rodata);
+        src/fldeff_softboiled.o(.rodata);
+        src/field_region_map.o(.rodata);
+        src/mystery_event_menu.o(.rodata);
+        src/braille_puzzles.o(.rodata);
+        src/clear_save_data_screen.o(.rodata);
+        data/debug_mystery_event_scripts.o(.rodata);
+        src/libisagbprn.o(.rodata);
+        src/m4a.o(.rodata);
+    } > ROM =0
+
+    remaining_data :
+    ALIGN(4)
+    {
+        *(.data);
+        *(.data.*);
+    } > ROM =0
+
+    remaining_rodata :
+    ALIGN(4)
+    {
+        EXCLUDE_FILE(src/graphics.o sound/songs/midi/song_2*.o) *(.rodata);
+        EXCLUDE_FILE(src/graphics.o sound/songs/midi/song_2*.o) *(.rodata.*);
+    } > ROM =0
+
+    /* Packed graphics assets. */
+    graphic 0x0867d000 :
+    {
+        src/graphics.o(.rodata.* .rodata);
+    } > ROM
+
+    gfx_data :
+    ALIGN(4)
+    {
+    } > ROM =0
+
+    /* DWARF 2 sections */
+    .debug_aranges  0 : { *(.debug_aranges) }
+    .debug_pubnames 0 : { *(.debug_pubnames) }
+    .debug_info     0 : { *(.debug_info) }
+    .debug_abbrev   0 : { *(.debug_abbrev) }
+    .debug_line     0 : { *(.debug_line) }
+    .debug_frame    0 : { *(.debug_frame) }
+    .debug_str      0 : { *(.debug_str) }
+    .debug_loc      0 : { *(.debug_loc) }
+    .debug_macinfo  0 : { *(.debug_macinfo) }
+
+    /* Discard everything not specifically mentioned above. */
+    /DISCARD/ :
+    {
+        *(*);
+    }
+}
