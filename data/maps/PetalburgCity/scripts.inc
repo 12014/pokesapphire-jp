@@ -1,71 +1,68 @@
-PetalburgCity_MapScripts:: @ 814B70C
+PetalburgCity_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, PetalburgCity_OnTransition
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, PetalburgCity_OnFrame
 	.byte 0
 
-PetalburgCity_OnTransition:: @ 814B717
+PetalburgCity_OnTransition:
 	setflag FLAG_VISITED_PETALBURG_CITY
-	compare VAR_PETALBURG_STATE, 0
-	call_if_eq PetalburgCity_EventScript_MoveGymBoyToWestEntrance
-	compare VAR_PETALBURG_STATE, 2
-	call_if_eq PetalburgCity_EventScript_DisableMapMusic
+	call_if_eq VAR_PETALBURG_CITY_STATE, 0, PetalburgCity_EventScript_MoveGymBoyToWestEntrance
+	call_if_eq VAR_PETALBURG_CITY_STATE, 2, PetalburgCity_EventScript_SaveFollowMeMusic
 	end
 
-PetalburgCity_EventScript_MoveGymBoyToWestEntrance:: @ 814B731
-	setobjectxyperm 9, 5, 11
+PetalburgCity_EventScript_MoveGymBoyToWestEntrance::
+	setobjectxyperm LOCALID_GYM_BOY, 5, 11
 	return
 
-PetalburgCity_EventScript_DisableMapMusic:: @ 814B739
+PetalburgCity_EventScript_SaveFollowMeMusic::
 	savebgm MUS_FOLLOW_ME
 	return
 
-PetalburgCity_OnFrame:: @ 814B73D
-	map_script_2 VAR_PETALBURG_STATE, 2, PetalburgCity_EventScript_WallyTutorial
+PetalburgCity_OnFrame:
+	map_script_2 VAR_PETALBURG_CITY_STATE, 2, PetalburgCity_EventScript_WallyTutorial
 	.2byte 0
 
-PetalburgCity_EventScript_WallyTutorial:: @ 814B747
+PetalburgCity_EventScript_WallyTutorial::
 	lockall
 	setflag FLAG_HIDE_MAP_NAME_POPUP
 	special SavePlayerParty
-	special PutZigzagoonInPlayerParty
-	applymovement 2, PetalburgCity_Movement_WallyTutorialWally
+	special LoadWallyZigzagoon
+	applymovement LOCALID_PETALBURG_WALLY, PetalburgCity_Movement_WallyTutorialWally
 	applymovement LOCALID_PLAYER, PetalburgCity_Movement_WallyTutorialPlayer
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	msgbox Route102_Text_WatchMeCatchPokemon, MSGBOX_DEFAULT
-	special ScrSpecial_StartWallyTutorialBattle
-	waitstate
+	special StartWallyTutorialBattle
 	msgbox Route102_Text_WallyIDidIt, MSGBOX_DEFAULT
-	applymovement 2, Common_Movement_WalkInPlaceFastestLeft, MAP_PETALBURG_CITY
-	@ Local id and map num were swapped here (0, 0, 2 vs 2, 0, 0). Fixed to waitmovement 2, MAP_PETALBURG_CITY in Emerald
-	waitmovement 0, MAP_MAUVILLE_CITY
+	applymovement LOCALID_PETALBURG_WALLY, Common_Movement_WalkInPlaceFasterLeft, MAP_PETALBURG_CITY
+	@ BUG: LOCALID_NONE reuses Wally's local ID, but the wait looks for him in Mauville.
+	@ Emerald waits for LOCALID_PETALBURG_WALLY on MAP_PETALBURG_CITY.
+	waitmovement LOCALID_NONE, MAP_MAUVILLE_CITY
 	msgbox Route102_Text_LetsGoBack, MSGBOX_DEFAULT
 	closemessage
 	clearflag FLAG_HIDE_MAP_NAME_POPUP
-	setvar VAR_PETALBURG_STATE, 3
+	setvar VAR_PETALBURG_CITY_STATE, 3
 	fadedefaultbgm
 	clearflag FLAG_DONT_TRANSITION_MUSIC
 	special LoadPlayerParty
 	setvar VAR_PETALBURG_GYM_STATE, 1
-	warp MAP_PETALBURG_CITY_GYM, 255, 4, 108
+	warp MAP_PETALBURG_CITY_GYM, WARP_ID_NONE, 4, 108
 	waitstate
 	releaseall
 	end
 
-PetalburgCity_EventScript_Boy:: @ 814B7AC
+PetalburgCity_EventScript_Boy::
 	lock
 	faceplayer
 	msgbox PetalburgCity_Text_WaterReflection, MSGBOX_DEFAULT
 	closemessage
-	applymovement 3, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement LOCALID_PETALBURG_BOY, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-PetalburgCity_EventScript_WallysMom:: @ 814B7C3
+PetalburgCity_EventScript_WallysMom::
 	msgbox PetalburgCity_Text_WhereIsWally, MSGBOX_NPC
 	end
 
-PetalburgCity_Movement_WallyTutorialPlayer:: @ 814B7CC
+PetalburgCity_Movement_WallyTutorialPlayer:
 	delay_8
 	walk_down
 	walk_down
@@ -97,10 +94,10 @@ PetalburgCity_Movement_WallyTutorialPlayer:: @ 814B7CC
 	walk_right
 	walk_up
 	walk_up
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-PetalburgCity_Movement_WallyTutorialWally:: @ 814B7ED
+PetalburgCity_Movement_WallyTutorialWally:
 	delay_8
 	walk_down
 	walk_down
@@ -133,175 +130,157 @@ PetalburgCity_Movement_WallyTutorialWally:: @ 814B7ED
 	walk_up
 	walk_right
 	delay_16
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	delay_16
 	delay_16
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-PetalburgCity_EventScript_GymSign:: @ 814B812
+PetalburgCity_EventScript_GymSign::
 	msgbox PetalburgCity_Text_GymSign, MSGBOX_SIGN
 	end
 
-PetalburgCity_EventScript_CitySign:: @ 814B81B
+PetalburgCity_EventScript_CitySign::
 	msgbox PetalburgCity_Text_CitySign, MSGBOX_SIGN
 	end
 
-PetalburgCity_EventScript_Gentleman:: @ 814B824
+PetalburgCity_EventScript_Gentleman::
 	msgbox PetalburgCity_Text_FullPartyExplanation, MSGBOX_NPC
 	end
 
-PetalburgCity_EventScript_WallyHouseSign:: @ 814B82D
+PetalburgCity_EventScript_WallyHouseSign::
 	msgbox PetalburgCity_Text_WallyHouseSign, MSGBOX_SIGN
 	end
 
-PetalburgCity_EventScript_ShowGymToPlayer0:: @ 814B836
+PetalburgCity_EventScript_ShowGymToPlayer0::
 	lockall
 	setvar VAR_0x8008, 0
 	goto PetalburgCity_EventScript_ShowGymToPlayer
 	end
 
-PetalburgCity_EventScript_ShowGymToPlayer1:: @ 814B842
+PetalburgCity_EventScript_ShowGymToPlayer1::
 	lockall
 	setvar VAR_0x8008, 1
 	goto PetalburgCity_EventScript_ShowGymToPlayer
 	end
 
-PetalburgCity_EventScript_ShowGymToPlayer2:: @ 814B84E
+PetalburgCity_EventScript_ShowGymToPlayer2::
 	lockall
 	setvar VAR_0x8008, 2
 	goto PetalburgCity_EventScript_ShowGymToPlayer
 	end
 
-PetalburgCity_EventScript_ShowGymToPlayer3:: @ 814B85A
+PetalburgCity_EventScript_ShowGymToPlayer3::
 	lockall
 	setvar VAR_0x8008, 3
 	goto PetalburgCity_EventScript_ShowGymToPlayer
 	end
 
-PetalburgCity_EventScript_ShowGymToPlayer:: @ 814B866
-	applymovement 9, Common_Movement_FacePlayer
-	waitmovement 0
+PetalburgCity_EventScript_ShowGymToPlayer::
+	applywaitmovement LOCALID_GYM_BOY, Common_Movement_FacePlayer
 	playbgm MUS_FOLLOW_ME, FALSE
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_EventScript_BoyApproachPlayer0
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_EventScript_BoyApproachPlayer1
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_EventScript_BoyApproachPlayer2
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_EventScript_BoyApproachPlayer3
+	applywaitmovement LOCALID_GYM_BOY, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_GYM_BOY, Common_Movement_Delay48
+	call_if_eq VAR_0x8008, 0, PetalburgCity_EventScript_BoyApproachPlayer0
+	call_if_eq VAR_0x8008, 1, PetalburgCity_EventScript_BoyApproachPlayer1
+	call_if_eq VAR_0x8008, 2, PetalburgCity_EventScript_BoyApproachPlayer2
+	call_if_eq VAR_0x8008, 3, PetalburgCity_EventScript_BoyApproachPlayer3
 	msgbox PetalburgCity_Text_AreYouRookieTrainer, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_EventScript_LeadPlayerToGym0
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_EventScript_LeadPlayerToGym1
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_EventScript_LeadPlayerToGym2
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_EventScript_LeadPlayerToGym3
+	call_if_eq VAR_0x8008, 0, PetalburgCity_EventScript_LeadPlayerToGym0
+	call_if_eq VAR_0x8008, 1, PetalburgCity_EventScript_LeadPlayerToGym1
+	call_if_eq VAR_0x8008, 2, PetalburgCity_EventScript_LeadPlayerToGym2
+	call_if_eq VAR_0x8008, 3, PetalburgCity_EventScript_LeadPlayerToGym3
 	msgbox PetalburgCity_Text_ThisIsPetalburgGym, MSGBOX_DEFAULT
-	applymovement 9, Common_Movement_WalkInPlaceFastestRight
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+	applymovement LOCALID_GYM_BOY, Common_Movement_WalkInPlaceFasterRight
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement LOCALID_NONE
 	msgbox PetalburgCity_Text_ThisIsGymSign, MSGBOX_DEFAULT
 	closemessage
-	applymovement 9, PetalburgCity_Movement_BoyWalkAway
-	waitmovement 0
+	applywaitmovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyWalkAway
 	fadedefaultbgm
 	releaseall
 	end
 
-PetalburgCity_EventScript_BoyApproachPlayer0:: @ 814B91B
-	applymovement 9, PetalburgCity_Movement_BoyApproachPlayer0
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_EventScript_BoyApproachPlayer0::
+	applywaitmovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyApproachPlayer0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_EventScript_BoyApproachPlayer1:: @ 814B930
-	applymovement 9, PetalburgCity_Movement_BoyApproachPlayer1
-	waitmovement 0
+PetalburgCity_EventScript_BoyApproachPlayer1::
+	applywaitmovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyApproachPlayer1
 	return
 
-PetalburgCity_EventScript_BoyApproachPlayer2:: @ 814B93B
-	applymovement 9, PetalburgCity_Movement_BoyApproachPlayer2
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_EventScript_BoyApproachPlayer2::
+	applywaitmovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyApproachPlayer2
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-PetalburgCity_EventScript_BoyApproachPlayer3:: @ 814B950
-	applymovement 9, PetalburgCity_Movement_BoyApproachPlayer3
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_EventScript_BoyApproachPlayer3::
+	applywaitmovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyApproachPlayer3
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-PetalburgCity_EventScript_LeadPlayerToGym0:: @ 814B965
-	applymovement 9, PetalburgCity_Movement_BoyWalkToGym0
+PetalburgCity_EventScript_LeadPlayerToGym0::
+	applymovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyWalkToGym0
 	applymovement LOCALID_PLAYER, PetalburgCity_Movement_PlayerWalkToGym0
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_EventScript_LeadPlayerToGym1:: @ 814B977
-	applymovement 9, PetalburgCity_Movement_BoyWalkToGym1
+PetalburgCity_EventScript_LeadPlayerToGym1::
+	applymovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyWalkToGym1
 	applymovement LOCALID_PLAYER, PetalburgCity_Movement_PlayerWalkToGym1
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_EventScript_LeadPlayerToGym2:: @ 814B989
-	applymovement 9, PetalburgCity_Movement_BoyWalkToGym2
+PetalburgCity_EventScript_LeadPlayerToGym2::
+	applymovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyWalkToGym2
 	applymovement LOCALID_PLAYER, PetalburgCity_Movement_PlayerWalkToGym2
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_EventScript_LeadPlayerToGym3:: @ 814B99B
-	applymovement 9, PetalburgCity_Movement_BoyWalkToGym3
+PetalburgCity_EventScript_LeadPlayerToGym3::
+	applymovement LOCALID_GYM_BOY, PetalburgCity_Movement_BoyWalkToGym3
 	applymovement LOCALID_PLAYER, PetalburgCity_Movement_PlayerWalkToGym3
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-@ 814B9AD
+@ Unused
+PetalburgCity_Movement_Delay48::
 	delay_16
 	delay_16
 	delay_16
 	step_end
 
-PetalburgCity_Movement_BoyApproachPlayer0:: @ 814B9B1
+PetalburgCity_Movement_BoyApproachPlayer0:
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-PetalburgCity_Movement_BoyApproachPlayer1:: @ 814B9B6
+PetalburgCity_Movement_BoyApproachPlayer1:
 	walk_right
 	walk_right
 	step_end
 
-PetalburgCity_Movement_BoyApproachPlayer2:: @ 814B9B9
+PetalburgCity_Movement_BoyApproachPlayer2:
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-PetalburgCity_Movement_BoyApproachPlayer3:: @ 814B9BE
+PetalburgCity_Movement_BoyApproachPlayer3:
 	walk_down
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-PetalburgCity_Movement_BoyWalkToGym0:: @ 814B9C4
+PetalburgCity_Movement_BoyWalkToGym0:
 	walk_right
 	walk_right
 	walk_right
@@ -311,68 +290,10 @@ PetalburgCity_Movement_BoyWalkToGym0:: @ 814B9C4
 	walk_right
 	walk_up
 	walk_right
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-PetalburgCity_Movement_BoyWalkToGym1:: @ 814B9CF
-	walk_down
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_up
-	walk_up
-	walk_right
-	walk_in_place_fastest_up
-	step_end
-
-PetalburgCity_Movement_BoyWalkToGym2:: @ 814B9DD
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_up
-	walk_right
-	walk_in_place_fastest_up
-	step_end
-
-PetalburgCity_Movement_BoyWalkToGym3:: @ 814B9E8
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_up
-	walk_up
-	walk_right
-	walk_in_place_fastest_up
-	step_end
-
-PetalburgCity_Movement_BoyWalkAway:: @ 814B9F4
-	walk_down
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	walk_left
-	step_end
-
-PetalburgCity_Movement_PlayerWalkToGym0:: @ 814BA01
+PetalburgCity_Movement_BoyWalkToGym1:
 	walk_down
 	walk_right
 	walk_right
@@ -381,12 +302,56 @@ PetalburgCity_Movement_PlayerWalkToGym0:: @ 814BA01
 	walk_right
 	walk_right
 	walk_right
+	walk_right
 	walk_up
+	walk_up
+	walk_right
+	walk_in_place_faster_up
 	step_end
 
-PetalburgCity_Movement_PlayerWalkToGym1:: @ 814BA0B
-	delay_16
-	delay_16
+PetalburgCity_Movement_BoyWalkToGym2:
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_up
+	walk_right
+	walk_in_place_faster_up
+	step_end
+
+PetalburgCity_Movement_BoyWalkToGym3:
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_up
+	walk_up
+	walk_right
+	walk_in_place_faster_up
+	step_end
+
+PetalburgCity_Movement_BoyWalkAway:
+	walk_down
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+PetalburgCity_Movement_PlayerWalkToGym0:
 	walk_down
 	walk_right
 	walk_right
@@ -396,23 +361,12 @@ PetalburgCity_Movement_PlayerWalkToGym1:: @ 814BA0B
 	walk_right
 	walk_right
 	walk_up
-	walk_up
 	step_end
 
-PetalburgCity_Movement_PlayerWalkToGym2:: @ 814BA18
-	walk_up
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	walk_up
-	step_end
-
-PetalburgCity_Movement_PlayerWalkToGym3:: @ 814BA22
-	walk_up
+PetalburgCity_Movement_PlayerWalkToGym1:
+	delay_16
+	delay_16
+	walk_down
 	walk_right
 	walk_right
 	walk_right
@@ -424,6 +378,31 @@ PetalburgCity_Movement_PlayerWalkToGym3:: @ 814BA22
 	walk_up
 	step_end
 
-PetalburgCity_EventScript_GymBoy:: @ 814BA2D
+PetalburgCity_Movement_PlayerWalkToGym2:
+	walk_up
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_up
+	step_end
+
+PetalburgCity_Movement_PlayerWalkToGym3:
+	walk_up
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	walk_up
+	walk_up
+	step_end
+
+PetalburgCity_EventScript_GymBoy::
 	msgbox PetalburgCity_Text_AreYouRookieTrainer, MSGBOX_NPC
 	end

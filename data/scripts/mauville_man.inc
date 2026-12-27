@@ -1,350 +1,294 @@
 #include "constants/mauville_old_man.h"
 
-MauvilleCity_PokemonCenter_1F_EventScript_1AE744:: @ 81AE744
-	special ScrSpecial_GetCurrentMauvilleMan
+MauvilleCity_PokemonCenter_1F_EventScript_MauvilleOldMan::
+	special Script_GetCurrentMauvilleMan
 	switch VAR_RESULT
-	case MAUVILLE_MAN_BARD,        SpeakToBard
-	case MAUVILLE_MAN_HIPSTER,     SpeakToHipster
-	case MAUVILLE_MAN_TRADER,      SpeakToTrader
-	case MAUVILLE_MAN_STORYTELLER, SpeakToStoryteller
-	case MAUVILLE_MAN_GIDDY,       SpeakToGiddy
+	case MAUVILLE_MAN_BARD, MauvilleCity_PokemonCenter_1F_EventScript_Bard
+	case MAUVILLE_MAN_HIPSTER, MauvilleCity_PokemonCenter_1F_EventScript_Hipster
+	case MAUVILLE_MAN_TRADER, MauvilleCity_PokemonCenter_1F_EventScript_Trader
+	case MAUVILLE_MAN_STORYTELLER, MauvilleCity_PokemonCenter_1F_EventScript_Storyteller
+	case MAUVILLE_MAN_GIDDY, MauvilleCity_PokemonCenter_1F_EventScript_Giddy
 	end
 
-
-@-------------------------------------------------------------------------------
 @ Bard
-@-------------------------------------------------------------------------------
-
-SpeakToBard:
+MauvilleCity_PokemonCenter_1F_EventScript_Bard::
 	lock
 	faceplayer
-	msgbox gTextBard_HiImTheBard, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq yes_hear_song
-	compare VAR_RESULT, NO
-	goto_if_eq dont_hear_song
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WouldYouLikeToHearMySong, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MauvilleCity_PokemonCenter_1F_EventScript_PlaySong
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineSong
 	end
 
-yes_hear_song:
-	setvar VAR_0x8004, 0
+MauvilleCity_PokemonCenter_1F_EventScript_PlaySong::
+	setvar VAR_0x8004, FALSE  @ Play his current song
 	@ Give the player ear rape
-	special ScrSpecial_PlayBardSong
+	special PlayBardSong
 	delay 60
-	special ScrSpecial_HasBardSongBeenChanged
-	compare VAR_RESULT, FALSE
+	special HasBardSongBeenChanged
 	@ Prompt new lyrics only if song hasn't been changed
-	goto_if_eq prompt_write_lyrics
-	msgbox gTextBard_OhWhatAMovingSong, MSGBOX_DEFAULT
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_AskToWriteLyrics
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WishICouldPlaySongForOthers, MSGBOX_DEFAULT
 	release
 	end
 
-dont_hear_song:
-	msgbox gTextBard_OhYouveLeftMe, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_DeclineSong::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_BardFeelingTheBlues1, MSGBOX_DEFAULT
 	release
 	end
 
-prompt_write_lyrics:
-	msgbox gTextBard_SoHowDoYouLikeMySong, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq write_lyrics
-	compare VAR_RESULT, NO
-	goto_if_eq dont_write_lyrics
+MauvilleCity_PokemonCenter_1F_EventScript_AskToWriteLyrics::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WouldYouLikeToWriteSomeLyrics, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MauvilleCity_PokemonCenter_1F_EventScript_WriteLyrics
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineWritingLyrics
 	end
 
-write_lyrics:
-	setvar VAR_0x8004, 6
-	call Common_EventScript_ShowEasyChatScreen
+MauvilleCity_PokemonCenter_1F_EventScript_WriteLyrics::
+	setvar VAR_0x8004, EASY_CHAT_TYPE_BARD_SONG
+	call Common_ShowEasyChatScreen
 	lock
 	faceplayer
-	compare VAR_RESULT, NO
-	goto_if_eq dont_write_lyrics
-	msgbox gTextBard_ThankYouKindly, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 1
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_DeclineWritingLyrics
+	msgbox MauvilleCity_PokemonCenter_1F_Text_LetMeSingItForYou, MSGBOX_DEFAULT
+	setvar VAR_0x8004, TRUE  @ Play the new song
 	@ Give the player ear rape again
-	special ScrSpecial_PlayBardSong
+	special PlayBardSong
 	delay 60
-	msgbox gTextBard_WasThatHowYouWanted, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq write_lyrics		@ Keep looping until player responds YES
-	special ScrSpecial_SaveBardSongLyrics
-	msgbox gTextBard_OkayThatsIt, MSGBOX_DEFAULT
+	msgbox MauvilleCity_PokemonCenter_1F_Text_ThatHowYouWantedSongToGo, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_WriteLyrics		@ Try again unless the player cancels writing lyrics
+	special SaveBardSongLyrics
+	msgbox MauvilleCity_PokemonCenter_1F_Text_IllSingThisSongForAWhile, MSGBOX_DEFAULT
 	release
 	end
 
-dont_write_lyrics:
-	msgbox gTextBard_OhYouveLeftMe2, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_DeclineWritingLyrics::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_BardFeelingTheBlues2, MSGBOX_DEFAULT
 	release
 	end
 
-
-@-------------------------------------------------------------------------------
 @ Hipster
-@-------------------------------------------------------------------------------
-
-SpeakToHipster:
+MauvilleCity_PokemonCenter_1F_EventScript_Hipster::
 	lock
 	faceplayer
-	setflag FLAG_SYS_HIPSTER_MEET
-	msgbox gTextHipster_TheyCallMeTheHipster, MSGBOX_DEFAULT
-	special ScrSpecial_GetHipsterSpokenFlag
-	compare VAR_RESULT, FALSE
-	goto_if_eq hipster_first_time
-	msgbox gTextHipster_TaughtYouAlready, MSGBOX_DEFAULT
+	setflag FLAG_UNLOCKED_TRENDY_SAYINGS
+	msgbox MauvilleCity_PokemonCenter_1F_Text_TeachWhatsHipAndHappening, MSGBOX_DEFAULT
+	special HasHipsterTaughtWord
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_TryTeachWord
+	msgbox MauvilleCity_PokemonCenter_1F_Text_IAlreadyTaughtYou, MSGBOX_DEFAULT
 	release
 	end
 
-hipster_first_time:
-	special ScrSpecial_HipsterTeachWord
-	compare VAR_RESULT, TRUE		@ TRUE if player learned a new word
-	goto_if_eq teach_new_word
-	msgbox gTextHipster_YouAlreadyKnowALot, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_TryTeachWord::
+	special HipsterTryTeachWord
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_TeachWord		@ TRUE if player learned a new word
+	msgbox MauvilleCity_PokemonCenter_1F_Text_IveGotNothingNewToTeach, MSGBOX_DEFAULT
 	release
 	end
 
-teach_new_word:
-	msgbox gTextHipster_HaveYouHeardAbout, MSGBOX_DEFAULT
-	special ScrSpecial_SetHipsterSpokenFlag
+MauvilleCity_PokemonCenter_1F_EventScript_TeachWord::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_HaveYouHeardOfWord, MSGBOX_DEFAULT
+	special SetHipsterTaughtWord
 	release
 	end
 
-
-@-------------------------------------------------------------------------------
 @ Trader
-@-------------------------------------------------------------------------------
+	.include "data/text/mauville_man_trader.inc"
 
-	.include "data/text/trader.inc"
-
-SpeakToTrader:
+MauvilleCity_PokemonCenter_1F_EventScript_Trader::
 	lock
 	faceplayer
-	msgbox gTextTrader_Introduction, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq dont_want_to_trade
-	special ScrSpecial_GetTraderTradedFlag
-	compare VAR_RESULT, TRUE
-	goto_if_eq already_traded
-	message gTextTrader_MenuPrompt
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WantToTradeDecor, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineTrade
+	special GetTraderTradedFlag
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_AlreadyTraded
+	message MauvilleCity_PokemonCenter_1F_Text_PickADecorItem
 	waitmessage
-	goto do_trader_menu_get
+	goto MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToReceive
 	end
 
-dont_want_to_trade:
-	msgbox gTextTrader_FeelUnwanted1, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_DeclineTrade::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_TraderFeelUnwanted, MSGBOX_SIGN
 	end
 
-already_traded:
-	msgbox gTextTrader_TradedAlready, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_AlreadyTraded::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WeveAlreadyTraded, MSGBOX_SIGN
 	end
 
-do_trader_menu_get:
-	special ScrSpecial_TraderMenuGetDecoration
-	waitstate
-	compare VAR_0x8004, 0
-	goto_if_eq cancelled_get_menu
-	compare VAR_0x8004, -1
-	goto_if_eq rare_item_cant_trade_away
-	msgbox gTextTrader_ItemOnceBelongedTo, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq dont_want_item
-	special ScrSpecial_DoesPlayerHaveNoDecorations
-	compare VAR_RESULT, TRUE
-	goto_if_eq player_has_no_decorations
-	goto do_trader_menu_give
+MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToReceive::
+	special TraderMenuGetDecoration
+	goto_if_eq VAR_0x8004, DECOR_NONE, MauvilleCity_PokemonCenter_1F_EventScript_CancelPickDecor
+	goto_if_eq VAR_0x8004, -1, MauvilleCity_PokemonCenter_1F_EventScript_InvalidDecor
+	msgbox MauvilleCity_PokemonCenter_1F_Text_OnceBelongedToPlayerDoYouWantIt, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_PickDifferentDecor
+	special DoesPlayerHaveNoDecorations
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_DontHaveAnyDecor
+	goto MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToGive
 	end
 
-cancelled_get_menu:
-	msgbox gTextTrader_DontWantAnything, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_CancelPickDecor::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_YouDontWantAnything, MSGBOX_SIGN
 	end
 
-rare_item_cant_trade_away:
-	message gTextTrader_ICantTradeThatOneAway
+MauvilleCity_PokemonCenter_1F_EventScript_InvalidDecor::
+	message MauvilleCity_PokemonCenter_1F_Text_CantTradeThatOne
 	waitmessage
-	goto do_trader_menu_get
+	goto MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToReceive
 	end
 
-dont_want_item:
-	message gTextTrader_MenuPrompt
+MauvilleCity_PokemonCenter_1F_EventScript_PickDifferentDecor::
+	message MauvilleCity_PokemonCenter_1F_Text_PickADecorItem
 	waitmessage
-	goto do_trader_menu_get
+	goto MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToReceive
 	end
 
-player_has_no_decorations:
-	msgbox gTextTrader_YouDontHaveDecorations, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_DontHaveAnyDecor::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_YouDontHaveAnyDecor, MSGBOX_SIGN
 	end
 
-do_trader_menu_give:
-	msgbox gTextTrader_PickDecorationYoullTrade, MSGBOX_DEFAULT
-	special ScrSpecial_TraderMenuGiveDecoration
-	waitstate
-	compare VAR_0x8006, 0
-	goto_if_eq cancelled_give_menu
-	compare VAR_0x8006, -1
-	goto_if_eq decoration_is_in_use
-	special ScrSpecial_IsDecorationFull
-	compare VAR_RESULT, 1
-	goto_if_eq decorations_full
-	msgbox gTextTrader_SoWellTrade, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq do_trader_menu_give
-	special ScrSpecial_TraderDoDecorationTrade
-	msgbox gTextTrader_ThenWellTrade, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToGive::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_PickTheDecorToTrade, MSGBOX_DEFAULT
+	special TraderShowDecorationMenu
+	goto_if_eq VAR_0x8006, DECOR_NONE, MauvilleCity_PokemonCenter_1F_EventScript_CancelGiveDecor
+	goto_if_eq VAR_0x8006, -1, MauvilleCity_PokemonCenter_1F_EventScript_DecorInUse
+	special IsDecorationCategoryFull
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_NoRoomForDecor
+	msgbox MauvilleCity_PokemonCenter_1F_Text_SoWellTradeTheseDecor, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToGive
+	special TraderDoDecorationTrade
+	msgbox MauvilleCity_PokemonCenter_1F_Text_SendDecorToYourPC, MSGBOX_SIGN
 	end
 
-cancelled_give_menu:
-	msgbox gTextTrader_FeelUnwanted2, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_CancelGiveDecor::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_YouDontWantToTrade, MSGBOX_SIGN
 	end
 
-decoration_is_in_use:
-	msgbox gTextTrader_InUseYouCantTradeIt, MSGBOX_DEFAULT
-	goto do_trader_menu_give
+MauvilleCity_PokemonCenter_1F_EventScript_DecorInUse::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_ThatDecorIsInUse, MSGBOX_DEFAULT
+	goto MauvilleCity_PokemonCenter_1F_EventScript_PickDecorToGive
 	end
 
-decorations_full:
-	msgbox gTextTrader_NoRoomForThis, MSGBOX_SIGN
+MauvilleCity_PokemonCenter_1F_EventScript_NoRoomForDecor::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_YouveNoRoomForThis, MSGBOX_SIGN
 	end
 
-
-@-------------------------------------------------------------------------------
 @ Storyteller
-@-------------------------------------------------------------------------------
+	.include "data/text/mauville_man_storyteller.inc"
 
-	.include "data/text/storyteller.inc"
-
-SpeakToStoryteller:
-	setvar VAR_0x8008, 0
+MauvilleCity_PokemonCenter_1F_EventScript_Storyteller::
+	setvar VAR_0x8008, FALSE
 	setvar VAR_0x8009, 0
 	setvar VAR_0x800A, 0
 	setvar VAR_0x800B, 0
 	lock
 	faceplayer
-	msgbox gTextStoryteller_Introduction, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq dont_hear_story
-	specialvar VAR_RESULT, ScrSpecial_StorytellerGetFreeStorySlot
-	compare VAR_RESULT, 0		@ If slot is 0, then the list is empty
-	goto_if_eq no_stories_recorded
-choose_story:
-	message gTextStoryteller_WhichTale
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WillYouHearMyTale, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineStoryteller
+	specialvar VAR_RESULT, StorytellerGetFreeStorySlot
+	goto_if_eq VAR_RESULT, 0, MauvilleCity_PokemonCenter_1F_EventScript_KnowNoTales		@ If slot is 0, then the list is empty
+MauvilleCity_PokemonCenter_1F_EventScript_ChooseStory:
+	message MauvilleCity_PokemonCenter_1F_Text_WhichTaleToTell
 	waitmessage
-	special ScrSpecial_StorytellerStoryListMenu
-	waitstate
-	compare VAR_RESULT, FALSE
-	goto_if_eq cancel_story_menu
-	setvar VAR_0x8008, 1
-	special ScrSpecial_StorytellerDisplayStory
+	special StorytellerStoryListMenu
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_CancelStorySelection
+	setvar VAR_0x8008, TRUE
+	special Script_StorytellerDisplayStory
 	waitmessage
 	waitbuttonpress
-	specialvar VAR_RESULT, ScrSpecial_StorytellerUpdateStat
-	compare VAR_RESULT, FALSE
-	goto_if_eq no_stat_update
-	goto stat_update
-cancel_story_menu:
-	compare VAR_0x8008, 0
-	goto_if_eq dont_hear_story
-	goto yes_hear_story
-no_stat_update:
-	msgbox gTextStoryteller_CouldThereBeOtherTrainers, MSGBOX_DEFAULT
-	msgbox gTextStoryteller_HearAnotherLegendaryTale, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq choose_story
-yes_hear_story:
-	specialvar VAR_RESULT, ScrSpecial_HasStorytellerAlreadyRecorded
-	compare VAR_RESULT, TRUE
-	goto_if_eq cant_record_story		@ already recorded story
-	specialvar VAR_RESULT, ScrSpecial_StorytellerGetFreeStorySlot
-	compare VAR_RESULT, 4
-	goto_if_eq cant_record_story		@ story list is full
-	goto prompt_record_story
-no_stories_recorded:
-	msgbox gTextStoryteller_ButIKnowOfNoLegendaryTrainers, MSGBOX_DEFAULT
-prompt_record_story:
-	msgbox gTextStoryteller_HaveYouAnyTales, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq dont_hear_story
-	specialvar VAR_RESULT, ScrSpecial_StorytellerInitializeRandomStat
-	compare VAR_RESULT, TRUE
-	goto_if_eq stat_update
-	msgbox gTextStoryteller_ImNotSatisfied, MSGBOX_DEFAULT
+	specialvar VAR_RESULT, StorytellerUpdateStat
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_AreThereOtherTales
+	goto MauvilleCity_PokemonCenter_1F_EventScript_TellPlayersTale
+
+MauvilleCity_PokemonCenter_1F_EventScript_CancelStorySelection::
+	goto_if_eq VAR_0x8008, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_DeclineStoryteller
+	goto MauvilleCity_PokemonCenter_1F_EventScript_CheckCanRecordStory
+
+MauvilleCity_PokemonCenter_1F_EventScript_AreThereOtherTales::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_CouldThereBeOtherLegends, MSGBOX_DEFAULT
+	msgbox MauvilleCity_PokemonCenter_1F_Text_HearAnotherLegendaryTale, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MauvilleCity_PokemonCenter_1F_EventScript_ChooseStory
+MauvilleCity_PokemonCenter_1F_EventScript_CheckCanRecordStory:
+	specialvar VAR_RESULT, HasStorytellerAlreadyRecorded
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_CantRecordStory		@ already recorded story
+	specialvar VAR_RESULT, StorytellerGetFreeStorySlot
+	goto_if_eq VAR_RESULT, NUM_STORYTELLER_TALES, MauvilleCity_PokemonCenter_1F_EventScript_CantRecordStory		@ story list is full
+	goto MauvilleCity_PokemonCenter_1F_EventScript_DoYouHaveAnyTales
+
+MauvilleCity_PokemonCenter_1F_EventScript_KnowNoTales::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_IKnowNoTales, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_DoYouHaveAnyTales::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_HaveYouAnyLegendaryTales, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineStoryteller
+	specialvar VAR_RESULT, Script_StorytellerInitializeRandomStat
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_TellPlayersTale
+	msgbox MauvilleCity_PokemonCenter_1F_Text_NotWorthyOfLegend, MSGBOX_DEFAULT
 	closemessage
 	release
 	end
 
-stat_update:
-	msgbox gTextStoryteller_BirthOfANewLegend, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_TellPlayersTale::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_YouDidStatXTimes, MSGBOX_DEFAULT
 	closemessage
 	release
 	end
 
-dont_hear_story:
-	msgbox gTextStoryteller_OhIFeelStifled, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_DeclineStoryteller::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_StorytellerFeelStifled, MSGBOX_DEFAULT
 	closemessage
 	release
 	end
 
-cant_record_story:
-	msgbox gTextStoryteller_WishMorePeopleWould, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_CantRecordStory:
+	msgbox MauvilleCity_PokemonCenter_1F_Text_IWishMorePeopleWereInterested, MSGBOX_DEFAULT
 	closemessage
 	release
 	end
 
-
-@-------------------------------------------------------------------------------
 @ Giddy
-@-------------------------------------------------------------------------------
+	.include "data/text/mauville_man_giddy.inc"
 
-	.include "data/text/giddy.inc"
-
-SpeakToGiddy:
+MauvilleCity_PokemonCenter_1F_EventScript_Giddy::
 	lock
 	faceplayer
-	msgbox gTextGiddy_Introduction, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq yes_hear_giddy
-	compare VAR_RESULT, NO
-	goto_if_eq dont_hear_giddy
+	msgbox MauvilleCity_PokemonCenter_1F_Text_HearMyStory, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, MauvilleCity_PokemonCenter_1F_EventScript_TryTellTale
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_DeclineGiddy
 	end
 
-yes_hear_giddy:
-	special ScrSpecial_GiddyShouldTellAnotherTale
-	compare VAR_RESULT, TRUE
-	goto_if_eq tell_giddy_tale
-	compare VAR_RESULT, FALSE
-	goto_if_eq bye_bye
+MauvilleCity_PokemonCenter_1F_EventScript_TryTellTale::
+	special GiddyShouldTellAnotherTale
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_GiddyTellTale
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_ToldEnoughTales
 	end
 
-tell_another_giddy_tale:
-	special ScrSpecial_GiddyShouldTellAnotherTale
-	compare VAR_RESULT, TRUE
-	goto_if_eq also_i_was_thinking
-	compare VAR_RESULT, FALSE
-	goto_if_eq bye_bye
+MauvilleCity_PokemonCenter_1F_EventScript_TryTellNewTale::
+	special GiddyShouldTellAnotherTale
+	goto_if_eq VAR_RESULT, TRUE, MauvilleCity_PokemonCenter_1F_EventScript_GiddyStartNewTale
+	goto_if_eq VAR_RESULT, FALSE, MauvilleCity_PokemonCenter_1F_EventScript_ToldEnoughTales
 	end
 
-also_i_was_thinking:
-	msgbox gTextGiddy_AlsoIWasThinking, MSGBOX_DEFAULT
-	goto tell_giddy_tale
+MauvilleCity_PokemonCenter_1F_EventScript_GiddyStartNewTale::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_AlsoIWasThinking, MSGBOX_DEFAULT
+	goto MauvilleCity_PokemonCenter_1F_EventScript_GiddyTellTale
 	end
 
-tell_giddy_tale:
-	special ScrSpecial_GenerateGiddyLine
+@ Giddy will continue to tell stories regardless of whether yes or no is selected below.
+@ Each story there is a 10% chance it will be his last. Otherwise he will stop at 10 stories.
+MauvilleCity_PokemonCenter_1F_EventScript_GiddyTellTale::
+	special GenerateGiddyLine
 	special ShowFieldMessageStringVar4
 	waitmessage
 	yesnobox 20, 8
-	compare VAR_RESULT, 1
-	goto_if_eq tell_another_giddy_tale
-	compare VAR_RESULT, 0
-	goto_if_eq tell_another_giddy_tale
+	goto_if_eq VAR_RESULT, YES, MauvilleCity_PokemonCenter_1F_EventScript_TryTellNewTale
+	goto_if_eq VAR_RESULT, NO, MauvilleCity_PokemonCenter_1F_EventScript_TryTellNewTale
 	end
 
-dont_hear_giddy:
-	msgbox gTextGiddy_YouveDeflatedMe, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_DeclineGiddy::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_GiddyYouveDeflatedMe, MSGBOX_DEFAULT
 	release
 	end
 
-bye_bye:
-	msgbox gTextGiddy_ByeBye, MSGBOX_DEFAULT
+MauvilleCity_PokemonCenter_1F_EventScript_ToldEnoughTales::
+	msgbox MauvilleCity_PokemonCenter_1F_Text_WeShouldChatAgain, MSGBOX_DEFAULT
 	release
 	end
 
-	.include "data/text/bard.inc"
-	.include "data/text/hipster.inc"
+	.include "data/text/mauville_man.inc"

@@ -1,4 +1,4 @@
-SootopolisCity_Gym_1F_Text_GymGuideAdvice::
+SootopolisCity_Gym_1F_Text_GymGuideAdvice:
 	.string "げんき　しとぉや！！\n"
 	.string "チャンピオンを　めざす　{PLAYER}！！\p"
 	.string "ルネシティの　ジムリーダー　ミクリは\n"
@@ -9,7 +9,7 @@ SootopolisCity_Gym_1F_Text_GymGuideAdvice::
 	.string "あげられるのは　ここまで　なんだ‥‥！\p"
 	.string "あとは　じぶんで　きばってくれッ！$"
 
-SootopolisCity_Gym_1F_Text_GymGuidePostVictory::
+SootopolisCity_Gym_1F_Text_GymGuidePostVictory:
 	.string "ホウエンで　いちばん　つよいと　いわれる\n"
 	.string "ミクリに　かったのかあ！！\p"
 	.string "よし！　きみの\n"
@@ -45,11 +45,11 @@ SootopolisCity_Gym_1F_Text_WallaceDefeat::
 	.string "そんな　きみに　ふさわしい\l"
 	.string "さあ　うけとるが　いい$"
 
-SootopolisCity_Gym_1F_Text_ReceivedRainBadge::
+SootopolisCity_Gym_1F_Text_ReceivedRainBadge:
 	.string "{PLAYER}は　ミクリから\n"
 	.string "レインバッジを　もらった！$"
 
-SootopolisCity_Gym_1F_Text_ExplainRainBadgeTakeThis::
+SootopolisCity_Gym_1F_Text_ExplainRainBadgeTakeThis:
 	.string "レインバッジを　もっていると\n"
 	.string "すべての　ポケモンが\l"
 	.string "きみの　いうことを　すなおに　きいてくれる\p"
@@ -59,7 +59,7 @@ SootopolisCity_Gym_1F_Text_ExplainRainBadgeTakeThis::
 	.string "それから　わたしとの　しょうぶを\n"
 	.string "わすれないように　これを‥‥$"
 
-SootopolisCity_Gym_1F_Text_ExplainWaterPulse::
+SootopolisCity_Gym_1F_Text_ExplainWaterPulse:
 	.string "きみに　わたした　その　わざマシン\n"
 	.string "なかみは　みずのはどう\p"
 	.string "つかうと　ときおり　ちょうおんぱで\n"
@@ -74,17 +74,17 @@ SootopolisCity_Gym_1F_Text_WallacePostBattle::
 	.string "ホウエンちほうの　さいはて\l"
 	.string "サイユウという　しまに　むかうと　いい$"
 
-SootopolisCity_Gym_1F_Text_GoGetFortreeBadge::
+SootopolisCity_Gym_1F_Text_GoGetFortreeBadge:
 	.string "ホウエンで　あつめられる\n"
 	.string "ジムバッジは　あと　ひとつ\p"
 	.string "きみが　ポケモンリーグに　いどむ　つもりなら\n"
 	.string "ヒワマキの　ポケモンジムで\l"
 	.string "のこりの　バッジを　てにいれると　いい$"
 
-SootopolisCity_Gym_1F_Text_GymStatue::
+SootopolisCity_Gym_1F_Text_GymStatue:
 	.string "ルネシティ　ポケモンジム$"
 
-SootopolisCity_Gym_1F_Text_GymStatueCertified::
+SootopolisCity_Gym_1F_Text_GymStatueCertified:
 	.string "ルネシティ　ポケモンジム\p"
 	.string "ミクリ　にんてい　トレーナー！\n"
 	.string "{PLAYER}$"

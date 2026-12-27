@@ -1,11 +1,11 @@
-RusturfTunnel_Text_194159::
+RusturfTunnel_Text_ComeAndGetSome:
 	.string "くるのか？\n"
 	.string "くるなら　こいよ！$"
 
-RusturfTunnel_Text_194188::
+RusturfTunnel_Text_Peeko:
 	.string "ピーコちゃん『ピ　ピひょー！$"
 
-RusturfTunnel_Text_19419B::
+RusturfTunnel_Text_GruntIntro:
 	.string "えーい　くっそー！\p"
 	.string "うばった　ポケモンは\n"
 	.string "なんの　やくにも　たたないし\p"
@@ -14,11 +14,11 @@ RusturfTunnel_Text_19419B::
 	.string "やい！　おまえ！\n"
 	.string "おれと　しょうぶ　するんだな！？$"
 
-RusturfTunnel_Text_194243::
+RusturfTunnel_Text_GruntDefeat:
 	.string "む　むぐぐー！\n"
 	.string "おれの　あくじも　いきどまりかっ！$"
 
-RusturfTunnel_Text_194274::
+RusturfTunnel_Text_GruntTakePackage:
 	.string "おかしいなあ‥‥\p"
 	.string "リーダーの　はなしでは　なにかの　にもつを\n"
 	.string "デボンから　ぬすんでくる　っていう\l"
@@ -26,10 +26,10 @@ RusturfTunnel_Text_194274::
 	.string "ちぇっ！\n"
 	.string "こんなもん　かえして　やらあ！$"
 
-RusturfTunnel_Text_19432A::
+RusturfTunnel_Text_PeekoGladToSeeYouSafe:
 	.string "ピーコちゃん！　ぶじで　よかった！$"
 
-RusturfTunnel_Text_19434F::
+RusturfTunnel_Text_ThankYouLetsGoHomePeeko:
 	.string "あんたは　ピーコちゃんの\n"
 	.string "いのちの　おんじん　じゃよ！\p"
 	.string "わしは　ハギと　いうのじゃが\n"
@@ -46,7 +46,7 @@ RusturfTunnel_Text_19434F::
 	.string "わしらの　おうちに　かえろうな！\p"
 	.string "ピーコちゃん『ピひょーっ！！$"
 
-RusturfTunnel_Text_1944C5::
+RusturfTunnel_Text_WhyCantTheyKeepDigging:
 	.string "‥‥\p"
 	.string "どうして　これいじょう　ほれない‥‥\n"
 	.string "この　いわが　かたすぎるのか？\p"
@@ -57,30 +57,30 @@ RusturfTunnel_Text_1944C5::
 	.string "それなのに‥‥\n"
 	.string "おれは　どうすれば　いいんだ‥‥$"
 
-RusturfTunnel_Text_1945B2::
+RusturfTunnel_Text_ToGetToVerdanturf:
 	.string "カナズミから　シダケに　いこうと　すると\n"
 	.string "ムロから　カイナと　キンセツを　とおって\l"
 	.string "いかなきゃ　ならないんだ‥‥$"
 
-RusturfTunnel_Text_19461D::
+RusturfTunnel_Text_YouShatteredBoulderTakeHM:
 	.string "なんと！　きみが　この　いわを\n"
 	.string "くだいて　くれたんだね\p"
 	.string "かんしゃの　しるし　として\n"
 	.string "この　ひでんマシンを　うけとってくれ$"
 
-RusturfTunnel_Text_194693::
+RusturfTunnel_Text_ExplainStrength:
 	.string "そいつには　かいりきが　はいっている\n"
 	.string "ちからもちの　ポケモンに　おぼえさせれば\l"
 	.string "おおきな　いわを　うごかせるよ$"
 
-RusturfTunnel_Text_194706::
+RusturfTunnel_Text_WandaReunion:
 	.string "ミチルさん！\n"
 	.string "これから　いつでも　あえます！\p"
 	.string "ミチル『よかった‥‥　です\p"
 	.string "さあ　わたしの　いえで\n"
 	.string "ゆっくり　やすんで　ください$"
 
-RusturfTunnel_Text_194766::
+RusturfTunnel_Text_BoyfriendOnOtherSideOfRock:
 	.string "この　いわの　むこうに‥‥\n"
 	.string "わたしの　かれが　いるの\p"
 	.string "かれ‥‥　わたしに　あうため　だけに\n"
@@ -88,16 +88,16 @@ RusturfTunnel_Text_194766::
 	.string "みんなの　ために\n"
 	.string "てを　きずつけながらも　がんばってるの$"
 
-RusturfTunnel_Text_194814::
+RusturfTunnel_Text_MikeIntro:
 	.string "おとこが　やまに　いるから　やまおとこ！\p"
 	.string "なのに　ポケモンが　やまに　いても\n"
 	.string "やまポケモンと　いわないのは　なぜだ？$"
 
-RusturfTunnel_Text_1948A2::
+RusturfTunnel_Text_MikeDefeat:
 	.string "ポケモン‥‥\n"
 	.string "ちから　つきた‥‥$"
 
-RusturfTunnel_Text_1948C4::
+RusturfTunnel_Text_MikePostBattle:
 	.string "ここって　ポケモンを　まもるため\n"
 	.string "かいはつ　こうじを　やめたんだろ？\l"
 	.string "それって　いい　はなし　だよな$"

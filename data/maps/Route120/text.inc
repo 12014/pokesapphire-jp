@@ -1,4 +1,4 @@
-Route120_Text_171827::
+Route120_Text_StevenGreeting:
 	.string "ダイゴ『ん？　{PLAYER}{KUN}か\n"
 	.string "ひさしぶり　だね\p"
 	.string "ここに　みえない　なにかが　いるよね？\p"
@@ -9,21 +9,21 @@ Route120_Text_171827::
 	.string "{PLAYER}{KUN}　きみの　ポケモン\n"
 	.string "たたかう　じゅんびは　できて　いるのかい？$"
 
-Route120_Text_17193D::
+Route120_Text_StevenIllWaitHere:
 	.string "ダイゴ『そう？\p"
 	.string "ボクは　ここで　まっているから\n"
 	.string "じゅんびを　すると　いいよ$"
 
-Route120_Text_17196F::
+Route120_Text_StevenReadyForBattle:
 	.string "ダイゴ『{PLAYER}{KUN}　きみの　ポケモン\n"
 	.string "たたかう　じゅんびは　できて　いるのかい？$"
 
-Route120_Text_1719A0::
+Route120_Text_StevenShowMeYourPower:
 	.string "ダイゴ『{PLAYER}{KUN}\n"
 	.string "きみの　トレーナー　としての\l"
 	.string "じつりょく　みせてもらうよ！$"
 
-Route120_Text_1719D4::
+Route120_Text_StevenUsedDevonScope:
 	.string "ダイゴは\n"
 	.string "デボンスコープを　つかった！\p"
 	.string "とうめいに　なっていた\n"
@@ -31,7 +31,7 @@ Route120_Text_1719D4::
 	.string "ポケモンは\n"
 	.string "おどろいて　おそいかかってきた！$"
 
-Route120_Text_171A40::
+Route120_Text_StevenGiveDevonScope:
 	.string "ダイゴ『なるほど\n"
 	.string "きみの　たたかいかた　おもしろいね\p"
 	.string "はじめて　ムロで　であった　ときよりも\n"
@@ -41,7 +41,7 @@ Route120_Text_171A40::
 	.string "ほかにも　すがたを　かくしている\n"
 	.string "ポケモンは　いるかも　しれないから$"
 
-Route120_Text_171B0E::
+Route120_Text_StevenGoodbye:
 	.string "ダイゴ『{PLAYER}{KUN}\p"
 	.string "ボクは　がんばっている\n"
 	.string "トレーナーと　ポケモンが　すきだから\p"
@@ -49,16 +49,14 @@ Route120_Text_171B0E::
 	.string "じゃあ\n"
 	.string "また　どこかで　あおう！$"
 
-Text_SomethingUnseeable::
+Kecleon_Text_SomethingUnseeable::
 	.string "みえない　なにかが　いるようだ$"
 
-Text_WantToUseDevonScope::
-sTextData131::
+Kecleon_Text_WantToUseDevonScope::
 	.string "みえない　なにかが　いるようだ\p"
 	.string "デボンスコープを　つかいますか？$"
 
-Text_UseDevonScopeMonAttacked::
-sTextData132::
+Kecleon_Text_UseDevonScopeMonAttacked::
 	.string "{PLAYER}は\n"
 	.string "デボンスコープを　つかった！\p"
 	.string "とうめいに　なっていた\n"
@@ -66,12 +64,10 @@ sTextData132::
 	.string "ポケモンは\n"
 	.string "おどろいて　おそいかかってきた！$"
 
-Route120_Text_171C5E::
+Route120_Text_RouteSignFortree:
 	.string "ここは　120ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F9}　ヒワマキシティ$"
+	.string "{LEFT_ARROW}　ヒワマキシティ$"
 
-Route120_Text_171C77::
-	.string "{ESCAPE}\l"
-	.string "　121ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F9}　120ばん　どうろ$"
-
+Route120_Text_RouteSign121:
+	.string "{RIGHT_ARROW}　121ばん　どうろ\n"
+	.string "{LEFT_ARROW}　120ばん　どうろ$"

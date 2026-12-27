@@ -1,66 +1,65 @@
-SootopolisCity_MapScripts:: @ 814D07D
+SootopolisCity_MapScripts::
 	map_script MAP_SCRIPT_ON_LOAD, SootopolisCity_OnLoad
 	map_script MAP_SCRIPT_ON_TRANSITION, SootopolisCity_OnTransition
 	map_script MAP_SCRIPT_ON_RESUME, SootopolisCity_OnResume
 	.byte 0
 
-SootopolisCity_OnLoad:: @ 814D08D
-	call_if_unset FLAG_LEGEND_ESCAPED_SEAFLOOR_CAVERN, SootopolisCity_EventScript_ExpertBlockCaveOfOrigin
+SootopolisCity_OnLoad:
+	call_if_unset FLAG_LEGEND_ESCAPED_SEAFLOOR_CAVERN, SootopolisCity_EventScript_SetExpertBlockCaveEntrance
 	call_if_set FLAG_LEGEND_ESCAPED_SEAFLOOR_CAVERN, SootopolisCity_EventScript_WeatherEventDoorsLocked
 	end
 
-SootopolisCity_EventScript_ExpertBlockCaveOfOrigin:: @ 814D0A0
-	setobjectxyperm 3, 31, 18
-	setmetatile 31, 32, METATILE_Sootopolis_GymDoor_Closed, 1
+SootopolisCity_EventScript_SetExpertBlockCaveEntrance::
+	setobjectxyperm LOCALID_SOOTOPOLIS_EXPERT, 31, 18
+	setmetatile 31, 32, METATILE_Sootopolis_GymDoor_Closed, TRUE
 	return
 
-SootopolisCity_EventScript_WeatherEventDoorsLocked:: @ 814D0B1
+SootopolisCity_EventScript_WeatherEventDoorsLocked::
 	call_if_unset FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_LockCityDoors
 	return
 
-SootopolisCity_EventScript_LockCityDoors:: @ 814D0BB
-	setmetatile 9, 6, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 9, 17, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 9, 26, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 44, 17, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 8, 35, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 53, 28, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 45, 6, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 48, 25, METATILE_Sootopolis_Door_Closed, 1
-	setmetatile 31, 32, METATILE_Sootopolis_GymDoor_Closed, 1
+SootopolisCity_EventScript_LockCityDoors::
+	setmetatile 9, 6, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 9, 17, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 9, 26, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 44, 17, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 8, 35, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 53, 28, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 45, 6, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 48, 25, METATILE_Sootopolis_Door_Closed, TRUE
+	setmetatile 31, 32, METATILE_Sootopolis_GymDoor_Closed, TRUE
 	return
 
-SootopolisCity_OnTransition:: @ 814D10D
+SootopolisCity_OnTransition:
 	setflag FLAG_VISITED_SOOTOPOLIS_CITY
 	call_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_SetStevenOutsideGymPostLegendary
 	call_if_set FLAG_SYS_WEATHER_CTRL, SootopolisCity_EventScript_SetWeather
 	end
 
-SootopolisCity_EventScript_SetWeather:: @ 814D123
+SootopolisCity_EventScript_SetWeather::
 	call Common_EventScript_SetLegendaryWeather
-	setobjectxyperm 1, 29, 19
-	setobjectxyperm 2, 33, 19
-	compare VAR_SOOTOPOLIS_STATE, 1
-	call_if_eq SootopolisCity_EventScript_SetStevenWallaceInitialPositions
+	setobjectxyperm LOCALID_SOOTOPOLIS_CAVE_ENTRANCE_WOMAN_1, 29, 19
+	setobjectxyperm LOCALID_SOOTOPOLIS_CAVE_ENTRANCE_WOMAN_2, 33, 19
+	call_if_eq VAR_SOOTOPOLIS_CITY_STATE, 1, SootopolisCity_EventScript_SetStevenWallaceInitialPositions
 	return
 
-SootopolisCity_EventScript_SetStevenWallaceInitialPositions:: @ 814D142
-	setobjectxyperm 10, 29, 6
-	setobjectmovementtype 10, 10
-	setobjectxyperm 5, 30, 6
-	setobjectmovementtype 5, 9
+SootopolisCity_EventScript_SetStevenWallaceInitialPositions::
+	setobjectxyperm LOCALID_SOOTOPOLIS_STEVEN, 29, 6
+	setobjectmovementtype LOCALID_SOOTOPOLIS_STEVEN, MOVEMENT_TYPE_FACE_RIGHT
+	setobjectxyperm LOCALID_SOOTOPOLIS_WALLACE, 30, 6
+	setobjectmovementtype LOCALID_SOOTOPOLIS_WALLACE, MOVEMENT_TYPE_FACE_LEFT
 	return
 
-SootopolisCity_EventScript_SetStevenOutsideGymPostLegendary:: @ 814D159
-	setobjectxyperm 10, 31, 33
-	setobjectmovementtype 10, 8
+SootopolisCity_EventScript_SetStevenOutsideGymPostLegendary::
+	setobjectxyperm LOCALID_SOOTOPOLIS_STEVEN, 31, 33
+	setobjectmovementtype LOCALID_SOOTOPOLIS_STEVEN, MOVEMENT_TYPE_FACE_DOWN
 	return
 
-SootopolisCity_OnResume:: @ 814D165
-	setdivewarp MAP_UNDERWATER_SOOTOPOLIS_CITY, 255, 9, 6
+SootopolisCity_OnResume:
+	setdivewarp MAP_UNDERWATER_SOOTOPOLIS_CITY, WARP_ID_NONE, 9, 6
 	end
 
-SootopolisCity_EventScript_CaveOfOriginExpert:: @ 814D16E
+SootopolisCity_EventScript_CaveOfOriginExpert::
 	lock
 	faceplayer
 	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_CaveOfOriginExpertPostLegendary
@@ -68,71 +67,65 @@ SootopolisCity_EventScript_CaveOfOriginExpert:: @ 814D16E
 	release
 	end
 
-SootopolisCity_EventScript_CaveOfOriginExpertPostLegendary:: @ 814D183
+SootopolisCity_EventScript_CaveOfOriginExpertPostLegendary::
 	msgbox SootopolisCity_Text_AllLifeStartsAtTheCave, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_CaveEntranceWoman1:: @ 814D18D
+SootopolisCity_EventScript_CaveEntranceWoman1::
 	msgbox SootopolisCity_Text_TheLegendWasTrue, MSGBOX_NPC
 	end
 
-SootopolisCity_EventScript_CaveEntranceWoman2:: @ 814D196
+SootopolisCity_EventScript_CaveEntranceWoman2::
 	msgbox SootopolisCity_Text_NaturalBalanceIsShifting, MSGBOX_NPC
 	end
 
-SootopolisCity_EventScript_KiriGiveBerry:: @ 814D19F
+SootopolisCity_EventScript_KiriGiveBerry::
 	lock
 	faceplayer
 	dotimebasedevents
 	special GetPlayerBigGuyGirlString
-	goto_if_set FLAG_DAILY_RECEIVED_BERRY_SOOTOPOLIS, SootopolisCity_EventScript_KiriReceivedBerry
+	goto_if_set FLAG_DAILY_SOOTOPOLIS_RECEIVED_BERRY, SootopolisCity_EventScript_KiriReceivedBerry
 	msgbox SootopolisCity_Text_NameIsKiriHaveOneOfThese, MSGBOX_DEFAULT
-	random 10
-	addvar VAR_RESULT, 20
-	addvar VAR_RESULT, ITEM_CHERI_BERRY
+	random NUM_KIRI_BERRIES
+	addvar VAR_RESULT, NUM_KIRI_BERRIES_SKIPPED
+	addvar VAR_RESULT, FIRST_BERRY_INDEX
 	giveitem VAR_RESULT
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
-	setflag FLAG_DAILY_RECEIVED_BERRY_SOOTOPOLIS
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_DAILY_SOOTOPOLIS_RECEIVED_BERRY
 	msgbox SootopolisCity_Text_GiveYouThisBerryToo, MSGBOX_DEFAULT
 	random 2
-	compare VAR_RESULT, 0
-	goto_if_eq SootopolisCity_EventScript_GiveFigyBerry
-	compare VAR_RESULT, 1
-	goto_if_eq SootopolisCity_EventScript_GiveIapapaBerry
+	goto_if_eq VAR_RESULT, 0, SootopolisCity_EventScript_GiveFigyBerry
+	goto_if_eq VAR_RESULT, 1, SootopolisCity_EventScript_GiveIapapaBerry
 	end
 
-SootopolisCity_EventScript_GiveFigyBerry:: @ 814D1FF
+SootopolisCity_EventScript_GiveFigyBerry::
 	giveitem ITEM_FIGY_BERRY
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	msgbox SootopolisCity_Text_WhatKindOfWishInYourName, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_GiveIapapaBerry:: @ 814D220
+SootopolisCity_EventScript_GiveIapapaBerry::
 	giveitem ITEM_IAPAPA_BERRY
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	msgbox SootopolisCity_Text_WhatKindOfWishInYourName, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_KiriReceivedBerry:: @ 814D241
-	msgbox SootopolisCity_Text_KiriBornInSeasons, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SootopolisCity_EventScript_KiriLikeSeasonBornIn
+SootopolisCity_EventScript_KiriReceivedBerry::
+	msgbox SootopolisCity_Text_LikeSeasonBornIn, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, SootopolisCity_EventScript_KiriLikeSeasonBornIn
 	msgbox SootopolisCity_Text_OhDoesntMatter, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_KiriLikeSeasonBornIn:: @ 814D25E
+SootopolisCity_EventScript_KiriLikeSeasonBornIn::
 	msgbox SootopolisCity_Text_ThenILoveAutumn, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Woman2:: @ 814D268
+SootopolisCity_EventScript_Woman2::
 	lock
 	faceplayer
 	goto_if_set FLAG_DEFEATED_SOOTOPOLIS_GYM, SootopolisCity_EventScript_Woman2PostGym
@@ -140,25 +133,25 @@ SootopolisCity_EventScript_Woman2:: @ 814D268
 	release
 	end
 
-SootopolisCity_EventScript_Woman2PostGym:: @ 814D27D
+SootopolisCity_EventScript_Woman2PostGym::
 	msgbox SootopolisCity_Text_BecomeYourFan, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Man1:: @ 814D287
+SootopolisCity_EventScript_Man::
 	lock
 	faceplayer
-	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_Man1PostLegendary
-	msgbox SootopolisCity_Text_NoOrdinaryTourist1, MSGBOX_DEFAULT
+	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_ManPostLegendary
+	msgbox SootopolisCity_Text_NoOrdinaryTourist, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Man1PostLegendary:: @ 814D29C
+SootopolisCity_EventScript_ManPostLegendary::
 	msgbox SootopolisCity_Text_NoOrdinaryTourist2, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Woman1:: @ 814D2A6
+SootopolisCity_EventScript_Woman1::
 	lock
 	faceplayer
 	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_Woman1PostLegendary
@@ -166,71 +159,66 @@ SootopolisCity_EventScript_Woman1:: @ 814D2A6
 	release
 	end
 
-SootopolisCity_EventScript_Woman1PostLegendary:: @ 814D2BB
+SootopolisCity_EventScript_Woman1PostLegendary::
 	msgbox SootopolisCity_Text_NightSkyFavoriteScenery, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Boy1:: @ 814D2C5
+SootopolisCity_EventScript_NinjaBoy::
 	lock
 	faceplayer
-	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_Boy1PostLegendary
+	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_NinjaBoyPostLegendary
 	msgbox SootopolisCity_Text_WonderWhatWorldIsLike, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Boy1PostLegendary:: @ 814D2DA
+SootopolisCity_EventScript_NinjaBoyPostLegendary::
 	msgbox SootopolisCity_Text_WhereIsMyHouse, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_EventScript_Boy1Normal:: @ 814D2E4
+SootopolisCity_EventScript_Boy1::
 	msgbox SootopolisCity_Text_PhysicallyFitLivingHere, MSGBOX_NPC
 	end
 
-SootopolisCity_EventScript_GymSign:: @ 814D2ED
+SootopolisCity_EventScript_GymSign::
 	msgbox SootopolisCity_Text_GymSign, MSGBOX_SIGN
 	end
 
-SootopolisCity_EventScript_CitySign:: @ 814D2F6
+SootopolisCity_EventScript_CitySign::
 	msgbox SootopolisCity_Text_CitySign, MSGBOX_SIGN
 	end
 
-ClosedSootopolisDoorScript:: @ 814D2FF
-	msgbox ClosedSootopolisDoorText, MSGBOX_SIGN
+EventScript_ClosedSootopolisDoor::
+	msgbox SootopolisCity_Text_DoorIsClosed, MSGBOX_SIGN
 	end
 
-SootopolisCity_EventScript_LeadPlayerCaveOfOrigin:: @ 814D308
+SootopolisCity_EventScript_LeadPlayerCaveOfOrigin::
 	lockall
-	applymovement 10, Common_Movement_WalkInPlaceFastestLeft
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+	applymovement LOCALID_SOOTOPOLIS_STEVEN, Common_Movement_WalkInPlaceFasterLeft
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement LOCALID_NONE
 	playse SE_PIN
-	applymovement 10, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 10, Common_Movement_Delay48
-	waitmovement 0
-	applymovement 10, SootopolisCity_EventScript_StevenApproachYouCameToo
-	waitmovement 0
+	applywaitmovement LOCALID_SOOTOPOLIS_STEVEN, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_SOOTOPOLIS_STEVEN, Common_Movement_Delay48
+	applywaitmovement LOCALID_SOOTOPOLIS_STEVEN, SootopolisCity_Movement_StevenApproachPlayer
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_YouCameInRainstorm, MSGBOX_DEFAULT
 	.else
 	msgbox SootopolisCity_Text_YouCameInScorchingSun, MSGBOX_DEFAULT
 	.endif
 	closemessage
-	applymovement 10, SootopolisCity_EventScript_StevenLeadPlayerToWallace
-	applymovement LOCALID_PLAYER, SootopolisCity_EventScript_PlayerFollowStevenToWallace
-	waitmovement 10
+	applymovement LOCALID_SOOTOPOLIS_STEVEN, SootopolisCity_Movement_StevenLeadPlayerToWallace
+	applymovement LOCALID_PLAYER, SootopolisCity_Movement_PlayerFollowStevenToWallace
+	waitmovement LOCALID_SOOTOPOLIS_STEVEN
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_MyNameIsWallaceDownpour, MSGBOX_DEFAULT
 	.else
 	msgbox SootopolisCity_Text_MyNameIsWallaceSunshine, MSGBOX_DEFAULT
 	.endif
 	playse SE_PIN
-	applymovement 5, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 5, Common_Movement_Delay48
-	waitmovement 0
+	applywaitmovement LOCALID_SOOTOPOLIS_WALLACE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_SOOTOPOLIS_WALLACE, Common_Movement_Delay48
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_ThatIsTheBlueOrb, MSGBOX_DEFAULT
 	.else
@@ -238,16 +226,15 @@ SootopolisCity_EventScript_LeadPlayerCaveOfOrigin:: @ 814D308
 	.endif
 	closemessage
 	delay 30
-	applymovement 5, SootopolisCity_EventScript_WallaceStartLeadPlayerToCave
-	applymovement 10, SootopolisCity_EventScript_StevenStartFollowPlayerToCave
-	applymovement LOCALID_PLAYER, SootopolisCity_EventScript_PlayerStartFollowWallaceToCave
-	waitmovement 0
-	applymovement 5, Common_Movement_WalkInPlaceFastestRight
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+	applymovement LOCALID_SOOTOPOLIS_WALLACE, SootopolisCity_Movement_WallaceStartLeadPlayerToCave
+	applymovement LOCALID_SOOTOPOLIS_STEVEN, SootopolisCity_Movement_StevenStartFollowPlayerToCave
+	applymovement LOCALID_PLAYER, SootopolisCity_Movement_PlayerStartFollowWallaceToCave
+	waitmovement LOCALID_NONE
+	applymovement LOCALID_SOOTOPOLIS_WALLACE, Common_Movement_WalkInPlaceFasterRight
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement LOCALID_NONE
 	delay 30
-	applymovement 10, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+	applywaitmovement LOCALID_SOOTOPOLIS_STEVEN, Common_Movement_WalkInPlaceFasterDown
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_PeopleNeedRainToLive, MSGBOX_DEFAULT
 	.else
@@ -255,47 +242,45 @@ SootopolisCity_EventScript_LeadPlayerCaveOfOrigin:: @ 814D308
 	.endif
 	closemessage
 	delay 30
-	applymovement 5, SootopolisCity_EventScript_WallaceContinueLeadPlayerToCave
-	applymovement LOCALID_PLAYER, SootopolisCity_EventScript_PlayerContinueFollowWallaceToCave
-	applymovement 10, SootopolisCity_EventScript_StevenContinueFollowPlayerToCave
-	waitmovement 0
-	applymovement 5, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+	applymovement LOCALID_SOOTOPOLIS_WALLACE, SootopolisCity_Movement_WallaceContinueLeadPlayerToCave
+	applymovement LOCALID_PLAYER, SootopolisCity_Movement_PlayerContinueFollowWallaceToCave
+	applymovement LOCALID_SOOTOPOLIS_STEVEN, SootopolisCity_Movement_StevenContinueFollowPlayerToCave
+	waitmovement LOCALID_NONE
+	applywaitmovement LOCALID_SOOTOPOLIS_WALLACE, Common_Movement_WalkInPlaceFasterLeft
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_CaveOfOriginWithBlueOrb, MSGBOX_DEFAULT
 	.else
 	msgbox SootopolisCity_Text_CaveOfOriginWithRedOrb, MSGBOX_DEFAULT
 	.endif
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterLeft
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_NeverExpectedHoldingBlueOrb, MSGBOX_DEFAULT
 	.else
 	msgbox SootopolisCity_Text_NeverExpectedHoldingRedOrb, MSGBOX_DEFAULT
 	.endif
-	moveobjectoffscreen 5
-	setobjectmovementtype 5, 9
-	moveobjectoffscreen 10
-	setobjectmovementtype 10, 10
-	setvar VAR_SOOTOPOLIS_STATE, 2
+	copyobjectxytoperm LOCALID_SOOTOPOLIS_WALLACE
+	setobjectmovementtype LOCALID_SOOTOPOLIS_WALLACE, MOVEMENT_TYPE_FACE_LEFT
+	copyobjectxytoperm LOCALID_SOOTOPOLIS_STEVEN
+	setobjectmovementtype LOCALID_SOOTOPOLIS_STEVEN, MOVEMENT_TYPE_FACE_RIGHT
+	setvar VAR_SOOTOPOLIS_CITY_STATE, 2
 	releaseall
 	end
 
-SootopolisCity_EventScript_StevenApproachYouCameToo:: @ 814D413
+SootopolisCity_Movement_StevenApproachPlayer::
 	walk_left
 	walk_left
 	walk_left
 	step_end
 
-SootopolisCity_EventScript_StevenLeadPlayerToWallace:: @ 814D417
+SootopolisCity_Movement_StevenLeadPlayerToWallace::
 	walk_right
 	walk_right
 	walk_right
 	walk_up
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-SootopolisCity_EventScript_StevenStartFollowPlayerToCave:: @ 814D41D
+SootopolisCity_Movement_StevenStartFollowPlayerToCave::
 	walk_down
 	walk_right
 	walk_down
@@ -313,7 +298,7 @@ SootopolisCity_EventScript_StevenStartFollowPlayerToCave:: @ 814D41D
 	walk_left
 	step_end
 
-SootopolisCity_EventScript_StevenContinueFollowPlayerToCave:: @ 814D42D
+SootopolisCity_Movement_StevenContinueFollowPlayerToCave::
 	walk_left
 	walk_left
 	walk_left
@@ -328,20 +313,20 @@ SootopolisCity_EventScript_StevenContinueFollowPlayerToCave:: @ 814D42D
 	walk_down
 	walk_down
 	walk_down
-	walk_right
-	walk_right
-	walk_right
-	walk_right
-	step_end
-
-SootopolisCity_EventScript_PlayerFollowStevenToWallace:: @ 814D440
 	walk_right
 	walk_right
 	walk_right
 	walk_right
 	step_end
 
-SootopolisCity_EventScript_PlayerStartFollowWallaceToCave:: @ 814D445
+SootopolisCity_Movement_PlayerFollowStevenToWallace::
+	walk_right
+	walk_right
+	walk_right
+	walk_right
+	step_end
+
+SootopolisCity_Movement_PlayerStartFollowWallaceToCave::
 	walk_right
 	walk_down
 	walk_down
@@ -361,7 +346,7 @@ SootopolisCity_EventScript_PlayerStartFollowWallaceToCave:: @ 814D445
 	walk_left
 	step_end
 
-SootopolisCity_EventScript_PlayerContinueFollowWallaceToCave:: @ 814D457
+SootopolisCity_Movement_PlayerContinueFollowWallaceToCave::
 	delay_16
 	delay_16
 	walk_left
@@ -382,7 +367,7 @@ SootopolisCity_EventScript_PlayerContinueFollowWallaceToCave:: @ 814D457
 	walk_right
 	step_end
 
-SootopolisCity_EventScript_WallaceStartLeadPlayerToCave:: @ 814D46A
+SootopolisCity_Movement_WallaceStartLeadPlayerToCave::
 	walk_down
 	walk_down
 	walk_down
@@ -402,7 +387,7 @@ SootopolisCity_EventScript_WallaceStartLeadPlayerToCave:: @ 814D46A
 	walk_left
 	step_end
 
-SootopolisCity_EventScript_WallaceContinueLeadPlayerToCave:: @ 814D47C
+SootopolisCity_Movement_WallaceContinueLeadPlayerToCave::
 	delay_16
 	delay_16
 	walk_left
@@ -423,7 +408,7 @@ SootopolisCity_EventScript_WallaceContinueLeadPlayerToCave:: @ 814D47C
 	walk_right
 	step_end
 
-SootopolisCity_EventScript_YouMustGoWithOrb:: @ 814D48F
+SootopolisCity_EventScript_Wallace::
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_YouMustGoWithBlueOrb, MSGBOX_NPC
 	.else
@@ -431,10 +416,10 @@ SootopolisCity_EventScript_YouMustGoWithOrb:: @ 814D48F
 	.endif
 	end
 
-SootopolisCity_EventScript_YoullBeOkay:: @ 814D498
+SootopolisCity_EventScript_Steven::
 	lock
 	faceplayer
-	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_14D4AD
+	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_EventScript_StevenLeaveAfterLegendary
 	.ifdef SAPPHIRE
 	msgbox SootopolisCity_Text_YoullBeOkaySapphire, MSGBOX_DEFAULT
 	.else
@@ -443,11 +428,10 @@ SootopolisCity_EventScript_YoullBeOkay:: @ 814D498
 	release
 	end
 
-SootopolisCity_EventScript_14D4AD:: @ 814D4AD
+SootopolisCity_EventScript_StevenLeaveAfterLegendary::
 	msgbox SootopolisCity_Text_WeOweItAllToYou, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Common_Movement_WalkInPlaceFasterDown
 	delay 50
 	setfieldeffectargument 0, 1
 	dofieldeffect FLDEFF_NPCFLY_OUT

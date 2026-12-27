@@ -1,9 +1,9 @@
-PetalburgCity_House1_Text_TravelingIsWonderful::
+PetalburgCity_House1_Text_TravelingIsWonderful:
 	.string "たびは　いいぞ！\p"
 	.string "わしも　わかいときは　あちこちの\n"
 	.string "うみや　やまを　わたりあるいた　ものだ！$"
 
-PetalburgCity_House1_Text_GoOnAdventure::
+PetalburgCity_House1_Text_GoOnAdventure:
 	.string "あぁ‥‥\p"
 	.string "わたしも　ポケモンと　いっしょに\n"
 	.string "ぼうけんの　たびに　でかけて　みたい‥‥\p"

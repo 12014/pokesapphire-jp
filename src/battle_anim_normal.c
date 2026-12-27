@@ -1,75 +1,41 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_anim.h"
-#include "util.h"
-#include "decompress.h"
-#include "ewram.h"
+#include "battle_anim_internal.h"
 #include "palette.h"
 #include "random.h"
-#include "battle_anim_internal.h"
-#include "sound.h"
 #include "task.h"
 #include "trig.h"
-#include "constants/battle.h"
-#include "constants/songs.h"
+#include "constants/rgb.h"
 
-extern s16 gBattleAnimArgs[];
-extern u8 gBattleAnimAttacker;
-extern u8 gBattleAnimTarget;
-extern u8 gHealthboxSpriteIds[];
-extern u8 gBattlersCount;
-extern u8 gBattlerSpriteIds[];
-extern u8 gBattleEnvironment;
-extern u16 gBattlerPartyIndexes[];
-extern u8 gBattlerTarget;
-extern u8 gEffectBattler;
-extern u8 gBattlerAttacker;
-extern u8 gAnimVisualTaskCount;
+static void AnimConfusionDuck(struct Sprite *);
+static void AnimSimplePaletteBlend(struct Sprite *);
+static void AnimSimplePaletteBlend_Step(struct Sprite *);
+static void AnimComplexPaletteBlend(struct Sprite *);
+static void AnimComplexPaletteBlend_Step1(struct Sprite *);
+static void AnimComplexPaletteBlend_Step2(struct Sprite *);
+static void AnimCirclingSparkle(struct Sprite *);
+static void AnimShakeMonOrBattlePlatforms(struct Sprite *);
+static void AnimShakeMonOrBattlePlatforms_Step(struct Sprite *);
+static void AnimShakeMonOrBattlePlatforms_UpdateCoordOffsetEnabled(void);
+static void AnimHitSplatBasic(struct Sprite *);
+static void AnimHitSplatPersistent(struct Sprite *);
+static void AnimHitSplatHandleInvert(struct Sprite *);
+static void AnimHitSplatRandom(struct Sprite *);
+static void AnimHitSplatOnMonEdge(struct Sprite *);
+static void AnimCrossImpact(struct Sprite *);
+static void AnimFlashingHitSplat(struct Sprite *);
+static void AnimFlashingHitSplat_Step(struct Sprite *);
+static void AnimConfusionDuck_Step(struct Sprite *);
+static void BlendColorCycle(u8, u8, u8);
+static void AnimTask_BlendColorCycleLoop(u8);
+static void BlendColorCycleByTag(u8, u8, u8);
+static void AnimTask_BlendColorCycleByTagLoop(u8);
+static void AnimTask_FlashAnimTagWithColor_Step1(u8);
+static void AnimTask_FlashAnimTagWithColor_Step2(u8);
+static void AnimTask_ShakeBattlePlatforms_Step(u8);
 
-extern const u8 gBattleAnimMaskCurseGfx[];
-extern const u8 gBattleAnimMaskCurseTilemap[];
-extern const u8 gBattleStatMask1_Tilemap[];
-extern const u8 gBattleStatMask2_Tilemap[];
-extern const u8 gBattleStatMask_Gfx[];
-extern const u16 gBattleStatMask1_Pal[];
-extern const u16 gBattleStatMask2_Pal[];
-extern const u16 gBattleStatMask3_Pal[];
-extern const u16 gBattleStatMask4_Pal[];
-extern const u16 gBattleStatMask5_Pal[];
-extern const u16 gBattleStatMask6_Pal[];
-extern const u16 gBattleStatMask7_Pal[];
-extern const u16 gBattleStatMask8_Pal[];
-
-extern void Anim_Flying_Step10(struct Sprite *);
-
-static void AnimConfusionDuck(struct Sprite *sprite);
-static void AnimSimplePaletteBlend(struct Sprite *sprite);
-static void Anim_Normal(struct Sprite *sprite);
-static void AnimSparkle4_Step4(struct Sprite *sprite);
-static void Anim_Normal_Step5(struct Sprite *sprite);
-static void AnimWaterImpact_Step8(struct Sprite *sprite);
-static void AnimImpact_Step10(struct Sprite *sprite);
-static void AnimImpact_Step11(struct Sprite *sprite);
-static void AnimImpact_Step12(struct Sprite *sprite);
-static void AnimCrossImpact_Step13(struct Sprite *sprite);
-static void AnimImpact_Step14(struct Sprite *sprite);
-static void AnimImpact_Step9(struct Sprite *sprite);
-static void AnimConfusionDuckStep(struct Sprite *sprite);
-static void AnimSimplePaletteBlendStep(struct Sprite *sprite);
-static void Anim_Normal_Step2(struct Sprite *sprite);
-static void Anim_Normal_Step3(struct Sprite *sprite);
-static void AnimTask_Normal_Step2(u8, u8, u8);
-static void AnimTask_Normal_Step3(u8 taskId);
-static void AnimTask_Normal_Step5(u8, u8, u8);
-static void AnimTask_Normal_Step6(u8 taskId);
-static void AnimTask_Normal_Step8(u8 taskId);
-static void AnimTask_Normal_Step9(u8 taskId);
-static void Anim_Normal_Step7(void);
-static void Anim_Normal_Step6(struct Sprite *sprite);
-static void AnimTask_Normal_Step12(u8 taskId);
-static void Anim_Normal_Step15(struct Sprite *sprite);
-
-const union AnimCmd gConfusionDuckSpriteAnim1[] =
+static const union AnimCmd sAnim_ConfusionDuck_0[] =
 {
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(4, 8),
@@ -78,7 +44,7 @@ const union AnimCmd gConfusionDuckSpriteAnim1[] =
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd gConfusionDuckSpriteAnim2[] =
+static const union AnimCmd sAnim_ConfusionDuck_1[] =
 {
     ANIMCMD_FRAME(0, 8, .hFlip = TRUE),
     ANIMCMD_FRAME(4, 8),
@@ -87,18 +53,18 @@ const union AnimCmd gConfusionDuckSpriteAnim2[] =
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gConfusionDuckSpriteAnimTable[] =
+static const union AnimCmd *const sAnims_ConfusionDuck[] =
 {
-    gConfusionDuckSpriteAnim1,
-    gConfusionDuckSpriteAnim2,
+    sAnim_ConfusionDuck_0,
+    sAnim_ConfusionDuck_1,
 };
 
 const struct SpriteTemplate gConfusionDuckSpriteTemplate =
 {
     .tileTag = ANIM_TAG_DUCK,
     .paletteTag = ANIM_TAG_DUCK,
-    .oam = &gOamData_BattleAnim_ObjNormal_16x16,
-    .anims = gConfusionDuckSpriteAnimTable,
+    .oam = &gOamData_AffineOff_ObjNormal_16x16,
+    .anims = sAnims_ConfusionDuck,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = AnimConfusionDuck,
@@ -115,7 +81,7 @@ const struct SpriteTemplate gSimplePaletteBlendSpriteTemplate =
     .callback = AnimSimplePaletteBlend,
 };
 
-const struct SpriteTemplate gNormalSpriteTemplate =
+const struct SpriteTemplate gComplexPaletteBlendSpriteTemplate =
 {
     .tileTag = 0,
     .paletteTag = 0,
@@ -123,10 +89,10 @@ const struct SpriteTemplate gNormalSpriteTemplate =
     .anims = gDummySpriteAnimTable,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = Anim_Normal,
+    .callback = AnimComplexPaletteBlend,
 };
 
-const union AnimCmd sAnim_Sparkle4_1[] =
+static const union AnimCmd sAnim_CirclingSparkle[] =
 {
     ANIMCMD_FRAME(0, 3),
     ANIMCMD_FRAME(16, 3),
@@ -136,23 +102,24 @@ const union AnimCmd sAnim_Sparkle4_1[] =
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const sAnims_Sparkle4[] =
+static const union AnimCmd *const sAnims_CirclingSparkle[] =
 {
-    sAnim_Sparkle4_1,
+    sAnim_CirclingSparkle,
 };
 
-const struct SpriteTemplate gSparkle4SpriteTemplate =
+// Unused
+static const struct SpriteTemplate sCirclingSparkleSpriteTemplate =
 {
     .tileTag = ANIM_TAG_SPARKLE_4,
     .paletteTag = ANIM_TAG_SPARKLE_4,
-    .oam = &gOamData_BattleAnim_ObjNormal_32x32,
-    .anims = sAnims_Sparkle4,
+    .oam = &gOamData_AffineOff_ObjNormal_32x32,
+    .anims = sAnims_CirclingSparkle,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimSparkle4_Step4,
+    .callback = AnimCirclingSparkle,
 };
 
-const struct SpriteTemplate gNormalSpriteTemplate_2 =
+const struct SpriteTemplate gShakeMonOrPlatformSpriteTemplate =
 {
     .tileTag = 0,
     .paletteTag = 0,
@@ -160,97 +127,97 @@ const struct SpriteTemplate gNormalSpriteTemplate_2 =
     .anims = gDummySpriteAnimTable,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = Anim_Normal_Step5,
+    .callback = AnimShakeMonOrBattlePlatforms,
 };
 
-const union AffineAnimCmd sAffineAnim_Impact_1[] =
+static const union AffineAnimCmd sAffineAnim_HitSplat_0[] =
 {
     AFFINEANIMCMD_FRAME(0x0, 0x0, 0, 8),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd sAffineAnim_Impact_2[] =
+static const union AffineAnimCmd sAffineAnim_HitSplat_1[] =
 {
     AFFINEANIMCMD_FRAME(0xD8, 0xD8, 0, 0),
     AFFINEANIMCMD_FRAME(0x0, 0x0, 0, 8),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd sAffineAnim_Impact_3[] =
+static const union AffineAnimCmd sAffineAnim_HitSplat_2[] =
 {
     AFFINEANIMCMD_FRAME(0xB0, 0xB0, 0, 0),
     AFFINEANIMCMD_FRAME(0x0, 0x0, 0, 8),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd sAffineAnim_Impact_4[] =
+static const union AffineAnimCmd sAffineAnim_HitSplat_3[] =
 {
     AFFINEANIMCMD_FRAME(0x80, 0x80, 0, 0),
     AFFINEANIMCMD_FRAME(0x0, 0x0, 0, 8),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd *const sAffineAnims_Impact[] =
+static const union AffineAnimCmd *const sAffineAnims_HitSplat[] =
 {
-    sAffineAnim_Impact_1,
-    sAffineAnim_Impact_2,
-    sAffineAnim_Impact_3,
-    sAffineAnim_Impact_4,
+    sAffineAnim_HitSplat_0,
+    sAffineAnim_HitSplat_1,
+    sAffineAnim_HitSplat_2,
+    sAffineAnim_HitSplat_3,
 };
 
 const struct SpriteTemplate gBasicHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimWaterImpact_Step8,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatBasic,
 };
 
-const struct SpriteTemplate gImpactSpriteTemplate =
+const struct SpriteTemplate gHandleInvertHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimImpact_Step10,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatHandleInvert,
 };
 
-const struct SpriteTemplate gWaterImpactSpriteTemplate =
+const struct SpriteTemplate gWaterHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_WATER_IMPACT,
     .paletteTag = ANIM_TAG_WATER_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimWaterImpact_Step8,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatBasic,
 };
 
-const struct SpriteTemplate gImpactSpriteTemplate_2 =
+const struct SpriteTemplate gRandomPosHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimImpact_Step11,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatRandom,
 };
 
-const struct SpriteTemplate gImpactSpriteTemplate_3 =
+const struct SpriteTemplate gMonEdgeHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimImpact_Step12,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatOnMonEdge,
 };
 
 const struct SpriteTemplate gCrossImpactSpriteTemplate =
@@ -261,62 +228,57 @@ const struct SpriteTemplate gCrossImpactSpriteTemplate =
     .anims = gDummySpriteAnimTable,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = AnimCrossImpact_Step13,
+    .callback = AnimCrossImpact,
 };
 
-const struct SpriteTemplate gImpactSpriteTemplate_4 =
+const struct SpriteTemplate gFlashingHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_BattleAnim_AffineNormal_ObjNormal_32x32,
+    .oam = &gOamData_AffineNormal_ObjNormal_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimImpact_Step14,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimFlashingHitSplat,
 };
 
-const struct SpriteTemplate gImpactSpriteTemplate_5 =
+const struct SpriteTemplate gPersistHitSplatSpriteTemplate =
 {
     .tileTag = ANIM_TAG_IMPACT,
     .paletteTag = ANIM_TAG_IMPACT,
-    .oam = &gOamData_AffineNormal_ObjBlend_32x32_2,
+    .oam = &gOamData_AffineNormal_ObjBlend_32x32,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
-    .affineAnims = sAffineAnims_Impact,
-    .callback = AnimImpact_Step9,
+    .affineAnims = sAffineAnims_HitSplat,
+    .callback = AnimHitSplatPersistent,
 };
-
-const u16 gBattleAnimNormalWhitePalette = RGB(31, 31, 31);
 
 // Moves a spinning duck around the mon's head.
-// arg 0: initial x pixel offset
-// arg 1: initial y pixel offset
-// arg 2: initial wave offset
-// arg 3: wave period (higher means faster wave)
-// arg 4: duration
 static void AnimConfusionDuck(struct Sprite *sprite)
 {
-    sprite->x += gBattleAnimArgs[0];
-    sprite->y += gBattleAnimArgs[1];
-    sprite->data[0] = gBattleAnimArgs[2];
+    CMD_ARGS(x, y, waveOffset, wavePeriod, duration);
+
+    sprite->x += cmd->x;
+    sprite->y += cmd->y;
+    sprite->data[0] = cmd->waveOffset;
     if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
     {
-        sprite->data[1] = -gBattleAnimArgs[3];
+        sprite->data[1] = -cmd->wavePeriod;
         sprite->data[4] = 1;
     }
     else
     {
-        sprite->data[1] = gBattleAnimArgs[3];
+        sprite->data[1] = cmd->wavePeriod;
         sprite->data[4] = 0;
         StartSpriteAnim(sprite, 1);
     }
 
-    sprite->data[3] = gBattleAnimArgs[4];
-    sprite->callback = AnimConfusionDuckStep;
+    sprite->data[3] = cmd->duration;
+    sprite->callback = AnimConfusionDuck_Step;
     sprite->callback(sprite);
 }
 
-static void AnimConfusionDuckStep(struct Sprite *sprite)
+static void AnimConfusionDuck_Step(struct Sprite *sprite)
 {
     sprite->x2 = Cos(sprite->data[0], 30);
     sprite->y2 = Sin(sprite->data[0], 10);
@@ -331,172 +293,207 @@ static void AnimConfusionDuckStep(struct Sprite *sprite)
         DestroyAnimSprite(sprite);
 }
 
-// Performs a simple color blend on a specified sprite.
-// arg 0: palette selector
-// arg 1: delay
-// arg 2: start blend amount
-// arg 3: end blend amount
-// arg 4: blend color
+// Blends the selected background and sprite palettes.
 static void AnimSimplePaletteBlend(struct Sprite *sprite)
 {
-    u32 selectedPalettes = UnpackSelectedBattleAnimPalettes(gBattleAnimArgs[0]);
-    BeginNormalPaletteFade(selectedPalettes, gBattleAnimArgs[1], gBattleAnimArgs[2], gBattleAnimArgs[3], gBattleAnimArgs[4]);
+    CMD_ARGS(selector, delay, initialBlendY, targetBlendY, color);
+
+    u32 selectedPalettes = UnpackSelectedBattlePalettes(cmd->selector);
+    BeginNormalPaletteFade(selectedPalettes, cmd->delay, cmd->initialBlendY, cmd->targetBlendY, cmd->color);
     sprite->invisible = TRUE;
-    sprite->callback = AnimSimplePaletteBlendStep;
+    sprite->callback = AnimSimplePaletteBlend_Step;
 }
 
 // Unpacks a bitfield and returns a bitmask of its selected palettes.
 // Bits 0-6 of the selector parameter result in the following palettes being selected:
-//   0: battle background palettes (BG palettes 1, 2, and 3)
-//   1: gBattleAnimAttacker OBJ palette
-//   2: gBattleAnimTarget OBJ palette
-//   3: gBattleAnimAttacker partner OBJ palette
-//   4: gBattleAnimTarget partner OBJ palette
-//   5: BG palette 4
-//   6: BG palette 5
-u32 UnpackSelectedBattleAnimPalettes(s16 selector)
+//   0: F_PAL_BG, battle background palettes (BG palettes 1, 2, and 3, or only 1 in Contest)
+//   1: F_PAL_ATTACKER, gBattleAnimAttacker OBJ palette
+//   2: F_PAL_TARGET, gBattleAnimTarget OBJ palette
+//   3: F_PAL_ATK_PARTNER, gBattleAnimAttacker partner OBJ palette
+//   4: F_PAL_DEF_PARTNER, gBattleAnimTarget partner OBJ palette
+//   5: F_PAL_ANIM_1, BG palette 8 (or 14, if in Contest)
+//   6: F_PAL_ANIM_2, BG palette 9 (ignored in Contest)
+u32 UnpackSelectedBattlePalettes(s16 selector)
 {
-    u8 arg0 = selector & 1;
-    u8 arg1 = (selector >> 1) & 1;
-    u8 arg2 = (selector >> 2) & 1;
-    u8 arg3 = (selector >> 3) & 1;
-    u8 arg4 = (selector >> 4) & 1;
-    u8 arg5 = (selector >> 5) & 1;
-    u8 arg6 = (selector >> 6) & 1;
-    return GetBattlePalettesMask(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+    bool8 battleBackground = selector & F_PAL_BG;
+    bool8 attacker = (selector >> 1) & 1;
+    bool8 target = (selector >> 2) & 1;
+    bool8 attackerPartner = (selector >> 3) & 1;
+    bool8 targetPartner = (selector >> 4) & 1;
+    bool8 anim1 = (selector >> 5) & 1;
+    bool8 anim2 = (selector >> 6) & 1;
+    return GetBattlePalettesMask(battleBackground, attacker, target, attackerPartner, targetPartner, anim1, anim2);
 }
 
-static void AnimSimplePaletteBlendStep(struct Sprite *sprite)
+static void AnimSimplePaletteBlend_Step(struct Sprite *sprite)
 {
     if (!gPaletteFade.active)
         DestroyAnimSprite(sprite);
 }
 
-static void Anim_Normal(struct Sprite *sprite)
+#define sTimer           data[0]
+#define sDelay           data[1]
+#define sNumBlends       data[2]
+#define sColor1          data[3]
+#define sBlendY1         data[4]
+#define sColor2          data[5]
+#define sBlendY2         data[6]
+#define sPaletteSelector data[7]
+
+static void AnimComplexPaletteBlend(struct Sprite *sprite)
 {
+    CMD_ARGS(selector, delay, numBlends, color1, blendY1, color2, blendY2);
+
     u32 selectedPalettes;
 
-    sprite->data[0] = gBattleAnimArgs[1];
-    sprite->data[1] = gBattleAnimArgs[1];
-    sprite->data[2] = gBattleAnimArgs[2];
-    sprite->data[3] = gBattleAnimArgs[3];
-    sprite->data[4] = gBattleAnimArgs[4];
-    sprite->data[5] = gBattleAnimArgs[5];
-    sprite->data[6] = gBattleAnimArgs[6];
-    sprite->data[7] = gBattleAnimArgs[0];
+    sprite->sTimer = cmd->delay;
+    sprite->sDelay = cmd->delay;
+    sprite->sNumBlends = cmd->numBlends;
+    sprite->sColor1 = cmd->color1;
+    sprite->sBlendY1 = cmd->blendY1;
+    sprite->sColor2 = cmd->color2;
+    sprite->sBlendY2 = cmd->blendY2;
+    sprite->sPaletteSelector = cmd->selector;
 
-    selectedPalettes = UnpackSelectedBattleAnimPalettes(sprite->data[7]);
-    BlendPalettes(selectedPalettes, gBattleAnimArgs[4], gBattleAnimArgs[3]);
+    selectedPalettes = UnpackSelectedBattlePalettes(sprite->sPaletteSelector);
+    BlendPalettes(selectedPalettes, cmd->blendY1, cmd->color1);
     sprite->invisible = TRUE;
-    sprite->callback = Anim_Normal_Step2;
+    sprite->callback = AnimComplexPaletteBlend_Step1;
 }
 
-static void Anim_Normal_Step2(struct Sprite *sprite)
+static void AnimComplexPaletteBlend_Step1(struct Sprite *sprite)
 {
     u32 selectedPalettes;
 
-    if (sprite->data[0] > 0)
+    if (sprite->sTimer > 0)
     {
-        sprite->data[0]--;
+        sprite->sTimer--;
         return;
     }
 
     if (gPaletteFade.active)
         return;
 
-    if (sprite->data[2] == 0)
+    if (sprite->sNumBlends == 0)
     {
-        sprite->callback = Anim_Normal_Step3;
+        sprite->callback = AnimComplexPaletteBlend_Step2;
         return;
     }
 
-    selectedPalettes = UnpackSelectedBattleAnimPalettes(sprite->data[7]);
-    if (sprite->data[1] & 0x100)
-        BlendPalettes(selectedPalettes, sprite->data[4], sprite->data[3]);
+    selectedPalettes = UnpackSelectedBattlePalettes(sprite->sPaletteSelector);
+    if (sprite->sDelay & 0x100)
+        BlendPalettes(selectedPalettes, sprite->sBlendY1, sprite->sColor1);
     else
-        BlendPalettes(selectedPalettes, sprite->data[6], sprite->data[5]);
+        BlendPalettes(selectedPalettes, sprite->sBlendY2, sprite->sColor2);
 
-    sprite->data[1] ^= 0x100;
-    sprite->data[0] = sprite->data[1] & 0xFF;
-    sprite->data[2]--;
+    sprite->sDelay ^= 0x100;
+    sprite->sTimer = sprite->sDelay & 0xFF;
+    sprite->sNumBlends--;
 }
 
-static void Anim_Normal_Step3(struct Sprite *sprite)
+static void AnimComplexPaletteBlend_Step2(struct Sprite *sprite)
 {
     u32 selectedPalettes;
 
     if (!gPaletteFade.active)
     {
-        selectedPalettes = UnpackSelectedBattleAnimPalettes(sprite->data[7]);
+        selectedPalettes = UnpackSelectedBattlePalettes(sprite->sPaletteSelector);
         BlendPalettes(selectedPalettes, 0, 0);
         DestroyAnimSprite(sprite);
     }
 }
 
-static void AnimSparkle4_Step4(struct Sprite *sprite)
+#undef sTimer
+#undef sDelay
+#undef sNumBlends
+#undef sColor1
+#undef sBlendY1
+#undef sColor2
+#undef sBlendY2
+#undef sPaletteSelector
+
+static void AnimCirclingSparkle(struct Sprite *sprite)
 {
-    sprite->x += gBattleAnimArgs[0];
-    sprite->y += gBattleAnimArgs[1];
+    CMD_ARGS(x, y);
+
+    sprite->x += cmd->x;
+    sprite->y += cmd->y;
     sprite->data[0] = 0;
     sprite->data[1] = 10;
     sprite->data[2] = 8;
     sprite->data[3] = 40;
     sprite->data[4] = 112;
     sprite->data[5] = 0;
-    StoreSpriteCallbackInData(sprite, DestroySpriteAndMatrix);
+    StoreSpriteCallbackInData6(sprite, DestroySpriteAndMatrix);
     sprite->callback = TranslateSpriteInGrowingCircle;
     sprite->callback(sprite);
 }
 
-void AnimTask_Normal(u8 taskId)
+// Task data for AnimTask_BlendColorCycle and AnimTask_BlendColorCycleByTag
+#define tPalSelector   data[0]  // AnimTask_BlendColorCycle
+#define tPalTag        data[0]  // AnimTask_BlendColorCycleByTag
+#define tDelay         data[1]
+#define tNumBlends     data[2]
+#define tInitialBlendY data[3]
+#define tTargetBlendY  data[4]
+#define tBlendColor    data[5]
+#define tRestoreBlend  data[8]
+
+// Blends mon/screen to designated color or back alternately tNumBlends times
+// Many uses of this task only set a tNumBlends of 2, which has the effect of blending to a color and back once
+void AnimTask_BlendColorCycle(u8 taskId)
 {
-    gTasks[taskId].data[0] = gBattleAnimArgs[0];
-    gTasks[taskId].data[1] = gBattleAnimArgs[1];
-    gTasks[taskId].data[2] = gBattleAnimArgs[2];
-    gTasks[taskId].data[3] = gBattleAnimArgs[3];
-    gTasks[taskId].data[4] = gBattleAnimArgs[4];
-    gTasks[taskId].data[5] = gBattleAnimArgs[5];
-    gTasks[taskId].data[8] = 0;
-    AnimTask_Normal_Step2(taskId, 0, gTasks[taskId].data[4]);
-    gTasks[taskId].func = AnimTask_Normal_Step3;
+    CMD_ARGS(selector, delay, numBlends, initialBlendY, targetBlendY, color);
+
+    gTasks[taskId].tPalSelector = cmd->selector;
+    gTasks[taskId].tDelay = cmd->delay;
+    gTasks[taskId].tNumBlends = cmd->numBlends;
+    gTasks[taskId].tInitialBlendY = cmd->initialBlendY;
+    gTasks[taskId].tTargetBlendY = cmd->targetBlendY;
+    gTasks[taskId].tBlendColor = cmd->color;
+    gTasks[taskId].tRestoreBlend = FALSE;
+    BlendColorCycle(taskId, 0, gTasks[taskId].tTargetBlendY);
+    gTasks[taskId].func = AnimTask_BlendColorCycleLoop;
 }
 
-static void AnimTask_Normal_Step2(u8 taskId, u8 initialBlendAmount, u8 targetBlendAmount)
+static void BlendColorCycle(u8 taskId, u8 startBlendAmount, u8 targetBlendAmount)
 {
-    u32 selectedPalettes = UnpackSelectedBattleAnimPalettes(gTasks[taskId].data[0]);
+    u32 selectedPalettes = UnpackSelectedBattlePalettes(gTasks[taskId].tPalSelector);
     BeginNormalPaletteFade(
         selectedPalettes,
-        gTasks[taskId].data[1],
-        initialBlendAmount,
+        gTasks[taskId].tDelay,
+        startBlendAmount,
         targetBlendAmount,
-        gTasks[taskId].data[5]);
+        gTasks[taskId].tBlendColor);
 
-    gTasks[taskId].data[2]--;
-    gTasks[taskId].data[8] ^= 1;
+    gTasks[taskId].tNumBlends--;
+    gTasks[taskId].tRestoreBlend ^= 1;
 }
 
-static void AnimTask_Normal_Step3(u8 taskId)
+static void AnimTask_BlendColorCycleLoop(u8 taskId)
 {
-    u8 initialBlendAmount, targetBlendAmount;
+    u8 startBlendAmount, targetBlendAmount;
     if (!gPaletteFade.active)
     {
-        if (gTasks[taskId].data[2] > 0)
+        if (gTasks[taskId].tNumBlends > 0)
         {
-            if (gTasks[taskId].data[8] == 0)
+            if (!gTasks[taskId].tRestoreBlend)
             {
-                initialBlendAmount = gTasks[taskId].data[3];
-                targetBlendAmount = gTasks[taskId].data[4];
+                // Blend to designated color
+                startBlendAmount = gTasks[taskId].tInitialBlendY;
+                targetBlendAmount = gTasks[taskId].tTargetBlendY;
             }
             else
             {
-                initialBlendAmount = gTasks[taskId].data[4];
-                targetBlendAmount = gTasks[taskId].data[3];
+                // Blend back toward the initial blend amount
+                startBlendAmount = gTasks[taskId].tTargetBlendY;
+                targetBlendAmount = gTasks[taskId].tInitialBlendY;
             }
 
-            if (gTasks[taskId].data[2] == 1)
+            if (gTasks[taskId].tNumBlends == 1)
                 targetBlendAmount = 0;
 
-            AnimTask_Normal_Step2(taskId, initialBlendAmount, targetBlendAmount);
+            BlendColorCycle(taskId, startBlendAmount, targetBlendAmount);
         }
         else
         {
@@ -505,55 +502,61 @@ static void AnimTask_Normal_Step3(u8 taskId)
     }
 }
 
-void AnimTask_Normal_Step4(u8 taskId)
+// See AnimTask_BlendColorCycle. Same, but selects palette by ANIM_TAG_*
+void AnimTask_BlendColorCycleByTag(u8 taskId)
 {
-    gTasks[taskId].data[0] = gBattleAnimArgs[0];
-    gTasks[taskId].data[1] = gBattleAnimArgs[1];
-    gTasks[taskId].data[2] = gBattleAnimArgs[2];
-    gTasks[taskId].data[3] = gBattleAnimArgs[3];
-    gTasks[taskId].data[4] = gBattleAnimArgs[4];
-    gTasks[taskId].data[5] = gBattleAnimArgs[5];
-    gTasks[taskId].data[8] = 0;
-    AnimTask_Normal_Step5(taskId, 0, gTasks[taskId].data[4]);
-    gTasks[taskId].func = AnimTask_Normal_Step6;
+    CMD_ARGS(tag, delay, numBlends, initialBlendY, targetBlendY, color);
+
+    gTasks[taskId].tPalTag = cmd->tag;
+    gTasks[taskId].tDelay = cmd->delay;
+    gTasks[taskId].tNumBlends = cmd->numBlends;
+    gTasks[taskId].tInitialBlendY = cmd->initialBlendY;
+    gTasks[taskId].tTargetBlendY = cmd->targetBlendY;
+    gTasks[taskId].tBlendColor = cmd->color;
+    gTasks[taskId].tRestoreBlend = FALSE;
+
+    BlendColorCycleByTag(taskId, 0, gTasks[taskId].tTargetBlendY);
+    gTasks[taskId].func = AnimTask_BlendColorCycleByTagLoop;
 }
 
-static void AnimTask_Normal_Step5(u8 taskId, u8 initialBlendAmount, u8 targetBlendAmount)
+static void BlendColorCycleByTag(u8 taskId, u8 startBlendAmount, u8 targetBlendAmount)
 {
-    u8 paletteIndex = IndexOfSpritePaletteTag(gTasks[taskId].data[0]);
+    u8 paletteIndex = IndexOfSpritePaletteTag(gTasks[taskId].tPalTag);
     BeginNormalPaletteFade(
         1 << (paletteIndex + 16),
-        gTasks[taskId].data[1],
-        initialBlendAmount,
+        gTasks[taskId].tDelay,
+        startBlendAmount,
         targetBlendAmount,
-        gTasks[taskId].data[5]);
+        gTasks[taskId].tBlendColor);
 
-    gTasks[taskId].data[2]--;
-    gTasks[taskId].data[8] ^= 1;
+    gTasks[taskId].tNumBlends--;
+    gTasks[taskId].tRestoreBlend ^= 1;
 }
 
-static void AnimTask_Normal_Step6(u8 taskId)
+static void AnimTask_BlendColorCycleByTagLoop(u8 taskId)
 {
-    u8 initialBlendAmount, targetBlendAmount;
+    u8 startBlendAmount, targetBlendAmount;
     if (!gPaletteFade.active)
     {
-        if (gTasks[taskId].data[2] > 0)
+        if (gTasks[taskId].tNumBlends > 0)
         {
-            if (gTasks[taskId].data[8] == 0)
+            if (!gTasks[taskId].tRestoreBlend)
             {
-                initialBlendAmount = gTasks[taskId].data[3];
-                targetBlendAmount = gTasks[taskId].data[4];
+                // Blend to designated color
+                startBlendAmount = gTasks[taskId].tInitialBlendY;
+                targetBlendAmount = gTasks[taskId].tTargetBlendY;
             }
             else
             {
-                initialBlendAmount = gTasks[taskId].data[4];
-                targetBlendAmount = gTasks[taskId].data[3];
+                // Blend back toward the initial blend amount
+                startBlendAmount = gTasks[taskId].tTargetBlendY;
+                targetBlendAmount = gTasks[taskId].tInitialBlendY;
             }
 
-            if (gTasks[taskId].data[2] == 1)
+            if (gTasks[taskId].tNumBlends == 1)
                 targetBlendAmount = 0;
 
-            AnimTask_Normal_Step5(taskId, initialBlendAmount, targetBlendAmount);
+            BlendColorCycleByTag(taskId, startBlendAmount, targetBlendAmount);
         }
         else
         {
@@ -562,278 +565,360 @@ static void AnimTask_Normal_Step6(u8 taskId)
     }
 }
 
-void AnimTask_Normal_Step7(u8 taskId)
+#undef tPalSelector
+#undef tPalTag
+#undef tDelay
+#undef tNumBlends
+#undef tInitialBlendY
+#undef tTargetBlendY
+#undef tBlendColor
+#undef tRestoreBlend
+
+// Flashes the specified anim tag with given color. Used e.g. to flash the particles red in Hyper Beam
+#define tTimer     data[0]
+#define tDelay     data[1]
+#define tNumBlends data[2]
+#define tColor1    data[3]
+#define tBlendY1   data[4]
+#define tColor2    data[5]
+#define tBlendY2   data[6]
+#define tAnimTag   data[7]
+void AnimTask_FlashAnimTagWithColor(u8 taskId)
 {
+    CMD_ARGS(tag, delay, numBlends, color1, blendY1, color2, blendY2);
+
     u8 paletteIndex;
 
-    gTasks[taskId].data[0] = gBattleAnimArgs[1];
-    gTasks[taskId].data[1] = gBattleAnimArgs[1];
-    gTasks[taskId].data[2] = gBattleAnimArgs[2];
-    gTasks[taskId].data[3] = gBattleAnimArgs[3];
-    gTasks[taskId].data[4] = gBattleAnimArgs[4];
-    gTasks[taskId].data[5] = gBattleAnimArgs[5];
-    gTasks[taskId].data[6] = gBattleAnimArgs[6];
-    gTasks[taskId].data[7] = gBattleAnimArgs[0];
+    gTasks[taskId].tTimer = cmd->delay;
+    gTasks[taskId].tDelay = cmd->delay;
+    gTasks[taskId].tNumBlends = cmd->numBlends;
+    gTasks[taskId].tColor1 = cmd->color1;
+    gTasks[taskId].tBlendY1 = cmd->blendY1;
+    gTasks[taskId].tColor2 = cmd->color2;
+    gTasks[taskId].tBlendY2 = cmd->blendY2;
+    gTasks[taskId].tAnimTag = cmd->tag;
 
-    paletteIndex = IndexOfSpritePaletteTag(gBattleAnimArgs[0]);
+    paletteIndex = IndexOfSpritePaletteTag(cmd->tag);
     BeginNormalPaletteFade(
         1 << (paletteIndex + 16),
         0,
-        gBattleAnimArgs[4],
-        gBattleAnimArgs[4],
-        gBattleAnimArgs[3]);
+        cmd->blendY1,
+        cmd->blendY1,
+        cmd->color1);
 
-    gTasks[taskId].func = AnimTask_Normal_Step8;
+    gTasks[taskId].func = AnimTask_FlashAnimTagWithColor_Step1;
 }
 
-static void AnimTask_Normal_Step8(u8 taskId)
+static void AnimTask_FlashAnimTagWithColor_Step1(u8 taskId)
 {
     u32 selectedPalettes;
 
-    if (gTasks[taskId].data[0] > 0)
+    if (gTasks[taskId].tTimer > 0)
     {
-        gTasks[taskId].data[0]--;
+        gTasks[taskId].tTimer--;
         return;
     }
 
     if (gPaletteFade.active)
         return;
 
-    if (gTasks[taskId].data[2] == 0)
+    if (gTasks[taskId].tNumBlends == 0)
     {
-        gTasks[taskId].func = AnimTask_Normal_Step9;
+        gTasks[taskId].func = AnimTask_FlashAnimTagWithColor_Step2;
         return;
     }
 
-    selectedPalettes = 1 << (IndexOfSpritePaletteTag(gTasks[taskId].data[7]) + 16);
-    if (gTasks[taskId].data[1] & 0x100)
+    selectedPalettes = 1 << (IndexOfSpritePaletteTag(gTasks[taskId].tAnimTag) + 16);
+    if (gTasks[taskId].tDelay & 0x100)
     {
         BeginNormalPaletteFade(
             selectedPalettes,
             0,
-            gTasks[taskId].data[4],
-            gTasks[taskId].data[4],
-            gTasks[taskId].data[3]);
+            gTasks[taskId].tBlendY1,
+            gTasks[taskId].tBlendY1,
+            gTasks[taskId].tColor1);
     }
     else
     {
         BeginNormalPaletteFade(
             selectedPalettes,
             0,
-            gTasks[taskId].data[6],
-            gTasks[taskId].data[6],
-            gTasks[taskId].data[5]);
+            gTasks[taskId].tBlendY2,
+            gTasks[taskId].tBlendY2,
+            gTasks[taskId].tColor2);
     }
 
-    gTasks[taskId].data[1] ^= 0x100;
-    gTasks[taskId].data[0] = gTasks[taskId].data[1] & 0xFF;
-    gTasks[taskId].data[2]--;
+    gTasks[taskId].tDelay ^= 0x100;
+    gTasks[taskId].tTimer = gTasks[taskId].tDelay & 0xFF;
+    gTasks[taskId].tNumBlends--;
 }
 
-static void AnimTask_Normal_Step9(u8 taskId)
+static void AnimTask_FlashAnimTagWithColor_Step2(u8 taskId)
 {
     u32 selectedPalettes;
 
     if (!gPaletteFade.active)
     {
-        selectedPalettes = 1 << (IndexOfSpritePaletteTag(gTasks[taskId].data[7]) + 16);
-        BeginNormalPaletteFade(selectedPalettes, 0, 0, 0, RGB(0, 0, 0));
+        selectedPalettes = 1 << (IndexOfSpritePaletteTag(gTasks[taskId].tAnimTag) + 16);
+        BeginNormalPaletteFade(selectedPalettes, 0, 0, 0, RGB_BLACK);
         DestroyAnimVisualTask(taskId);
     }
 }
 
-void AnimTask_Normal_Step10(u8 taskId)
+#undef tTimer
+#undef tDelay
+#undef tNumBlends
+#undef tColor1
+#undef tBlendY1
+#undef tColor2
+#undef tBlendY2
+#undef tAnimTag
+
+void AnimTask_InvertScreenColor(u8 taskId)
 {
+    CMD_ARGS(flagsScenery, flagsAttacker, flagsTarget);
+
     u32 selectedPalettes = 0;
     u8 attackerBattler = gBattleAnimAttacker;
     u8 targetBattler = gBattleAnimTarget;
 
-    if (gBattleAnimArgs[0] & 0x100)
-        selectedPalettes = GetBattlePalettesMask(1, 0, 0, 0, 0, 0, 0);
+    if (cmd->flagsScenery & (1 << 8))
+        selectedPalettes = GetBattlePalettesMask(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
 
-    if (gBattleAnimArgs[1] & 0x100)
+    if (cmd->flagsAttacker & (1 << 8))
         selectedPalettes |= (0x10000 << attackerBattler);
 
-    if (gBattleAnimArgs[2] & 0x100)
+    if (cmd->flagsTarget & (1 << 8))
         selectedPalettes |= (0x10000 << targetBattler);
 
     InvertPlttBuffer(selectedPalettes);
     DestroyAnimVisualTask(taskId);
 }
 
+// No battle animation script calls tint_palettes.
+#define tTimer         data[0]
+#define tLength        data[1]
+#define tFlagsScenery  data[2]
+#define tFlagsAttacker data[3]
+#define tFlagsTarget   data[4]
+#define tColorR        data[5]
+#define tColorG        data[6]
+#define tColorB        data[7]
 void AnimTask_TintPalettes(u8 taskId)
 {
+    CMD_ARGS(flagsScenery, flagsAttacker, flagsTarget, duration, r, g, b);
+
     u8 attackerBattler;
     u8 targetBattler;
     u8 paletteIndex;
     u32 selectedPalettes = 0;
 
-    if (gTasks[taskId].data[0] == 0)
+    if (gTasks[taskId].tTimer == 0)
     {
-        gTasks[taskId].data[2] = gBattleAnimArgs[0];
-        gTasks[taskId].data[3] = gBattleAnimArgs[1];
-        gTasks[taskId].data[4] = gBattleAnimArgs[2];
-        gTasks[taskId].data[1] = gBattleAnimArgs[3];
-        gTasks[taskId].data[5] = gBattleAnimArgs[4];
-        gTasks[taskId].data[6] = gBattleAnimArgs[5];
-        gTasks[taskId].data[7] = gBattleAnimArgs[6];
+        gTasks[taskId].tFlagsScenery = cmd->flagsScenery;
+        gTasks[taskId].tFlagsAttacker = cmd->flagsAttacker;
+        gTasks[taskId].tFlagsTarget = cmd->flagsTarget;
+        gTasks[taskId].tLength = cmd->duration;
+        gTasks[taskId].tColorR = cmd->r;
+        gTasks[taskId].tColorG = cmd->g;
+        gTasks[taskId].tColorB = cmd->b;
     }
 
-    gTasks[taskId].data[0]++;
+    gTasks[taskId].tTimer++;
     attackerBattler = gBattleAnimAttacker;
     targetBattler = gBattleAnimTarget;
 
-    if (gTasks[taskId].data[2] & 0x100)
-        selectedPalettes = 0x0000FFFF;
+    if (gTasks[taskId].tFlagsScenery & (1 << 8))
+        selectedPalettes = PALETTES_BG;
 
-    if (gTasks[taskId].data[2] & 0x1)
+    if (gTasks[taskId].tFlagsScenery & 1)
     {
         paletteIndex = IndexOfSpritePaletteTag(gSprites[gHealthboxSpriteIds[attackerBattler]].template->paletteTag);
-        selectedPalettes |= ((1 << paletteIndex) << 16);
+        selectedPalettes |= (1 << paletteIndex) << 16;
     }
 
-    if (gTasks[taskId].data[3] & 0x100)
-        selectedPalettes |= ((1 << attackerBattler) << 16);
+    if (gTasks[taskId].tFlagsAttacker & (1 << 8))
+        selectedPalettes |= (1 << attackerBattler) << 16;
 
-    if (gTasks[taskId].data[4] & 0x100)
-        selectedPalettes |= ((1 << targetBattler) << 16);
+    if (gTasks[taskId].tFlagsTarget & (1 << 8))
+        selectedPalettes |= (1 << targetBattler) << 16;
 
-    TintPlttBuffer(selectedPalettes, gTasks[taskId].data[5], gTasks[taskId].data[6], gTasks[taskId].data[7]);
-    if (gTasks[taskId].data[0] == gTasks[taskId].data[1])
+    TintPlttBuffer(selectedPalettes, gTasks[taskId].tColorR, gTasks[taskId].tColorG, gTasks[taskId].tColorB);
+    if (gTasks[taskId].tTimer == gTasks[taskId].tLength)
     {
         UnfadePlttBuffer(selectedPalettes);
         DestroyAnimVisualTask(taskId);
     }
 }
+#undef tTimer
+#undef tLength
+#undef tFlagsScenery
+#undef tFlagsAttacker
+#undef tFlagsTarget
+#undef tColorR
+#undef tColorG
+#undef tColorB
 
-static void Anim_Normal_Step5(struct Sprite *sprite)
+#define sShakeVelocity data[0]
+#define sShakeTimer    data[1]
+#define sShakeDuration data[2]
+#define sTimer         data[3]
+#define sOriginalValue data[4]
+#define sType          data[5]
+#define sShakePtrLo    data[6]
+#define sShakePtrHi    data[7]
+
+static void AnimShakeMonOrBattlePlatforms(struct Sprite *sprite)
 {
-    u16 var0;
+    CMD_ARGS(velocity, shakeTimer, shakeDuration, type, battlerSelector);
+    u16 monShakeTypeOffset;
 
     sprite->invisible = TRUE;
-    sprite->data[0] = -gBattleAnimArgs[0];
-    sprite->data[1] = gBattleAnimArgs[1];
-    sprite->data[2] = gBattleAnimArgs[1];
-    sprite->data[3] = gBattleAnimArgs[2];
+    sprite->sShakeVelocity = -cmd->velocity;
+    sprite->sShakeTimer = cmd->shakeTimer;
+    sprite->sShakeDuration = cmd->shakeTimer;
+    sprite->sTimer = cmd->shakeDuration;
 
-    switch (gBattleAnimArgs[3])
+    switch (cmd->type)
     {
-    case 0:
-        StoreSpriteCallbackInData(sprite, (void *)&gBattle_BG3_X);
+    case SHAKE_BG_X:
+        StoreSpriteCallbackInData6(sprite, (void *)&gBattle_BG3_X);
         break;
-    case 1:
-        StoreSpriteCallbackInData(sprite, (void *)&gBattle_BG3_Y);
+    case SHAKE_BG_Y:
+        StoreSpriteCallbackInData6(sprite, (void *)&gBattle_BG3_Y);
         break;
-    case 2:
-        StoreSpriteCallbackInData(sprite, (void *)&gSpriteCoordOffsetX);
+    case SHAKE_MON_X:
+        StoreSpriteCallbackInData6(sprite, (void *)&gSpriteCoordOffsetX);
         break;
     default:
-        StoreSpriteCallbackInData(sprite, (void *)&gSpriteCoordOffsetY);
+        StoreSpriteCallbackInData6(sprite, (void *)&gSpriteCoordOffsetY);
         break;
     }
 
     #if MODERN
-    sprite->data[4] = *(u16 *)(sprite->data[6] | (sprite->data[7] << 16));
+    sprite->sOriginalValue = *(u16 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16));
     #else
-    sprite->data[4] = *(u32 *)(sprite->data[6] | (sprite->data[7] << 16));
+    sprite->sOriginalValue = *(u32 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16));
     #endif
-    sprite->data[5] = gBattleAnimArgs[3];
-    var0 = sprite->data[5] - 2;
-    if (var0 < 2)
-        Anim_Normal_Step7();
+    sprite->sType = cmd->type;
+    monShakeTypeOffset = sprite->sType - SHAKE_MON_X;
+    if (monShakeTypeOffset < 2)
+        AnimShakeMonOrBattlePlatforms_UpdateCoordOffsetEnabled();
 
-    sprite->callback = Anim_Normal_Step6;
+    sprite->callback = AnimShakeMonOrBattlePlatforms_Step;
 }
 
-static void Anim_Normal_Step6(struct Sprite *sprite)
+static void AnimShakeMonOrBattlePlatforms_Step(struct Sprite *sprite)
 {
     u8 i;
-    u16 var0;
+    u16 monShakeTypeOffset;
 
-    if (sprite->data[3] > 0)
+    if (sprite->sTimer > 0)
     {
-        sprite->data[3]--;
-        if (sprite->data[1] > 0)
+        sprite->sTimer--;
+        if (sprite->sShakeTimer > 0)
         {
-            sprite->data[1]--;
+            sprite->sShakeTimer--;
         }
         else
         {
-            sprite->data[1] = sprite->data[2];
+            sprite->sShakeTimer = sprite->sShakeDuration;
             #if MODERN
-            *(u16 *)(sprite->data[6] | (sprite->data[7] << 16)) += sprite->data[0];
+            *(u16 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16)) += sprite->sShakeVelocity;
             #else
-            *(u32 *)(sprite->data[6] | (sprite->data[7] << 16)) += sprite->data[0];
+            *(u32 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16)) += sprite->sShakeVelocity;
             #endif
-            sprite->data[0] = -sprite->data[0];
+            sprite->sShakeVelocity = -sprite->sShakeVelocity;
         }
     }
     else
     {
         #if MODERN
-        *(u16 *)(sprite->data[6] | (sprite->data[7] << 16)) = sprite->data[4];
+        *(u16 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16)) = sprite->sOriginalValue;
         #else
-        *(u32 *)(sprite->data[6] | (sprite->data[7] << 16)) = sprite->data[4];
+        *(u32 *)(sprite->sShakePtrLo | (sprite->sShakePtrHi << 16)) = sprite->sOriginalValue;
         #endif
-        var0 = sprite->data[5] - 2;
-        if (var0 < 2)
+        monShakeTypeOffset = sprite->sType - SHAKE_MON_X;
+        if (monShakeTypeOffset < 2)
         {
             for (i = 0; i < gBattlersCount; i++)
-                gSprites[gBattlerSpriteIds[i]].coordOffsetEnabled = 0;
+                gSprites[gBattlerSpriteIds[i]].coordOffsetEnabled = FALSE;
         }
 
         DestroyAnimSprite(sprite);
     }
 }
 
-static void Anim_Normal_Step7(void)
+static void AnimShakeMonOrBattlePlatforms_UpdateCoordOffsetEnabled(void)
 {
-    gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = 0;
-    gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = 0;
+    // Matches AnimShakeMonOrBattlePlatforms.
+    CMD_ARGS(velocity, shakeTimer, shakeDuration, type, battlerSelector);
 
-    if (gBattleAnimArgs[4] == 2)
+    gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = FALSE;
+    gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = FALSE;
+
+    if (cmd->battlerSelector == SHAKE_MON_BOTH)
     {
-        gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = 1;
-        gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = 1;
+        gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = TRUE;
+        gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = TRUE;
     }
     else
     {
-        if (gBattleAnimArgs[4] == 0)
-            gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = 1;
+        if (cmd->battlerSelector == SHAKE_MON_ATTACKER)
+            gSprites[gBattlerSpriteIds[gBattleAnimAttacker]].coordOffsetEnabled = TRUE;
         else
-            gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = 1;
+            gSprites[gBattlerSpriteIds[gBattleAnimTarget]].coordOffsetEnabled = TRUE;
     }
 }
 
-void AnimTask_Normal_Step11(u8 taskId)
+#undef sShakeVelocity
+#undef sShakeTimer
+#undef sShakeDuration
+#undef sTimer
+#undef sOriginalValue
+#undef sType
+#undef sShakePtrLo
+#undef sShakePtrHi
+
+// Task data for AnimTask_ShakeBattlePlatforms
+#define tXOffset     data[0]
+#define tYOffset     data[1]
+#define tNumShakes   data[2]
+#define tTimer       data[3]
+#define tShakeDelay  data[8]
+
+// X alternates between opposite offsets. Y starts at yOffset, then alternates between -yOffset and 0.
+void AnimTask_ShakeBattlePlatforms(u8 taskId)
 {
-    gTasks[taskId].data[0] = gBattleAnimArgs[0];
-    gTasks[taskId].data[1] = gBattleAnimArgs[1];
-    gTasks[taskId].data[2] = gBattleAnimArgs[2];
-    gTasks[taskId].data[3] = gBattleAnimArgs[3];
-    gTasks[taskId].data[8] = gBattleAnimArgs[3];
-    gBattle_BG3_X = gBattleAnimArgs[0];
-    gBattle_BG3_Y = gBattleAnimArgs[1];
-    gTasks[taskId].func = AnimTask_Normal_Step12;
+    CMD_ARGS(xOffset, yOffset, shakes, delay);
+
+    gTasks[taskId].tXOffset = cmd->xOffset;
+    gTasks[taskId].tYOffset = cmd->yOffset;
+    gTasks[taskId].tNumShakes = cmd->shakes;
+    gTasks[taskId].tTimer = cmd->delay;
+    gTasks[taskId].tShakeDelay = cmd->delay;
+    gBattle_BG3_X = cmd->xOffset;
+    gBattle_BG3_Y = cmd->yOffset;
+    gTasks[taskId].func = AnimTask_ShakeBattlePlatforms_Step;
     gTasks[taskId].func(taskId);
 }
 
-static void AnimTask_Normal_Step12(u8 taskId)
+static void AnimTask_ShakeBattlePlatforms_Step(u8 taskId)
 {
-    if (gTasks[taskId].data[3] == 0)
+    if (gTasks[taskId].tTimer == 0)
     {
-        if (gBattle_BG3_X == gTasks[taskId].data[0])
-            gBattle_BG3_X = -gTasks[taskId].data[0];
+        if (gBattle_BG3_X == gTasks[taskId].tXOffset)
+            gBattle_BG3_X = -gTasks[taskId].tXOffset;
         else
-            gBattle_BG3_X = gTasks[taskId].data[0];
+            gBattle_BG3_X = gTasks[taskId].tXOffset;
 
-        if (gBattle_BG3_Y == -gTasks[taskId].data[1])
+        if (gBattle_BG3_Y == -gTasks[taskId].tYOffset)
             gBattle_BG3_Y = 0;
         else
-            gBattle_BG3_Y = -gTasks[taskId].data[1];
+            gBattle_BG3_Y = -gTasks[taskId].tYOffset;
 
-        gTasks[taskId].data[3] = gTasks[taskId].data[8];
-        if (--gTasks[taskId].data[2] == 0)
+        gTasks[taskId].tTimer = gTasks[taskId].tShakeDelay;
+        if (--gTasks[taskId].tNumShakes == 0)
         {
             gBattle_BG3_X = 0;
             gBattle_BG3_Y = 0;
@@ -842,99 +927,123 @@ static void AnimTask_Normal_Step12(u8 taskId)
     }
     else
     {
-        gTasks[taskId].data[3]--;
+        gTasks[taskId].tTimer--;
     }
 }
 
-static void AnimWaterImpact_Step8(struct Sprite *sprite)
+#undef tXOffset
+#undef tYOffset
+#undef tNumShakes
+#undef tTimer
+#undef tShakeDelay
+
+static void AnimHitSplatBasic(struct Sprite *sprite)
 {
-    StartSpriteAffineAnim(sprite, gBattleAnimArgs[3]);
-    if (gBattleAnimArgs[2] == 0)
-        InitAnimSpritePos(sprite, 1);
+    CMD_ARGS(x, y, relativeTo, animation);
+
+    StartSpriteAffineAnim(sprite, cmd->animation);
+    if (cmd->relativeTo == ANIM_ATTACKER)
+        InitSpritePosToAnimAttacker(sprite, TRUE);
     else
         InitSpritePosToAnimTarget(sprite, TRUE);
 
     sprite->callback = RunStoredCallbackWhenAffineAnimEnds;
-    StoreSpriteCallbackInData(sprite, DestroyAnimSprite);
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
 }
 
-static void AnimImpact_Step9(struct Sprite *sprite)
+// Same as basic hit splat but takes a length of time to persist for.
+static void AnimHitSplatPersistent(struct Sprite *sprite)
 {
-    StartSpriteAffineAnim(sprite, gBattleAnimArgs[3]);
-    if (gBattleAnimArgs[2] == 0)
-        InitAnimSpritePos(sprite, 1);
+    CMD_ARGS(x, y, relativeTo, animation, duration);
+
+    StartSpriteAffineAnim(sprite, cmd->animation);
+    if (cmd->relativeTo == ANIM_ATTACKER)
+        InitSpritePosToAnimAttacker(sprite, TRUE);
     else
         InitSpritePosToAnimTarget(sprite, TRUE);
 
-    sprite->data[0] = gBattleAnimArgs[4];
+    sprite->data[0] = cmd->duration;
     sprite->callback = RunStoredCallbackWhenAffineAnimEnds;
-    StoreSpriteCallbackInData(sprite, Anim_Flying_Step10);
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSpriteAfterTimer);
 }
 
-static void AnimImpact_Step10(struct Sprite *sprite)
+// Inverts the vertical offset for opposing attackers outside contests.
+// Used by Twineedle and Spike Cannon
+static void AnimHitSplatHandleInvert(struct Sprite *sprite)
 {
+    // Matches AnimHitSplatBasic.
+    CMD_ARGS(x, y, relativeTo, animation);
+
     if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER && !IsContest())
-        gBattleAnimArgs[1] = -gBattleAnimArgs[1];
+        cmd->y = -cmd->y;
 
-    AnimWaterImpact_Step8(sprite);
+    AnimHitSplatBasic(sprite);
 }
 
-static void AnimImpact_Step11(struct Sprite *sprite)
+static void AnimHitSplatRandom(struct Sprite *sprite)
 {
-    if (gBattleAnimArgs[1] == -1)
-        gBattleAnimArgs[1] = Random() & 3;
+    CMD_ARGS(relativeTo, animation);
 
-    StartSpriteAffineAnim(sprite, gBattleAnimArgs[1]);
-    if (gBattleAnimArgs[0] == 0)
-        InitAnimSpritePos(sprite, 0);
+    if (cmd->animation == -1)
+        cmd->animation = Random() & 3;
+
+    StartSpriteAffineAnim(sprite, cmd->animation);
+    if (cmd->relativeTo == ANIM_ATTACKER)
+        InitSpritePosToAnimAttacker(sprite, FALSE);
     else
         InitSpritePosToAnimTarget(sprite, FALSE);
 
     sprite->x2 += (Random() % 48) - 24;
     sprite->y2 += (Random() % 24) - 12;
 
-    StoreSpriteCallbackInData(sprite, DestroySpriteAndMatrix);
+    StoreSpriteCallbackInData6(sprite, DestroySpriteAndMatrix);
     sprite->callback = RunStoredCallbackWhenAffineAnimEnds;
 }
 
-static void AnimImpact_Step12(struct Sprite *sprite)
+static void AnimHitSplatOnMonEdge(struct Sprite *sprite)
 {
-    sprite->data[0] = GetAnimBattlerSpriteId(gBattleAnimArgs[0]);
+    CMD_ARGS(relativeTo, x, y, animation);
+
+    sprite->data[0] = GetAnimBattlerSpriteId(cmd->relativeTo);
     sprite->x = gSprites[sprite->data[0]].x + gSprites[sprite->data[0]].x2;
     sprite->y = gSprites[sprite->data[0]].y + gSprites[sprite->data[0]].y2;
-    sprite->x2 = gBattleAnimArgs[1];
-    sprite->y2 = gBattleAnimArgs[2];
-    StartSpriteAffineAnim(sprite, gBattleAnimArgs[3]);
-    StoreSpriteCallbackInData(sprite, DestroySpriteAndMatrix);
+    sprite->x2 = cmd->x;
+    sprite->y2 = cmd->y;
+    StartSpriteAffineAnim(sprite, cmd->animation);
+    StoreSpriteCallbackInData6(sprite, DestroySpriteAndMatrix);
     sprite->callback = RunStoredCallbackWhenAffineAnimEnds;
 }
 
-static void AnimCrossImpact_Step13(struct Sprite *sprite)
+static void AnimCrossImpact(struct Sprite *sprite)
 {
-    if (gBattleAnimArgs[2] == 0)
-        InitAnimSpritePos(sprite, 1);
+    CMD_ARGS(x, y, relativeTo, duration);
+
+    if (cmd->relativeTo == ANIM_ATTACKER)
+        InitSpritePosToAnimAttacker(sprite, TRUE);
     else
         InitSpritePosToAnimTarget(sprite, TRUE);
 
-    sprite->data[0] = gBattleAnimArgs[3];
-    StoreSpriteCallbackInData(sprite, DestroyAnimSprite);
+    sprite->data[0] = cmd->duration;
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
     sprite->callback = WaitAnimForDuration;
 }
 
-static void AnimImpact_Step14(struct Sprite *sprite)
+static void AnimFlashingHitSplat(struct Sprite *sprite)
 {
-    StartSpriteAffineAnim(sprite, gBattleAnimArgs[3]);
-    if (gBattleAnimArgs[2] == 0)
-        InitAnimSpritePos(sprite, 1);
+    CMD_ARGS(x, y, relativeTo, animation);
+
+    StartSpriteAffineAnim(sprite, cmd->animation);
+    if (cmd->relativeTo == ANIM_ATTACKER)
+        InitSpritePosToAnimAttacker(sprite, TRUE);
     else
         InitSpritePosToAnimTarget(sprite, TRUE);
 
-    sprite->callback = Anim_Normal_Step15;
+    sprite->callback = AnimFlashingHitSplat_Step;
 }
 
-static void Anim_Normal_Step15(struct Sprite *sprite)
+static void AnimFlashingHitSplat_Step(struct Sprite *sprite)
 {
-    sprite->invisible ^= 1;
+    sprite->invisible ^= TRUE;
     if (sprite->data[0]++ > 12)
         DestroyAnimSprite(sprite);
 }

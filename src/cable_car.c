@@ -1,112 +1,107 @@
-
-// Includes
 #include "global.h"
+#include "debug.h"
+#include "decompress.h"
+#include "event_data.h"
+#include "event_object_movement.h"
 #include "ewram.h"
-#include "overworld.h"
-#include "palette.h"
-#include "random.h"
+#include "field_weather.h"
+#include "graphics.h"
 #include "main.h"
 #include "menu.h"
-#include "script.h"
-#include "task.h"
-#include "sound.h"
-#include "graphics.h"
-#include "constants/songs.h"
-#include "decompress.h"
-#include "field_weather.h"
-#include "event_object_movement.h"
-#include "scanline_effect.h"
-#include "event_data.h"
+#include "overworld.h"
+#include "palette.h"
 #include "palette_util.h"
+#include "random.h"
+#include "roulette.h"
+#include "scanline_effect.h"
+#include "script.h"
+#include "sound.h"
+#include "start_menu.h"
+#include "task.h"
+#include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
 #include "constants/weather.h"
 
-extern u8 (*gMenuCallback)(void);
+#define GOING_DOWN gSpecialVar_0x8004
 
-// Static type declarations
+#define STATE_END 0xFF
 
-struct CableCarEwramStruct1
+enum {
+    TAG_CABLE_CAR = 1,
+    TAG_DOOR,
+    TAG_CABLE,
+};
+
+struct CableCar
 {
-    u8 unk_0000;
-    u8 unk_0001;
-    u8 unk_0002;
-    u8 unk_0003;
-    u16 unk_0004;
-    u16 unk_0006;
-    u8 unk_0008;
-    u8 unk_0009;
-    u8 filler_000a[2];
-    u8 unk_000c;
-    u8 unk_000d;
-    u8 filler_0000e[6];
-    u8 unk_0014;
-    u8 unk_0015;
-    u8 unk_0016;
-    u8 unk_0017;
-    u8 unk_0018;
-    u8 unk_0019;
-    u8 unk_001a;
-    u8 unk_001b;
-    u8 unk_001c;
-    u8 unk_001d;
-    u8 unk_001e;
-    u8 unk_001f;
-    u8 unk_0020;
-    u16 unk_0022[9][12];
-    u8 filler_00fa[2];
-    u16 unk_00fc[0x20][0x20];
-    u16 unk_08fc[0x20][0x20];
+    u8 bgTaskId;
+    u8 state;
+    u8 weather;
+    u16 weatherDelay;
+    u16 timer;
+    u8 bg0HorizontalOffset;
+    u8 bg0VerticalOffset;
+    u8 unused0[2];
+    u8 bg1HorizontalOffset;
+    u8 bg1VerticalOffset;
+    u8 unused1[6];
+    u8 bg3HorizontalOffset;
+    u8 bg3VerticalOffset;
+    u8 unused2[2];
+    u8 groundTileIdx;
+    u8 groundSegmentXStart;
+    u8 groundSegmentYStart;
+    u8 groundTilemapOffset;
+    u8 groundTimer; // Incremented, but does nothing
+    u8 groundXOffset;
+    u8 groundYOffset;
+    u8 groundXBase;
+    u8 groundYBase;
+    u16 groundTileBuffer[9][12];
+    u8 unused3[2];
+    u16 bg0TilemapBuffer[0x20][0x20];
+    u16 bg3TilemapBuffer[0x20][0x20];
 }; // size 0x10FC
 
 struct CableCarEwramStruct2
 {
-    /* 0x000 */ u16 mtChimneyTilemap[0xb4];
-    /* 0x168 */ u16 treeTilemap[0x1e0];
-    /* 0x528 */ u16 mountainTilemap[0x258];
-    /* 0x9d8 */ u16 pylonStemTilemap[0x628]; // size not actually known
+    /* 0x000 */ u16 groundTilemap[0xb4];
+    /* 0x168 */ u16 treesTilemap[0x1e0];
+    /* 0x528 */ u16 bgMountainsTilemap[0x258];
+    /* 0x9d8 */ u16 pylonPoleTilemap[0x628]; // The pole uses 2 x 30 tiles. The full buffer size is unknown.
 };
 
-// Static RAM declarations
+static EWRAM_DATA struct CableCar *sCableCar = NULL;
+static EWRAM_DATA u8 sGroundX_Up = 0;
+static EWRAM_DATA u8 sGroundY_Up = 0;
+static EWRAM_DATA u8 sGroundSegmentY_Up = 0;
+static EWRAM_DATA u8 sGroundX_Down = 0;
+static EWRAM_DATA u8 sGroundY_Down = 0;
+static EWRAM_DATA u8 sGroundSegmentY_Down = 0;
+EWRAM_DATA u32 filler_02038F78 = 0;
 
-EWRAM_DATA struct CableCarEwramStruct1 *sCableCarPtr = NULL;
-EWRAM_DATA u8 sGroundX_Up = 0;
-EWRAM_DATA u8 sGroundY_Up = 0;
-EWRAM_DATA u8 sGroundSegmentY_Up = 0;
-EWRAM_DATA u8 sGroundX_Down = 0;
-EWRAM_DATA u8 sGroundY_Down = 0;
-EWRAM_DATA u8 sGroundSegmentY_Down = 0;
-EWRAM_DATA u32 sCableCarUnusedWork = 0;
-
-// Static ROM declarations
-
-static void CableCarMainCallback_Setup(void);
-static void CableCarMainCallback_Run(void);
-static void CB2_LoadCableCar(u8 taskId);
-static void Task_AnimateBgGoingUp(u8 taskId);
-static void Task_AnimateBgGoingDown(u8 taskId);
-static void CableCarVblankCallback(void);
-static void nullsub_76(struct Sprite *sprite);
-static void SpriteCB_CableCar(struct Sprite *sprite);
-static void DestroySpriteUpdate(struct Sprite *sprite);
-static void DestroySpriteFinish(struct Sprite *sprite);
-static void SetBgRegs(u8);
-static void LoadSprites(void);
-static void SetCableCarPtrInitialize(void);
-static void SetCableCarPtrUpdate(void);
+static void CB2_LoadCableCar(void);
+static void SetBgRegs(bool8);
+static void CreateCableCarSprites(void);
+static void InitGroundTilemapData(bool8);
+static void Task_CableCar(u8);
+static void Task_AnimateBgGoingUp(u8);
+static void Task_AnimateBgGoingDown(u8);
+static void VBlankCB_CableCar(void);
+static void CB2_CableCar(void);
+static void AnimateGroundGoingUp(void);
+static void AnimateGroundGoingDown(void);
+static void SpriteCB_CableCar(struct Sprite *);
+static void SpriteCB_Cable(struct Sprite *);
 static void DrawNextGroundSegmentGoingUp(void);
 static void DrawNextGroundSegmentGoingDown(void);
-static void SetCableCarPtr(u8);
 
-// .rodata
-
-
-static const u8 gCableCarMtChimneyTilemap[] = INCBIN_U8("graphics/misc/cable_car_mt_chimney_map.bin.lz");
-
-static const u8 gCableCarTreeTilemap[] = INCBIN_U8("graphics/misc/cable_car_tree_map.bin.lz");
-
-static const u8 gCableCarMountainTilemap[] = INCBIN_U8("graphics/misc/cable_car_mountain_map.bin.lz");
-
-static const u16 gCableCarPylonHookTilemapEntries[] = {
+static const u16 sGround_Tilemap[] = INCGFX_U16("graphics/cable_car/ground.bin", ".lz");
+static const u16 sTrees_Tilemap[] = INCGFX_U16("graphics/cable_car/trees.bin", ".lz");
+static const u16 sBgMountains_Tilemap[] = INCGFX_U16("graphics/cable_car/bg_mountains.bin", ".lz");
+static const u16 sPylonTop_Tilemap[] = {
     0x3000,
     0x3001,
     0x3002,
@@ -118,75 +113,100 @@ static const u16 gCableCarPylonHookTilemapEntries[] = {
     0x3008,
     0x3009
 };
+static const u16 sPylonPole_Tilemap[] = INCGFX_U16("graphics/cable_car/pylon_pole.bin", ".lz");
 
-static const u8 gCableCarPylonStemTilemap[] = INCBIN_U8("graphics/misc/cable_car_pylon_stem_map.bin.lz");
-
-static const struct CompressedSpriteSheet sCableCarSpriteSheets[] = {
-    { gCableCar_Gfx,     0x800, 1 },
-    { gCableCarDoor_Gfx,  0x40, 2 },
-    { gCableCarCord_Gfx,  0x80, 3 },
-    {                             }
-};
-static const struct SpritePalette sCableCarSpritePalettes[] = {
-    { gCableCar_Pal, 1 },
-    {                  }
+static const struct CompressedSpriteSheet sSpriteSheets[] = {
+    { gCableCar_Gfx,      0x800, TAG_CABLE_CAR },
+    { gCableCarDoor_Gfx,   0x40, TAG_DOOR },
+    { gCableCarCable_Gfx,  0x80, TAG_CABLE },
+    { },
 };
 
-static const struct OamData gOamData_AffineDouble_ObjNormal_64x64_6 = {
+static const struct SpritePalette sSpritePalettes[] = {
+    { gCableCar_Pal, TAG_CABLE_CAR },
+    { }
+};
+
+static const struct OamData sOam_CableCar =
+{
+    .y = 0,
     .affineMode = ST_OAM_AFFINE_DOUBLE,
-    .size = 3,
-    .priority = 2
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
 };
 
-static const struct OamData gOamData_AffineDouble_ObjNormal_16x8_3 = {
+static const struct OamData sOam_CableCarDoor =
+{
+    .y = 0,
     .affineMode = ST_OAM_AFFINE_DOUBLE,
-    .shape = ST_OAM_H_RECTANGLE,
-    .priority = 2
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x8),
+    .x = 0,
+    .size = SPRITE_SIZE(16x8),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
 };
 
-static const struct OamData gOamData_AffineDouble_ObjNormal_16x16 = {
+static const struct OamData sOam_Cable =
+{
+    .y = 0,
     .affineMode = ST_OAM_AFFINE_DOUBLE,
-    .size = 1,
-    .priority = 2
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
+    .x = 0,
+    .size = SPRITE_SIZE(16x16),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
 };
 
-static const struct SpriteTemplate gCableCarSpriteTemplate001[] =
+static const struct SpriteTemplate sSpriteTemplates_CableCar[] =
 {
     {
-        .tileTag = 1,
-        .paletteTag = 1,
-        .oam = &gOamData_AffineDouble_ObjNormal_64x64_6,
+        .tileTag = TAG_CABLE_CAR,
+        .paletteTag = TAG_CABLE_CAR,
+        .oam = &sOam_CableCar,
         .anims = gDummySpriteAnimTable,
         .images = NULL,
         .affineAnims = gDummySpriteAffineAnimTable,
         .callback = SpriteCB_CableCar,
     },
     {
-        .tileTag = 2,
-        .paletteTag = 1,
-        .oam = &gOamData_AffineDouble_ObjNormal_16x8_3,
+        .tileTag = TAG_DOOR,
+        .paletteTag = TAG_CABLE_CAR,
+        .oam = &sOam_CableCarDoor,
         .anims = gDummySpriteAnimTable,
         .images = NULL,
         .affineAnims = gDummySpriteAffineAnimTable,
         .callback = SpriteCB_CableCar,
     },
-    {
-        .tileTag = 3,
-        .paletteTag = 1,
-        .oam = &gOamData_AffineDouble_ObjNormal_16x16,
-        .anims = gDummySpriteAnimTable,
-        .images = NULL,
-        .affineAnims = gDummySpriteAffineAnimTable,
-        .callback = nullsub_76,
-    }
 };
 
+static const struct SpriteTemplate sSpriteTemplate_Cable =
+{
+    .tileTag = TAG_CABLE,
+    .paletteTag = TAG_CABLE_CAR,
+    .oam = &sOam_Cable,
+    .anims = gDummySpriteAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_Cable,
+};
 
-static void CableCarTask1(u8 taskId)
+static void Task_LoadCableCar(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        SetMainCallback2(CableCarMainCallback_Setup);
+        SetMainCallback2(CB2_LoadCableCar);
         DestroyTask(taskId);
     }
 }
@@ -194,126 +214,114 @@ static void CableCarTask1(u8 taskId)
 void CableCar(void)
 {
     LockPlayerFieldControls();
-    CreateTask(CableCarTask1, 1);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+    CreateTask(Task_LoadCableCar, 1);
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
 }
 
-
-static void CableCarMainCallback_Setup(void)
+static void CB2_LoadCableCar(void)
 {
-    u8 i;
-    u16 imebak;
+    u8 i = 0;
 
     switch (gMain.state)
     {
-        case 0:
-        default:
-            SetVBlankCallback(NULL);
-            ScanlineEffect_Stop();
-            DmaFill16Large(3, 0, VRAM, VRAM_SIZE, 0x1000);
-            DmaFill32Defvars(3, 0, OAM, OAM_SIZE);
-            DmaFill16Defvars(3, 0, PLTT, PLTT_SIZE);
-            sCableCarPtr = eCableCar1;
-            DmaFill16Large(3, 0, eCableCar1, 0x10FC, 0x1000);
+    case 0:
+    default:
+        SetVBlankCallback(NULL);
+        ScanlineEffect_Stop();
+        DmaFillLarge16(3, 0, (void *)VRAM, VRAM_SIZE, 0x1000);
+        DmaFill32Defvars(3, 0, (void *)OAM, OAM_SIZE);
+        DmaFill16Defvars(3, 0, (void *)PLTT, PLTT_SIZE);
+        sCableCar = eCableCar1;
+        DmaFillLarge16(3, 0, eCableCar1, sizeof(*sCableCar), 0x1000);
+        gMain.state++;
+        break;
+    case 1:
+        ResetSpriteData();
+        ResetTasks();
+        FreeAllSpritePalettes();
+        ResetPaletteFade();
+        StartWeather();
+        for (i = 0; i < NUM_ASH_SPRITES; i++)
+            gWeatherPtr->sprites.s2.ashSprites[i] = NULL;
+
+        InitMapMusic();
+        ResetMapMusic();
+        gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+        gMain.state++;
+        break;
+    case 2:
+        for (i = 0; i < ARRAY_COUNT(sSpriteSheets) - 1; i++)
+            LoadCompressedSpriteSheet(&sSpriteSheets[i]);
+
+        LoadSpritePalettes(sSpritePalettes);
+        LZDecompressWram((const u32 *)sGround_Tilemap, eCableCar2->groundTilemap);
+        LZDecompressWram((const u32 *)sTrees_Tilemap, eCableCar2->treesTilemap);
+        LZDecompressWram((const u32 *)sBgMountains_Tilemap, eCableCar2->bgMountainsTilemap);
+        LZDecompressWram((const u32 *)sPylonPole_Tilemap, eCableCar2->pylonPoleTilemap);
+        LoadPalette(gCableCarBg_Pal, BG_PLTT_ID(0), 4 * PLTT_SIZE_4BPP);
+        LZ77UnCompVram(gCableCarBg_Gfx, (u16 *)BG_VRAM);
+        gMain.state++;
+        break;
+    case 3:
+        CreateCableCarSprites();
+        RunTasks();
+        gMain.state++;
+        break;
+    case 4:
+        if (sCableCar->weather == WEATHER_VOLCANIC_ASH)
+        {
             gMain.state++;
-            break;
-        case 1:
-            ResetSpriteData();
-            ResetTasks();
-            FreeAllSpritePalettes();
-            ResetPaletteFade();
-            StartWeather();
-            for (i = 0; i < 20; i++)
+        }
+        else if (gWeatherPtr->sprites.s2.ashSprites[0])
+        {
+            for (i = 0; i < NUM_ASH_SPRITES; i++)
             {
-                gWeatherPtr->sprites.s2.ashSprites[i] = NULL;
+                if (gWeatherPtr->sprites.s2.ashSprites[i])
+                    gWeatherPtr->sprites.s2.ashSprites[i]->oam.priority = 0;
             }
-            InitMapMusic();
-            ResetMapMusic();
-            gSpriteCoordOffsetX = gSpriteCoordOffsetY = 0;
+
             gMain.state++;
-            break;
-        case 2:
-            for (i = 0; i < 3; i++)
-            {
-                LoadCompressedObjectPic(&sCableCarSpriteSheets[i]);
-            }
-            LoadSpritePalettes(sCableCarSpritePalettes);
-            LZDecompressWram(gCableCarMtChimneyTilemap, eCableCar2->mtChimneyTilemap);
-            LZDecompressWram(gCableCarTreeTilemap, eCableCar2->treeTilemap);
-            LZDecompressWram(gCableCarMountainTilemap, eCableCar2->mountainTilemap);
-            LZDecompressWram(gCableCarPylonStemTilemap, eCableCar2->pylonStemTilemap);
-            LoadPalette(gCableCarBG_Pal, 0, 0x80);
-            LZ77UnCompVram(gCableCarBG_Gfx, (u16 *)BG_VRAM);
-            gMain.state++;
-            break;
-        case 3:
-            LoadSprites();
-            RunTasks();
-            gMain.state++;
-            break;
-        case 4:
-            if (sCableCarPtr->unk_0002 == 7)
-            {
-                gMain.state++;
-            }
-            else if (gWeatherPtr->sprites.s2.ashSprites[0] != NULL)
-            {
-                for (i = 0; i < 20; i++)
-                {
-                    if (gWeatherPtr->sprites.s2.ashSprites[i] != NULL)
-                    {
-                        gWeatherPtr->sprites.s2.ashSprites[i]->oam.priority = 0;
-                    }
-                }
-                gMain.state++;
-            }
-            break;
-        case 5:
-            CableCarUtil_CopyWrapped((void *)BG_SCREEN_ADDR(29), eCableCar2->treeTilemap, 0, 17, 32, 15);
-            CableCarUtil_CopyWrapped((void *)BG_SCREEN_ADDR(30), eCableCar2->mountainTilemap, 0, 0, 30, 20);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_08fc, gCableCarPylonHookTilemapEntries, 0, 0, 5, 2);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_08fc, eCableCar2->pylonStemTilemap, 0, 2, 2, 20);
-            gMain.state++;
-            break;
-        case 6:
-            SetCableCarPtr(gSpecialVar_0x8004);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x48, 0, 14, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x6C, 12, 17, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x90, 24, 20, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x00, 0, 17, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x24, 0, 20, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x00, 12, 20, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x24, 12, 23, 12, 3);
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x00, 24, 23, 12, 3);
-            gMain.state++;
-            break;
-        case 7:
-            BeginNormalPaletteFade(0xFFFFFFFF, 3, 16, 0, RGB(0, 0, 0));
-            FadeInNewBGM(MUS_CABLE_CAR, 1);
-            SetBgRegs(1);
-            gMain.state++;
-            break;
-        case 8:
-            imebak = REG_IME;
-            REG_IME = 0;
-            REG_IE |= INTR_FLAG_VBLANK;
-            REG_IME = imebak;
-            SetVBlankCallback(CableCarVblankCallback);
-            SetMainCallback2(CableCarMainCallback_Run);
-            CreateTask(CB2_LoadCableCar, 0);
-            if (gSpecialVar_0x8004 == 0)
-            {
-                sCableCarPtr->unk_0000 = CreateTask(Task_AnimateBgGoingUp, 1);
-            }
-            else
-            {
-                sCableCarPtr->unk_0000 = CreateTask(Task_AnimateBgGoingDown, 1);
-            }
-            break;
+        }
+        break;
+    case 5:
+        CableCarUtil_CopyWrapped((void *)BG_SCREEN_ADDR(29), eCableCar2->treesTilemap, 0, 17, 32, 15);
+        CableCarUtil_CopyWrapped((void *)BG_SCREEN_ADDR(30), eCableCar2->bgMountainsTilemap, 0, 0, 30, 20);
+        CableCarUtil_CopyWrapped(sCableCar->bg3TilemapBuffer, sPylonTop_Tilemap, 0, 0, 5, 2);
+        CableCarUtil_CopyWrapped(sCableCar->bg3TilemapBuffer, eCableCar2->pylonPoleTilemap, 0, 2, 2, 20);
+        gMain.state++;
+        break;
+    case 6:
+        InitGroundTilemapData(GOING_DOWN);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x48, 0, 14, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x6C, 12, 17, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x90, 24, 20, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x00, 0, 17, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x24, 0, 20, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x00, 12, 20, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x24, 12, 23, 12, 3);
+        CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x00, 24, 23, 12, 3);
+        gMain.state++;
+        break;
+    case 7:
+        BeginNormalPaletteFade(PALETTES_ALL, 3, 16, 0, RGB_BLACK);
+        FadeInNewBGM(MUS_CABLE_CAR, 1);
+        SetBgRegs(TRUE);
+        gMain.state++;
+        break;
+    case 8:
+        IntrEnable(INTR_FLAG_VBLANK);
+        SetVBlankCallback(VBlankCB_CableCar);
+        SetMainCallback2(CB2_CableCar);
+        CreateTask(Task_CableCar, 0);
+        if (!GOING_DOWN)
+            sCableCar->bgTaskId = CreateTask(Task_AnimateBgGoingUp, 1);
+        else
+            sCableCar->bgTaskId = CreateTask(Task_AnimateBgGoingDown, 1);
+        break;
     }
 }
 
-static void CableCarMainCallback_Run(void)
+static void CB2_CableCar(void)
 {
     RunTasks();
     AnimateSprites();
@@ -324,405 +332,411 @@ static void CableCarMainCallback_Run(void)
 
 static void CB2_EndCableCar(void)
 {
-    u8 i;
+    u8 i = 0;
 
-    i = 0;
-    SetBgRegs(0);
+    SetBgRegs(FALSE);
     gSpriteCoordOffsetX = 0;
     SetCurrentAndNextWeatherNoDelay(WEATHER_NONE);
-    for (; i < 20; i++)
-    {
+    for (i = 0; i < NUM_ASH_SPRITES; i++)
         gWeatherPtr->sprites.s2.ashSprites[i] = NULL;
-    }
+
     ResetTasks();
     ResetSpriteData();
     ResetPaletteFade();
-    DmaFill32Large(3, 0, gSharedMem, 0x20000, 0x1000);
-    sCableCarPtr = NULL;
-    DmaFill16Large(3, 0, VRAM, VRAM_SIZE, 0x1000);
-    DmaFill32Defvars(3, 0, OAM, OAM_SIZE);
-    DmaFill16Defvars(3, 0, PLTT, PLTT_SIZE);
+    DmaFillLarge32(3, 0, gSharedMem, 0x20000, 0x1000);
+    sCableCar = NULL;
+    DmaFillLarge16(3, 0, (void *)VRAM, VRAM_SIZE, 0x1000);
+    DmaFill32Defvars(3, 0, (void *)OAM, OAM_SIZE);
+    DmaFill16Defvars(3, 0, (void *)PLTT, PLTT_SIZE);
     WarpIntoMap();
     gFieldCallback = NULL;
     SetMainCallback2(CB2_LoadMap);
 }
 
-static void CB2_LoadCableCar(u8 taskId)
+static void Task_CableCar(u8 taskId)
 {
-    u8 i;
+    u8 i = 0;
 
-    i = 0;
-    sCableCarPtr->unk_0006++;
-    switch (sCableCarPtr->unk_0001)
+    sCableCar->timer++;
+    switch (sCableCar->state)
     {
-        case 0:
-            if (sCableCarPtr->unk_0006 == sCableCarPtr->unk_0004)
+    case 0:
+        // Wait to change weather
+        if (sCableCar->timer == sCableCar->weatherDelay)
+        {
+            SetNextWeather(sCableCar->weather);
+            sCableCar->state = 1;
+        }
+        break;
+    case 1:
+        // Update ash sprites
+        switch (sCableCar->weather)
+        {
+        case WEATHER_VOLCANIC_ASH:
+            if (gWeatherPtr->sprites.s2.ashSprites[0] != NULL && gWeatherPtr->sprites.s2.ashSprites[0]->oam.priority != 0)
             {
-                ChangeWeather(sCableCarPtr->unk_0002);
-                sCableCarPtr->unk_0001 = 1;
+                for (; i < NUM_ASH_SPRITES; i++)
+                {
+                    if (gWeatherPtr->sprites.s2.ashSprites[i])
+                        gWeatherPtr->sprites.s2.ashSprites[i]->oam.priority = 0;
+                }
+
+                sCableCar->state = 2;
             }
             break;
-        case 1:
-            switch (sCableCarPtr->unk_0002)
+        case WEATHER_SUNNY:
+            if (gWeatherPtr->currWeather == WEATHER_SUNNY)
             {
-                case 7:
-                    if (gWeatherPtr->sprites.s2.ashSprites[0] != NULL && gWeatherPtr->sprites.s2.ashSprites[0]->oam.priority != 0)
-                    {
-                        for (; i < 20; i++)
-                        {
-                            if (gWeatherPtr->sprites.s2.ashSprites[i] != NULL)
-                            {
-                                gWeatherPtr->sprites.s2.ashSprites[i]->oam.priority = 0;
-                            }
-                        }
-                        sCableCarPtr->unk_0001 = 2;
-                    }
-                    break;
-                case 2:
-                    if (gWeatherPtr->currWeather == 2)
-                    {
-                        sCableCarPtr->unk_0001 = 2;
-                    }
-                    else if (sCableCarPtr->unk_0006 >= sCableCarPtr->unk_0004 + 8)
-                    {
-                        for (; i < 20; i++)
-                        {
-                            if (gWeatherPtr->sprites.s2.ashSprites[i] != NULL)
-                            {
-                                gWeatherPtr->sprites.s2.ashSprites[i]->invisible ^= TRUE;
-                            }
-                        }
-                    }
-                    break;
+                sCableCar->state = 2;
+            }
+            else if (sCableCar->timer >= sCableCar->weatherDelay + 8)
+            {
+                for (; i < NUM_ASH_SPRITES; i++)
+                {
+                    if (gWeatherPtr->sprites.s2.ashSprites[i])
+                        gWeatherPtr->sprites.s2.ashSprites[i]->invisible ^= TRUE;
+                }
             }
             break;
-        case 2:
-            if (sCableCarPtr->unk_0006 == 570)
-            {
-                sCableCarPtr->unk_0001 = 3;
-                BeginNormalPaletteFade(0xFFFFFFFF, 3, 0, 16, RGB(0, 0, 0));
-                FadeOutBGM(4);
-            }
-            break;
-        case 3:
-            if (!gPaletteFade.active)
-            {
-                sCableCarPtr->unk_0001 = 255;
-            }
-            break;
-        case 255:
-            SetVBlankCallback(NULL);
-            DestroyTask(taskId);
-            DestroyTask(sCableCarPtr->unk_0000);
-            SetMainCallback2(CB2_EndCableCar);
-            break;
+        }
+        break;
+    case 2:
+        // Wait to fade out
+        if (sCableCar->timer == 570)
+        {
+            sCableCar->state = 3;
+            BeginNormalPaletteFade(PALETTES_ALL, 3, 0, 16, RGB_BLACK);
+            FadeOutBGM(4);
+        }
+        break;
+    case 3:
+        // Wait for fade out
+        if (!gPaletteFade.active)
+            sCableCar->state = STATE_END;
+        break;
+    case STATE_END:
+        SetVBlankCallback(NULL);
+        DestroyTask(taskId);
+        DestroyTask(sCableCar->bgTaskId);
+        SetMainCallback2(CB2_EndCableCar);
+        break;
     }
 }
 
 static void Task_AnimateBgGoingUp(u8 taskId)
 {
-    if (sCableCarPtr->unk_0001 != 255)
+    if (sCableCar->state != STATE_END)
     {
-        sCableCarPtr->unk_0014--;
-        if ((sCableCarPtr->unk_0006 % 2) == 0)
+        sCableCar->bg3HorizontalOffset--;
+        if ((sCableCar->timer % 2) == 0)
+            sCableCar->bg3VerticalOffset--;
+
+        if ((sCableCar->timer % 8) == 0)
         {
-            sCableCarPtr->unk_0015--;
+            sCableCar->bg1HorizontalOffset--;
+            sCableCar->bg1VerticalOffset--;
         }
-        if ((sCableCarPtr->unk_0006 % 8) == 0)
+
+        switch (sCableCar->bg3HorizontalOffset)
         {
-            sCableCarPtr->unk_000c--;
-            sCableCarPtr->unk_000d--;
-        }
-        switch (sCableCarPtr->unk_0014)
-        {
-            case 175:
-                CableCarUtil_FillWrapped(sCableCarPtr->unk_08fc, 0, 0, 22, 2, 10);
-                break;
-            case 40:
-                CableCarUtil_FillWrapped(sCableCarPtr->unk_08fc, 0, 3, 0, 2, 2);
-                break;
-            case 32:
-                CableCarUtil_FillWrapped(sCableCarPtr->unk_08fc, 0, 2, 0, 1, 2);
-                break;
-            case 16:
-                CableCarUtil_CopyWrapped(sCableCarPtr->unk_08fc, gCableCarPylonHookTilemapEntries, 0, 0, 5, 2);
-                CableCarUtil_CopyWrapped(sCableCarPtr->unk_08fc, eCableCar2->pylonStemTilemap, 0, 2, 2, 30);
-                sCableCarPtr->unk_0015 = 64;
-                break;
+        case 175:
+            CableCarUtil_FillWrapped(sCableCar->bg3TilemapBuffer, 0, 0, 22, 2, 10);
+            break;
+        case 40:
+            CableCarUtil_FillWrapped(sCableCar->bg3TilemapBuffer, 0, 3, 0, 2, 2);
+            break;
+        case 32:
+            CableCarUtil_FillWrapped(sCableCar->bg3TilemapBuffer, 0, 2, 0, 1, 2);
+            break;
+        case 16:
+            CableCarUtil_CopyWrapped(sCableCar->bg3TilemapBuffer, sPylonTop_Tilemap, 0, 0, 5, 2);
+            CableCarUtil_CopyWrapped(sCableCar->bg3TilemapBuffer, eCableCar2->pylonPoleTilemap, 0, 2, 2, 30);
+            sCableCar->bg3VerticalOffset = 64;
+            break;
         }
     }
-    SetCableCarPtrInitialize();
+
+    AnimateGroundGoingUp();
     gSpriteCoordOffsetX = (gSpriteCoordOffsetX + 1) % 128;
 }
 
 static void Task_AnimateBgGoingDown(u8 taskId)
 {
-    if (sCableCarPtr->unk_0001 != 255)
+    if (sCableCar->state != STATE_END)
     {
-        sCableCarPtr->unk_0014++;
-        if ((sCableCarPtr->unk_0006 % 2) == 0)
+        sCableCar->bg3HorizontalOffset++;
+        if ((sCableCar->timer % 2) == 0)
+            sCableCar->bg3VerticalOffset++;
+
+        if ((sCableCar->timer % 8) == 0)
         {
-            sCableCarPtr->unk_0015++;
+            sCableCar->bg1HorizontalOffset++;
+            sCableCar->bg1VerticalOffset++;
         }
-        if ((sCableCarPtr->unk_0006 % 8) == 0)
+
+        switch (sCableCar->bg3HorizontalOffset)
         {
-            sCableCarPtr->unk_000c++;
-            sCableCarPtr->unk_000d++;
-        }
-        switch (sCableCarPtr->unk_0014)
-        {
-            case 176:
-                CableCarUtil_CopyWrapped(sCableCarPtr->unk_08fc, eCableCar2->pylonStemTilemap, 0, 2, 2, 30);
-                break;
-            case 16:
-                CableCarUtil_FillWrapped(sCableCarPtr->unk_08fc, 0, 2, 0, 3, 2);
-                CableCarUtil_FillWrapped(sCableCarPtr->unk_08fc, 0, 0, 22, 2, 10);
-                sCableCarPtr->unk_0015 = 192;
-                break;
-            case 32:
-                sCableCarPtr->unk_08fc[0][2] = (gCableCarPylonHookTilemapEntries + 2)[0];
-                sCableCarPtr->unk_08fc[0][3] = (gCableCarPylonHookTilemapEntries + 2)[1];
-                sCableCarPtr->unk_08fc[1][2] = (gCableCarPylonHookTilemapEntries + 2)[5];
-                sCableCarPtr->unk_08fc[1][3] = (gCableCarPylonHookTilemapEntries + 2)[6];
-                break;
-            case 40:
-                sCableCarPtr->unk_08fc[0][4] = (gCableCarPylonHookTilemapEntries + 4)[0];
-                sCableCarPtr->unk_08fc[1][4] = (gCableCarPylonHookTilemapEntries + 4)[5];
-                break;
+        case 176:
+            CableCarUtil_CopyWrapped(sCableCar->bg3TilemapBuffer, eCableCar2->pylonPoleTilemap, 0, 2, 2, 30);
+            break;
+        case 16:
+            CableCarUtil_FillWrapped(sCableCar->bg3TilemapBuffer, 0, 2, 0, 3, 2);
+            CableCarUtil_FillWrapped(sCableCar->bg3TilemapBuffer, 0, 0, 22, 2, 10);
+            sCableCar->bg3VerticalOffset = 192;
+            break;
+        case 32:
+            sCableCar->bg3TilemapBuffer[0][2] = (sPylonTop_Tilemap + 2)[0];
+            sCableCar->bg3TilemapBuffer[0][3] = (sPylonTop_Tilemap + 2)[1];
+            sCableCar->bg3TilemapBuffer[1][2] = (sPylonTop_Tilemap + 2)[5];
+            sCableCar->bg3TilemapBuffer[1][3] = (sPylonTop_Tilemap + 2)[6];
+            break;
+        case 40:
+            sCableCar->bg3TilemapBuffer[0][4] = (sPylonTop_Tilemap + 4)[0];
+            sCableCar->bg3TilemapBuffer[1][4] = (sPylonTop_Tilemap + 4)[5];
+            break;
         }
     }
-    SetCableCarPtrUpdate();
-    if (sCableCarPtr->unk_0006 < sCableCarPtr->unk_0004) {
+
+    AnimateGroundGoingDown();
+    if (sCableCar->timer < sCableCar->weatherDelay)
         gSpriteCoordOffsetX = (gSpriteCoordOffsetX + 247) % 248;
-    }
     else
-    {
-        gWeatherPtr->unknown_6FC = (gWeatherPtr->unknown_6FC + 247) % 248;
-    }
+        gWeatherPtr->ashBaseSpritesX = (gWeatherPtr->ashBaseSpritesX + 247) % 248;
 }
 
-static void CableCarVblankCallback(void)
+static void VBlankCB_CableCar(void)
 {
-    DmaCopy16(3, sCableCarPtr->unk_00fc, BG_SCREEN_ADDR(28), 0x800);
-    DmaCopy16(3, sCableCarPtr->unk_08fc, BG_SCREEN_ADDR(31), 0x800);
-    REG_BG3HOFS = sCableCarPtr->unk_0014;
-    REG_BG3VOFS = sCableCarPtr->unk_0015;
-    REG_BG1HOFS = sCableCarPtr->unk_000c;
-    REG_BG1VOFS = sCableCarPtr->unk_000d;
-    REG_BG0HOFS = sCableCarPtr->unk_0008;
-    REG_BG0VOFS = sCableCarPtr->unk_0009;
+    DmaCopy16(3, sCableCar->bg0TilemapBuffer, BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
+    DmaCopy16(3, sCableCar->bg3TilemapBuffer, BG_SCREEN_ADDR(31), BG_SCREEN_SIZE);
+    REG_BG3HOFS = sCableCar->bg3HorizontalOffset;
+    REG_BG3VOFS = sCableCar->bg3VerticalOffset;
+    REG_BG1HOFS = sCableCar->bg1HorizontalOffset;
+    REG_BG1VOFS = sCableCar->bg1VerticalOffset;
+    REG_BG0HOFS = sCableCar->bg0HorizontalOffset;
+    REG_BG0VOFS = sCableCar->bg0VerticalOffset;
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
 }
 
-static void nullsub_76(struct Sprite *sprite)
+static void SpriteCB_Cable(struct Sprite *sprite)
 {
 
 }
+
+#define sXPos  data[0]
+#define sYPos  data[1]
 
 static void SpriteCB_CableCar(struct Sprite *sprite)
 {
-    if (sCableCarPtr->unk_0001 != 255)
+    if (sCableCar->state != STATE_END)
     {
-        if (gSpecialVar_0x8004 == 0)
+        if (!GOING_DOWN)
         {
-            sprite->x = sprite->data[0] - (u8)(0.14f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
-            sprite->y = sprite->data[1] - (u8)(0.067f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
+            sprite->x = sprite->sXPos - (u8)(0.14f * S16TOPOSFLOAT(sCableCar->timer));
+            sprite->y = sprite->sYPos - (u8)(0.067f * S16TOPOSFLOAT(sCableCar->timer));
         }
         else
         {
-            sprite->x = sprite->data[0] + (u8)(0.14f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
-            sprite->y = sprite->data[1] + (u8)(0.067f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
+            sprite->x = sprite->sXPos + (u8)(0.14f * S16TOPOSFLOAT(sCableCar->timer));
+            sprite->y = sprite->sYPos + (u8)(0.067f * S16TOPOSFLOAT(sCableCar->timer));
         }
     }
 }
 
-static void Handle16TOPOSFLOAT(struct Sprite *sprite)
+#define sState data[2]
+#define sTimer data[3]
+
+static void SpriteCB_Player(struct Sprite *sprite)
 {
-    if (sCableCarPtr->unk_0001 != 255)
+    if (sCableCar->state != STATE_END)
     {
-        if (gSpecialVar_0x8004 == 0)
+        // Move along with cable car
+        if (!GOING_DOWN)
         {
-            sprite->x = sprite->data[0] - (u8)(0.14f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
-            sprite->y = sprite->data[1] - (u8)(0.067f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
+            sprite->x = sprite->sXPos - (u8)(0.14f * S16TOPOSFLOAT(sCableCar->timer));
+            sprite->y = sprite->sYPos - (u8)(0.067f * S16TOPOSFLOAT(sCableCar->timer));
         }
         else
         {
-            sprite->x = sprite->data[0] + (u8)(0.14f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
-            sprite->y = sprite->data[1] + (u8)(0.067f * S16TOPOSFLOAT(sCableCarPtr->unk_0006));
+            sprite->x = sprite->sXPos + (u8)(0.14f * S16TOPOSFLOAT(sCableCar->timer));
+            sprite->y = sprite->sYPos + (u8)(0.067f * S16TOPOSFLOAT(sCableCar->timer));
         }
-        switch (sprite->data[2])
+
+        // Bounce up and down
+        switch (sprite->sState)
         {
-            case 0:
-                sprite->y2 = 17;
-                if (sprite->data[3] ++ > 9)
-                {
-                    sprite->data[3] = 0;
-                    sprite->data[2] ++;
-                }
-                break;
-            default:
-                sprite->y2 = 16;
-                if (sprite->data[3] ++ > 9)
-                {
-                    sprite->data[3] = 0;
-                    sprite->data[2] = 0;
-                }
-                break;
+        case 0:
+            sprite->y2 = 17;
+            if (sprite->sTimer++ > 9)
+            {
+                sprite->sTimer = 0;
+                sprite->sState++;
+            }
+            break;
+        default:
+            sprite->y2 = 16;
+            if (sprite->sTimer++ > 9)
+            {
+                sprite->sTimer = 0;
+                sprite->sState = 0;
+            }
+            break;
         }
     }
 }
 
-static void DestroySpriteUpdate(struct Sprite *sprite)
+#undef sState
+#undef sTimer
+
+#define sTimer      data[0]
+#define sSameDir    data[1] // Whether or not the hiker is headed the same dir as the Cable Car
+#define sDelay      data[2]
+
+static void SpriteCB_HikerGoingUp(struct Sprite *sprite)
 {
-    if (sprite->data[0] == 0)
+    if (sprite->sTimer == 0)
     {
         sprite->x += 2 * sprite->centerToCornerVecX;
         sprite->y += 16 + sprite->centerToCornerVecY;
     }
-    if (++sprite->data[0] >= sprite->data[2])
-    {
-        switch (sprite->data[1])
-        {
-            case 0:
-                sprite->x++;
-                if ((sprite->data[0] % 4) == 0)
-                {
-                    sprite->y++;
-                }
-                break;
-            case 1:
-                if ((sprite->data[0] % 2) != 0)
-                {
-                    sprite->x++;
-                    if ((sprite->x % 4) == 0)
-                    {
-                        sprite->y++;
-                    }
-                }
-                break;
-        }
-        if (sprite->y > 0xa0)
-        {
-            DestroySprite(sprite);
-        }
-    }
-}
 
-static void DestroySpriteFinish(struct Sprite *sprite)
-{
-    if (sprite->data[0] == 0)
+    if (++sprite->sTimer >= sprite->sDelay)
     {
-        sprite->y += 16 + sprite->centerToCornerVecY;
-    }
-    if (++sprite->data[0] >= sprite->data[2])
-    {
-        switch (sprite->data[1])
+        switch (sprite->sSameDir)
         {
-            case 0:
-                sprite->x--;
-                if ((sprite->data[0] % 4) == 0)
-                {
-                    sprite->y--;
-                }
-                break;
-            case 1:
-                if ((sprite->data[0] % 2) != 0)
-                {
-                    sprite->x--;
-                    if ((sprite->x % 4) == 0)
-                    {
-                        sprite->y--;
-                    }
-                }
-                break;
-        }
-        if (sprite->y < 0x50)
-        {
-            DestroySprite(sprite);
-        }
-    }
-}
-
-static void SetBgRegs(bool8 which)
-{
-    switch (which)
-    {
         case FALSE:
-        default:
-            REG_WININ = 0;
-            REG_WINOUT = 0;
-            REG_WIN0H = 0;
-            REG_WIN1H = 0;
-            REG_WIN0V = 0;
-            REG_WIN1V = 0;
-            REG_DISPCNT = 0;
-            REG_BG3CNT = 0;
-            REG_BG2CNT = 0;
-            REG_BG1CNT = 0;
-            REG_BG0CNT = 0;
-            REG_BG3HOFS = 0;
-            REG_BG3VOFS = 0;
-            REG_BG2HOFS = 0;
-            REG_BG2VOFS = 0;
-            REG_BG1HOFS = 0;
-            REG_BG1VOFS = 0;
-            REG_BG0HOFS = 0;
-            REG_BG0VOFS = 0;
-            REG_BLDCNT = 0;
+            sprite->x++;
+            if ((sprite->sTimer % 4) == 0)
+                sprite->y++;
             break;
         case TRUE:
-            REG_WININ = 0;
-            REG_WINOUT = 0;
-            REG_WIN0H = 0;
-            REG_WIN1H = 0;
-            REG_WIN0V = 0;
-            REG_WIN1V = 0;
-            if (gSpecialVar_0x8004 == 0)
+            // Hiker moves slower if travelling with the Cable Car
+            if ((sprite->sTimer % 2) != 0)
             {
-                sCableCarPtr->unk_0014 = 0xb0;
-                sCableCarPtr->unk_0015 = 0x10;
-                sCableCarPtr->unk_000c = 0x00;
-                sCableCarPtr->unk_000d = 0x50;
-                sCableCarPtr->unk_0009 = 0;
-                sCableCarPtr->unk_0009 = 0;
+                sprite->x++;
+                if ((sprite->x % 4) == 0)
+                    sprite->y++;
             }
-            else
-            {
-                sCableCarPtr->unk_0014 = 0x60;
-                sCableCarPtr->unk_0015 = 0xe8;
-                sCableCarPtr->unk_000c = 0x00;
-                sCableCarPtr->unk_000d = 0x04;
-                sCableCarPtr->unk_0009 = 0;
-                sCableCarPtr->unk_0009 = 0;
-            }
-            REG_BG3HOFS = sCableCarPtr->unk_0014;
-            REG_BG3VOFS = sCableCarPtr->unk_0015;
-            REG_BG2HOFS = 0;
-            REG_BG2VOFS = 0;
-            REG_BG1HOFS = sCableCarPtr->unk_000c;
-            REG_BG1VOFS = sCableCarPtr->unk_000d;
-            REG_BG0HOFS = sCableCarPtr->unk_0008;
-            REG_BG0VOFS = sCableCarPtr->unk_0009;
-            REG_BG0CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(28) | BGCNT_WRAP;
-            REG_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29) | BGCNT_WRAP;
-            REG_BG2CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(30) | BGCNT_WRAP;
-            REG_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(31) | BGCNT_WRAP;
-            REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON;
-            REG_BLDCNT = 0x3f00;
             break;
+        }
+
+        if (sprite->y > DISPLAY_HEIGHT)
+            DestroySprite(sprite);
     }
 }
 
-static void LoadSprites(void)
+static void SpriteCB_HikerGoingDown(struct Sprite *sprite)
+{
+    if (sprite->sTimer == 0)
+        sprite->y += 16 + sprite->centerToCornerVecY;
+
+    if (++sprite->sTimer >= sprite->sDelay)
+    {
+        switch (sprite->sSameDir)
+        {
+        case FALSE:
+            sprite->x--;
+            if ((sprite->sTimer % 4) == 0)
+                sprite->y--;
+            break;
+        case TRUE:
+            // Hiker moves slower if travelling with the Cable Car
+            if ((sprite->sTimer % 2) != 0)
+            {
+                sprite->x--;
+                if ((sprite->x % 4) == 0)
+                    sprite->y--;
+            }
+            break;
+        }
+
+        if (sprite->y < 80)
+            DestroySprite(sprite);
+    }
+}
+
+#undef sTimer
+
+static void SetBgRegs(bool8 active)
+{
+    switch (active)
+    {
+    case FALSE:
+    default:
+        REG_WININ = 0;
+        REG_WINOUT = 0;
+        REG_WIN0H = 0;
+        REG_WIN1H = 0;
+        REG_WIN0V = 0;
+        REG_WIN1V = 0;
+        REG_DISPCNT = 0;
+        REG_BG3CNT = 0;
+        REG_BG2CNT = 0;
+        REG_BG1CNT = 0;
+        REG_BG0CNT = 0;
+        REG_BG3HOFS = 0;
+        REG_BG3VOFS = 0;
+        REG_BG2HOFS = 0;
+        REG_BG2VOFS = 0;
+        REG_BG1HOFS = 0;
+        REG_BG1VOFS = 0;
+        REG_BG0HOFS = 0;
+        REG_BG0VOFS = 0;
+        REG_BLDCNT = 0;
+        break;
+    case TRUE:
+        REG_WININ = 0;
+        REG_WINOUT = 0;
+        REG_WIN0H = 0;
+        REG_WIN1H = 0;
+        REG_WIN0V = 0;
+        REG_WIN1V = 0;
+        if (!GOING_DOWN)
+        {
+            sCableCar->bg3HorizontalOffset = 176;
+            sCableCar->bg3VerticalOffset = 16;
+            sCableCar->bg1HorizontalOffset = 0;
+            sCableCar->bg1VerticalOffset = 80;
+            sCableCar->bg0VerticalOffset = 0;
+            sCableCar->bg0VerticalOffset = 0;
+        }
+        else
+        {
+            sCableCar->bg3HorizontalOffset = 96;
+            sCableCar->bg3VerticalOffset = 232;
+            sCableCar->bg1HorizontalOffset = 0;
+            sCableCar->bg1VerticalOffset = 4;
+            sCableCar->bg0VerticalOffset = 0;
+            sCableCar->bg0VerticalOffset = 0;
+        }
+
+        REG_BG3HOFS = sCableCar->bg3HorizontalOffset;
+        REG_BG3VOFS = sCableCar->bg3VerticalOffset;
+        REG_BG2HOFS = 0;
+        REG_BG2VOFS = 0;
+        REG_BG1HOFS = sCableCar->bg1HorizontalOffset;
+        REG_BG1VOFS = sCableCar->bg1VerticalOffset;
+        REG_BG0HOFS = sCableCar->bg0HorizontalOffset;
+        REG_BG0VOFS = sCableCar->bg0VerticalOffset;
+        REG_BG0CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(28) | BGCNT_WRAP;
+        REG_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29) | BGCNT_WRAP;
+        REG_BG2CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(30) | BGCNT_WRAP;
+        REG_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(31) | BGCNT_WRAP;
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON;
+        REG_BLDCNT = BLDCNT_TGT2_ALL;
+        break;
+    }
+}
+
+static void CreateCableCarSprites(void)
 {
     u8 spriteId;
     u8 i;
 
-    u8 playerGraphicsIds[2] = {
-        OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL,
-        OBJ_EVENT_GFX_RIVAL_MAY_NORMAL
+    u8 playerGraphicsIds[GENDER_COUNT] = {
+        [MALE]   = OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL,
+        [FEMALE] = OBJ_EVENT_GFX_RIVAL_MAY_NORMAL
     };
     u16 rval = Random();
     u8 hikerGraphicsIds[4] = {
@@ -732,197 +746,209 @@ static void LoadSprites(void)
         OBJ_EVENT_GFX_POOCHYENA
     };
     s16 hikerCoords[2][2] = {
-        {   0,  80 },
-        { 240, 146 }
+        {   0,  80 }, // Going up
+        { 240, 146 }  // Going down
     };
-    u8 hikerMovementDelayTable[4] = {
-        0,
-        60,
-        120,
-        170
-    };
-    void (*callbacks[2])(struct Sprite *) = {
-        DestroySpriteUpdate,
-        DestroySpriteFinish
+    u8 hikerMovementDelayTable[4] = { 0, 60, 120, 170};
+    void (*hikerCallbacks[2])(struct Sprite *) = {
+        SpriteCB_HikerGoingUp,
+        SpriteCB_HikerGoingDown
     };
 
-    switch (gSpecialVar_0x8004)
+    switch (GOING_DOWN)
     {
-        case 0:
+        case FALSE:
         default:
-            spriteId = AddPseudoObjectEvent(playerGraphicsIds[gSaveBlock2.playerGender], Handle16TOPOSFLOAT, 0xc8, 0x49, 0x66);
+            // Create player sprite
+            spriteId = CreateObjectGraphicsSprite(playerGraphicsIds[gSaveBlock2.playerGender], SpriteCB_Player, 200, 73, 102);
             if (spriteId != MAX_SPRITES)
             {
                 gSprites[spriteId].oam.priority = 2;
-                gSprites[spriteId].x2 = 0x08;
-                gSprites[spriteId].y2 = 0x10;
-                gSprites[spriteId].data[0] = 0xc8;
-                gSprites[spriteId].data[1] = 0x49;
+                gSprites[spriteId].x2 = 8;
+                gSprites[spriteId].y2 = 16;
+                gSprites[spriteId].sXPos = 200;
+                gSprites[spriteId].sYPos = 73;
             }
-            spriteId = CreateSprite(&gCableCarSpriteTemplate001[0], 0xb0, 0x2b, 0x67);
-            gSprites[spriteId].x2 = gSprites[spriteId].y2 = 0x20;
-            gSprites[spriteId].data[0] = 0xb0;
-            gSprites[spriteId].data[1] = 0x2b;
-            spriteId = CreateSprite(&gCableCarSpriteTemplate001[1], 0xc8, 0x63, 0x65);
+            // Create car sprite
+            spriteId = CreateSprite(&sSpriteTemplates_CableCar[0], 176, 43, 0x67);
+            gSprites[spriteId].x2 = gSprites[spriteId].y2 = 32;
+            gSprites[spriteId].sXPos = 176;
+            gSprites[spriteId].sYPos = 43;
+            // Create door sprite
+            spriteId = CreateSprite(&sSpriteTemplates_CableCar[1], 200, 99, 0x65);
             gSprites[spriteId].x2 = 8;
             gSprites[spriteId].y2 = 4;
-            gSprites[spriteId].data[0] = 0xc8;
-            gSprites[spriteId].data[1] = 0x63;
-            sCableCarPtr->unk_0002 = 7;
-            sCableCarPtr->unk_0004 = 0x15e;
+            gSprites[spriteId].sXPos = 200;
+            gSprites[spriteId].sYPos = 99;
+            // Init weather
+            sCableCar->weather = WEATHER_VOLCANIC_ASH;
+            sCableCar->weatherDelay = 350;
             SetCurrentAndNextWeatherNoDelay(WEATHER_SUNNY);
             break;
-        case 1:
-            CableCarUtil_CopyWrapped(sCableCarPtr->unk_00fc, eCableCar2->mtChimneyTilemap + 0x24, 0x18, 0x1a, 0x0c, 0x03);
-            spriteId = AddPseudoObjectEvent(playerGraphicsIds[gSaveBlock2.playerGender], Handle16TOPOSFLOAT, 0x80, 0x27, 0x66);
+        case TRUE:
+            CableCarUtil_CopyWrapped(sCableCar->bg0TilemapBuffer, eCableCar2->groundTilemap + 0x24, 0x18, 0x1a, 0x0c, 0x03);
+            // Create player sprite
+            spriteId = CreateObjectGraphicsSprite(playerGraphicsIds[gSaveBlock2.playerGender], SpriteCB_Player, 128, 39, 102);
             if (spriteId != MAX_SPRITES)
             {
                 gSprites[spriteId].oam.priority = 2;
-                gSprites[spriteId].x2 = 0x08;
-                gSprites[spriteId].y2 = 0x10;
-                gSprites[spriteId].data[0] = 0x80;
-                gSprites[spriteId].data[1] = 0x27;
+                gSprites[spriteId].x2 = 8;
+                gSprites[spriteId].y2 = 16;
+                gSprites[spriteId].sXPos = 128;
+                gSprites[spriteId].sYPos = 39;
             }
-            spriteId = CreateSprite(&gCableCarSpriteTemplate001[0], 0x68, 0x09, 0x67);
-            gSprites[spriteId].x2 = gSprites[spriteId].y2 = 0x20;
-            gSprites[spriteId].data[0] = 0x68;
-            gSprites[spriteId].data[1] = 0x09;
-            spriteId = CreateSprite(&gCableCarSpriteTemplate001[1], 0x80, 0x41, 0x65);
+            // Create car sprite
+            spriteId = CreateSprite(&sSpriteTemplates_CableCar[0], 104, 9, 0x67);
+            gSprites[spriteId].x2 = gSprites[spriteId].y2 = 32;
+            gSprites[spriteId].sXPos = 104;
+            gSprites[spriteId].sYPos = 9;
+            // Create door sprite
+            spriteId = CreateSprite(&sSpriteTemplates_CableCar[1], 128, 65, 0x65);
             gSprites[spriteId].x2 = 8;
             gSprites[spriteId].y2 = 4;
-            gSprites[spriteId].data[0] = 0x80;
-            gSprites[spriteId].data[1] = 0x41;
-            sCableCarPtr->unk_0002 = 2;
-            sCableCarPtr->unk_0004 = 0x109;
-            SetCurrentAndNextWeatherNoDelay(WEATHER_ASH);
+            gSprites[spriteId].sXPos = 128;
+            gSprites[spriteId].sYPos = 65;
+            // Init weather
+            sCableCar->weather = WEATHER_SUNNY;
+            sCableCar->weatherDelay = 265;
+            SetCurrentAndNextWeatherNoDelay(WEATHER_VOLCANIC_ASH);
             break;
     }
     for (i = 0; i < 9; i++)
     {
-        spriteId = CreateSprite(&gCableCarSpriteTemplate001[2], 16 * i + 0x60, 8 * i - 8, 0x68);
+        spriteId = CreateSprite(&sSpriteTemplate_Cable, 16 * i + 96, 8 * i - 8, 0x68);
         gSprites[spriteId].x2 = 8;
         gSprites[spriteId].y2 = 8;
     }
+
+    // 1/64 chance for an NPC to appear hiking on the ground below the Cable Car
     if ((rval % 64) == 0)
     {
-        spriteId = AddPseudoObjectEvent(hikerGraphicsIds[rval % 3], callbacks[gSpecialVar_0x8004], hikerCoords[gSpecialVar_0x8004][0], hikerCoords[gSpecialVar_0x8004][1], 0x6a);
+        // BUG: The - 1 excludes Poochyena. Removing it alone would always select the Hiker
+        // because rval is already a multiple of 64.
+        spriteId = CreateObjectGraphicsSprite(hikerGraphicsIds[rval % (ARRAY_COUNT(hikerGraphicsIds) - 1)], hikerCallbacks[GOING_DOWN], hikerCoords[GOING_DOWN][0], hikerCoords[GOING_DOWN][1], 106);
         if (spriteId != MAX_SPRITES)
         {
             gSprites[spriteId].oam.priority = 2;
             gSprites[spriteId].x2 = -gSprites[spriteId].centerToCornerVecX;
             gSprites[spriteId].y2 = -gSprites[spriteId].centerToCornerVecY;
-            if (gSpecialVar_0x8004 == 0)
+
+            // The same roll is always even, so the NPC travels in the opposite direction.
+            if (!GOING_DOWN)
             {
                 if (rval % 2)
                 {
-                    StartSpriteAnim(&gSprites[spriteId], 6);
-                    gSprites[spriteId].data[1] = 1;
+                    StartSpriteAnim(&gSprites[spriteId], ANIM_STD_GO_WEST);
+                    gSprites[spriteId].sSameDir = TRUE;
                     gSprites[spriteId].y += 2;
                 }
                 else
                 {
-                    StartSpriteAnim(&gSprites[spriteId], 7);
-                    gSprites[spriteId].data[1] = 0;
+                    StartSpriteAnim(&gSprites[spriteId], ANIM_STD_GO_EAST);
+                    gSprites[spriteId].sSameDir = FALSE;
                 }
             }
             else
             {
                 if (rval % 2)
                 {
-                    StartSpriteAnim(&gSprites[spriteId], 7);
-                    gSprites[spriteId].data[1] = 1;
+                    StartSpriteAnim(&gSprites[spriteId], ANIM_STD_GO_EAST);
+                    gSprites[spriteId].sSameDir = TRUE;
                     gSprites[spriteId].y += 2;
                 }
                 else
                 {
-                    StartSpriteAnim(&gSprites[spriteId], 6);
-                    gSprites[spriteId].data[1] = 0;
+                    StartSpriteAnim(&gSprites[spriteId], ANIM_STD_GO_WEST);
+                    gSprites[spriteId].sSameDir = FALSE;
                 }
             }
-            gSprites[spriteId].data[2] = hikerMovementDelayTable[rval % 4];
+            // Only the first delay is reachable for the same reason.
+            gSprites[spriteId].sDelay = hikerMovementDelayTable[rval % ARRAY_COUNT(hikerMovementDelayTable)];
         }
     }
 }
 
-static void SetCableCarPtrFinish(void)
+#undef sXPos
+#undef sYPos
+#undef sSameDir
+#undef sDelay
+
+static void BufferNextGroundSegment(void)
 {
-    u8 i;
-    u8 j;
-    u8 k;
+    u8 i, j, k;
     u8 offset;
 
-    for (i = 0, k = 0, offset = 0x24 * (sCableCarPtr->unk_001b + 2); i < 3; i++)
+    for (i = 0, k = 0, offset = 0x24 * (sCableCar->groundTilemapOffset + 2); i < 3; i++)
     {
-        for (j = 0; j < 12; j++)
+        for (j = 0; j < ARRAY_COUNT(sCableCar->groundTileBuffer[0]); j++)
         {
-            sCableCarPtr->unk_0022[i][j] = *(eCableCar2->mtChimneyTilemap + (offset++));
-            sCableCarPtr->unk_0022[i + 3][j] = eCableCar2->mtChimneyTilemap[k];
-            sCableCarPtr->unk_0022[i + 6][j] = (eCableCar2->mtChimneyTilemap + 0x24)[k];
+            sCableCar->groundTileBuffer[i][j] = eCableCar2->groundTilemap[offset++];
+            sCableCar->groundTileBuffer[i + 3][j] = eCableCar2->groundTilemap[k];
+            sCableCar->groundTileBuffer[i + 6][j] = (eCableCar2->groundTilemap + 0x24)[k];
             k++;
         }
     }
-    sCableCarPtr->unk_001b = (sCableCarPtr->unk_001b + 1) % 3;
+
+    sCableCar->groundTilemapOffset = (sCableCar->groundTilemapOffset + 1) % 3;
 }
 
-static void SetCableCarPtrInitialize(void)
+static void AnimateGroundGoingUp(void)
 {
-    sCableCarPtr->unk_001c = (sCableCarPtr->unk_001c + 1) % 0x60;
-    sCableCarPtr->unk_0008 = sCableCarPtr->unk_001f - sCableCarPtr->unk_001d;
-    sCableCarPtr->unk_0009 = sCableCarPtr->unk_0020 - sCableCarPtr->unk_001e;
-    sCableCarPtr->unk_001d++;
-    if ((sCableCarPtr->unk_001d % 4) == 0)
-    {
-        sCableCarPtr->unk_001e++;
-    }
-    if (sCableCarPtr->unk_001d > 16)
-    {
+    sCableCar->groundTimer = (sCableCar->groundTimer + 1) % 96;
+    sCableCar->bg0HorizontalOffset = sCableCar->groundXBase - sCableCar->groundXOffset;
+    sCableCar->bg0VerticalOffset = sCableCar->groundYBase - sCableCar->groundYOffset;
+    sCableCar->groundXOffset++;
+    if ((sCableCar->groundXOffset % 4) == 0)
+        sCableCar->groundYOffset++;
+
+    if (sCableCar->groundXOffset > 16)
         DrawNextGroundSegmentGoingUp();
-    }
 }
 
-static void SetCableCarPtrUpdate(void)
+static void AnimateGroundGoingDown(void)
 {
-    sCableCarPtr->unk_001c = (sCableCarPtr->unk_001c + 1) % 0x60;
-    sCableCarPtr->unk_0008 = sCableCarPtr->unk_001f + sCableCarPtr->unk_001d;
-    sCableCarPtr->unk_0009 = sCableCarPtr->unk_0020 + sCableCarPtr->unk_001e;
-    sCableCarPtr->unk_001d++;
-    if ((sCableCarPtr->unk_001d % 4) == 0)
-    {
-        sCableCarPtr->unk_001e++;
-    }
-    if (sCableCarPtr->unk_001d > 16)
-    {
+    sCableCar->groundTimer = (sCableCar->groundTimer + 1) % 96;
+    sCableCar->bg0HorizontalOffset = sCableCar->groundXBase + sCableCar->groundXOffset;
+    sCableCar->bg0VerticalOffset = sCableCar->groundYBase + sCableCar->groundYOffset;
+    sCableCar->groundXOffset++;
+    if ((sCableCar->groundXOffset % 4) == 0)
+        sCableCar->groundYOffset++;
+
+    if (sCableCar->groundXOffset > 16)
         DrawNextGroundSegmentGoingDown();
-    }
 }
 
 static void DrawNextGroundSegmentGoingUp(void)
 {
     u8 i = 0;
 
-    sCableCarPtr->unk_001d = sCableCarPtr->unk_001e = 0;
-    sCableCarPtr->unk_001f = sCableCarPtr->unk_0008;
-    sCableCarPtr->unk_0020 = sCableCarPtr->unk_0009;
-    sCableCarPtr->unk_0019 = (sCableCarPtr->unk_0019 + 30) % 32;
-    sCableCarPtr->unk_0018 -= 2;
-    sGroundSegmentY_Up = (sCableCarPtr->unk_001a + 23) % 32;
-    for (i = 0; i < 9; i++)
+    sCableCar->groundXOffset = sCableCar->groundYOffset = 0;
+    sCableCar->groundXBase = sCableCar->bg0HorizontalOffset;
+    sCableCar->groundYBase = sCableCar->bg0VerticalOffset;
+    sCableCar->groundSegmentXStart = (sCableCar->groundSegmentXStart + 30) % 32;
+    sCableCar->groundTileIdx -= 2;
+    sGroundSegmentY_Up = (sCableCar->groundSegmentYStart + 23) % 32;
+
+    // Draw next segment
+    for (i = 0; i < ARRAY_COUNT(sCableCar->groundTileBuffer); i++)
     {
-        sGroundX_Up = sCableCarPtr->unk_0019;
+        sGroundX_Up = sCableCar->groundSegmentXStart;
         sGroundY_Up = (sGroundSegmentY_Up + i) % 32;
-        sCableCarPtr->unk_00fc[sGroundY_Up][sGroundX_Up] = sCableCarPtr->unk_0022[i][sCableCarPtr->unk_0018];
+        sCableCar->bg0TilemapBuffer[sGroundY_Up][sGroundX_Up] = sCableCar->groundTileBuffer[i][sCableCar->groundTileIdx];
         sGroundX_Up = (sGroundX_Up + 1) % 32;
-        sCableCarPtr->unk_00fc[sGroundY_Up][sGroundX_Up] = sCableCarPtr->unk_0022[i][sCableCarPtr->unk_0018 + 1];
+        sCableCar->bg0TilemapBuffer[sGroundY_Up][sGroundX_Up] = sCableCar->groundTileBuffer[i][sCableCar->groundTileIdx + 1];
     }
-    sGroundX_Up = (sCableCarPtr->unk_0019 + 30) % 32;
-    CableCarUtil_FillWrapped(sCableCarPtr->unk_00fc, 0, sGroundX_Up, 0, 2, 32);
-    if (sCableCarPtr->unk_0018 == 0)
+
+    // Erase old segment
+    sGroundX_Up = (sCableCar->groundSegmentXStart + 30) % 32;
+    CableCarUtil_FillWrapped(sCableCar->bg0TilemapBuffer, 0, sGroundX_Up, 0, 2, 32);
+    if (sCableCar->groundTileIdx == 0)
     {
-        sCableCarPtr->unk_001a = (sCableCarPtr->unk_001a + 29) % 32;
-        sCableCarPtr->unk_0018 = 12;
-        SetCableCarPtrFinish();
-        sGroundX_Up = (sCableCarPtr->unk_001a + 1) % 32;
-        CableCarUtil_FillWrapped(sCableCarPtr->unk_00fc, 0, 0, sGroundX_Up, 32, 9);
+        sCableCar->groundSegmentYStart = (sCableCar->groundSegmentYStart + 29) % 32;
+        sCableCar->groundTileIdx = 12;
+        BufferNextGroundSegment();
+        sGroundX_Up = (sCableCar->groundSegmentYStart + 1) % 32;
+        CableCarUtil_FillWrapped(sCableCar->bg0TilemapBuffer, 0, 0, sGroundX_Up, 32, 9);
     }
 }
 
@@ -930,51 +956,57 @@ static void DrawNextGroundSegmentGoingDown(void)
 {
     u8 i = 0;
 
-    sCableCarPtr->unk_001d = sCableCarPtr->unk_001e = 0;
-    sCableCarPtr->unk_001f = sCableCarPtr->unk_0008;
-    sCableCarPtr->unk_0020 = sCableCarPtr->unk_0009;
-    sCableCarPtr->unk_0019 = (sCableCarPtr->unk_0019 + 2) % 32;
-    sCableCarPtr->unk_0018 += 2;
-    sGroundSegmentY_Down = sCableCarPtr->unk_001a;
-    for (i = 0; i < 9; i++)
+    sCableCar->groundXOffset = sCableCar->groundYOffset = 0;
+    sCableCar->groundXBase = sCableCar->bg0HorizontalOffset;
+    sCableCar->groundYBase = sCableCar->bg0VerticalOffset;
+    sCableCar->groundSegmentXStart = (sCableCar->groundSegmentXStart + 2) % 32;
+    sCableCar->groundTileIdx += 2;
+    sGroundSegmentY_Down = sCableCar->groundSegmentYStart;
+
+    // Draw next segment
+    for (i = 0; i < ARRAY_COUNT(sCableCar->groundTileBuffer); i++)
     {
-        sGroundX_Down = sCableCarPtr->unk_0019;
+        sGroundX_Down = sCableCar->groundSegmentXStart;
         sGroundY_Down = (sGroundSegmentY_Down + i) % 32;
-        sCableCarPtr->unk_00fc[sGroundY_Down][sGroundX_Down] = sCableCarPtr->unk_0022[i][sCableCarPtr->unk_0018];
+        sCableCar->bg0TilemapBuffer[sGroundY_Down][sGroundX_Down] = sCableCar->groundTileBuffer[i][sCableCar->groundTileIdx];
         sGroundX_Down = (sGroundX_Down + 1) % 32;
-        sCableCarPtr->unk_00fc[sGroundY_Down][sGroundX_Down] = sCableCarPtr->unk_0022[i][sCableCarPtr->unk_0018 + 1];
+        sCableCar->bg0TilemapBuffer[sGroundY_Down][sGroundX_Down] = sCableCar->groundTileBuffer[i][sCableCar->groundTileIdx + 1];
     }
-    sGroundY_Down = (sCableCarPtr->unk_001a + 23) % 32;
-    CableCarUtil_FillWrapped(sCableCarPtr->unk_00fc, 0, sCableCarPtr->unk_0019, sGroundY_Down, 2, 9);
-    if (sCableCarPtr->unk_0018 == 10)
+
+    // Erase old segment
+    sGroundY_Down = (sCableCar->groundSegmentYStart + 23) % 32;
+    CableCarUtil_FillWrapped(sCableCar->bg0TilemapBuffer, 0, sCableCar->groundSegmentXStart, sGroundY_Down, 2, 9);
+    if (sCableCar->groundTileIdx == 10)
     {
-        sCableCarPtr->unk_001a = (sCableCarPtr->unk_001a + 3) % 32;
-        sCableCarPtr->unk_0018 = 0xfe;
-        SetCableCarPtrFinish();
+        sCableCar->groundSegmentYStart = (sCableCar->groundSegmentYStart + 3) % 32;
+        sCableCar->groundTileIdx = -2;
+        BufferNextGroundSegment();
     }
 }
 
-static void SetCableCarPtr(u8 a0)
+static void InitGroundTilemapData(bool8 goingDown)
 {
-    switch (a0)
+    switch (goingDown)
     {
-        case 0:
+        case FALSE:
         default:
-            sCableCarPtr->unk_001b = 2;
-            sCableCarPtr->unk_0019 = 0;
-            sCableCarPtr->unk_001a = 20;
-            sCableCarPtr->unk_0018 = 12;
-            SetCableCarPtrFinish();
+            sCableCar->groundTilemapOffset = 2;
+            sCableCar->groundSegmentXStart = 0;
+            sCableCar->groundSegmentYStart = 20;
+            sCableCar->groundTileIdx = 12;
+            BufferNextGroundSegment();
             DrawNextGroundSegmentGoingUp();
             break;
-        case 1:
-            sCableCarPtr->unk_001b = 2;
-            sCableCarPtr->unk_0019 = 28;
-            sCableCarPtr->unk_001a = 20;
-            sCableCarPtr->unk_0018 = 4;
-            SetCableCarPtrFinish();
+        case TRUE:
+            sCableCar->groundTilemapOffset = 2;
+            sCableCar->groundSegmentXStart = 28;
+            sCableCar->groundSegmentYStart = 20;
+            sCableCar->groundTileIdx = 4;
+            BufferNextGroundSegment();
             DrawNextGroundSegmentGoingDown();
             break;
     }
-    sCableCarPtr->unk_001c = 0;
+
+    sCableCar->groundTimer = 0;
 }
+

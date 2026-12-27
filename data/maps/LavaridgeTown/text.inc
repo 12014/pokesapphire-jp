@@ -1,4 +1,4 @@
-LavaridgeTown_Text_MayNiceBadgesTakeThis::
+LavaridgeTown_Text_MayNiceBadgesTakeThis:
 	.string "ハルカ『{PLAYER}{KUN}！　ひさしぶり！\p"
 	.string "あら？　あたしが　おんせんに\n"
 	.string "はいったり　してる　あいだに\l"
@@ -8,7 +8,7 @@ LavaridgeTown_Text_MayNiceBadgesTakeThis::
 	.string "じゃあ　これを　あげても\n"
 	.string "だいじょうぶ　だよね$"
 
-LavaridgeTown_Text_MayExplainGoGogglesChallengeDad::
+LavaridgeTown_Text_MayExplainGoGogglesChallengeDad:
 	.string "ハルカ『その　ゴーゴーゴーグルが　あると\n"
 	.string "111ばん　どうろの　さばくにも\l"
 	.string "はいれるように　なるんだよ！\p"
@@ -20,7 +20,7 @@ LavaridgeTown_Text_MayExplainGoGogglesChallengeDad::
 	.string "おとうさんに　ちょうせん　しようかな？\p"
 	.string "{PLAYER}{KUN}　じゃあ　またね！$"
 
-LavaridgeTown_Text_BrendanNiceBadgesTakeThis::
+LavaridgeTown_Text_BrendanNiceBadgesTakeThis:
 	.string "ユウキ『{PLAYER}　ひさしぶり　だな\n"
 	.string "ちょうしは　どう？\p"
 	.string "ふうん‥‥\n"
@@ -28,7 +28,7 @@ LavaridgeTown_Text_BrendanNiceBadgesTakeThis::
 	.string "じゃ\n"
 	.string "こいつを　やろうかな？$"
 
-LavaridgeTown_Text_BrendanExplainGoGogglesChallengeDad::
+LavaridgeTown_Text_BrendanExplainGoGogglesChallengeDad:
 	.string "ユウキ『それを　もっていれば\n"
 	.string "111ばん　どうろの　さばくに　はいれるよ\p"
 	.string "さばくにしか　いない\n"
@@ -41,7 +41,7 @@ LavaridgeTown_Text_BrendanExplainGoGogglesChallengeDad::
 	.string "{PLAYER}と　ちがって　つよそうだからな\p"
 	.string "じゃな！$"
 
-LavaridgeTown_Text_HaveEggWillYouTakeIt::
+LavaridgeTown_Text_HaveEggWillYouTakeIt:
 	.string "タマゴを　かえそうと　おもって\n"
 	.string "すなぶろに　いれて　あたためていたが\l"
 	.string "それだけ　じゃあ　だめらしいの‥‥\p"
@@ -52,29 +52,29 @@ LavaridgeTown_Text_HaveEggWillYouTakeIt::
 	.string "どうかね？\n"
 	.string "タマゴを　かえして　みるかね？$"
 
-LavaridgeTown_Text_HopeYoullWalkPlentyWithEgg::
+LavaridgeTown_Text_HopeYoullWalkPlentyWithEgg:
 	.string "タマゴと　いっしょに\n"
 	.string "たーっぷり　あるいて　おくれ！$"
 
-LavaridgeTown_Text_ReceivedTheEgg::
+LavaridgeTown_Text_ReceivedTheEgg:
 	.string "{PLAYER}は\n"
 	.string "タマゴを　もらった！$"
 
-LavaridgeTown_Text_NoRoomForThisEgg::
+LavaridgeTown_Text_NoRoomForThisEgg:
 	.string "あれ？　ポケモン　いっぱいで\n"
 	.string "タマゴを　つれて　あるけないよ‥‥$"
 
-LavaridgeTown_Text_AsYouWishThen::
+LavaridgeTown_Text_AsYouWishThen:
 	.string "そうかね‥‥\p"
 	.string "まあ　タマゴを　かえしたく　なったら\n"
 	.string "また　はなしかけて　おくれよ$"
 
-LavaridgeTown_Text_EverySoOftenEggFoundAtDayCare::
+LavaridgeTown_Text_EverySoOftenEggFoundAtDayCare:
 	.string "ポケモンの　タマゴは\n"
 	.string "ときどき　そだてやさんで　みつかる‥‥\p"
 	.string "そんな　うわさを　きいたよ$"
 
-LavaridgeTown_Text_HotSpringsNeverRunDry::
+LavaridgeTown_Text_HotSpringsNeverRunDry:
 	.string "くめども　くめども　おゆが　でる\n"
 	.string "ポットでも　ないのに　おゆが　でる\p"
 	.string "‥‥ふしぎ　じゃろ？\p"
@@ -82,44 +82,44 @@ LavaridgeTown_Text_HotSpringsNeverRunDry::
 	.string "ちかすいが　ようがんの　ねつで\l"
 	.string "あたためられて　いるのじゃよ！$"
 
-LavaridgeTown_Text_PokemonNippedBackside::
+LavaridgeTown_Text_PokemonNippedBackside:
 	.string "こうして　すなに　うまっていると\n"
 	.string "はあぁ‥‥\p"
 	.string "あたたかくって　イイキモチ‥‥\p"
 	.string "‥‥ん？　イテテッ！\p"
 	.string "しりを　ポケモンに　かまれた！$"
 
-LavaridgeTown_Text_OhYouLikeHotSprings::
+LavaridgeTown_Text_OhYouLikeHotSprings:
 	.string "おや　あんた\n"
 	.string "おんせんが　すき　なのかい？\p"
 	.string "まだ　わかいのに　めずらしいねえ‥‥$"
 
-LavaridgeTown_Text_BatheInHotSpringsEveryDay::
+LavaridgeTown_Text_BatheInHotSpringsEveryDay:
 	.string "あたし　アスナさん　みたいに\n"
 	.string "すてきで　つよい　ジムリーダーに　なるため\l"
 	.string "まいにち　おんせんに　はいってるの！$"
 
-LavaridgeTown_Text_IfPokemonInHotSprings::
+LavaridgeTown_Text_IfPokemonInHotSprings:
 	.string "おんせんに　ポケモン　いれると\n"
 	.string "でんきぶろや　あわぶろ　はたまた\l"
 	.string "ようがんぶろに　なって　すごそうだわ$"
 
-LavaridgeTown_Text_HotSpringsClaims::
+LavaridgeTown_Text_HotSpringsClaims:
 	.string "この　おんせんは‥‥\p"
 	.string "しんけいつう　きんにくつう　それから\n"
 	.string "れんあいのなやみ　おかねもうけ　などに\l"
 	.string "こうかてき　なんだとさ‥‥$"
 
-LavaridgeTown_Text_TownSign::
+LavaridgeTown_Text_TownSign:
 	.string "ここは　フエン　タウン\n"
 	.string "ポケセン　おんせん　よいところ$"
 
-LavaridgeTown_Text_GymSign::
+LavaridgeTown_Text_GymSign:
 	.string "フエン　タウン　ポケモンジム\n"
 	.string "リーダー　アスナ\l"
 	.string "やけど　しそうな　じょうねつの　ひと$"
 
-LavaridgeTown_Text_HerbShopSign::
+LavaridgeTown_Text_HerbShopSign:
 	.string "「ポケモン　かんぽうやく」\n"
 	.string "りょうやく　くちに　にがし！$"
 

@@ -1,48 +1,47 @@
-Route110_TrickHouseEntrance_Text_YoureBeingWatched::
-sTextData043::
+Route110_TrickHouseEntrance_Text_YoureBeingWatched:
 	.string "だれかの　しせんを　かんじる‥$"
 
-Route110_TrickHouseEntrance_Text_ConcealedBeneathDesk::
+Route110_TrickHouseEntrance_Text_ConcealedBeneathDesk:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　つくえの　したに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedBehindTree::
+Route110_TrickHouseEntrance_Text_ConcealedBehindTree:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　きの　うしろに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedInDresser::
+Route110_TrickHouseEntrance_Text_ConcealedInDresser:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　タンスの　なかに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConealedBeyondWindow::
+Route110_TrickHouseEntrance_Text_ConealedBeyondWindow:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　まどの　むこうに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedInPlanter::
+Route110_TrickHouseEntrance_Text_ConcealedInPlanter:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　うえきばちの　なかに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedInCupboard::
+Route110_TrickHouseEntrance_Text_ConcealedInCupboard:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　とだなの　なかに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedBehindWindow::
+Route110_TrickHouseEntrance_Text_ConcealedBehindWindow:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　まどの　うらに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_ConcealedBeneathCushion::
+Route110_TrickHouseEntrance_Text_ConcealedBeneathCushion:
 	.string "む　むむ‥！\p"
 	.string "なぜ　わがはいが　ざぶとんの　したに\n"
 	.string "かくれていると　わかった？　‥‥できる！$"
 
-Route110_TrickHouseEntrance_Text_TheyCallMeTrickMaster::
+Route110_TrickHouseEntrance_Text_TheyCallMeTrickMaster:
 	.string "わがはい　こそ！\p"
 	.string "ホウエンちほう　さいだいの\n"
 	.string "なぞの　じんぶつ\l"
@@ -50,7 +49,7 @@ Route110_TrickHouseEntrance_Text_TheyCallMeTrickMaster::
 	.string "カラクリだいおう！\n"
 	.string "わははは！　はじめまして！$"
 
-Route110_TrickHouseEntrance_Text_ComeToChallengeTrickHouse::
+Route110_TrickHouseEntrance_Text_ComeToChallengeTrickHouse:
 	.string "あんた　わがはいの　カラクリやしきに\n"
 	.string "ちょうせんしに　きたって\l"
 	.string "わけだろう　そうだろう！\l"
@@ -59,26 +58,26 @@ Route110_TrickHouseEntrance_Text_ComeToChallengeTrickHouse::
 	.string "ちょうせん　するがいい！\l"
 	.string "わがはいは　おくの　へやで　まってるぞ！$"
 
-Route110_TrickHouseEntrance_Text_ItsAScroll::
+Route110_TrickHouseEntrance_Text_ItsAScroll:
 	.string "かけじくだ！$"
 
-Route110_TrickHouseEntrance_Text_GoInHoleBehindScroll::
+Route110_TrickHouseEntrance_Text_GoInHoleBehindScroll:
 	.string "かけじくの　うらを　のぞくと\n"
 	.string "おおきい　あなが　あった！\p"
 	.string "おくに　すすんで　みますか？$"
 
-Route110_TrickHouseEntrance_Text_LeavingOnJourneyNote::
+Route110_TrickHouseEntrance_Text_LeavingOnJourneyNote:
 	.string "かけじくの　うえに　メモが　はってある\p"
 	.string "「たびに　でます‥‥　さがさないでね\n"
 	.string "カラクリだいおう」$"
 
-Route110_TrickHouseEntrance_Text_NextTimeUseThisTrick::
+Route110_TrickHouseEntrance_Text_NextTimeUseThisTrick:
 	.string "さて　こんどの　しかけは\n"
 	.string "あんなことや　こんなことを‥‥\p"
 	.string "うふふ　われながら\n"
 	.string "むずかしいぞ‥　むふふ$"
 
-Route110_TrickHouseEntrance_Text_InMidstOfDevisingNewChallenges::
+Route110_TrickHouseEntrance_Text_InMidstOfDevisingNewChallenges:
 	.string "わっ　なんだ！　あんたか！\p"
 	.string "いま　まだ　つぎの　しかけを\n"
 	.string "かんがえちゅう　なんだよ！\p"
@@ -87,42 +86,37 @@ Route110_TrickHouseEntrance_Text_InMidstOfDevisingNewChallenges::
 	.string "あたえて　くれたって　いいだろ！\l"
 	.string "もうちょっと　したら　また　きてくれ！$"
 
-Route110_TrickHouseEntrance_Text_YoureHereToAcceptReward::
+Route110_TrickHouseEntrance_Text_YoureHereToAcceptReward:
 	.string "おお　あんた！　さては　このあいだの\n"
 	.string "ほうびを　とりに　きたんだろう　そうだろう！\l"
 	.string "よしっ　いま　やろう！$"
 
-Route110_TrickHouseEntrance_Text_DidYouNotComeToClaimReward::
+Route110_TrickHouseEntrance_Text_DidYouNotComeToClaimReward:
 	.string "あれ？　とりに　きたんじゃ　ないのか？$"
 
-Route110_TrickHouseEntrance_Text_MechadollWhichTent::
+Route110_TrickHouseEntrance_Text_MechadollTakeRewardToFollow::
 	.string "ワガハイ　ハ　からくりニンギョウ　5ゴウ！\n"
 	.string "ぷれぜんとヲ　ウケトッテ　クレナイト\l"
 	.string "ダイオウノ　アトヲ　オッテ　イケナイヨ！$"
 
-Route110_TrickHouseEntrance_Text_ThenFarewell::
+Route110_TrickHouseEntrance_Text_ThenFarewell:
 	.string "ソレデハ　さらば！$"
 
-Route110_TrickHouseEntrance_Text_PCFullAgain::
+Route110_TrickHouseEntrance_Text_PCFullAgain:
 	.string "エッ！　マタ　ぱそこんガ\n"
 	.string "イッパイ　ダッテ‥‥？　アンマリダ！$"
 
-sTextData044::
-Route110_TrickHousePuzzle1_Text_FoundAScroll::
+Route110_TrickHousePuzzle_Text_FoundAScroll::
 	.string "{PLAYER}は　まきものを　みつけた！$"
 
-sTextData045::
-Route110_TrickHousePuzzle1_Text_MemorizedTheCode::
+Route110_TrickHousePuzzle_Text_MemorizedSecretCode::
 	.string "{PLAYER}は　まきものに　かいてある\n"
 	.string "あいことばを　おぼえた！$"
 
-sTextData046::
-Route110_TrickHousePuzzle1_Text_SecretCodeOnIt::
+Route110_TrickHousePuzzle_Text_SecretCodeWrittenOnIt::
 	.string "あいことばが　かいてある$"
 
-sTextData047::
-Route110_TrickHousePuzzle_Text_DoorLockedWriteSecretCodeHere::
+Route110_TrickHouseEntrance_Text_DoorLockedWriteSecretCodeHere:
 	.string "とびらには　カギが　かかっている！\p"
 	.string "‥‥よくみると　とびらに　もじが　かいてある\n"
 	.string "「ここに　あいことばを　かきつけよ」$"
-

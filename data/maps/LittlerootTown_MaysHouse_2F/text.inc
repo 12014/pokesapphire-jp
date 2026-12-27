@@ -93,14 +93,6 @@ RivalsHouse_2F_Text_BrendanWhereShouldIGoNext::
 	.string "{PLAYER}と　であったら\l"
 	.string "しょうぶ　してやろうか？$"
 
-sTextData137::
+RivalsHouse_2F_Text_PokemonPictureBooks:
 	.string "ポケモンの　えほんが\n"
 	.string "たくさん　そろっている！$"
-
-sTextData042::
-	.string "『ポケモンの　しゅるいと　ぶんぷ』\n"
-	.string "『ヒトと　ポケモンの　きょうぞん』\l"
-	.string "『はじめて　まなぶ　ポケモンがく』\p"
-	.string "オダマキはかせが　かいた　ほんが\n"
-	.string "たくさん　ならんでいる！$"
-

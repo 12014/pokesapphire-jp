@@ -1,7 +1,9 @@
 #include "global.h"
 #include "ewram.h"
 #include "random.h"
+#include "constants/moves.h"
 #include "contest.h"
+#include "contest_effect.h"
 
 static void ContestEffect_HighlyAppealing(void);
 static void ContestEffect_UserMoreEasilyStartled(void);
@@ -56,7 +58,8 @@ static s16 RoundUp(s16);
 
 #include "data/contest_moves.h"
 
-bool8 AreMovesContestCombo(u16 lastMove, u16 nextMove) {
+bool8 AreMovesContestCombo(u16 lastMove, u16 nextMove)
+{
     u8 nextMoveComboMoves[4];
     u8 lastMoveComboStarterId = gContestMoves[lastMove].comboStarterId;
     nextMoveComboMoves[0] = gContestMoves[nextMove].comboMoves[0];
@@ -65,12 +68,14 @@ bool8 AreMovesContestCombo(u16 lastMove, u16 nextMove) {
     nextMoveComboMoves[3] = gContestMoves[nextMove].comboMoves[3];
 
     if (lastMoveComboStarterId == 0)
-        return 0;
-
-    if (lastMoveComboStarterId == nextMoveComboMoves[0] || lastMoveComboStarterId == nextMoveComboMoves[1] || lastMoveComboStarterId == nextMoveComboMoves[2] || lastMoveComboStarterId == nextMoveComboMoves[3])
+        return FALSE;
+    else if (lastMoveComboStarterId == nextMoveComboMoves[0]
+          || lastMoveComboStarterId == nextMoveComboMoves[1]
+          || lastMoveComboStarterId == nextMoveComboMoves[2]
+          || lastMoveComboStarterId == nextMoveComboMoves[3])
         return gComboStarterLookupTable[lastMoveComboStarterId];
-
-    return 0;
+    else
+        return FALSE;
 }
 
 // A highly appealing move.
@@ -81,50 +86,50 @@ static void ContestEffect_HighlyAppealing(void)
 // After this move, the user is more easily startled.
 static void ContestEffect_UserMoreEasilyStartled(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].moreEasilyStartled = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].moreEasilyStartled = TRUE;
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_MORE_CONSCIOUS);
 }
 
 // Makes a great appeal, but allows no more to the end.
 static void ContestEffect_GreatAppealButNoMoreMoves(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].exploded = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].exploded = TRUE;
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_NO_APPEAL);
 }
 
 // Can be used repeatedly without boring the JUDGE.
 static void ContestEffect_RepetitionNotBoring(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].usedRepeatableMove = TRUE;
-    sContestantStatus[eContestAppealResults.contestant].repeatedMove = FALSE;
-    sContestantStatus[eContestAppealResults.contestant].moveRepeatCount = 0;
+    eContestantStatus[eContestAppealResults.contestant].usedRepeatableMove = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].repeatedMove = FALSE;
+    eContestantStatus[eContestAppealResults.contestant].moveRepeatCount = 0;
 }
 
 // Can avoid being startled by others once.
 static void ContestEffect_AvoidStartleOnce(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].jamSafetyCount = 1;
+    eContestantStatus[eContestAppealResults.contestant].jamSafetyCount = 1;
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_SETTLE_DOWN);
 }
 
 // Can avoid being startled by others.
 static void ContestEffect_AvoidStartle(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].immune = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].immune = TRUE;
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_OBLIVIOUS_TO_OTHERS);
 }
 
 // Can avoid being startled by others a little.
 static void ContestEffect_AvoidStartleSlightly(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].jamReduction = 20;
+    eContestantStatus[eContestAppealResults.contestant].jamReduction = 20;
     SetContestantEffectStringID(eContestAppealResults.contestant,CONTEST_STRING_LESS_AWARE);
 }
 
 // After this move, the user is less likely to be startled.
 static void ContestEffect_UserLessEasilyStartled(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].resistant = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].resistant = TRUE;
     SetContestantEffectStringID(eContestAppealResults.contestant,CONTEST_STRING_STOPPED_CARING);
 }
 
@@ -134,16 +139,17 @@ static void ContestEffect_StartleFrontMon(void)
     u8 idx = 0;
     u8 a = eContestAppealResults.contestant;
 
-    if (eContestAppealResults.turnOrder[a] != 0) {
+    if (eContestAppealResults.turnOrder[a] != 0)
+    {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[a] - 1 == eContestAppealResults.turnOrder[i])
                 break;
         }
         eContestAppealResults.jamQueue[0] = i;
-        eContestAppealResults.jamQueue[1] = 0xFF;
+        eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
         idx = WasAtLeastOneOpponentJammed();
     }
     if (idx == 0)
@@ -155,14 +161,19 @@ static void ContestEffect_StartleFrontMon(void)
 static void ContestEffect_StartlePrevMons(void)
 {
     u8 idx = 0;
-    u8 a = eContestAppealResults.contestant;
+    u8 contestant = eContestAppealResults.contestant;
 
-    if (eContestAppealResults.turnOrder[a] != 0) {
+    if (eContestAppealResults.turnOrder[contestant] != 0)
+    {
         int i, j;
-        for (i = 0, j = 0; i < 4; i++)
-            if (eContestAppealResults.turnOrder[a] > eContestAppealResults.turnOrder[i])
+
+        for (i = 0, j = 0; i < CONTESTANT_COUNT; i++)
+        {
+            if (eContestAppealResults.turnOrder[contestant] > eContestAppealResults.turnOrder[i])
                 eContestAppealResults.jamQueue[j++] = i;
-        eContestAppealResults.jamQueue[j] = 0xFF;
+        }
+
+        eContestAppealResults.jamQueue[j] = CONTESTANT_NONE;
         idx = WasAtLeastOneOpponentJammed();
     }
     if (idx == 0)
@@ -182,6 +193,7 @@ static void ContestEffect_StartlePrevMon2(void)
         jam = 40;
     else
         jam = 60;
+
     eContestAppealResults.jam = jam;
     ContestEffect_StartleFrontMon();
 }
@@ -191,20 +203,21 @@ static void ContestEffect_StartlePrevMons2(void)
 {
     u8 numStartled = 0;
     u8 contestant = eContestAppealResults.contestant;
+    u8 turnOrder = eContestAppealResults.turnOrder[contestant];
 
-    if (eContestAppealResults.turnOrder[contestant] != 0)
+    if (turnOrder != 0)
     {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[contestant] > eContestAppealResults.turnOrder[i])
             {
+                u8 rval, jam;
+
                 eContestAppealResults.jamQueue[0] = i;
-                eContestAppealResults.jamQueue[1] = 0xFF;
-                {
-                u8 rval = Random() % 10;
-                int jam;
+                eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
+                rval = Random() % 10;
 
                 if (rval == 0)
                     jam = 0;
@@ -218,8 +231,9 @@ static void ContestEffect_StartlePrevMons2(void)
                     jam = 40;
                 else
                     jam = 60;
+
                 eContestAppealResults.jam = jam;
-                }
+
                 if (WasAtLeastOneOpponentJammed())
                     numStartled++;
             }
@@ -240,14 +254,14 @@ static void ContestEffect_ShiftJudgeAttention(void)
     {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[contestant] > eContestAppealResults.turnOrder[i] &&
-                sContestantStatus[i].hasJudgesAttention &&
+                eContestantStatus[i].hasJudgesAttention &&
                 CanUnnerveContestant(i))
             {
-                sContestantStatus[i].hasJudgesAttention = FALSE;
-                sContestantStatus[i].judgesAttentionWasRemoved = TRUE;
+                eContestantStatus[i].hasJudgesAttention = FALSE;
+                eContestantStatus[i].judgesAttentionWasRemoved = TRUE;
                 SetContestantEffectStringID(i, CONTEST_STRING_JUDGE_LOOK_AWAY2);
                 hitAny = TRUE;
             }
@@ -270,16 +284,16 @@ static void ContestEffect_StartleMonWithJudgesAttention(void)
     {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[contestant] > eContestAppealResults.turnOrder[i])
             {
-                if (sContestantStatus[i].hasJudgesAttention)
+                if (eContestantStatus[i].hasJudgesAttention)
                     eContestAppealResults.jam = 50;
                 else
                     eContestAppealResults.jam = 10;
                 eContestAppealResults.jamQueue[0] = i;
-                eContestAppealResults.jamQueue[1] = 0xFF;
+                eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
                 if (WasAtLeastOneOpponentJammed())
                     numStartled++;
             }
@@ -293,7 +307,7 @@ static void ContestEffect_StartleMonWithJudgesAttention(void)
 // Jams the others, and misses one turn of appeals.
 static void ContestEffect_JamsOthersButMissOneTurn(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].turnSkipped = TRUE;
+    eContestantStatus[eContestAppealResults.contestant].turnSkipped = TRUE;
     ContestEffect_StartlePrevMons();
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_ATTEMPT_STARTLE);
 }
@@ -301,7 +315,7 @@ static void ContestEffect_JamsOthersButMissOneTurn(void)
 // Startles POKéMON that made a same-type appeal.
 static void ContestEffect_StartleMonsSameTypeAppeal(void)
 {
-    u16 move = sContestantStatus[eContestAppealResults.contestant].currMove;
+    u16 move = eContestantStatus[eContestAppealResults.contestant].currMove;
     JamByMoveCategory(gContestMoves[move].contestCategory);
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_ATTEMPT_STARTLE);
 }
@@ -346,11 +360,11 @@ static void ContestEffect_MakeFollowingMonNervous(void)
 {
     bool32 hitAny = FALSE;
 
-    if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] != 3)
+    if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] != CONTESTANT_COUNT - 1)
     {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] + 1 == eContestAppealResults.turnOrder[i])
             {
@@ -378,17 +392,17 @@ static void ContestEffect_MakeFollowingMonsNervous(void)
 {
     u8 numUnnerved = 0;
     bool32 contestantUnnerved = FALSE;
-    u8 contestantIds[5];
+    u8 contestantIds[CONTESTANT_COUNT + 1];
     int i;
     int numAfter;
-    s16 oddsMod[4];
-    s16 odds[4];
+    s16 oddsMod[CONTESTANT_COUNT];
+    s16 odds[CONTESTANT_COUNT];
 
-    memset(contestantIds, 0xFF, ARRAY_COUNT(contestantIds));
-    for (i = 0, numAfter = 0; i < 4; i++)
+    memset(contestantIds, CONTESTANT_NONE, ARRAY_COUNT(contestantIds));
+    for (i = 0, numAfter = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] < eContestAppealResults.turnOrder[i] &&
-            !sContestantStatus[i].nervous && !Contest_IsMonsTurnDisabled(i))
+            !eContestantStatus[i].nervous && !Contest_IsMonsTurnDisabled(i))
             contestantIds[numAfter++] = i;
     }
 
@@ -409,20 +423,20 @@ static void ContestEffect_MakeFollowingMonsNervous(void)
     }
     else
     {
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
             odds[i] = 0;
     }
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
-        if (sContestantStatus[i].hasJudgesAttention && IsContestantAllowedToCombo(i))
-            oddsMod[i] = gComboStarterLookupTable[gContestMoves[sContestantStatus[i].prevMove].comboStarterId] * 10;
+        if (eContestantStatus[i].hasJudgesAttention && IsContestantAllowedToCombo(i))
+            oddsMod[i] = gComboStarterLookupTable[gContestMoves[eContestantStatus[i].prevMove].comboStarterId] * 10;
         else
             oddsMod[i] = 0;
-        oddsMod[i] -= (sContestantStatus[i].condition / 10) * 10;
+        oddsMod[i] -= (eContestantStatus[i].condition / 10) * 10;
     }
     if (odds[0] != 0)
     {
-        for (i = 0; contestantIds[i] != 0xFF; i++)
+        for (i = 0; contestantIds[i] != CONTESTANT_NONE; i++)
         {
             if (Random() % 100 < odds[i] + oddsMod[contestantIds[i]])
             {
@@ -431,17 +445,24 @@ static void ContestEffect_MakeFollowingMonsNervous(void)
                     MakeContestantNervous(contestantIds[i]);
                     SetContestantEffectStringID(contestantIds[i], CONTEST_STRING_NERVOUS);
                     numUnnerved++;
-                } else
+                }
+                else
+                {
                     contestantUnnerved = TRUE;
-            } else
+                }
+            }
+            else
+            {
                 contestantUnnerved = TRUE;
+            }
+
             if (contestantUnnerved)
             {
                 contestantUnnerved = FALSE;
                 SetContestantEffectStringID(contestantIds[i], CONTEST_STRING_UNAFFECTED);
                 numUnnerved++;
             }
-            eContestAppealResults.unnervedPokes[contestantIds[i]] = 1;
+            eContestAppealResults.unnervedPokes[contestantIds[i]] = TRUE;
         }
     }
     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_UNNERVE_WAITING);
@@ -455,14 +476,14 @@ static void ContestEffect_WorsenConditionOfPrevMons(void)
     u8 numHit = 0;
     int i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] > eContestAppealResults.turnOrder[i] &&
-            sContestantStatus[i].condition > 0 &&
+            eContestantStatus[i].condition > 0 &&
             CanUnnerveContestant(i))
         {
-            sContestantStatus[i].condition = 0;
-            sContestantStatus[i].conditionMod = 2;
+            eContestantStatus[i].condition = 0;
+            eContestantStatus[i].conditionMod = CONDITION_LOSE;
             SetContestantEffectStringID(i, CONTEST_STRING_REGAINED_FORM);
             numHit++;
         }
@@ -479,16 +500,16 @@ static void ContestEffect_BadlyStartlesMonsInGoodCondition(void)
     u8 numHit = 0;
     int i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] > eContestAppealResults.turnOrder[i])
         {
-            if (sContestantStatus[i].condition > 0)
+            if (eContestantStatus[i].condition > 0)
                 eContestAppealResults.jam = 40;
             else
                 eContestAppealResults.jam = 10;
             eContestAppealResults.jamQueue[0] = i;
-            eContestAppealResults.jamQueue[1] = 0xFF;
+            eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
             if (WasAtLeastOneOpponentJammed())
                 numHit++;
         }
@@ -503,8 +524,8 @@ static void ContestEffect_BetterIfFirst(void)
 {
     if (gContestantTurnOrder[eContestAppealResults.contestant] == 0)
     {
-        u16 move = sContestantStatus[eContestAppealResults.contestant].currMove;
-        sContestantStatus[eContestAppealResults.contestant].appeal += 2 * gContestEffects[gContestMoves[move].effect].appeal;
+        u16 move = eContestantStatus[eContestAppealResults.contestant].currMove;
+        eContestantStatus[eContestAppealResults.contestant].appeal += 2 * gContestEffects[gContestMoves[move].effect].appeal;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_HUSTLE_STANDOUT);
     }
 }
@@ -512,10 +533,10 @@ static void ContestEffect_BetterIfFirst(void)
 // The appeal works great if performed last.
 static void ContestEffect_BetterIfLast(void)
 {
-    if (gContestantTurnOrder[eContestAppealResults.contestant] == 3)
+    if (gContestantTurnOrder[eContestAppealResults.contestant] == CONTESTANT_COUNT - 1)
     {
-        u16 move = sContestantStatus[eContestAppealResults.contestant].currMove;
-        sContestantStatus[eContestAppealResults.contestant].appeal += 2 * gContestEffects[gContestMoves[move].effect].appeal;
+        u16 move = eContestantStatus[eContestAppealResults.contestant].currMove;
+        eContestantStatus[eContestAppealResults.contestant].appeal += 2 * gContestEffects[gContestMoves[move].effect].appeal;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_WORK_HARD_UNNOTICED);
     }
 }
@@ -526,21 +547,24 @@ static void ContestEffect_AppealAsGoodAsPrevOnes(void)
     int i;
     int appealSum;
 
-    for (i = 0, appealSum = 0; i < 4; i++)
+    for (i = 0, appealSum = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] > eContestAppealResults.turnOrder[i])
-            appealSum += sContestantStatus[i].appeal;
+            appealSum += eContestantStatus[i].appeal;
     }
     if (appealSum < 0)
         appealSum = 0;
+
     if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] == 0 || appealSum == 0)
+    {
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_NOT_WELL);
+    }
     else
     {
-        sContestantStatus[eContestAppealResults.contestant].appeal += appealSum / 2;
+        eContestantStatus[eContestAppealResults.contestant].appeal += appealSum / 2;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_WORK_BEFORE);
     }
-    sContestantStatus[eContestAppealResults.contestant].appeal = RoundTowardsZero(sContestantStatus[eContestAppealResults.contestant].appeal);
+    eContestantStatus[eContestAppealResults.contestant].appeal = RoundTowardsZero(eContestantStatus[eContestAppealResults.contestant].appeal);
 }
 
 // Makes the appeal as good as the one before it.
@@ -551,17 +575,19 @@ static void ContestEffect_AppealAsGoodAsPrevOne(void)
     if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] != 0)
     {
         int i;
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] - 1 == eContestAppealResults.turnOrder[i])
-                appeal = sContestantStatus[i].appeal;
+                appeal = eContestantStatus[i].appeal;
         }
     }
     if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] == 0 || appeal <= 0)
+    {
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_NOT_WELL2);
+    }
     else
     {
-        sContestantStatus[eContestAppealResults.contestant].appeal += appeal;
+        eContestantStatus[eContestAppealResults.contestant].appeal += appeal;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_WORK_PRECEDING);
     }
 }
@@ -571,9 +597,9 @@ static void ContestEffect_BetterWhenLater(void)
 {
     u8 whichTurn = eContestAppealResults.turnOrder[eContestAppealResults.contestant];
     if (whichTurn == 0)
-        sContestantStatus[eContestAppealResults.contestant].appeal = 10;
+        eContestantStatus[eContestAppealResults.contestant].appeal = 10;
     else
-        sContestantStatus[eContestAppealResults.contestant].appeal = 20 * whichTurn;
+        eContestantStatus[eContestAppealResults.contestant].appeal = 20 * whichTurn;
     if (whichTurn == 0)
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_NOT_SHOWN_WELL);
     else if (whichTurn == 1)
@@ -594,15 +620,18 @@ static void ContestEffect_QualityDependsOnTiming(void)
     {
         appeal = 10;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_NOT_VERY_WELL);
-    } else if (rval < 6)
+    }
+    else if (rval < 6)
     {
         appeal = 20;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_SLIGHTLY_WELL2);
-    } else if (rval < 8)
+    }
+    else if (rval < 8)
     {
         appeal = 40;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_PRETTY_WELL2);
-    } else if (rval < 9)
+    }
+    else if (rval < 9)
     {
         appeal = 60;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_VERY_WELL);
@@ -612,7 +641,7 @@ static void ContestEffect_QualityDependsOnTiming(void)
         appeal = 80;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_EXCELLENTLY2);
     }
-    sContestantStatus[eContestAppealResults.contestant].appeal = appeal;
+    eContestantStatus[eContestAppealResults.contestant].appeal = appeal;
 }
 
 static void ContestEffect_BetterIfSameType(void)
@@ -626,12 +655,12 @@ static void ContestEffect_BetterIfSameType(void)
 
     while (1)
     {
-        for (j = 0; j < 4; j++)
+        for (j = 0; j < CONTESTANT_COUNT; j++)
         {
             if (eContestAppealResults.turnOrder[j] == i)
                 break;
         }
-        if (sContestantStatus[j].noMoreTurns || sContestantStatus[j].nervous || sContestantStatus[j].numTurnsSkipped)
+        if (eContestantStatus[j].noMoreTurns || eContestantStatus[j].nervous || eContestantStatus[j].numTurnsSkipped)
         {
             if (--i < 0)
                 return;
@@ -642,10 +671,10 @@ static void ContestEffect_BetterIfSameType(void)
         }
     }
 
-    move = sContestantStatus[eContestAppealResults.contestant].currMove;
-    if (gContestMoves[move].contestCategory == gContestMoves[sContestantStatus[j].currMove].contestCategory)
+    move = eContestantStatus[eContestAppealResults.contestant].currMove;
+    if (gContestMoves[move].contestCategory == gContestMoves[eContestantStatus[j].currMove].contestCategory)
     {
-        sContestantStatus[eContestAppealResults.contestant].appeal += gContestEffects[gContestMoves[move].effect].appeal * 2;
+        eContestantStatus[eContestAppealResults.contestant].appeal += gContestEffects[gContestMoves[move].effect].appeal * 2;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_SAME_TYPE_GOOD);
     }
 }
@@ -655,15 +684,15 @@ static void ContestEffect_BetterIfDiffType(void)
 {
     if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] != 0)
     {
-        u16 move = sContestantStatus[eContestAppealResults.contestant].currMove;
+        u16 move = eContestantStatus[eContestAppealResults.contestant].currMove;
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] - 1 == eContestAppealResults.turnOrder[i] &&
-                gContestMoves[move].contestCategory != gContestMoves[sContestantStatus[i].currMove].contestCategory)
+                gContestMoves[move].contestCategory != gContestMoves[eContestantStatus[i].currMove].contestCategory)
             {
-                sContestantStatus[eContestAppealResults.contestant].appeal += gContestEffects[gContestMoves[move].effect].appeal * 2;
+                eContestantStatus[eContestAppealResults.contestant].appeal += gContestEffects[gContestMoves[move].effect].appeal * 2;
                 SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_DIFF_TYPE_GOOD);
                 break;
             }
@@ -678,18 +707,18 @@ static void ContestEffect_AffectedByPrevAppeal(void)
     {
         int i;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
             if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] - 1 == eContestAppealResults.turnOrder[i])
             {
-                if (sContestantStatus[eContestAppealResults.contestant].appeal > sContestantStatus[i].appeal)
+                if (eContestantStatus[eContestAppealResults.contestant].appeal > eContestantStatus[i].appeal)
                 {
-                    sContestantStatus[eContestAppealResults.contestant].appeal *= 2;
+                    eContestantStatus[eContestAppealResults.contestant].appeal *= 2;
                     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_STOOD_OUT_AS_MUCH);
                 }
-                else if (sContestantStatus[eContestAppealResults.contestant].appeal < sContestantStatus[i].appeal)
+                else if (eContestantStatus[eContestAppealResults.contestant].appeal < eContestantStatus[i].appeal)
                 {
-                    sContestantStatus[eContestAppealResults.contestant].appeal = 0;
+                    eContestantStatus[eContestAppealResults.contestant].appeal = 0;
                     SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_NOT_AS_WELL);
                 }
             }
@@ -700,21 +729,23 @@ static void ContestEffect_AffectedByPrevAppeal(void)
 // Ups the user's condition. Helps prevent nervousness.
 static void ContestEffect_ImproveConditionPreventNervousness(void)
 {
-    if (sContestantStatus[eContestAppealResults.contestant].condition < 30)
+    if (eContestantStatus[eContestAppealResults.contestant].condition < 30)
     {
-        sContestantStatus[eContestAppealResults.contestant].condition += 10;
-        sContestantStatus[eContestAppealResults.contestant].conditionMod = 1;
+        eContestantStatus[eContestAppealResults.contestant].condition += 10;
+        eContestantStatus[eContestAppealResults.contestant].conditionMod = CONDITION_GAIN;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_CONDITION_ROSE);
     }
     else
+    {
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_NO_CONDITION_IMPROVE);
+    }
 }
 
 // The appeal works well if the user's condition is good.
 static void ContestEffect_BetterWithGoodCondition(void)
 {
-    sContestantStatus[eContestAppealResults.contestant].appealTripleCondition = TRUE;
-    if (sContestantStatus[eContestAppealResults.contestant].condition != 0)
+    eContestantStatus[eContestAppealResults.contestant].appealTripleCondition = TRUE;
+    if (eContestantStatus[eContestAppealResults.contestant].condition != 0)
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_HOT_STATUS);
     else
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_BAD_CONDITION_WEAK_APPEAL);
@@ -725,39 +756,39 @@ static void ContestEffect_NextAppealEarlier(void)
 {
     s8 i;
     s8 j;
-    u8 turnOrder[4];
+    u8 turnOrder[CONTESTANT_COUNT];
 
-    if (sContest.appealNumber != 4)
+    if (eContest.appealNumber != CONTEST_LAST_APPEAL)
     {
-        for (i = 0; i < 4; i++)
-            turnOrder[i] = sContestantStatus[i].nextTurnOrder;
+        for (i = 0; i < CONTESTANT_COUNT; i++)
+            turnOrder[i] = eContestantStatus[i].nextTurnOrder;
 
-        turnOrder[eContestAppealResults.contestant] = 0xFF;
+        turnOrder[eContestAppealResults.contestant] = CONTESTANT_NONE;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            for (j = 0; j < 4; j++)
+            for (j = 0; j < CONTESTANT_COUNT; j++)
             {
                 if (j != eContestAppealResults.contestant &&
                     i == turnOrder[j] &&
-                    turnOrder[j] == sContestantStatus[j].nextTurnOrder)
+                    turnOrder[j] == eContestantStatus[j].nextTurnOrder)
                 {
                     turnOrder[j]++;
                     break;
                 }
             }
-            if (j == 4)
+            if (j == CONTESTANT_COUNT)
                 break;
         }
 
         turnOrder[eContestAppealResults.contestant] = 0;
-        sContestantStatus[eContestAppealResults.contestant].turnOrderMod = 1;
+        eContestantStatus[eContestAppealResults.contestant].turnOrderMod = 1;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            sContestantStatus[i].nextTurnOrder = turnOrder[i];
+            eContestantStatus[i].nextTurnOrder = turnOrder[i];
         }
-        sContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 1;
+        eContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 1;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_MOVE_UP_LINE);
     }
 }
@@ -767,39 +798,39 @@ static void ContestEffect_NextAppealLater(void)
 {
     s8 i;
     s8 j;
-    u8 turnOrder[4];
+    u8 turnOrder[CONTESTANT_COUNT];
 
-    if (sContest.appealNumber != 4)
+    if (eContest.appealNumber != CONTEST_LAST_APPEAL)
     {
-        for (i = 0; i < 4; i++)
-            turnOrder[i] = sContestantStatus[i].nextTurnOrder;
+        for (i = 0; i < CONTESTANT_COUNT; i++)
+            turnOrder[i] = eContestantStatus[i].nextTurnOrder;
 
-        turnOrder[eContestAppealResults.contestant] = 0xFF;
+        turnOrder[eContestAppealResults.contestant] = CONTESTANT_NONE;
 
-        for (i = 3; i > -1; i--)
+        for (i = CONTESTANT_COUNT - 1; i > -1; i--)
         {
-            for (j = 0; j < 4; j++)
+            for (j = 0; j < CONTESTANT_COUNT; j++)
             {
                 if (j != eContestAppealResults.contestant &&
                     i == turnOrder[j] &&
-                    turnOrder[j] == sContestantStatus[j].nextTurnOrder)
+                    turnOrder[j] == eContestantStatus[j].nextTurnOrder)
                 {
                     turnOrder[j]--;
                     break;
                 }
             }
-            if (j == 4)
+            if (j == CONTESTANT_COUNT)
                 break;
         }
 
-        turnOrder[eContestAppealResults.contestant] = 3;
-        sContestantStatus[eContestAppealResults.contestant].turnOrderMod = 1;
+        turnOrder[eContestAppealResults.contestant] = CONTESTANT_COUNT - 1;
+        eContestantStatus[eContestAppealResults.contestant].turnOrderMod = 1;
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            sContestantStatus[i].nextTurnOrder = turnOrder[i];
+            eContestantStatus[i].nextTurnOrder = turnOrder[i];
         }
-        sContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 2;
+        eContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 2;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_MOVE_BACK_LINE);
     }
 }
@@ -815,43 +846,45 @@ static void ContestEffect_ScrambleNextTurnOrder(void)
 {
     s8 i;
     s8 j;
-    u8 turnOrder[4];
-    u8 unselectedContestants[4];
+    u8 turnOrder[CONTESTANT_COUNT];
+    u8 unselectedContestants[CONTESTANT_COUNT];
 
-    if (sContest.appealNumber != 4)
+    if (eContest.appealNumber != CONTEST_LAST_APPEAL)
     {
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            turnOrder[i] = sContestantStatus[i].nextTurnOrder;
+            turnOrder[i] = eContestantStatus[i].nextTurnOrder;
             unselectedContestants[i] = i;
         }
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            u8 rval = Random() % (4 - i);
+            u8 rval = Random() % (CONTESTANT_COUNT - i);
 
-            for (j = 0; j < 4; j++)
+            for (j = 0; j < CONTESTANT_COUNT; j++)
             {
-                if (unselectedContestants[j] != 0xFF)
+                if (unselectedContestants[j] != CONTESTANT_NONE)
                 {
                     if (rval == 0)
                     {
                         turnOrder[j] = i;
-                        unselectedContestants[j] = 0xFF;
+                        unselectedContestants[j] = CONTESTANT_NONE;
                         break;
                     }
                     else
+                    {
                         rval--;
+                    }
                 }
             }
         }
 
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < CONTESTANT_COUNT; i++)
         {
-            sContestantStatus[i].nextTurnOrder = turnOrder[i];
-            sContestantStatus[i].turnOrderMod = 2;
+            eContestantStatus[i].nextTurnOrder = turnOrder[i];
+            eContestantStatus[i].turnOrderMod = 2;
         }
-        sContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 3;
+        eContestantStatus[eContestAppealResults.contestant].turnOrderModAction = 3;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_SCRAMBLE_ORDER);
     }
 }
@@ -859,9 +892,9 @@ static void ContestEffect_ScrambleNextTurnOrder(void)
 // An appeal that excites the audience in any CONTEST.
 static void ContestEffect_ExciteAudienceInAnyContest(void)
 {
-    if (gContestMoves[sContestantStatus[eContestAppealResults.contestant].currMove].contestCategory != gSpecialVar_ContestCategory)
+    if (gContestMoves[eContestantStatus[eContestAppealResults.contestant].currMove].contestCategory != gSpecialVar_ContestCategory)
     {
-        sContestantStatus[eContestAppealResults.contestant].overrideCategoryExcitementMod = TRUE;
+        eContestantStatus[eContestAppealResults.contestant].overrideCategoryExcitementMod = TRUE;
     }
 }
 
@@ -871,19 +904,21 @@ static void ContestEffect_BadlyStartleMonsWithGoodAppeals(void)
     int i;
     u8 numJammed = 0;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] > eContestAppealResults.turnOrder[i])
         {
-            if (sContestantStatus[i].appeal > 0)
+            if (eContestantStatus[i].appeal > 0)
             {
-                eContestAppealResults.jam = sContestantStatus[i].appeal / 2;
+                eContestAppealResults.jam = eContestantStatus[i].appeal / 2;
                 eContestAppealResults.jam = RoundUp(eContestAppealResults.jam);
             }
             else
+            {
                 eContestAppealResults.jam = 10;
+            }
             eContestAppealResults.jamQueue[0] = i;
-            eContestAppealResults.jamQueue[1] = 0xFF;
+            eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
             if (WasAtLeastOneOpponentJammed())
                 numJammed++;
         }
@@ -898,22 +933,22 @@ static void ContestEffect_BetterWhenAudienceExcited(void)
 {
     s16 appeal;
 
-    if (sContest.applauseLevel == 0)
+    if (eContest.applauseLevel == 0)
     {
         appeal = 10;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_NOT_VERY_WELL);
     }
-    else if (sContest.applauseLevel == 1)
+    else if (eContest.applauseLevel == 1)
     {
         appeal = 20;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_SLIGHTLY_WELL2);
     }
-    else if (sContest.applauseLevel == 2)
+    else if (eContest.applauseLevel == 2)
     {
         appeal = 30;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_PRETTY_WELL2);
     }
-    else if (sContest.applauseLevel == 3)
+    else if (eContest.applauseLevel == 3)
     {
         appeal = 50;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_VERY_WELL);
@@ -923,16 +958,16 @@ static void ContestEffect_BetterWhenAudienceExcited(void)
         appeal = 60;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_APPEAL_EXCELLENTLY2);
     }
-    sContestantStatus[eContestAppealResults.contestant].appeal = appeal;
+    eContestantStatus[eContestAppealResults.contestant].appeal = appeal;
 }
 
 // Temporarily stops the crowd from growing excited.
 static void ContestEffect_DontExciteAudience(void)
 {
-    if (!eContestExcitement.excitementFrozen)
+    if (!eContestExcitement.frozen)
     {
-        eContestExcitement.excitementFrozen = TRUE;
-        eContestExcitement.excitementFreezer = eContestAppealResults.contestant;
+        eContestExcitement.frozen = TRUE;
+        eContestExcitement.freezer = eContestAppealResults.contestant;
         SetContestantEffectStringID(eContestAppealResults.contestant, CONTEST_STRING_ATTRACTED_ATTENTION);
     }
 }
@@ -942,16 +977,16 @@ static void JamByMoveCategory(u8 category)
     int i;
     int numJammed = 0;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
         if (eContestAppealResults.turnOrder[eContestAppealResults.contestant] > eContestAppealResults.turnOrder[i])
         {
-            if (category == gContestMoves[sContestantStatus[i].currMove].contestCategory)
+            if (category == gContestMoves[eContestantStatus[i].currMove].contestCategory)
                 eContestAppealResults.jam = 40;
             else
                 eContestAppealResults.jam = 10;
             eContestAppealResults.jamQueue[0] = i;
-            eContestAppealResults.jamQueue[1] = 0xFF;
+            eContestAppealResults.jamQueue[1] = CONTESTANT_NONE;
             if (WasAtLeastOneOpponentJammed())
                 numJammed++;
         }
@@ -963,47 +998,49 @@ static void JamByMoveCategory(u8 category)
 
 static bool8 CanUnnerveContestant(u8 i)
 {
-    eContestAppealResults.unnervedPokes[i] = 1;
-    if (sContestantStatus[i].immune)
+    eContestAppealResults.unnervedPokes[i] = TRUE;
+    if (eContestantStatus[i].immune)
     {
         SetContestantEffectStringID(i, CONTEST_STRING_AVOID_SEEING);
         return FALSE;
     }
-    else if (sContestantStatus[i].jamSafetyCount != 0)
+    else if (eContestantStatus[i].jamSafetyCount != 0)
     {
-        sContestantStatus[i].jamSafetyCount--;
+        eContestantStatus[i].jamSafetyCount--;
         SetContestantEffectStringID(i, CONTEST_STRING_AVERT_GAZE);
         return FALSE;
     }
-    else if (!sContestantStatus[i].noMoreTurns && sContestantStatus[i].numTurnsSkipped == 0)
+    else if (!eContestantStatus[i].noMoreTurns && eContestantStatus[i].numTurnsSkipped == 0)
     {
         return TRUE;
     }
-
-    return FALSE;
+    else
+    {
+        return FALSE;
+    }
 }
 
 static bool8 WasAtLeastOneOpponentJammed(void)
 {
-    s16 jamBuffer[4] = {0};
+    s16 jamBuffer[CONTESTANT_COUNT] = {0};
     int i;
 
-    for (i = 0; eContestAppealResults.jamQueue[i] != 0xFF; i++)
+    for (i = 0; eContestAppealResults.jamQueue[i] != CONTESTANT_NONE; i++)
     {
         u8 contestant = eContestAppealResults.jamQueue[i];
         if (CanUnnerveContestant(contestant))
         {
             eContestAppealResults.jam2 = eContestAppealResults.jam;
-            if (sContestantStatus[contestant].moreEasilyStartled)
+            if (eContestantStatus[contestant].moreEasilyStartled)
                 eContestAppealResults.jam2 *= 2;
-            if (sContestantStatus[contestant].resistant)
+            if (eContestantStatus[contestant].resistant)
             {
                 eContestAppealResults.jam2 = 10;
                 SetContestantEffectStringID(contestant, CONTEST_STRING_LITTLE_DISTRACTED);
             }
             else
             {
-                eContestAppealResults.jam2 -= sContestantStatus[contestant].jamReduction;
+                eContestAppealResults.jam2 -= eContestantStatus[contestant].jamReduction;
                 if (eContestAppealResults.jam2 <= 0)
                 {
                     eContestAppealResults.jam2 = 0;
@@ -1019,7 +1056,7 @@ static bool8 WasAtLeastOneOpponentJammed(void)
         }
     }
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < CONTESTANT_COUNT; i++)
     {
         if (jamBuffer[i] != 0)
             return TRUE;
@@ -1029,8 +1066,8 @@ static bool8 WasAtLeastOneOpponentJammed(void)
 
 static void JamContestant(u8 i, u8 jam)
 {
-    sContestantStatus[i].appeal -= jam;
-    sContestantStatus[i].jam += jam;
+    eContestantStatus[i].appeal -= jam;
+    eContestantStatus[i].jam += jam;
 }
 
 static s16 RoundTowardsZero(s16 score)
@@ -1042,7 +1079,9 @@ static s16 RoundTowardsZero(s16 score)
             score -= 10 - absScore;
     }
     else
+    {
         score -= absScore;
+    }
     return score;
 }
 

@@ -1,326 +1,297 @@
-BattleTower_Lobby_MapScripts:: @ 816027E
-	map_script MAP_SCRIPT_ON_RESUME, BattleTower_Lobby_MapScript1_160293
-	map_script MAP_SCRIPT_ON_TRANSITION, BattleTower_Lobby_MapScript1_1602E8
-	map_script MAP_SCRIPT_ON_FRAME_TABLE, BattleTower_Lobby_MapScript2_160302
-	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, BattleTower_Lobby_MapScript2_1602EE
+BattleTower_Lobby_MapScripts::
+	map_script MAP_SCRIPT_ON_RESUME, BattleTower_Lobby_OnResume
+	map_script MAP_SCRIPT_ON_TRANSITION, BattleTower_Lobby_OnTransition
+	map_script MAP_SCRIPT_ON_FRAME_TABLE, BattleTower_Lobby_OnFrame
+	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, BattleTower_Lobby_OnWarp
 	.byte 0
 
-BattleTower_Lobby_MapScript1_160293:: @ 8160293
-	special TryEnableBravoTrainerBattleTower
-	call BattleTower_Lobby_EventScript_16029C
+BattleTower_Lobby_OnResume:
+	special TryHideBattleTowerReporter
+	call BattleTower_Lobby_EventScript_RefreshShieldAwardMan
 	end
 
-BattleTower_Lobby_EventScript_16029C:: @ 816029C
-	setvar VAR_0x8004, 10
-	special SetBattleTowerProperty
-	goto_if_set FLAG_RECEIVED_GOLD_SHIELD, BattleTower_Lobby_EventScript_1602E4
-	goto_if_set FLAG_RECEIVED_SILVER_SHIELD, BattleTower_Lobby_EventScript_1602CD
+BattleTower_Lobby_EventScript_RefreshShieldAwardMan::
+	tower_set BATTLE_TOWER_FUNC_UPDATE_BEST_STREAK_STAT
+	goto_if_set FLAG_RECEIVED_GOLD_SHIELD, BattleTower_Lobby_EventScript_HideShieldAwardMan
+	goto_if_set FLAG_RECEIVED_SILVER_SHIELD, BattleTower_Lobby_EventScript_TryShowGoldShieldAwardMan
 	specialvar VAR_0x8007, GetBestBattleTowerStreak
-	compare VAR_0x8007, 50
-	goto_if_lt BattleTower_Lobby_EventScript_1602E4
-	clearflag FLAG_HIDE_AWARD_MAN_BATTLE_TOWER
+	goto_if_lt VAR_0x8007, 50, BattleTower_Lobby_EventScript_HideShieldAwardMan
+	clearflag FLAG_HIDE_BATTLE_TOWER_AWARD_MAN
 	special TryInitBattleTowerAwardManObjectEvent
 	return
 
-BattleTower_Lobby_EventScript_1602CD:: @ 81602CD
+BattleTower_Lobby_EventScript_TryShowGoldShieldAwardMan::
 	specialvar VAR_0x8007, GetBestBattleTowerStreak
-	compare VAR_0x8007, 100
-	goto_if_lt BattleTower_Lobby_EventScript_1602E4
-	clearflag FLAG_HIDE_AWARD_MAN_BATTLE_TOWER
+	goto_if_lt VAR_0x8007, 100, BattleTower_Lobby_EventScript_HideShieldAwardMan
+	clearflag FLAG_HIDE_BATTLE_TOWER_AWARD_MAN
 	special TryInitBattleTowerAwardManObjectEvent
 	return
 
-BattleTower_Lobby_EventScript_1602E4:: @ 81602E4
-	setflag FLAG_HIDE_AWARD_MAN_BATTLE_TOWER
+BattleTower_Lobby_EventScript_HideShieldAwardMan::
+	setflag FLAG_HIDE_BATTLE_TOWER_AWARD_MAN
 	return
 
-BattleTower_Lobby_MapScript1_1602E8:: @ 81602E8
-	call BattleTower_Lobby_EventScript_1AE2ED
+BattleTower_Lobby_OnTransition:
+	call BattleTower_Lobby_EventScript_ShowOrHideReporter
 	end
 
-BattleTower_Lobby_MapScript2_1602EE:: @ 81602EE
-	map_script_2 VAR_TEMP_1, 0, BattleTower_Lobby_EventScript_1602F8
+BattleTower_Lobby_OnWarp:
+	map_script_2 VAR_TEMP_1, 0, BattleTower_Lobby_EventScript_PlayerFaceNorth
 	.2byte 0
 
-BattleTower_Lobby_EventScript_1602F8:: @ 81602F8
+BattleTower_Lobby_EventScript_PlayerFaceNorth::
 	setvar VAR_TEMP_1, 1
-	turnobject LOCALID_PLAYER, 2
+	turnobject LOCALID_PLAYER, DIR_NORTH
 	end
 
-BattleTower_Lobby_MapScript2_160302:: @ 8160302
-	map_script_2 VAR_TEMP_0, 0, BattleTower_Lobby_EventScript_16032C
-	map_script_2 VAR_TEMP_0, 1, BattleTower_Lobby_EventScript_160330
-	map_script_2 VAR_TEMP_0, 2, BattleTower_Lobby_EventScript_160342
-	map_script_2 VAR_TEMP_0, 3, BattleTower_Lobby_EventScript_160419
-	map_script_2 VAR_TEMP_0, 4, BattleTower_Lobby_EventScript_16044B
+BattleTower_Lobby_OnFrame:
+	map_script_2 VAR_TEMP_CHALLENGE_STATUS, 0, BattleTower_Lobby_EventScript_GetChallengeStatus
+	map_script_2 VAR_TEMP_CHALLENGE_STATUS, CHALLENGE_STATUS_SAVING, BattleTower_Lobby_EventScript_QuitWithoutSaving
+	map_script_2 VAR_TEMP_CHALLENGE_STATUS, CHALLENGE_STATUS_WON, BattleTower_Lobby_EventScript_WonChallenge
+	map_script_2 VAR_TEMP_CHALLENGE_STATUS, CHALLENGE_STATUS_LOST, BattleTower_Lobby_EventScript_LostChallenge
+	map_script_2 VAR_TEMP_CHALLENGE_STATUS, CHALLENGE_STATUS_PAUSED, BattleTower_Lobby_EventScript_ResumeChallenge
 	.2byte 0
 
-BattleTower_Lobby_EventScript_16032C:: @ 816032C
-	special InitTowerChallenge
+BattleTower_Lobby_EventScript_GetChallengeStatus::
+	special SetBattleTowerLobbyState
 	end
 
-BattleTower_Lobby_EventScript_160330:: @ 8160330
+BattleTower_Lobby_EventScript_QuitWithoutSaving::
 	lock
 	faceplayer
-	msgbox BattleTower_Lobby_Text_19A3FD, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_DidntSaveBeforeQuitting, MSGBOX_DEFAULT
 	closemessage
-	setvar VAR_TEMP_0, 5
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	release
 	end
 
-BattleTower_Lobby_EventScript_160342:: @ 8160342
+BattleTower_Lobby_EventScript_WonChallenge::
 	lock
 	faceplayer
-	message BattleTower_Lobby_Text_19A487
+	message BattleTower_Lobby_Text_CongratsBeatenSeven
 	waitmessage
-	setvar VAR_0x8004, 0
-	special BattleTowerUtil
-	compare VAR_RESULT, 6
-	goto_if_eq BattleTower_Lobby_EventScript_16037D
+	tower_get BATTLE_TOWER_FUNC_CHALLENGE_STATUS
+	goto_if_eq VAR_RESULT, BATTLE_TOWER_CHALLENGE_STATUS_PRIZE_BAG_FULL, BattleTower_Lobby_EventScript_HandleChallengeRecordAndPrize
 	special AwardBattleTowerRibbons
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_16037D
-	message BattleTower_Lobby_Text_19A6BE
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_HandleChallengeRecordAndPrize
+	message BattleTower_Lobby_Text_HereAreSomeRibbons
 	waitmessage
 	playfanfare MUS_OBTAIN_ITEM
 	waitfanfare
-	msgbox BattleTower_Lobby_Text_19A719, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_PutRibbonOnMons, MSGBOX_DEFAULT
 
-BattleTower_Lobby_EventScript_16037D:: @ 816037D
-	setvar VAR_0x8004, 8
-	special BattleTowerUtil
-	compare VAR_RESULT, 1
-	goto_if_eq BattleTower_Lobby_EventScript_1603AD
-	message BattleTower_Lobby_Text_19A589
+BattleTower_Lobby_EventScript_HandleChallengeRecordAndPrize::
+	tower_get BATTLE_TOWER_FUNC_SKIP_PROGRESS_SAVE
+	goto_if_eq VAR_RESULT, TRUE, BattleTower_Lobby_EventScript_GiveChallengePrize
+	message BattleTower_Lobby_Text_RecordWillBeSaved
 	waitmessage
-	setvar VAR_0x8004, 13
-	special SetBattleTowerProperty
+	tower_set BATTLE_TOWER_FUNC_SAVE_WIN_STREAK
 	special DetermineBattleTowerPrize
-	setvar VAR_0x8004, 3
+	setvar VAR_0x8004, BATTLE_TOWER_SAVE_KEEP_STATUS
 	special SaveBattleTowerProgress
 	playse SE_SAVE
 	waitse
 
-BattleTower_Lobby_EventScript_1603AD:: @ 81603AD
-	setvar VAR_0x8004, 0
-	setvar VAR_0x8005, 3
-	special SetBattleTowerProperty
-	message BattleTower_Lobby_Text_19A4BB
+BattleTower_Lobby_EventScript_GiveChallengePrize::
+	tower_set BATTLE_TOWER_FUNC_CHALLENGE_STATUS, BATTLE_TOWER_CHALLENGE_STATUS_BETWEEN_CHALLENGES
+	message BattleTower_Lobby_Text_EarnedFabulousPrize
 	waitmessage
 	special GiveBattleTowerPrize
 	switch VAR_RESULT
-	case 0, BattleTower_Lobby_EventScript_160408
-	message BattleTower_Lobby_Text_19A506
+	case FALSE, BattleTower_Lobby_EventScript_ChallengePrizeBagFull
+	message BattleTower_Lobby_Text_ReceivedPrize
 	waitmessage
 	playfanfare MUS_OBTAIN_ITEM
 	waitfanfare
-	setvar VAR_0x8004, 9
-	special BattleTowerUtil
-	compare VAR_RESULT, 49
-	goto_if_ne BattleTower_Lobby_EventScript_1603F8
-	msgbox BattleTower_Lobby_Text_19A617, MSGBOX_DEFAULT
+	tower_get BATTLE_TOWER_FUNC_GET_WIN_STREAK
+	goto_if_ne VAR_RESULT, 49, BattleTower_Lobby_EventScript_LookForwardToChallenge
+	msgbox BattleTower_Lobby_Text_AboutToFace50thTrainer, MSGBOX_DEFAULT
 
-BattleTower_Lobby_EventScript_1603F8:: @ 81603F8
-	msgbox BattleTower_Lobby_Text_199FA9, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_LookForwardToChallenge::
+	msgbox BattleTower_Lobby_Text_LookForwardToAnotherChallenge, MSGBOX_DEFAULT
 	closemessage
-	setvar VAR_TEMP_0, 5
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	release
 	end
 
-BattleTower_Lobby_EventScript_160408:: @ 8160408
-	msgbox BattleTower_Lobby_Text_19A520, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_ChallengePrizeBagFull::
+	msgbox BattleTower_Lobby_Text_BagFullMakeRoom, MSGBOX_DEFAULT
 	waitmessage
 	closemessage
-	setvar VAR_TEMP_0, 5
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	release
 	end
 
-BattleTower_Lobby_EventScript_160419:: @ 8160419
+BattleTower_Lobby_EventScript_LostChallenge::
 	lock
 	faceplayer
-	message BattleTower_Lobby_Text_19A571
+	message BattleTower_Lobby_Text_ThankYouForPlaying
 	waitmessage
-	message BattleTower_Lobby_Text_19A589
+	message BattleTower_Lobby_Text_RecordWillBeSaved
 	waitmessage
-	setvar VAR_0x8004, 13
-	special SetBattleTowerProperty
-	setvar VAR_0x8004, 0
+	tower_set BATTLE_TOWER_FUNC_SAVE_WIN_STREAK
+	setvar VAR_0x8004, BATTLE_TOWER_CHALLENGE_STATUS_INACTIVE
 	special SaveBattleTowerProgress
 	playse SE_SAVE
 	waitse
-	msgbox BattleTower_Lobby_Text_199FA9, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_LookForwardToAnotherChallenge, MSGBOX_DEFAULT
 	closemessage
-	setvar VAR_TEMP_0, 5
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	release
 	end
 
-BattleTower_Lobby_EventScript_16044B:: @ 816044B
+BattleTower_Lobby_EventScript_ResumeChallenge::
 	lock
 	faceplayer
-	setvar VAR_BRAVO_TRAINER_BATTLE_TOWER_ON, 1
-	message BattleTower_Lobby_Text_19A5B1
+	setvar VAR_BRAVO_TRAINER_BATTLE_TOWER_ON, TRUE
+	message BattleTower_Lobby_Text_WeveBeenWaitingForYou
 	waitmessage
-	message BattleTower_Lobby_Text_19A5CE
+	message BattleTower_Lobby_Text_ProgressWillBeSaved
 	waitmessage
-	setvar VAR_0x8004, 1
+	setvar VAR_0x8004, BATTLE_TOWER_CHALLENGE_STATUS_IN_PROGRESS
 	special SaveBattleTowerProgress
 	playse SE_SAVE
 	waitse
-	setvar VAR_0x8004, 8
-	setvar VAR_0x8005, 0
-	special SetBattleTowerProperty
-	setvar VAR_TEMP_0, 5
+	tower_set BATTLE_TOWER_FUNC_SKIP_PROGRESS_SAVE, 0
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	special SavePlayerParty
 	special SetBattleTowerParty
-	msgbox BattleTower_Lobby_Text_19A0A8, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_DirectYouToBattleRoom, MSGBOX_DEFAULT
 	closemessage
-	call BattleTower_Lobby_EventScript_160664
-	warp MAP_BATTLE_TOWER_ELEVATOR, 255, 1, 6
-	setvar VAR_TEMP_0, 0
+	call BattleTower_Lobby_EventScript_WalkToElevator
+	warp MAP_BATTLE_TOWER_ELEVATOR, WARP_ID_NONE, 1, 6
+	setvar VAR_TEMP_CHALLENGE_STATUS, 0
 	waitstate
 
-BattleTower_Lobby_EventScript_16049E:: @ 816049E
+BattleTower_Lobby_EventScript_SinglesAttendant::
 	lock
 	faceplayer
-	setvar VAR_0x8004, 0
-	special BattleTowerUtil
-	compare VAR_RESULT, 6
-	goto_if_eq BattleTower_Lobby_EventScript_160342
+	tower_get BATTLE_TOWER_FUNC_CHALLENGE_STATUS
+	goto_if_eq VAR_RESULT, BATTLE_TOWER_CHALLENGE_STATUS_PRIZE_BAG_FULL, BattleTower_Lobby_EventScript_WonChallenge
 	special SavePlayerParty
-	msgbox BattleTower_Lobby_Text_199F2C, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_WelcomSingleBattle, MSGBOX_DEFAULT
 
-BattleTower_Lobby_EventScript_1604BE:: @ 81604BE
-	message BattleTower_Lobby_Text_199F79
+BattleTower_Lobby_EventScript_AskEnterSinglesChallenge::
+	message BattleTower_Lobby_Text_TakeSinglesChallenge
 	waitmessage
-	multichoice 17, 6, 23, 0
+	multichoice 17, 6, MULTI_CHALLENGEINFO, FALSE
 	switch VAR_RESULT
-	case 0, BattleTower_Lobby_EventScript_1604FA
-	case 1, BattleTower_Lobby_EventScript_160600
-	case 2, BattleTower_Lobby_EventScript_160652
-	case 127, BattleTower_Lobby_EventScript_160652
+	case 0, BattleTower_Lobby_EventScript_TryEnterSinglesChallenge
+	case 1, BattleTower_Lobby_EventScript_ExplainSinglesChallenge
+	case 2, BattleTower_Lobby_EventScript_CancelChallenge
+	case MULTI_B_PRESSED, BattleTower_Lobby_EventScript_CancelChallenge
 
-BattleTower_Lobby_EventScript_1604FA:: @ 81604FA
-	message BattleTower_Lobby_Text_19A024
+BattleTower_Lobby_EventScript_TryEnterSinglesChallenge::
+	message BattleTower_Lobby_Text_WhichLevelMode
 	waitmessage
-	multichoice 18, 6, 24, 0
+	multichoice 18, 6, MULTI_LEVEL_MODE, FALSE
 	switch VAR_RESULT
-	case 2, BattleTower_Lobby_EventScript_160652
-	case 127, BattleTower_Lobby_EventScript_160652
-	special CheckPartyBattleTowerBanlist
-	compare VAR_0x8004, 1
-	goto_if_eq BattleTower_Lobby_EventScript_16060D
-	setvar VAR_0x8004, 1
+	case 2, BattleTower_Lobby_EventScript_CancelChallenge
+	case MULTI_B_PRESSED, BattleTower_Lobby_EventScript_CancelChallenge
+	special CheckBattleTowerPartyIneligibility
+	goto_if_eq VAR_0x8004, TRUE, BattleTower_Lobby_EventScript_NotEnoughValidMons
+	setvar VAR_0x8004, BATTLE_TOWER_FUNC_LVL_MODE
 	copyvar VAR_0x8005, VAR_RESULT
 	copyvar VAR_0x8006, VAR_RESULT
 	special SetBattleTowerProperty
-	msgbox BattleTower_Lobby_Text_19A07B, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_PleaseSelectMons, MSGBOX_DEFAULT
 	fadescreen FADE_TO_BLACK
-	special ChooseBattleTowerPlayerParty
-	waitstate
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_16064F
-	msgbox BattleTower_Lobby_Text_199FDA, MSGBOX_YESNO
+	special ChoosePartyForBattleTower
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_LoadPartyCancelChallenge
+	msgbox BattleTower_Lobby_Text_OkayToSaveBeforeEntering, MSGBOX_YESNO
 	switch VAR_RESULT
-	case NO, BattleTower_Lobby_EventScript_16064F
-	case YES, BattleTower_Lobby_EventScript_160587
-	case 127, BattleTower_Lobby_EventScript_16064F
+	case NO, BattleTower_Lobby_EventScript_LoadPartyCancelChallenge
+	case YES, BattleTower_Lobby_EventScript_SaveBeforeSinglesChallenge
+	case MULTI_B_PRESSED, BattleTower_Lobby_EventScript_LoadPartyCancelChallenge
 
-BattleTower_Lobby_EventScript_160587:: @ 8160587
-	setvar VAR_0x8004, 5
-	special SetBattleTowerProperty
-	setvar VAR_TEMP_0, 0
-	setvar VAR_0x8004, 11
-	special SetBattleTowerProperty
-	setvar VAR_0x8004, 0
-	setvar VAR_0x8005, 1
-	special SetBattleTowerProperty
-	setvar VAR_0x8004, 8
-	setvar VAR_0x8005, 0
-	special SetBattleTowerProperty
+BattleTower_Lobby_EventScript_SaveBeforeSinglesChallenge::
+	tower_set BATTLE_TOWER_FUNC_SAVE_PARTY
+	setvar VAR_TEMP_CHALLENGE_STATUS, 0
+	tower_set BATTLE_TOWER_FUNC_RESET_STREAK
+	tower_set BATTLE_TOWER_FUNC_CHALLENGE_STATUS, BATTLE_TOWER_CHALLENGE_STATUS_IN_PROGRESS
+	tower_set BATTLE_TOWER_FUNC_SKIP_PROGRESS_SAVE, 0
 	special LoadPlayerParty
 	closemessage
 	delay 2
 	call Common_EventScript_SaveGame
-	setvar VAR_TEMP_0, 5
+	setvar VAR_TEMP_CHALLENGE_STATUS, 5
 	erasebox 0, 0, 15, 10
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_160642
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_CancelChallengeSaveFailed
 	incrementgamestat GAME_STAT_ENTERED_BATTLE_TOWER
 	special SavePlayerParty
 	special SetBattleTowerParty
-	setvar VAR_BRAVO_TRAINER_BATTLE_TOWER_ON, 1
-	msgbox BattleTower_Lobby_Text_19A0A8, MSGBOX_DEFAULT
+	setvar VAR_BRAVO_TRAINER_BATTLE_TOWER_ON, TRUE
+	msgbox BattleTower_Lobby_Text_DirectYouToBattleRoom, MSGBOX_DEFAULT
 	closemessage
-	call BattleTower_Lobby_EventScript_160664
-	warp MAP_BATTLE_TOWER_ELEVATOR, 255, 1, 6
-	setvar VAR_TEMP_0, 0
+	call BattleTower_Lobby_EventScript_WalkToElevator
+	warp MAP_BATTLE_TOWER_ELEVATOR, WARP_ID_NONE, 1, 6
+	setvar VAR_TEMP_CHALLENGE_STATUS, 0
 	waitstate
 
-BattleTower_Lobby_EventScript_160600:: @ 8160600
-	msgbox BattleTower_Lobby_Text_19A0D1, MSGBOX_DEFAULT
-	goto BattleTower_Lobby_EventScript_1604BE
+BattleTower_Lobby_EventScript_ExplainSinglesChallenge::
+	msgbox BattleTower_Lobby_Text_ExplainSinglesChallenge, MSGBOX_DEFAULT
+	goto BattleTower_Lobby_EventScript_AskEnterSinglesChallenge
 
-BattleTower_Lobby_EventScript_16060D:: @ 816060D
+BattleTower_Lobby_EventScript_NotEnoughValidMons::
 	switch VAR_RESULT
-	case 0, BattleTower_Lobby_EventScript_160628
-	case 1, BattleTower_Lobby_EventScript_160635
+	case BATTLE_TOWER_LVL_50, BattleTower_Lobby_EventScript_NotEnoughValidMonsLv50Singles
+	case BATTLE_TOWER_LVL_100, BattleTower_Lobby_EventScript_NotEnoughValidMonsLv100Singles
 
-BattleTower_Lobby_EventScript_160628:: @ 8160628
-	msgbox BattleTower_Lobby_Text_19A249, MSGBOX_DEFAULT
-	goto BattleTower_Lobby_EventScript_160662
+BattleTower_Lobby_EventScript_NotEnoughValidMonsLv50Singles::
+	msgbox BattleTower_Lobby_Text_NotEnoughValidMonsLv50Singles, MSGBOX_DEFAULT
+	goto BattleTower_Lobby_EventScript_EndCancelChallenge
 
-BattleTower_Lobby_EventScript_160635:: @ 8160635
-	msgbox BattleTower_Lobby_Text_19A32D, MSGBOX_DEFAULT
-	goto BattleTower_Lobby_EventScript_160662
+BattleTower_Lobby_EventScript_NotEnoughValidMonsLv100Singles::
+	msgbox BattleTower_Lobby_Text_NotEnoughValidMonsLv100Singles, MSGBOX_DEFAULT
+	goto BattleTower_Lobby_EventScript_EndCancelChallenge
 
-BattleTower_Lobby_EventScript_160642:: @ 8160642
-	setvar VAR_0x8004, 12
-	special SetBattleTowerProperty
-	goto BattleTower_Lobby_EventScript_160652
+BattleTower_Lobby_EventScript_CancelChallengeSaveFailed::
+	tower_set BATTLE_TOWER_FUNC_RESTORE_CHALLENGE_STATUS
+	goto BattleTower_Lobby_EventScript_CancelChallenge
 
-BattleTower_Lobby_EventScript_16064F:: @ 816064F
+BattleTower_Lobby_EventScript_LoadPartyCancelChallenge::
 	special LoadPlayerParty
 
-BattleTower_Lobby_EventScript_160652:: @ 8160652
-	msgbox BattleTower_Lobby_Text_199FA9, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 11
-	special SetBattleTowerProperty
+BattleTower_Lobby_EventScript_CancelChallenge::
+	msgbox BattleTower_Lobby_Text_LookForwardToAnotherChallenge, MSGBOX_DEFAULT
+	tower_set BATTLE_TOWER_FUNC_RESET_STREAK
 
-BattleTower_Lobby_EventScript_160662:: @ 8160662
+BattleTower_Lobby_EventScript_EndCancelChallenge::
 	release
 	end
 
-BattleTower_Lobby_EventScript_160664:: @ 8160664
-	applymovement 1, BattleTower_Lobby_Movement_160693
-	applymovement LOCALID_PLAYER, BattleTower_Lobby_Movement_160693
-	waitmovement 0
+BattleTower_Lobby_EventScript_WalkToElevator::
+	applymovement LOCALID_TOWER_ATTENDANT_SINGLES, BattleTower_Lobby_Movement_WalkToElevator
+	applymovement LOCALID_PLAYER, BattleTower_Lobby_Movement_WalkToElevator
+	waitmovement LOCALID_NONE
 	opendoor 6, 1
 	waitdooranim
-	applymovement 1, BattleTower_Lobby_Movement_160697
-	applymovement LOCALID_PLAYER, BattleTower_Lobby_Movement_16069A
-	waitmovement 0
+	applymovement LOCALID_TOWER_ATTENDANT_SINGLES, BattleTower_Lobby_Movement_AttendantEnterElevator
+	applymovement LOCALID_PLAYER, BattleTower_Lobby_Movement_PlayerEnterElevator
+	waitmovement LOCALID_NONE
 	closedoor 6, 1
 	waitdooranim
 	return
 
-BattleTower_Lobby_Movement_160693:: @ 8160693
+BattleTower_Lobby_Movement_WalkToElevator:
 	walk_up
 	walk_up
 	walk_up
 	step_end
 
-BattleTower_Lobby_Movement_160697:: @ 8160697
+BattleTower_Lobby_Movement_AttendantEnterElevator:
 	walk_up
 	set_invisible
 	step_end
 
-BattleTower_Lobby_Movement_16069A:: @ 816069A
+BattleTower_Lobby_Movement_PlayerEnterElevator:
 	walk_up
 	walk_up
 	set_invisible
 	step_end
 
-@ 816069E
+@ Unused
+BattleTower_Lobby_Movement_UnusedEnterElevator:
 	walk_fast_up
 	walk_fast_up
 	walk_fast_up
@@ -329,52 +300,50 @@ BattleTower_Lobby_Movement_16069A:: @ 816069A
 	set_invisible
 	step_end
 
-BattleTower_Lobby_EventScript_1606A5:: @ 81606A5
+BattleTower_Lobby_EventScript_FeelingsMan::
 	lock
 	faceplayer
-	msgbox BattleTower_Lobby_Text_19A747, MSGBOX_YESNO
+	msgbox BattleTower_Lobby_Text_DescribeFeelingsAboutBattleTower, MSGBOX_YESNO
 	switch VAR_RESULT
-	case YES, BattleTower_Lobby_EventScript_1606CC
-	case NO, BattleTower_Lobby_EventScript_1606F7
+	case YES, BattleTower_Lobby_EventScript_FeelingsBattleNow
+	case NO, BattleTower_Lobby_EventScript_FeelingsWontTell
 	release
 	end
 
-BattleTower_Lobby_EventScript_1606CC:: @ 81606CC
-	msgbox BattleTower_Lobby_Text_19A7C3, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 1
-	call Common_EventScript_ShowEasyChatScreen
+BattleTower_Lobby_EventScript_FeelingsBattleNow::
+	msgbox BattleTower_Lobby_Text_FeelWhatWhenYouBegin, MSGBOX_DEFAULT
+	setvar VAR_0x8004, EASY_CHAT_TYPE_BATTLE_START
+	call Common_ShowEasyChatScreen
 	lock
 	faceplayer
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_160701
-	compare VAR_RESULT, 1
-	goto_if_eq BattleTower_Lobby_EventScript_16070B
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_CanceledEasyChat
+	goto_if_eq VAR_RESULT, TRUE, BattleTower_Lobby_EventScript_SubmittedFeelings
 	end
 
-BattleTower_Lobby_EventScript_1606F7:: @ 81606F7
-	msgbox BattleTower_Lobby_Text_19A7FD, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_FeelingsWontTell::
+	msgbox BattleTower_Lobby_Text_DontThinkMuchAboutIt, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_160701:: @ 8160701
-	msgbox BattleTower_Lobby_Text_19A83D, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_CanceledEasyChat::
+	msgbox BattleTower_Lobby_Text_ChangedYourMind, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_16070B:: @ 816070B
-	msgbox BattleTower_Lobby_Text_19A871, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_SubmittedFeelings::
+	msgbox BattleTower_Lobby_Text_ThatsHowYouFeel, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_160715:: @ 8160715
-	msgbox BattleTower_Lobby_Text_19A8AE, MSGBOX_NPC
+BattleTower_Lobby_EventScript_Woman::
+	msgbox BattleTower_Lobby_Text_WinsInRowRecorded, MSGBOX_NPC
 	end
 
-BattleTower_Lobby_EventScript_16071E:: @ 816071E
-	msgbox BattleTower_Lobby_Text_19A946, MSGBOX_NPC
+BattleTower_Lobby_EventScript_Boy::
+	msgbox BattleTower_Lobby_Text_CanLeaveUntilLossOrSevenWins, MSGBOX_NPC
 	end
 
-BattleTower_Lobby_EventScript_160727:: @ 8160727
+BattleTower_Lobby_EventScript_ShowSinglesResults::
 	lockall
 	special ShowBattleTowerRecords
 	waitbuttonpress
@@ -382,43 +351,40 @@ BattleTower_Lobby_EventScript_160727:: @ 8160727
 	releaseall
 	end
 
-BattleTower_Lobby_EventScript_160733:: @ 8160733
+BattleTower_Lobby_EventScript_AwardMan::
 	lock
 	faceplayer
-	goto_if_set FLAG_RECEIVED_GOLD_SHIELD, BattleTower_Lobby_EventScript_1607C5
-	goto_if_set FLAG_RECEIVED_SILVER_SHIELD, BattleTower_Lobby_EventScript_160773
-	msgbox BattleTower_Lobby_Text_19A9EE, MSGBOX_DEFAULT
+	goto_if_set FLAG_RECEIVED_GOLD_SHIELD, BattleTower_Lobby_EventScript_AwardManSatisfied
+	goto_if_set FLAG_RECEIVED_SILVER_SHIELD, BattleTower_Lobby_EventScript_TryAwardGoldShield
+	msgbox BattleTower_Lobby_Text_OfferSilverShield, MSGBOX_DEFAULT
 	setvar VAR_0x8008, DECOR_SILVER_SHIELD
 	givedecoration DECOR_SILVER_SHIELD
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_1607AF
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_ShieldDecorationStorageFull
 	setflag FLAG_RECEIVED_SILVER_SHIELD
-	msgbox BattleTower_Lobby_Text_19ABAA, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_DisplayShield, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_160773:: @ 8160773
+BattleTower_Lobby_EventScript_TryAwardGoldShield::
 	specialvar VAR_RESULT, GetBestBattleTowerStreak
-	compare VAR_RESULT, 100
-	goto_if_lt BattleTower_Lobby_EventScript_1607C5
-	msgbox BattleTower_Lobby_Text_19AAC4, MSGBOX_DEFAULT
+	goto_if_lt VAR_RESULT, 100, BattleTower_Lobby_EventScript_AwardManSatisfied
+	msgbox BattleTower_Lobby_Text_OfferGoldShield, MSGBOX_DEFAULT
 	setvar VAR_0x8008, DECOR_GOLD_SHIELD
 	givedecoration DECOR_GOLD_SHIELD
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_1607AF
+	goto_if_eq VAR_RESULT, FALSE, BattleTower_Lobby_EventScript_ShieldDecorationStorageFull
 	setflag FLAG_RECEIVED_GOLD_SHIELD
-	msgbox BattleTower_Lobby_Text_19ABAA, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_DisplayShield, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_1607AF:: @ 81607AF
-	bufferdecorationname 1, VAR_0x8008
-	msgbox Text_NoRoomLeftForAnother, MSGBOX_DEFAULT
-	msgbox BattleTower_Lobby_Text_19ABED, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_ShieldDecorationStorageFull::
+	bufferdecorationname STR_VAR_2, VAR_0x8008
+	msgbox gText_NoRoomLeftForAnother, MSGBOX_DEFAULT
+	msgbox BattleTower_Lobby_Text_PleaseComeBackForShield, MSGBOX_DEFAULT
 	release
 	end
 
-BattleTower_Lobby_EventScript_1607C5:: @ 81607C5
-	msgbox BattleTower_Lobby_Text_19AC55, MSGBOX_DEFAULT
+BattleTower_Lobby_EventScript_AwardManSatisfied::
+	msgbox BattleTower_Lobby_Text_AwardManSatisfied, MSGBOX_DEFAULT
 	release
 	end

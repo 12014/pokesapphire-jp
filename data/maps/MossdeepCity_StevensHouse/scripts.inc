@@ -1,127 +1,118 @@
-MossdeepCity_StevensHouse_MapScripts:: @ 815A9C5
+MossdeepCity_StevensHouse_MapScripts::
 	map_script MAP_SCRIPT_ON_LOAD, MossdeepCity_StevensHouse_OnLoad
 	map_script MAP_SCRIPT_ON_TRANSITION, MossdeepCity_StevensHouse_OnTransition
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, MossdeepCity_StevensHouse_OnFrame
 	.byte 0
 
-MossdeepCity_StevensHouse_OnLoad:: @ 815A9D5
+MossdeepCity_StevensHouse_OnLoad:
 	call_if_unset FLAG_SYS_GAME_CLEAR, MossdeepCity_StevensHouse_EventScript_HideStevensNote
 	end
 
-MossdeepCity_StevensHouse_EventScript_HideStevensNote:: @ 815A9DF
-	setmetatile 6, 4, METATILE_GenericBuilding_TableEdge, 1
+MossdeepCity_StevensHouse_EventScript_HideStevensNote::
+	setmetatile 6, 4, METATILE_GenericBuilding_TableEdge, TRUE
 	return
 
-MossdeepCity_StevensHouse_OnTransition:: @ 815A9E9
-	compare VAR_STEVENS_HOUSE_STATE, 1
-	call_if_eq MossdeepCity_StevensHouse_EventScript_SetStevenPos
+MossdeepCity_StevensHouse_OnTransition:
+	call_if_eq VAR_STEVENS_HOUSE_STATE, 1, MossdeepCity_StevensHouse_EventScript_SetStevenPos
 	end
 
-MossdeepCity_StevensHouse_EventScript_SetStevenPos:: @ 815A9F5
-	setobjectxyperm 1, 6, 5
-	setobjectmovementtype 1, 7
+MossdeepCity_StevensHouse_EventScript_SetStevenPos::
+	setobjectxyperm LOCALID_STEVENS_HOUSE_STEVEN, 6, 5
+	setobjectmovementtype LOCALID_STEVENS_HOUSE_STEVEN, MOVEMENT_TYPE_FACE_UP
 	return
 
-MossdeepCity_StevensHouse_OnFrame:: @ 815AA01
+MossdeepCity_StevensHouse_OnFrame:
 	map_script_2 VAR_STEVENS_HOUSE_STATE, 0, MossdeepCity_StevensHouse_EventScript_StevenGivesDive
 	.2byte 0
 
-MossdeepCity_StevensHouse_EventScript_StevenGivesDive:: @ 815AA0B
+MossdeepCity_StevensHouse_EventScript_StevenGivesDive::
 	lockall
-	applymovement 1, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+	applywaitmovement LOCALID_STEVENS_HOUSE_STEVEN, Common_Movement_WalkInPlaceFasterLeft
 	playse SE_PIN
-	applymovement 1, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 1, Common_Movement_Delay48
-	waitmovement 0
-	applymovement 1, MossdeepCity_StevensHouse_Movement_StevenApproachPlayer
-	waitmovement 0
+	applywaitmovement LOCALID_STEVENS_HOUSE_STEVEN, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_STEVENS_HOUSE_STEVEN, Common_Movement_Delay48
+	applywaitmovement LOCALID_STEVENS_HOUSE_STEVEN, MossdeepCity_StevensHouse_Movement_StevenApproachPlayer
 	msgbox MossdeepCity_StevensHouse_Text_YouveEarnedHMDive, MSGBOX_DEFAULT
-	giveitem ITEM_HM08_DIVE
-	setflag FLAG_RECEIVED_HM08
+	giveitem ITEM_HM_DIVE
+	setflag FLAG_RECEIVED_HM_DIVE
 	setflag FLAG_OMIT_DIVE_FROM_STEVEN_LETTER
 	msgbox MossdeepCity_StevensHouse_Text_ExplainDive, MSGBOX_DEFAULT
 	closemessage
 	delay 20
-	applymovement 1, MossdeepCity_StevensHouse_Movement_StevenReturn
-	waitmovement 0
+	applywaitmovement LOCALID_STEVENS_HOUSE_STEVEN, MossdeepCity_StevensHouse_Movement_StevenReturn
 	setvar VAR_STEVENS_HOUSE_STATE, 1
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_Movement_StevenApproachPlayer:: @ 815AA6E
+MossdeepCity_StevensHouse_Movement_StevenApproachPlayer:
 	walk_left
 	walk_left
 	walk_left
 	walk_left
 	walk_left
 	walk_left
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-MossdeepCity_StevensHouse_Movement_StevenReturn:: @ 815AA76
+MossdeepCity_StevensHouse_Movement_StevenReturn:
 	walk_up
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-MossdeepCity_StevensHouse_EventScript_BeldumPokeball:: @ 815AA7C
+MossdeepCity_StevensHouse_EventScript_BeldumPokeball::
 	lockall
 	msgbox MossdeepCity_StevensHouse_Text_TakeBallContainingBeldum, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq MossdeepCity_StevensHouse_EventScript_LeaveBeldum
+	goto_if_eq VAR_RESULT, NO, MossdeepCity_StevensHouse_EventScript_LeaveBeldum
 	getpartysize
-	compare VAR_RESULT, 6
-	goto_if_eq MossdeepCity_StevensHouse_EventScript_GiveBeldum
+	goto_if_eq VAR_RESULT, PARTY_SIZE, MossdeepCity_StevensHouse_EventScript_NoRoomForBeldum
 	copyvar VAR_0x8004, VAR_RESULT
-	removeobject 2
+	removeobject LOCALID_STEVENS_HOUSE_BALL
 	playfanfare MUS_OBTAIN_ITEM
 	message MossdeepCity_StevensHouse_Text_ObtainedBeldum
 	waitfanfare
 	givemon SPECIES_BELDUM, 5, ITEM_NONE
-	bufferspeciesname 1, SPECIES_BELDUM
+	bufferspeciesname STR_VAR_2, SPECIES_BELDUM
 	msgbox gText_NicknameReceivedPokemon, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	call_if_eq Common_EventScript_NameReceivedPartyMon
-	setflag FLAG_HIDE_BELDUM_BALL_STEVENS_HOUSE
+	call_if_eq VAR_RESULT, YES, Common_EventScript_NameReceivedPartyMon
+	setflag FLAG_HIDE_MOSSDEEP_CITY_STEVENS_HOUSE_BELDUM_POKEBALL
 	setflag FLAG_RECEIVED_BELDUM
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_EventScript_GiveBeldum:: @ 815AADC
+MossdeepCity_StevensHouse_EventScript_NoRoomForBeldum::
 	msgbox MossdeepCity_StevensHouse_Text_NoSpaceForAnotherMon, MSGBOX_DEFAULT
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_EventScript_LeaveBeldum:: @ 815AAE6
+MossdeepCity_StevensHouse_EventScript_LeaveBeldum::
 	msgbox MossdeepCity_StevensHouse_Text_LeftPokeBallWhereItWas, MSGBOX_DEFAULT
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_EventScript_RockDisplay:: @ 815AAF0
+MossdeepCity_StevensHouse_EventScript_RockDisplay::
 	msgbox MossdeepCity_StevensHouse_Text_CollectionOfRareRocks, MSGBOX_SIGN
 	end
 
-MossdeepCity_StevensHouse_EventScript_Steven:: @ 815AAF9
+MossdeepCity_StevensHouse_EventScript_Steven::
 	msgbox MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis, MSGBOX_NPC
 	end
 
-MossdeepCity_StevensHouse_EventScript_Letter:: @ 815AB02
+MossdeepCity_StevensHouse_EventScript_Letter::
 	lockall
 	goto_if_set FLAG_OMIT_DIVE_FROM_STEVEN_LETTER, MossdeepCity_StevensHouse_EventScript_LetterWithoutDive
 	msgbox MossdeepCity_StevensHouse_Text_LetterFromStevenWithDive, MSGBOX_DEFAULT
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_EventScript_LetterWithoutDive:: @ 815AB16
+MossdeepCity_StevensHouse_EventScript_LetterWithoutDive::
 	msgbox MossdeepCity_StevensHouse_Text_LetterFromSteven, MSGBOX_DEFAULT
 	releaseall
 	end
 
-MossdeepCity_StevensHouse_EventScript_DiveItemBall:: @ 815AB20
-	finditem ITEM_HM08_DIVE
-	setflag FLAG_RECEIVED_HM08
+MossdeepCity_StevensHouse_EventScript_DiveItemBall::
+	finditem ITEM_HM_DIVE
+	setflag FLAG_RECEIVED_HM_DIVE
 	end

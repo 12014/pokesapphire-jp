@@ -1,100 +1,95 @@
-PetalburgCity_Gym_MapScripts:: @ 8154477
+PetalburgCity_Gym_MapScripts::
 	map_script MAP_SCRIPT_ON_LOAD, PetalburgCity_Gym_OnLoad
 	map_script MAP_SCRIPT_ON_TRANSITION, PetalburgCity_Gym_OnTransition
 	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, PetalburgCity_Gym_OnWarp
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, PetalburgCity_Gym_OnFrame
 	.byte 0
 
-PetalburgCity_Gym_OnLoad:: @ 815448C
-	compare VAR_PETALBURG_GYM_STATE, 6
-	goto_if_eq PetalburgCity_Gym_EventScript_OpenUnlockedDoors
-	compare VAR_PETALBURG_GYM_STATE, 7
-	call_if_ge PetalburgCity_Gym_EventScript_UnlockAllDoors
+PetalburgCity_Gym_OnLoad:
+	goto_if_eq VAR_PETALBURG_GYM_STATE, 6, PetalburgCity_Gym_EventScript_OpenUnlockedDoors
+	call_if_ge VAR_PETALBURG_GYM_STATE, 7, PetalburgCity_Gym_EventScript_UnlockAllDoors
 	end
 
-PetalburgCity_Gym_EventScript_OpenUnlockedDoors:: @ 81544A3
+PetalburgCity_Gym_EventScript_OpenUnlockedDoors::
 	setvar VAR_0x8005, 1
 	call PetalburgCity_Gym_EventScript_OpenGymEntranceDoors
 	call_if_defeated TRAINER_RANDALL, PetalburgCity_Gym_EventScript_OpenSpeedRoomDoors
 	call_if_defeated TRAINER_MARY, PetalburgCity_Gym_EventScript_OpenAccuracyRoomDoors
-	call_if_defeated TRAINER_PARKER, PetalburgCity_Gym_EventScript_OpenConfusionRoomDoors
+	call_if_defeated TRAINER_PARKER, PetalburgCity_Gym_EventScript_OpenZeroReductionRoomDoors
 	call_if_defeated TRAINER_LORI, PetalburgCity_Gym_EventScript_OpenDefenseRoomDoors
 	call_if_defeated TRAINER_GEORGE, PetalburgCity_Gym_EventScript_OpenRecoveryRoomDoors
 	call_if_defeated TRAINER_JODY, PetalburgCity_Gym_EventScript_OpenStrengthRoomDoors
 	call_if_defeated TRAINER_BERKE, PetalburgCity_Gym_EventScript_OpenOHKORoomDoors
 	end
 
-PetalburgCity_Gym_EventScript_UnlockAllDoors:: @ 81544ED
+PetalburgCity_Gym_EventScript_UnlockAllDoors::
 	setvar VAR_0x8005, 1
 	call PetalburgCity_Gym_EventScript_OpenGymEntranceDoors
 	call PetalburgCity_Gym_EventScript_OpenSpeedRoomDoors
 	call PetalburgCity_Gym_EventScript_OpenAccuracyRoomDoors
-	call PetalburgCity_Gym_EventScript_OpenConfusionRoomDoors
+	call PetalburgCity_Gym_EventScript_OpenZeroReductionRoomDoors
 	call PetalburgCity_Gym_EventScript_OpenDefenseRoomDoors
 	call PetalburgCity_Gym_EventScript_OpenRecoveryRoomDoors
 	call PetalburgCity_Gym_EventScript_OpenStrengthRoomDoors
 	call PetalburgCity_Gym_EventScript_OpenOHKORoomDoors
 	return
 
-PetalburgCity_Gym_OnTransition:: @ 815451B
-	compare VAR_PETALBURG_GYM_STATE, 1
-	call_if_eq PetalburgCity_Gym_EventScript_15453B
-	compare VAR_PETALBURG_GYM_STATE, 6
-	call_if_lt PetalburgCity_Gym_EventScript_154543
-	call_if_set FLAG_SYS_GAME_CLEAR, PetalburgCity_Gym_EventScript_15454B
+PetalburgCity_Gym_OnTransition:
+	call_if_eq VAR_PETALBURG_GYM_STATE, 1, PetalburgCity_Gym_EventScript_MoveWallyToEntrance
+	call_if_lt VAR_PETALBURG_GYM_STATE, 6, PetalburgCity_Gym_EventScript_MoveNormanToEntrance
+	call_if_set FLAG_SYS_GAME_CLEAR, PetalburgCity_Gym_EventScript_SetNormanPostgamePosition
 	end
 
-PetalburgCity_Gym_EventScript_15453B:: @ 815453B
-	setobjectxyperm 10, 5, 108
+PetalburgCity_Gym_EventScript_MoveWallyToEntrance::
+	setobjectxyperm LOCALID_PETALBURG_GYM_WALLY, 5, 108
 	return
 
-PetalburgCity_Gym_EventScript_154543:: @ 8154543
-	setobjectxyperm 1, 4, 107
+PetalburgCity_Gym_EventScript_MoveNormanToEntrance::
+	setobjectxyperm LOCALID_PETALBURG_GYM_NORMAN, 4, 107
 	return
 
-PetalburgCity_Gym_EventScript_15454B:: @ 815454B
-	setobjectxyperm 1, 4, 107
+PetalburgCity_Gym_EventScript_SetNormanPostgamePosition::
+	setobjectxyperm LOCALID_PETALBURG_GYM_NORMAN, 4, 107
 	return
 
-PetalburgCity_Gym_OnWarp:: @ 8154553
+PetalburgCity_Gym_OnWarp:
 	map_script_2 VAR_PETALBURG_GYM_STATE, 1, PetalburgCity_Gym_EventScript_TurnPlayerNorth
 	.2byte 0
 
-PetalburgCity_Gym_EventScript_TurnPlayerNorth:: @ 815455D
-	turnobject LOCALID_PLAYER, 2
+PetalburgCity_Gym_EventScript_TurnPlayerNorth::
+	turnobject LOCALID_PLAYER, DIR_NORTH
 	end
 
-PetalburgCity_Gym_OnFrame:: @ 8154562
+PetalburgCity_Gym_OnFrame:
 	map_script_2 VAR_PETALBURG_GYM_STATE, 1, PetalburgCity_Gym_EventScript_ReturnFromWallyTutorial
 	.2byte 0
 
-PetalburgCity_Gym_EventScript_ReturnFromWallyTutorial:: @ 815456C
+PetalburgCity_Gym_EventScript_ReturnFromWallyTutorial::
 	lockall
 	msgbox PetalburgCity_Gym_Text_DadSoDidItWorkOut, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_WallyThankYouBye, MSGBOX_DEFAULT
 	closemessage
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	applymovement 10, PetalburgCity_Gym_Movement_WallyExitGym
-	waitmovement 0
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitGym
+	waitmovement LOCALID_NONE
 	playse SE_EXIT
-	removeobject 10
-	setflag FLAG_HIDE_WALLY_PETALBURG
+	removeobject LOCALID_PETALBURG_GYM_WALLY
+	setflag FLAG_HIDE_PETALBURG_CITY_WALLY
 	delay 30
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	msgbox PetalburgCity_Gym_Text_DadGoCollectBadges, MSGBOX_DEFAULT
 	setvar VAR_PETALBURG_GYM_STATE, 2
 	releaseall
 	end
 
-PetalburgCity_Gym_Movement_WallyExitGym:: @ 81545B4
+PetalburgCity_Gym_Movement_WallyExitGym:
 	walk_down
 	walk_down
 	walk_down
 	delay_16
 	step_end
 
-PetalburgCity_Gym_EventScript_Norman:: @ 81545B9
+PetalburgCity_Gym_EventScript_Norman::
 	lock
 	faceplayer
 	switch VAR_PETALBURG_GYM_STATE
@@ -107,280 +102,242 @@ PetalburgCity_Gym_EventScript_Norman:: @ 81545B9
 	msgbox PetalburgCity_Gym_Text_DadYoureHereWithYourPokemon, MSGBOX_DEFAULT
 	closemessage
 	switch VAR_FACING
-	case 1, PetalburgCity_Gym_EventScript_BeginWallyTutorialSouth
-	case 2, PetalburgCity_Gym_EventScript_BeginWallyTutorialNorth
-	case 3, PetalburgCity_Gym_EventScript_BeginWallyTutorialWest
-	case 4, PetalburgCity_Gym_EventScript_BeginWallyTutorialEast
+	case DIR_SOUTH, PetalburgCity_Gym_EventScript_BeginWallyTutorialSouth
+	case DIR_NORTH, PetalburgCity_Gym_EventScript_BeginWallyTutorialNorth
+	case DIR_WEST, PetalburgCity_Gym_EventScript_BeginWallyTutorialWest
+	case DIR_EAST, PetalburgCity_Gym_EventScript_BeginWallyTutorialEast
 	end
 
-PetalburgCity_Gym_EventScript_BeginWallyTutorialSouth:: @ 815463D
+PetalburgCity_Gym_EventScript_BeginWallyTutorialSouth::
 	setvar VAR_0x8008, 0
 	goto PetalburgCity_Gym_EventScript_BeginWallyTutorial
 	end
 
-PetalburgCity_Gym_EventScript_BeginWallyTutorialNorth:: @ 8154648
+PetalburgCity_Gym_EventScript_BeginWallyTutorialNorth::
 	setvar VAR_0x8008, 1
 	goto PetalburgCity_Gym_EventScript_BeginWallyTutorial
 	end
 
-PetalburgCity_Gym_EventScript_BeginWallyTutorialWest:: @ 8154653
+PetalburgCity_Gym_EventScript_BeginWallyTutorialWest::
 	setvar VAR_0x8008, 2
 	goto PetalburgCity_Gym_EventScript_BeginWallyTutorial
 	end
 
-PetalburgCity_Gym_EventScript_BeginWallyTutorialEast:: @ 815465E
+PetalburgCity_Gym_EventScript_BeginWallyTutorialEast::
 	setvar VAR_0x8008, 3
 	goto PetalburgCity_Gym_EventScript_BeginWallyTutorial
 	end
 
-PetalburgCity_Gym_EventScript_BeginWallyTutorial:: @ 8154669
-	addobject 10
+PetalburgCity_Gym_EventScript_BeginWallyTutorial::
+	addobject LOCALID_PETALBURG_GYM_WALLY
 	playse SE_DOOR
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_WallyArriveSouth
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_WallyArriveNorth
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_WallyArriveWestEast
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_WallyArriveWestEast
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_WallyArriveSouth
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_WallyArriveNorth
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_WallyArriveWestEast
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_WallyArriveWestEast
 	msgbox PetalburgCity_Gym_Text_WallyIdLikeAPokemon, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_DadOhYoureWallyRight, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_WallyIveNeverCaughtAPokemon, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_DadHmISee, MSGBOX_DEFAULT
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressPlayerSouth
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressPlayerNorth
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressPlayerWest
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressPlayerEast
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_NormanAddressPlayerSouth
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_NormanAddressPlayerNorth
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_NormanAddressPlayerWest
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_NormanAddressPlayerEast
 	msgbox PetalburgCity_Gym_Text_DadPlayerGoWithWally, MSGBOX_DEFAULT
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressWallySouth
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressWallyNorth
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressWallyWest
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_NormanAddressWallyEast
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_NormanAddressWallySouth
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_NormanAddressWallyNorth
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_NormanAddressWallyWest
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_NormanAddressWallyEast
 	msgbox PetalburgCity_Gym_Text_IllLoanYouMyZigzagoon, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_WallyThankYouAndDadGivesPokeBall, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_WallyOhWowThankYou, MSGBOX_DEFAULT
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_NormanFaceDoorSouth
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_NormanFaceDoorNorth
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_NormanFaceDoorWest
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_NormanFaceDoorEast
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_WallyFacePlayer
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_WallyFaceDown
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_WallyFacePlayer
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_WallyFacePlayer
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_NormanFaceDoorSouth
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_NormanFaceDoorNorth
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_NormanFaceDoorWest
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_NormanFaceDoorEast
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_WallyFacePlayer
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_WallyFaceDown
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_WallyFacePlayer
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_WallyFacePlayer
 	msgbox PetalburgCity_Gym_Text_WouldYouReallyComeWithMe, MSGBOX_DEFAULT
 	closemessage
 	setflag FLAG_DONT_TRANSITION_MUSIC
 	playbgm MUS_FOLLOW_ME, FALSE
-	compare VAR_0x8008, 0
-	call_if_eq PetalburgCity_Gym_EventScript_ExitGymWithWallySouth
-	compare VAR_0x8008, 1
-	call_if_eq PetalburgCity_Gym_EventScript_ExitGymWithWallyNorth
-	compare VAR_0x8008, 2
-	call_if_eq PetalburgCity_Gym_EventScript_ExitGymWithWallyWest
-	compare VAR_0x8008, 3
-	call_if_eq PetalburgCity_Gym_EventScript_ExitGymWithWallyEast
-	removeobject 10
-	setflag FLAG_HIDE_WALLY_MOM_PETALBURG_1
+	call_if_eq VAR_0x8008, 0, PetalburgCity_Gym_EventScript_ExitGymWithWallySouth
+	call_if_eq VAR_0x8008, 1, PetalburgCity_Gym_EventScript_ExitGymWithWallyNorth
+	call_if_eq VAR_0x8008, 2, PetalburgCity_Gym_EventScript_ExitGymWithWallyWest
+	call_if_eq VAR_0x8008, 3, PetalburgCity_Gym_EventScript_ExitGymWithWallyEast
+	removeobject LOCALID_PETALBURG_GYM_WALLY
+	setflag FLAG_HIDE_PETALBURG_CITY_WALLYS_MOM
 	setvar VAR_PETALBURG_GYM_STATE, 1
-	setvar VAR_PETALBURG_STATE, 2
-	clearflag FLAG_HIDE_WALLY_PETALBURG
-	clearflag FLAG_HIDE_WALLY_PETALBURG_GYM
-	setflag FLAG_HIDE_RIVAL_BIRCH_LAB
+	setvar VAR_PETALBURG_CITY_STATE, 2
+	clearflag FLAG_HIDE_PETALBURG_CITY_WALLY
+	clearflag FLAG_HIDE_PETALBURG_GYM_WALLY
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_RIVAL
 	special InitBirchState
-	warp MAP_PETALBURG_CITY, 255, 15, 8
+	warp MAP_PETALBURG_CITY, WARP_ID_NONE, 15, 8
 	waitstate
 	release
 	end
 
-PetalburgCity_Gym_EventScript_WallyArriveSouth:: @ 81547EE
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	applymovement 10, PetalburgCity_Gym_Movement_WallyArrive
-	waitmovement 0
+PetalburgCity_Gym_EventScript_WallyArriveSouth::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyArrive
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_WallyArriveNorth:: @ 8154800
-	applymovement 10, PetalburgCity_Gym_Movement_WallyArriveNorth
-	waitmovement 0
-	applymovement 1, Common_Movement_WalkInPlaceFastestRight
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+PetalburgCity_Gym_EventScript_WallyArriveNorth::
+	applywaitmovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyArriveNorth
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterRight
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_WallyArriveWestEast:: @ 815481C
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	applymovement 10, PetalburgCity_Gym_Movement_WallyArrive
-	waitmovement 0
+PetalburgCity_Gym_EventScript_WallyArriveWestEast::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyArrive
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_ExitGymWithWallySouth:: @ 8154835
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	applymovement 10, PetalburgCity_Gym_Movement_WallyExitSouthWest
+PetalburgCity_Gym_EventScript_ExitGymWithWallySouth::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitSouthWest
 	applymovement LOCALID_PLAYER, PetalburgCity_Gym_Movement_PlayerExitWithWallySouth
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_ExitGymWithWallyNorth:: @ 815484E
-	applymovement 10, PetalburgCity_Gym_Movement_WallyExitNorth
+PetalburgCity_Gym_EventScript_ExitGymWithWallyNorth::
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitNorth
 	applymovement LOCALID_PLAYER, PetalburgCity_Gym_Movement_PlayerExitWithWallyNorth
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_ExitGymWithWallyWest:: @ 8154860
-	applymovement 10, PetalburgCity_Gym_Movement_WallyExitSouthWest
+PetalburgCity_Gym_EventScript_ExitGymWithWallyWest::
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitSouthWest
 	applymovement LOCALID_PLAYER, PetalburgCity_Gym_Movement_PlayerExitWithWallyWest
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_ExitGymWithWallyEast:: @ 8154872
-	applymovement 10, PetalburgCity_Gym_Movement_WallyExitEast
+PetalburgCity_Gym_EventScript_ExitGymWithWallyEast::
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitEast
 	applymovement LOCALID_PLAYER, PetalburgCity_Gym_Movement_PlayerExitWithWallyEast
-	waitmovement 0
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressPlayerSouth:: @ 8154884
-	applymovement 1, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressPlayerSouth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterUp
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressPlayerNorth:: @ 815488F
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressPlayerNorth::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressPlayerWest:: @ 81548A1
-	applymovement 1, Common_Movement_WalkInPlaceFastestRight
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressPlayerWest::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterRight
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterLeft
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressPlayerEast:: @ 81548B3
-	applymovement 1, Common_Movement_WalkInPlaceFastestLeft
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressPlayerEast::
+	applymovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterLeft
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement LOCALID_NONE
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressWallySouth:: @ 81548C5
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressWallySouth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressWallyNorth:: @ 81548D0
-	applymovement 1, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressWallyNorth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterRight
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressWallyWest:: @ 81548DB
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressWallyWest::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_NormanAddressWallyEast:: @ 81548E6
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanAddressWallyEast::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_WallyFacePlayer:: @ 81548F1
-	applymovement 10, Common_Movement_FacePlayer
-	waitmovement 0
+PetalburgCity_Gym_EventScript_WallyFacePlayer::
+	applywaitmovement LOCALID_PETALBURG_GYM_WALLY, Common_Movement_FacePlayer
 	return
 
-PetalburgCity_Gym_EventScript_WallyFaceDown:: @ 81548FC
-	applymovement 10, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_WallyFaceDown::
+	applywaitmovement LOCALID_PETALBURG_GYM_WALLY, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_NormanNoBadges:: @ 8154907
+PetalburgCity_Gym_EventScript_NormanNoBadges::
 	msgbox PetalburgCity_Gym_Text_NormanGoToRustboro, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_NormanOneBadge:: @ 8154911
+PetalburgCity_Gym_EventScript_NormanOneBadge::
 	msgbox PetalburgCity_Gym_Text_NormanGoToDewford, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_NormanTwoBadges:: @ 815491B
+PetalburgCity_Gym_EventScript_NormanTwoBadges::
 	msgbox PetalburgCity_Gym_Text_YouHaveGottenStronger, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_NormanThreeBadges:: @ 8154925
+PetalburgCity_Gym_EventScript_NormanThreeBadges::
 	msgbox PetalburgCity_Gym_Text_YouHaveGottenStronger, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_NormanFaceDoorSouth:: @ 815492F
+PetalburgCity_Gym_EventScript_NormanFaceDoorSouth::
 	return
 
-PetalburgCity_Gym_EventScript_NormanFaceDoorNorth:: @ 8154930
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+@ For all other NormanFaceDoorX, Norman is already facing the door from NormanAddressWallyX
+PetalburgCity_Gym_EventScript_NormanFaceDoorNorth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_NormanFaceDoorWest:: @ 815493B
+PetalburgCity_Gym_EventScript_NormanFaceDoorWest::
 	return
 
-PetalburgCity_Gym_EventScript_NormanFaceDoorEast:: @ 815493C
+PetalburgCity_Gym_EventScript_NormanFaceDoorEast::
 	return
 
-PetalburgCity_Gym_EventScript_NormanPostBattle:: @ 815493D
+PetalburgCity_Gym_EventScript_NormanPostBattle::
 	call PetalburgCity_Gym_EventScript_ShouldGiveEnigmaBerry
-	compare VAR_RESULT, 1
-	goto_if_eq PetalburgCity_Gym_EventScript_GiveEnigmaBerry
-	goto_if_unset FLAG_RECEIVED_TM42, PetalburgCity_Gym_EventScript_GiveFacade2
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_GiveEnigmaBerry
+	goto_if_unset FLAG_RECEIVED_TM_FACADE, PetalburgCity_Gym_EventScript_GiveFacade2
 	goto_if_set FLAG_SYS_GAME_CLEAR, PetalburgCity_Gym_EventScript_NoAmountOfTrainingIsEnough
 	msgbox PetalburgCity_Gym_Text_DadGoingToKeepTraining, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_ShouldGiveEnigmaBerry:: @ 8154969
+PetalburgCity_Gym_EventScript_ShouldGiveEnigmaBerry::
 	specialvar VAR_RESULT, IsEnigmaBerryValid
-	compare VAR_RESULT, 0
-	goto_if_eq PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
-	checkitem ITEM_ENIGMA_BERRY, 1
-	compare VAR_RESULT, 1
-	goto_if_eq PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
-	checkpcitem ITEM_ENIGMA_BERRY, 1
-	compare VAR_RESULT, 1
-	goto_if_eq PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
-	compare VAR_ENIGMA_BERRY_AVAILABLE, 0
-	goto_if_eq PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
+	goto_if_eq VAR_RESULT, FALSE, PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
+	checkitem ITEM_ENIGMA_BERRY
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
+	checkpcitem ITEM_ENIGMA_BERRY
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
+	goto_if_eq VAR_ENIGMA_BERRY_AVAILABLE, 0, PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry
 	msgbox PetalburgCity_Gym_Text_GiveEnigmaBerry, MSGBOX_DEFAULT
-	setvar VAR_RESULT, 1
+	setvar VAR_RESULT, TRUE
 	return
 
-PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry:: @ 81549B2
-	setvar VAR_RESULT, 0
+PetalburgCity_Gym_EventScript_DontGiveEnigmaBerry::
+	setvar VAR_RESULT, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_GiveEnigmaBerry:: @ 81549B8
+PetalburgCity_Gym_EventScript_GiveEnigmaBerry::
 	giveitem ITEM_ENIGMA_BERRY
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	setvar VAR_ENIGMA_BERRY_AVAILABLE, 0
 	release
 	end
 
-PetalburgCity_Gym_EventScript_NormanBattle:: @ 81549D6
+PetalburgCity_Gym_EventScript_NormanBattle::
 	msgbox PetalburgCity_Gym_Text_NormanIntro, MSGBOX_DEFAULT
 	trainerbattle_no_intro TRAINER_NORMAN, PetalburgCity_Gym_Text_NormanDefeat
 	message PetalburgCity_Gym_Text_ReceivedBalanceBadge
@@ -391,97 +348,80 @@ PetalburgCity_Gym_EventScript_NormanBattle:: @ 81549D6
 	setvar VAR_PETALBURG_GYM_STATE, 7
 	setflag FLAG_BADGE05_GET
 	call EventScript_HideMrBriney
-	setflag FLAG_HIDE_WATTSON_MAUVILLE_GYM
-	clearflag FLAG_HIDE_WATTSON_MAUVILLE
+	setflag FLAG_HIDE_MAUVILLE_GYM_WATTSON
+	clearflag FLAG_HIDE_MAUVILLE_CITY_WATTSON
 	setvar VAR_0x8008, 5
 	call Common_EventScript_SetGymTrainers
-	clearflag FLAG_HIDE_SLUDGE_BOMB_MAN_DEWFORD_HALL
+	clearflag FLAG_HIDE_DEWFORD_HALL_SLUDGE_BOMB_MAN
 	call PetalburgCity_Gym_EventScript_UnlockAllDoors
 	special DrawWholeMapView
 	goto PetalburgCity_Gym_EventScript_GiveFacade2
 	end
 
-PetalburgCity_Gym_EventScript_GiveFacade2:: @ 8154A2C
-	giveitem ITEM_TM42_FACADE
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
-	setflag FLAG_RECEIVED_TM42
+PetalburgCity_Gym_EventScript_GiveFacade2::
+	giveitem ITEM_TM_FACADE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_TM_FACADE
 	msgbox PetalburgCity_Gym_Text_ExplainFacade, MSGBOX_DEFAULT
 	msgbox PetalburgCity_Gym_Text_DadHappyAndSad, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_FACING, 2
-	call_if_eq PetalburgCity_Gym_EventScript_154ABC
-	compare VAR_FACING, 1
-	call_if_eq PetalburgCity_Gym_EventScript_154AC7
-	compare VAR_FACING, 3
-	call_if_eq PetalburgCity_Gym_EventScript_154AD2
-	compare VAR_FACING, 4
-	call_if_eq PetalburgCity_Gym_EventScript_154ADD
+	call_if_eq VAR_FACING, DIR_NORTH, PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerSouth
+	call_if_eq VAR_FACING, DIR_SOUTH, PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerNorth
+	call_if_eq VAR_FACING, DIR_WEST, PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerEast
+	call_if_eq VAR_FACING, DIR_EAST, PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerWest
 	delay 70
-	compare VAR_FACING, 2
-	call_if_eq PetalburgCity_Gym_EventScript_154AE8
-	compare VAR_FACING, 1
-	call_if_eq PetalburgCity_Gym_EventScript_154AF3
-	compare VAR_FACING, 3
-	call_if_eq PetalburgCity_Gym_EventScript_154AFE
-	compare VAR_FACING, 4
-	call_if_eq PetalburgCity_Gym_EventScript_154B09
+	call_if_eq VAR_FACING, DIR_NORTH, PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerSouth
+	call_if_eq VAR_FACING, DIR_SOUTH, PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerNorth
+	call_if_eq VAR_FACING, DIR_WEST, PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerEast
+	call_if_eq VAR_FACING, DIR_EAST, PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerWest
 	msgbox PetalburgCity_Gym_Text_WallysParentsHaveGiftForYou, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_154ABC:: @ 8154ABC
-	applymovement 1, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerSouth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterUp
 	return
 
-PetalburgCity_Gym_EventScript_154AC7:: @ 8154AC7
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerNorth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_154AD2:: @ 8154AD2
-	applymovement 1, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerEast::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterLeft
 	return
 
-PetalburgCity_Gym_EventScript_154ADD:: @ 8154ADD
-	applymovement 1, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnAwayFromPlayerWest::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterRight
 	return
 
-PetalburgCity_Gym_EventScript_154AE8:: @ 8154AE8
-	applymovement 1, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerSouth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterDown
 	return
 
-PetalburgCity_Gym_EventScript_154AF3:: @ 8154AF3
-	applymovement 1, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerNorth::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterUp
 	return
 
-PetalburgCity_Gym_EventScript_154AFE:: @ 8154AFE
-	applymovement 1, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerEast::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterRight
 	return
 
-PetalburgCity_Gym_EventScript_154B09:: @ 8154B09
-	applymovement 1, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+PetalburgCity_Gym_EventScript_NormanTurnBackToPlayerWest::
+	applywaitmovement LOCALID_PETALBURG_GYM_NORMAN, Common_Movement_WalkInPlaceFasterLeft
 	return
 
-@ 8154B14
-	walk_in_place_fastest_up
+PetalburgCity_Gym_Movement_Unused:
+	walk_in_place_faster_up
 	delay_16
 	delay_16
 	delay_16
 	delay_16
 	delay_16
 	delay_8
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-PetalburgCity_Gym_Movement_WallyArriveNorth:: @ 8154B1D
+PetalburgCity_Gym_Movement_WallyArriveNorth:
 	delay_16
 	walk_up
 	delay_16
@@ -490,10 +430,10 @@ PetalburgCity_Gym_Movement_WallyArriveNorth:: @ 8154B1D
 	walk_right
 	walk_up
 	walk_up
-	walk_in_place_fastest_left
+	walk_in_place_faster_left
 	step_end
 
-PetalburgCity_Gym_Movement_WallyArrive:: @ 8154B27
+PetalburgCity_Gym_Movement_WallyArrive:
 	delay_16
 	walk_up
 	delay_16
@@ -502,36 +442,36 @@ PetalburgCity_Gym_Movement_WallyArrive:: @ 8154B27
 	walk_up
 	step_end
 
-PetalburgCity_Gym_Movement_WallyExitNorth:: @ 8154B2E
+PetalburgCity_Gym_Movement_WallyExitNorth:
 	walk_down
 	walk_down
 	walk_down
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	delay_16
 	walk_in_place_down
 	step_end
 
-PetalburgCity_Gym_Movement_WallyExitEast:: @ 8154B36
+PetalburgCity_Gym_Movement_WallyExitEast:
 	walk_down
 	walk_down
 	walk_right
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	delay_16
 	walk_in_place_down
 	step_end
 
-PetalburgCity_Gym_Movement_WallyExitSouthWest:: @ 8154B3E
+PetalburgCity_Gym_Movement_WallyExitSouthWest:
 	walk_down
 	walk_down
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	delay_16
 	walk_in_place_down
 	step_end
 
-PetalburgCity_Gym_Movement_PlayerExitWithWallyNorth:: @ 8154B45
+PetalburgCity_Gym_Movement_PlayerExitWithWallyNorth:
 	delay_16
 	delay_16
 	delay_16
@@ -541,7 +481,7 @@ PetalburgCity_Gym_Movement_PlayerExitWithWallyNorth:: @ 8154B45
 	delay_8
 	step_end
 
-PetalburgCity_Gym_Movement_PlayerExitWithWallySouth:: @ 8154B4D
+PetalburgCity_Gym_Movement_PlayerExitWithWallySouth:
 	delay_16
 	delay_16
 	walk_right
@@ -553,7 +493,7 @@ PetalburgCity_Gym_Movement_PlayerExitWithWallySouth:: @ 8154B4D
 	delay_8
 	step_end
 
-PetalburgCity_Gym_Movement_PlayerExitWithWallyWest:: @ 8154B57
+PetalburgCity_Gym_Movement_PlayerExitWithWallyWest:
 	delay_16
 	delay_16
 	walk_down
@@ -563,8 +503,8 @@ PetalburgCity_Gym_Movement_PlayerExitWithWallyWest:: @ 8154B57
 	delay_8
 	step_end
 
-PetalburgCity_Gym_Movement_PlayerExitWithWallyEast:: @ 8154B5F
-	walk_in_place_fastest_down
+PetalburgCity_Gym_Movement_PlayerExitWithWallyEast:
+	walk_in_place_faster_down
 	delay_16
 	delay_16
 	walk_down
@@ -575,423 +515,383 @@ PetalburgCity_Gym_Movement_PlayerExitWithWallyEast:: @ 8154B5F
 	delay_8
 	step_end
 
-PetalburgCity_Gym_EventScript_NoAmountOfTrainingIsEnough:: @ 8154B69
+PetalburgCity_Gym_EventScript_NoAmountOfTrainingIsEnough::
 	msgbox PetalburgCity_Gym_Text_DadNoAmountOfTrainingIsEnough, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_SpeedRoomDoor:: @ 8154B73
+PetalburgCity_Gym_EventScript_SpeedRoomDoor::
 	lockall
-	compare VAR_PETALBURG_GYM_STATE, 6
-	goto_if_lt PetalburgCity_Gym_EventScript_DoorLocked
+	goto_if_lt VAR_PETALBURG_GYM_STATE, 6, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 85
 	msgbox PetalburgCity_Gym_Text_EnterSpeedRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_EnterRoom:: @ 8154BA8
+PetalburgCity_Gym_EventScript_EnterRoom::
 	closemessage
 	delay 30
-	warpdoor MAP_PETALBURG_CITY_GYM, 255, 32776, 32777
+	warpdoor MAP_PETALBURG_CITY_GYM, WARP_ID_NONE, VAR_0x8008, VAR_0x8009
 	waitstate
 	releaseall
 	end
 
-PetalburgCity_Gym_EventScript_DontEnterRoom:: @ 8154BB7
+PetalburgCity_Gym_EventScript_DontEnterRoom::
 	releaseall
 	end
 
-PetalburgCity_Gym_EventScript_DoorLocked:: @ 8154BB9
+PetalburgCity_Gym_EventScript_DoorLocked::
 	msgbox PetalburgCity_Gym_Text_DoorAppearsLocked, MSGBOX_DEFAULT
 	releaseall
 	end
 
-PetalburgCity_Gym_EventScript_AccuracyRoomDoor:: @ 8154BC3
+@ VAR_0x8008 and VAR_0x8009 below are the x and y coordinates of the warp
+PetalburgCity_Gym_EventScript_AccuracyRoomDoor::
 	lockall
-	compare VAR_PETALBURG_GYM_STATE, 6
-	goto_if_lt PetalburgCity_Gym_EventScript_DoorLocked
+	goto_if_lt VAR_PETALBURG_GYM_STATE, 6, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 98
 	msgbox PetalburgCity_Gym_Text_EnterAccuracyRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_ZeroReductionRoomDoor:: @ 8154BF8
+PetalburgCity_Gym_EventScript_ZeroReductionRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_RANDALL, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 46
 	msgbox PetalburgCity_Gym_Text_EnterZeroReductionRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_LeftDefenseRoomDoor:: @ 8154C2B
+PetalburgCity_Gym_EventScript_LeftDefenseRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_RANDALL, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 59
 	msgbox PetalburgCity_Gym_Text_EnterDefenseRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_RightDefenseRoomDoor:: @ 8154C5E
+PetalburgCity_Gym_EventScript_RightDefenseRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_MARY, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 59
 	msgbox PetalburgCity_Gym_Text_EnterDefenseRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_RecoveryRoomDoor:: @ 8154C91
+PetalburgCity_Gym_EventScript_RecoveryRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_MARY, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 72
 	msgbox PetalburgCity_Gym_Text_EnterRecoveryRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_LeftStrengthRoomDoor:: @ 8154CC4
+PetalburgCity_Gym_EventScript_LeftStrengthRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_PARKER, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 20
 	msgbox PetalburgCity_Gym_Text_EnterStrengthRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_RightStrengthRoomDoor:: @ 8154CF7
+PetalburgCity_Gym_EventScript_RightStrengthRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_LORI, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 20
 	msgbox PetalburgCity_Gym_Text_EnterStrengthRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_LeftOHKORoomDoor:: @ 8154D2A
+PetalburgCity_Gym_EventScript_LeftOHKORoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_LORI, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 33
 	msgbox PetalburgCity_Gym_Text_EnterOHKORoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_RightOHKORoomDoor:: @ 8154D5D
+PetalburgCity_Gym_EventScript_RightOHKORoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_GEORGE, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 33
 	msgbox PetalburgCity_Gym_Text_EnterOHKORoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_LeftGymLeadersRoomDoor:: @ 8154D90
+PetalburgCity_Gym_EventScript_LeftGymLeadersRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_JODY, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 1
 	setvar VAR_0x8009, 7
 	msgbox PetalburgCity_Gym_Text_EnterGymLeadersRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_RightGymLeadersRoomDoor:: @ 8154DC3
+PetalburgCity_Gym_EventScript_RightGymLeadersRoomDoor::
 	lockall
 	goto_if_not_defeated TRAINER_BERKE, PetalburgCity_Gym_EventScript_DoorLocked
 	setvar VAR_0x8008, 7
 	setvar VAR_0x8009, 7
 	msgbox PetalburgCity_Gym_Text_EnterGymLeadersRoom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PetalburgCity_Gym_EventScript_EnterRoom
-	compare VAR_RESULT, NO
-	goto_if_eq PetalburgCity_Gym_EventScript_DontEnterRoom
+	goto_if_eq VAR_RESULT, YES, PetalburgCity_Gym_EventScript_EnterRoom
+	goto_if_eq VAR_RESULT, NO, PetalburgCity_Gym_EventScript_DontEnterRoom
 	end
 
-PetalburgCity_Gym_EventScript_Randall:: @ 8154DF6
+PetalburgCity_Gym_EventScript_Randall::
 	trainerbattle_single TRAINER_RANDALL, PetalburgCity_Gym_Text_RandallIntro, PetalburgCity_Gym_Text_RandallDefeat, PetalburgCity_Gym_EventScript_SlideOpenSpeedRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_RandallPostBadge
 	msgbox PetalburgCity_Gym_Text_RandallPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenSpeedRoomDoors:: @ 8154E1A
+PetalburgCity_Gym_EventScript_SlideOpenSpeedRoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenSpeedRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_RandallPostBadge:: @ 8154E29
+PetalburgCity_Gym_EventScript_RandallPostBadge::
 	msgbox PetalburgCity_Gym_Text_RandallPostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_Parker:: @ 8154E32
-	trainerbattle_single TRAINER_PARKER, PetalburgCity_Gym_Text_ParkerIntro, PetalburgCity_Gym_Text_ParkerDefeat, PetalburgCity_Gym_EventScript_SlideOpenConfusionRoomDoors
+PetalburgCity_Gym_EventScript_Parker::
+	trainerbattle_single TRAINER_PARKER, PetalburgCity_Gym_Text_ParkerIntro, PetalburgCity_Gym_Text_ParkerDefeat, PetalburgCity_Gym_EventScript_SlideOpenZeroReductionRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_ParkerPostBadge
 	msgbox PetalburgCity_Gym_Text_ParkerPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenConfusionRoomDoors:: @ 8154E56
+PetalburgCity_Gym_EventScript_SlideOpenZeroReductionRoomDoors::
 	setvar VAR_0x8005, 0
-	call PetalburgCity_Gym_EventScript_OpenConfusionRoomDoors
+	call PetalburgCity_Gym_EventScript_OpenZeroReductionRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_ParkerPostBadge:: @ 8154E65
+PetalburgCity_Gym_EventScript_ParkerPostBadge::
 	msgbox PetalburgCity_Gym_Text_ParkerPostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_George:: @ 8154E6E
+PetalburgCity_Gym_EventScript_George::
 	trainerbattle_single TRAINER_GEORGE, PetalburgCity_Gym_Text_GeorgeIntro, PetalburgCity_Gym_Text_GeorgeDefeat, PetalburgCity_Gym_EventScript_SlideOpenRecoveryRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_GeorgePostBadge
 	msgbox PetalburgCity_Gym_Text_GeorgePostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenRecoveryRoomDoors:: @ 8154E92
+PetalburgCity_Gym_EventScript_SlideOpenRecoveryRoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenRecoveryRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_GeorgePostBadge:: @ 8154EA1
+PetalburgCity_Gym_EventScript_GeorgePostBadge::
 	msgbox PetalburgCity_Gym_Text_GeorgePostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_Berke:: @ 8154EAA
+PetalburgCity_Gym_EventScript_Berke::
 	trainerbattle_single TRAINER_BERKE, PetalburgCity_Gym_Text_BerkeIntro, PetalburgCity_Gym_Text_BerkeDefeat, PetalburgCity_Gym_EventScript_SlideOpenOHKORoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_BerkePostBadge
 	msgbox PetalburgCity_Gym_Text_BerkePostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenOHKORoomDoors:: @ 8154ECE
+PetalburgCity_Gym_EventScript_SlideOpenOHKORoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenOHKORoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_BerkePostBadge:: @ 8154EDD
+PetalburgCity_Gym_EventScript_BerkePostBadge::
 	msgbox PetalburgCity_Gym_Text_BerkePostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_Mary:: @ 8154EE6
+PetalburgCity_Gym_EventScript_Mary::
 	trainerbattle_single TRAINER_MARY, PetalburgCity_Gym_Text_MaryIntro, PetalburgCity_Gym_Text_MaryDefeat, PetalburgCity_Gym_EventScript_SlideOpenAccuracyRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_MaryPostBadge
 	msgbox PetalburgCity_Gym_Text_MaryPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenAccuracyRoomDoors:: @ 8154F0A
+PetalburgCity_Gym_EventScript_SlideOpenAccuracyRoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenAccuracyRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_MaryPostBadge:: @ 8154F19
+PetalburgCity_Gym_EventScript_MaryPostBadge::
 	msgbox PetalburgCity_Gym_Text_MaryPostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_Lori:: @ 8154F22
+PetalburgCity_Gym_EventScript_Lori::
 	trainerbattle_single TRAINER_LORI, PetalburgCity_Gym_Text_LoriIntro, PetalburgCity_Gym_Text_LoriDefeat, PetalburgCity_Gym_EventScript_SlideOpenDefenseRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_LoriPostBadge
 	msgbox PetalburgCity_Gym_Text_LoriPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenDefenseRoomDoors:: @ 8154F46
+PetalburgCity_Gym_EventScript_SlideOpenDefenseRoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenDefenseRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_LoriPostBadge:: @ 8154F55
+PetalburgCity_Gym_EventScript_LoriPostBadge::
 	msgbox PetalburgCity_Gym_Text_LoriPostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_Jody:: @ 8154F5E
+PetalburgCity_Gym_EventScript_Jody::
 	trainerbattle_single TRAINER_JODY, PetalburgCity_Gym_Text_JodyIntro, PetalburgCity_Gym_Text_JodyDefeat, PetalburgCity_Gym_EventScript_SlideOpenStrengthRoomDoors
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_JodyPostBadge
-	msgbox PetalburgCity_Gym_Text_JodiPostBattle, MSGBOX_AUTOCLOSE
+	msgbox PetalburgCity_Gym_Text_JodyPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-PetalburgCity_Gym_EventScript_SlideOpenStrengthRoomDoors:: @ 8154F82
+PetalburgCity_Gym_EventScript_SlideOpenStrengthRoomDoors::
 	setvar VAR_0x8005, 0
 	call PetalburgCity_Gym_EventScript_OpenStrengthRoomDoors
 	special DrawWholeMapView
 	release
 	end
 
-PetalburgCity_Gym_EventScript_JodyPostBadge:: @ 8154F91
-	msgbox PetalburgCity_Gym_Text_JodiPostBadge, MSGBOX_NPC
+PetalburgCity_Gym_EventScript_JodyPostBadge::
+	msgbox PetalburgCity_Gym_Text_JodyPostBadge, MSGBOX_NPC
 	end
 
-PetalburgCity_Gym_EventScript_OpenGymEntranceDoors:: @ 8154F9A
+@ VAR_0x8004 below is the room number
+@ VAR_0x8005 below is 0 when the door should be slid open and 1 when it should be unlocked immediately
+PetalburgCity_Gym_EventScript_OpenGymEntranceDoors::
 	setvar VAR_0x8004, 1
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetEntranceRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenSpeedRoomDoors:: @ 8154FBB
+PetalburgCity_Gym_EventScript_OpenSpeedRoomDoors::
 	setvar VAR_0x8004, 2
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetSpeedRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenAccuracyRoomDoors:: @ 8154FDC
+PetalburgCity_Gym_EventScript_OpenAccuracyRoomDoors::
 	setvar VAR_0x8004, 3
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetAccuracyRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenConfusionRoomDoors:: @ 8154FFD
+PetalburgCity_Gym_EventScript_OpenZeroReductionRoomDoors::
 	setvar VAR_0x8004, 4
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
-	call PetalburgCity_Gym_EventScript_SetConfusionRoomDoorMetatiles
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call PetalburgCity_Gym_EventScript_SetZeroReductionRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenDefenseRoomDoors:: @ 815501E
+PetalburgCity_Gym_EventScript_OpenDefenseRoomDoors::
 	setvar VAR_0x8004, 5
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetDefenseRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenRecoveryRoomDoors:: @ 815503F
+PetalburgCity_Gym_EventScript_OpenRecoveryRoomDoors::
 	setvar VAR_0x8004, 6
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetRecoveryRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenStrengthRoomDoors:: @ 8155060
+PetalburgCity_Gym_EventScript_OpenStrengthRoomDoors::
 	setvar VAR_0x8004, 7
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetStrengthRoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_OpenOHKORoomDoors:: @ 8155081
+PetalburgCity_Gym_EventScript_OpenOHKORoomDoors::
 	setvar VAR_0x8004, 8
-	compare VAR_0x8005, 0
-	call_if_eq PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
-	compare VAR_0x8005, 1
-	call_if_eq PetalburgCity_Gym_EventScript_UnlockRoomDoors
+	call_if_eq VAR_0x8005, 0, PetalburgCity_Gym_EventScript_SlideOpenRoomDoors
+	call_if_eq VAR_0x8005, 1, PetalburgCity_Gym_EventScript_UnlockRoomDoors
 	call PetalburgCity_Gym_EventScript_SetOHKORoomDoorMetatiles
 	return
 
-PetalburgCity_Gym_EventScript_SetEntranceRoomDoorMetatiles:: @ 81550A2
-	setmetatile 6, 85, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 85, METATILE_PetalburgGym_RoomEntrance_Right, 0
-	setmetatile 1, 98, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 98, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetEntranceRoomDoorMetatiles::
+	setmetatile 6, 85, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 85, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
+	setmetatile 1, 98, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 98, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetSpeedRoomDoorMetatiles:: @ 81550C7
-	setmetatile 6, 46, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 46, METATILE_PetalburgGym_RoomEntrance_Right, 0
-	setmetatile 1, 59, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 59, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetSpeedRoomDoorMetatiles::
+	setmetatile 6, 46, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 46, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
+	setmetatile 1, 59, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 59, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetAccuracyRoomDoorMetatiles:: @ 81550EC
-	setmetatile 6, 59, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 59, METATILE_PetalburgGym_RoomEntrance_Right, 0
-	setmetatile 1, 72, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 72, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetAccuracyRoomDoorMetatiles::
+	setmetatile 6, 59, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 59, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
+	setmetatile 1, 72, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 72, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetConfusionRoomDoorMetatiles:: @ 8155111
-	setmetatile 1, 20, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 20, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetZeroReductionRoomDoorMetatiles::
+	setmetatile 1, 20, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 20, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetDefenseRoomDoorMetatiles:: @ 8155124
-	setmetatile 6, 20, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 20, METATILE_PetalburgGym_RoomEntrance_Right, 0
-	setmetatile 1, 33, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 33, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetDefenseRoomDoorMetatiles::
+	setmetatile 6, 20, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 20, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
+	setmetatile 1, 33, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 33, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetRecoveryRoomDoorMetatiles:: @ 8155149
-	setmetatile 6, 33, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 33, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetRecoveryRoomDoorMetatiles::
+	setmetatile 6, 33, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 33, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetStrengthRoomDoorMetatiles:: @ 815515C
-	setmetatile 1, 7, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 2, 7, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetStrengthRoomDoorMetatiles::
+	setmetatile 1, 7, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 2, 7, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SetOHKORoomDoorMetatiles:: @ 815516F
-	setmetatile 6, 7, METATILE_PetalburgGym_RoomEntrance_Left, 0
-	setmetatile 7, 7, METATILE_PetalburgGym_RoomEntrance_Right, 0
+PetalburgCity_Gym_EventScript_SetOHKORoomDoorMetatiles::
+	setmetatile 6, 7, METATILE_PetalburgGym_RoomEntrance_Left, FALSE
+	setmetatile 7, 7, METATILE_PetalburgGym_RoomEntrance_Right, FALSE
 	return
 
-PetalburgCity_Gym_EventScript_SlideOpenRoomDoors:: @ 8155182
-	special PetalburgGymSlideOpenDoors
-	waitstate
+PetalburgCity_Gym_EventScript_SlideOpenRoomDoors::
+	special PetalburgGymSlideOpenRoomDoors
 	return
 
-PetalburgCity_Gym_EventScript_UnlockRoomDoors:: @ 8155187
-	special PetalburgGymOpenDoorsInstantly
+PetalburgCity_Gym_EventScript_UnlockRoomDoors::
+	special PetalburgGymUnlockRoomDoors
 	return
 
-PetalburgCity_Gym_EventScript_GymGuide:: @ 815518B
+PetalburgCity_Gym_EventScript_GymGuide::
 	lock
 	faceplayer
 	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, PetalburgCity_Gym_EventScript_GymGuidePostVictory
@@ -999,29 +899,29 @@ PetalburgCity_Gym_EventScript_GymGuide:: @ 815518B
 	release
 	end
 
-PetalburgCity_Gym_EventScript_GymGuidePostVictory:: @ 81551A0
+PetalburgCity_Gym_EventScript_GymGuidePostVictory::
 	msgbox PetalburgCity_Gym_Text_GymGuidePostVictory, MSGBOX_DEFAULT
 	release
 	end
 
-PetalburgCity_Gym_EventScript_LeftGymStatue:: @ 81551AA
+PetalburgCity_Gym_EventScript_LeftGymStatue::
 	lockall
 	goto_if_set FLAG_BADGE05_GET, PetalburgCity_Gym_EventScript_GymStatueCertified
 	goto PetalburgCity_Gym_EventScript_GymStatue
 	end
 
-PetalburgCity_Gym_EventScript_RightGymStatue:: @ 81551BA
+PetalburgCity_Gym_EventScript_RightGymStatue::
 	lockall
 	goto_if_set FLAG_BADGE05_GET, PetalburgCity_Gym_EventScript_GymStatueCertified
 	goto PetalburgCity_Gym_EventScript_GymStatue
 	end
 
-PetalburgCity_Gym_EventScript_GymStatueCertified:: @ 81551CA
+PetalburgCity_Gym_EventScript_GymStatueCertified::
 	msgbox PetalburgCity_Gym_Text_GymStatueCertified, MSGBOX_DEFAULT
 	releaseall
 	end
 
-PetalburgCity_Gym_EventScript_GymStatue:: @ 81551D4
+PetalburgCity_Gym_EventScript_GymStatue::
 	msgbox PetalburgCity_Gym_Text_GymStatue, MSGBOX_DEFAULT
 	releaseall
 	end

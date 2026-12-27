@@ -2,18 +2,14 @@
 #include "debug.h"
 #include "sprite.h"
 #include "main.h"
-#include "menu_cursor.h"
 #include "palette.h"
-#include "sprite.h"
 
 #define MAX_SPRITE_COPY_REQUESTS 64
 
-#define OAM_MATRIX_COUNT 32
-
 #define SET_SPRITE_TILE_RANGE(index, start, count) \
 {                                                  \
-    sSpriteTileRanges[index * 2] = start;          \
-    (sSpriteTileRanges + 1)[index * 2] = count;    \
+    sSpriteTileRanges[index][0] = start;           \
+    sSpriteTileRanges[index][1] = count;           \
 }
 
 #define ALLOC_SPRITE_TILE(n)                             \
@@ -26,7 +22,8 @@
     sSpriteTileAllocBitmap[(n) / 8] &= ~(1 << ((n) % 8)); \
 }
 
-#define SPRITE_TILE_IS_ALLOCATED(n) ((sSpriteTileAllocBitmap[(n) / 8] >> ((n) % 8)) & 1)
+#define SPRITE_TILE_IS_ALLOCATED(n) ((sSpriteTileAllocBitmap[(n) / 8] & (1 << ((n) % 8))))
+
 
 struct SpriteCopyRequest
 {
@@ -47,7 +44,6 @@ static void SortSprites(void);
 static void CopyMatricesToOamBuffer(void);
 static void AddSpritesToOamBuffer(void);
 static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x, s16 y, u8 subpriority);
-void ClearSpriteCopyRequests(void);
 static void ResetOamMatrices(void);
 static void ResetSprite(struct Sprite *sprite);
 static s16 AllocSpriteTiles(u16 tileCount);
@@ -72,6 +68,7 @@ static void JumpToTopOfAffineAnimLoop(u8 matrixNum, struct Sprite *sprite);
 static void AffineAnimCmd_jump(u8 matrixNum, struct Sprite *sprite);
 static void AffineAnimCmd_end(u8 matrixNum, struct Sprite *sprite);
 static void AffineAnimCmd_frame(u8 matrixNum, struct Sprite *sprite);
+static void CopyOamMatrix(u8 destMatrixIndex, struct OamMatrix *srcMatrix);
 static u8 GetSpriteMatrixNum(struct Sprite *sprite);
 static void SetSpriteOamFlipBits(struct Sprite *sprite, u8 hFlip, u8 vFlip);
 static void AffineAnimStateRestartAnim(u8 matrixNum);
@@ -84,7 +81,6 @@ static void ApplyAffineAnimFrameRelativeAndUpdateMatrix(u8 matrixNum, struct Aff
 static s16 ConvertScaleParam(s16 scale);
 static void GetAffineAnimFrame(u8 matrixNum, struct Sprite *sprite, struct AffineAnimFrameCmd *frameCmd);
 static void ApplyAffineAnimFrame(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd);
-static void ResetAffineAnimData(void);
 static u8 IndexOfSpriteTileTag(u16 tag);
 static void AllocSpriteTileRange(u16 tag, u16 start, u16 count);
 static void DoLoadSpritePalette(const u16 *src, u16 paletteOffset);
@@ -95,13 +91,13 @@ typedef void (*AffineAnimCmdFunc)(u8 matrixNum, struct Sprite *);
 
 #define DUMMY_OAM_DATA                      \
 {                                           \
-    .y = 160,                               \
-    .affineMode = 0,                        \
-    .objMode = 0,                           \
-    .mosaic = 0,                            \
-    .bpp = 0,                               \
+    .y = DISPLAY_HEIGHT,                    \
+    .affineMode = ST_OAM_AFFINE_OFF,        \
+    .objMode = ST_OAM_OBJ_NORMAL,           \
+    .mosaic = FALSE,                        \
+    .bpp = ST_OAM_4BPP,                     \
     .shape = SPRITE_SHAPE(8x8),             \
-    .x = 304,                               \
+    .x = DISPLAY_WIDTH + 64,                \
     .matrixNum = 0,                         \
     .size = SPRITE_SIZE(8x8),               \
     .tileNum = 0,                           \
@@ -114,21 +110,22 @@ typedef void (*AffineAnimCmdFunc)(u8 matrixNum, struct Sprite *);
 #define AFFINE_ANIM_END 0x7FFF
 
 // forward declarations
-const union AnimCmd * const gDummySpriteAnimTable[];
-const union AffineAnimCmd * const gDummySpriteAffineAnimTable[];
+const union AnimCmd *const gDummySpriteAnimTable[];
+const union AffineAnimCmd *const gDummySpriteAffineAnimTable[];
 const struct SpriteTemplate gDummySpriteTemplate;
 
-// Unreferenced error message.
+// Used when the sprite copy queue overflows in the international Ruby debug build.
 // It means "The DMA transfer request table has exceeded its limit."
 static const u8 sDmaOverErrorMsg[] =
-    _("DMA　OVER\n"
+    _(
+    "DMA　OVER\n"
     "DMAてんそう\n"
     "リクエストテーブルが\n"
     "オーバーしました"
     );
 
 // Unreferenced data.
-static const u8 sUnusedSpriteDimensions[24] =
+static const u8 sUnknownData[24] =
 {
     0x01, 0x04, 0x10, 0x40,
     0x02, 0x04, 0x08, 0x20,
@@ -138,7 +135,7 @@ static const u8 sUnusedSpriteDimensions[24] =
     0x02, 0x04, 0x08, 0x20,
 };
 
-static const u8 sCenterToCornerVecTable[3][4][2] =
+static const s8 sCenterToCornerVecTable[3][4][2] =
 {
     {   // square
         {  -4,  -4 },
@@ -169,8 +166,8 @@ static const struct Sprite sDummySprite =
     .template = &gDummySpriteTemplate,
     .subspriteTables = NULL,
     .callback = SpriteCallbackDummy,
-    .x = 304,
-    .y = 160,
+    .x = DISPLAY_WIDTH + 64,
+    .y = DISPLAY_HEIGHT,
     .x2 = 0,
     .y2 = 0,
     .centerToCornerVecX = 0,
@@ -178,29 +175,29 @@ static const struct Sprite sDummySprite =
     .animNum = 0,
     .animCmdIndex = 0,
     .animDelayCounter = 0,
-    .animPaused = 0,
-    .affineAnimPaused = 0,
+    .animPaused = FALSE,
+    .affineAnimPaused = FALSE,
     .animLoopCounter = 0,
     .data = {0, 0, 0, 0, 0, 0, 0},
-    .inUse = 0,
-    .coordOffsetEnabled = 0,
+    .inUse = FALSE,
+    .coordOffsetEnabled = FALSE,
     .invisible = FALSE,
-    .flags_3 = 0,
-    .flags_4 = 0,
-    .flags_5 = 0,
-    .flags_6 = 0,
-    .flags_7 = 0,
-    .hFlip = 0,
-    .vFlip = 0,
-    .animBeginning = 0,
-    .affineAnimBeginning = 0,
-    .animEnded = 0,
-    .affineAnimEnded = 0,
-    .usingSheet = 0,
+    .flags_3 = FALSE,
+    .flags_4 = FALSE,
+    .flags_5 = FALSE,
+    .flags_6 = FALSE,
+    .flags_7 = FALSE,
+    .hFlip = FALSE,
+    .vFlip = FALSE,
+    .animBeginning = FALSE,
+    .affineAnimBeginning = FALSE,
+    .animEnded = FALSE,
+    .affineAnimEnded = FALSE,
+    .usingSheet = FALSE,
     .flags_f = 0,
     .sheetTileStart = 0,
     .subspriteTableNum = 0,
-    .subspriteMode = 0,
+    .subspriteMode = SUBSPRITES_OFF,
     .subpriority = 0xFF
 };
 
@@ -208,16 +205,16 @@ const struct OamData gDummyOamData = DUMMY_OAM_DATA;
 
 static const union AnimCmd sDummyAnim = { ANIM_END };
 
-const union AnimCmd * const gDummySpriteAnimTable[] = { &sDummyAnim };
+const union AnimCmd *const gDummySpriteAnimTable[] = { &sDummyAnim };
 
 static const union AffineAnimCmd sDummyAffineAnim = { AFFINE_ANIM_END };
 
-const union AffineAnimCmd * const gDummySpriteAffineAnimTable[] = { &sDummyAffineAnim };
+const union AffineAnimCmd *const gDummySpriteAffineAnimTable[] = { &sDummyAffineAnim };
 
 const struct SpriteTemplate gDummySpriteTemplate =
 {
     .tileTag = 0,
-    .paletteTag = 0xFFFF,
+    .paletteTag = TAG_NONE,
     .oam = &gDummyOamData,
     .anims = gDummySpriteAnimTable,
     .images = NULL,
@@ -255,47 +252,52 @@ static const AffineAnimCmdFunc sAffineAnimCmdFuncs[] =
 
 static const struct OamDimensions sOamDimensions[3][4] =
 {
-    {   // square
-        {  8,  8 },
-        { 16, 16 },
-        { 32, 32 },
-        { 64, 64 },
+    [ST_OAM_SQUARE] =
+    {
+        [SPRITE_SIZE(8x8)]   = {  8,  8 },
+        [SPRITE_SIZE(16x16)] = { 16, 16 },
+        [SPRITE_SIZE(32x32)] = { 32, 32 },
+        [SPRITE_SIZE(64x64)] = { 64, 64 },
     },
-    {   // horizontal rectangle
-        { 16,  8 },
-        { 32,  8 },
-        { 32, 16 },
-        { 64, 32 },
+    [ST_OAM_H_RECTANGLE] =
+    {
+        [SPRITE_SIZE(16x8)]  = { 16,  8 },
+        [SPRITE_SIZE(32x8)]  = { 32,  8 },
+        [SPRITE_SIZE(32x16)] = { 32, 16 },
+        [SPRITE_SIZE(64x32)] = { 64, 32 },
     },
-    {   // vertical rectangle
-        {  8, 16 },
-        {  8, 32 },
-        { 16, 32 },
-        { 32, 64 },
+    [ST_OAM_V_RECTANGLE] =
+    {
+        [SPRITE_SIZE(8x16)]  = {  8, 16 },
+        [SPRITE_SIZE(8x32)]  = {  8, 32 },
+        [SPRITE_SIZE(16x32)] = { 16, 32 },
+        [SPRITE_SIZE(32x64)] = { 32, 64 },
     },
 };
 
+// iwram bss
 static u16 sSpriteTileRangeTags[MAX_SPRITES];
-static u16 sSpriteTileRanges[MAX_SPRITES * 2];
+static u16 sSpriteTileRanges[MAX_SPRITES][2];
 static struct AffineAnimState sAffineAnimStates[OAM_MATRIX_COUNT];
 static u16 sSpritePaletteTags[16];
 
-u32 gOamMatrixAllocBitmap;
-u8 gReservedSpritePaletteCount;
+// iwram common
+COMMON_DATA u8 sSpriteOrder[MAX_SPRITES] = {0};
+COMMON_DATA u8 sSpriteTileAllocBitmap[128] = {0};
+COMMON_DATA s16 gSpriteCoordOffsetX = 0;
+COMMON_DATA u8 gOamLimit = 0;
+COMMON_DATA u16 gReservedSpriteTileCount = 0;
+COMMON_DATA u8 sSpriteCopyRequestCount = 0;
+COMMON_DATA struct SpriteCopyRequest sSpriteCopyRequests[MAX_SPRITE_COPY_REQUESTS] = {0};
+COMMON_DATA s16 gSpriteCoordOffsetY = 0;
+COMMON_DATA struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT] = {0};
+COMMON_DATA bool8 sShouldProcessSpriteCopyRequests = 0;
+COMMON_DATA u32 gOamMatrixAllocBitmap = 0;
+COMMON_DATA u8 gReservedSpritePaletteCount = 0;
 
 EWRAM_DATA struct Sprite gSprites[MAX_SPRITES + 1] = {0};
-EWRAM_DATA u16 sSpritePriorities[MAX_SPRITES] = {0};
-u8 sSpriteOrder[MAX_SPRITES];
-bool8 sShouldProcessSpriteCopyRequests;
-u8 gSpriteCopyRequestCount;
-struct SpriteCopyRequest sSpriteCopyRequests[MAX_SPRITE_COPY_REQUESTS];
-u8 gOamLimit;
-u16 gReservedSpriteTileCount;
-u8 sSpriteTileAllocBitmap[128];
-s16 gSpriteCoordOffsetX;
-s16 gSpriteCoordOffsetY;
-struct OamMatrix gOamMatrices[OAM_MATRIX_COUNT];
-EWRAM_DATA bool8 gAffineAnimsDisabled = 0;
+EWRAM_DATA static u16 sSpritePriorities[MAX_SPRITES] = {0};
+EWRAM_DATA bool8 gAffineAnimsDisabled = FALSE;
 
 void ResetSpriteData(void)
 {
@@ -342,7 +344,7 @@ void BuildOamBuffer(void)
     sShouldProcessSpriteCopyRequests = TRUE;
 }
 
-static void UpdateOamCoords(void)
+void UpdateOamCoords(void)
 {
     u8 i;
     for (i = 0; i < MAX_SPRITES; i++)
@@ -364,7 +366,7 @@ static void UpdateOamCoords(void)
     }
 }
 
-static void BuildSpritePriorities(void)
+void BuildSpritePriorities(void)
 {
     u16 i;
     for (i = 0; i < MAX_SPRITES; i++)
@@ -375,7 +377,7 @@ static void BuildSpritePriorities(void)
     }
 }
 
-static void SortSprites(void)
+void SortSprites(void)
 {
     u8 i;
     for (i = 1; i < MAX_SPRITES; i++)
@@ -395,10 +397,10 @@ static void SortSprites(void)
             sprite2Y = sprite2Y - 256;
 
         if (sprite1->oam.affineMode == ST_OAM_AFFINE_DOUBLE
-         && sprite1->oam.size == 3)
+         && sprite1->oam.size == ST_OAM_SIZE_3)
         {
             u32 shape = sprite1->oam.shape;
-            if (shape == ST_OAM_SQUARE || shape == 2)
+            if (shape == ST_OAM_SQUARE || shape == ST_OAM_V_RECTANGLE)
             {
                 if (sprite1Y > 128)
                     sprite1Y = sprite1Y - 256;
@@ -406,7 +408,7 @@ static void SortSprites(void)
         }
 
         if (sprite2->oam.affineMode == ST_OAM_AFFINE_DOUBLE
-         && sprite2->oam.size == 3)
+         && sprite2->oam.size == ST_OAM_SIZE_3)
         {
             u32 shape = sprite2->oam.shape;
             if (shape == ST_OAM_SQUARE || shape == ST_OAM_V_RECTANGLE)
@@ -444,7 +446,7 @@ static void SortSprites(void)
                 sprite2Y = sprite2Y - 256;
 
             if (sprite1->oam.affineMode == ST_OAM_AFFINE_DOUBLE
-             && sprite1->oam.size == 3)
+             && sprite1->oam.size == ST_OAM_SIZE_3)
             {
                 u32 shape = sprite1->oam.shape;
                 if (shape == ST_OAM_SQUARE || shape == ST_OAM_V_RECTANGLE)
@@ -455,7 +457,7 @@ static void SortSprites(void)
             }
 
             if (sprite2->oam.affineMode == ST_OAM_AFFINE_DOUBLE
-             && sprite2->oam.size == 3)
+             && sprite2->oam.size == ST_OAM_SIZE_3)
             {
                 u32 shape = sprite2->oam.shape;
                 if (shape == ST_OAM_SQUARE || shape == ST_OAM_V_RECTANGLE)
@@ -468,7 +470,7 @@ static void SortSprites(void)
     }
 }
 
-static void CopyMatricesToOamBuffer(void)
+void CopyMatricesToOamBuffer(void)
 {
     u8 i;
     for (i = 0; i < OAM_MATRIX_COUNT; i++)
@@ -481,7 +483,7 @@ static void CopyMatricesToOamBuffer(void)
     }
 }
 
-static void AddSpritesToOamBuffer(void)
+void AddSpritesToOamBuffer(void)
 {
     u8 i = 0;
     u8 oamIndex = 0;
@@ -493,7 +495,6 @@ static void AddSpritesToOamBuffer(void)
             return;
         i++;
     }
-
 
     while (oamIndex < gOamLimit)
     {
@@ -540,7 +541,7 @@ u8 CreateInvisibleSprite(void (*callback)(struct Sprite *))
     }
 }
 
-static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x, s16 y, u8 subpriority)
+u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x, s16 y, u8 subpriority)
 {
     struct Sprite *sprite = &gSprites[index];
 
@@ -562,7 +563,7 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
 
     CalcCenterToCornerVec(sprite, sprite->oam.shape, sprite->oam.size, sprite->oam.affineMode);
 
-    if (template->tileTag == 0xFFFF)
+    if (template->tileTag == TAG_NONE)
     {
         s16 tileNum;
         sprite->images = template->images;
@@ -585,7 +586,7 @@ static u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x,
     if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
         InitSpriteAffineAnim(sprite);
 
-    if (template->paletteTag != 0xFFFF)
+    if (template->paletteTag != TAG_NONE)
         sprite->oam.paletteNum = IndexOfSpritePaletteTag(template->paletteTag);
 
     return index;
@@ -633,11 +634,10 @@ void DestroySprite(struct Sprite *sprite)
     }
 }
 
-void ResetOamRange(u8 a, u8 b)
+void ResetOamRange(u8 start, u8 end)
 {
     u8 i;
-
-    for (i = a; i < b; i++)
+    for (i = start; i < end; i++)
     {
         struct OamData *oamBuffer = gMain.oamBuffer;
         oamBuffer[i] = *(struct OamData *)&gDummyOamData;
@@ -655,26 +655,26 @@ void ClearSpriteCopyRequests(void)
     u8 i;
 
     sShouldProcessSpriteCopyRequests = FALSE;
-    gSpriteCopyRequestCount = 0;
+    sSpriteCopyRequestCount = 0;
 
     for (i = 0; i < MAX_SPRITE_COPY_REQUESTS; i++)
     {
-        sSpriteCopyRequests[i].src = 0;
-        sSpriteCopyRequests[i].dest = 0;
+        sSpriteCopyRequests[i].src = NULL;
+        sSpriteCopyRequests[i].dest = NULL;
         sSpriteCopyRequests[i].size = 0;
     }
 }
 
-static void ResetOamMatrices(void)
+void ResetOamMatrices(void)
 {
     u8 i;
     for (i = 0; i < OAM_MATRIX_COUNT; i++)
     {
         // set to identity matrix
-        gOamMatrices[i].a = 0x0100;
+        gOamMatrices[i].a = Q_8_8(1);
         gOamMatrices[i].b = 0x0000;
         gOamMatrices[i].c = 0x0000;
-        gOamMatrices[i].d = 0x0100;
+        gOamMatrices[i].d = Q_8_8(1);
     }
 }
 
@@ -686,15 +686,15 @@ void SetOamMatrix(u8 matrixNum, u16 a, u16 b, u16 c, u16 d)
     gOamMatrices[matrixNum].d = d;
 }
 
-static void ResetSprite(struct Sprite *sprite)
+void ResetSprite(struct Sprite *sprite)
 {
     *sprite = sDummySprite;
 }
 
 void CalcCenterToCornerVec(struct Sprite *sprite, u8 shape, u8 size, u8 affineMode)
 {
-    u8 x = sCenterToCornerVecTable[shape][size][0];
-    u8 y = sCenterToCornerVecTable[shape][size][1];
+    s8 x = sCenterToCornerVecTable[shape][size][0];
+    s8 y = sCenterToCornerVecTable[shape][size][1];
 
     if (affineMode & ST_OAM_AFFINE_DOUBLE_MASK)
     {
@@ -706,7 +706,7 @@ void CalcCenterToCornerVec(struct Sprite *sprite, u8 shape, u8 size, u8 affineMo
     sprite->centerToCornerVecY = y;
 }
 
-static s16 AllocSpriteTiles(u16 tileCount)
+s16 AllocSpriteTiles(u16 tileCount)
 {
     u16 i;
     s16 start;
@@ -761,25 +761,25 @@ static s16 AllocSpriteTiles(u16 tileCount)
 
 u8 SpriteTileAllocBitmapOp(u16 bit, u8 op)
 {
+    u8 val;
     u8 index = bit / 8;
     u8 shift = bit % 8;
-    u8 val = bit % 8;
     u8 retVal = 0;
 
     if (op == 0)
     {
-        val = ~(1 << val);
+        val = ~(1 << shift);
         sSpriteTileAllocBitmap[index] &= val;
     }
     else if (op == 1)
     {
-        val = (1 << val);
+        val = (1 << shift);
         sSpriteTileAllocBitmap[index] |= val;
     }
     else
     {
-        retVal = 1 << shift;
-        retVal &= sSpriteTileAllocBitmap[index];
+        val = (1 << shift);
+        retVal = sSpriteTileAllocBitmap[index] & val;
     }
 
     return retVal;
@@ -793,38 +793,36 @@ void ProcessSpriteCopyRequests(void)
 {
     if (sShouldProcessSpriteCopyRequests)
     {
-        u8 i = 0;
+        u8 i;
 
-        while (gSpriteCopyRequestCount > 0)
+        for (i = 0; sSpriteCopyRequestCount > 0; sSpriteCopyRequestCount--, i++)
         {
             CpuCopy16(sSpriteCopyRequests[i].src, sSpriteCopyRequests[i].dest, sSpriteCopyRequests[i].size);
-            gSpriteCopyRequestCount--;
-            i++;
         }
 
         sShouldProcessSpriteCopyRequests = FALSE;
     }
 }
 
-static void RequestSpriteFrameImageCopy(u16 index, u16 tileNum, const struct SpriteFrameImage *images)
+void RequestSpriteFrameImageCopy(u16 index, u16 tileNum, const struct SpriteFrameImage *images)
 {
-    if (gSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
+    if (sSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
     {
-        sSpriteCopyRequests[gSpriteCopyRequestCount].src = images[index].data;
-        sSpriteCopyRequests[gSpriteCopyRequestCount].dest = OBJ_VRAM0 + TILE_SIZE_4BPP * tileNum;
-        sSpriteCopyRequests[gSpriteCopyRequestCount].size = images[index].size;
-        gSpriteCopyRequestCount++;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].src = images[index].data;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].dest = (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileNum;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].size = images[index].size;
+        sSpriteCopyRequestCount++;
     }
 }
 
 void RequestSpriteCopy(const void *src, u8 *dest, u16 size)
 {
-    if (gSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
+    if (sSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
     {
-        sSpriteCopyRequests[gSpriteCopyRequestCount].src = src;
-        sSpriteCopyRequests[gSpriteCopyRequestCount].dest = dest;
-        sSpriteCopyRequests[gSpriteCopyRequestCount].size = size;
-        gSpriteCopyRequestCount++;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].src = src;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].dest = dest;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].size = size;
+        sSpriteCopyRequestCount++;
     }
 }
 
@@ -853,7 +851,7 @@ void CopyToSprites(u8 *src)
     }
 }
 
-static void ResetAllSprites(void)
+void ResetAllSprites(void)
 {
     u8 i;
 
@@ -868,12 +866,16 @@ static void ResetAllSprites(void)
 
 void FreeSpriteTiles(struct Sprite *sprite)
 {
-    if (sprite->template->tileTag != 0xFFFF)
+// UB: template pointer may point to freed temporary storage
+
+    if (sprite->template->tileTag != TAG_NONE)
         FreeSpriteTilesByTag(sprite->template->tileTag);
 }
 
 void FreeSpritePalette(struct Sprite *sprite)
 {
+// UB: template pointer may point to freed temporary storage
+
     FreeSpritePaletteByTag(sprite->template->paletteTag);
 }
 
@@ -902,7 +904,7 @@ void AnimateSprite(struct Sprite *sprite)
         sAffineAnimFuncs[sprite->affineAnimBeginning](sprite);
 }
 
-static void BeginAnim(struct Sprite *sprite)
+void BeginAnim(struct Sprite *sprite)
 {
     s16 imageValue;
     u8 duration;
@@ -914,29 +916,30 @@ static void BeginAnim(struct Sprite *sprite)
     sprite->animLoopCounter = 0;
     imageValue = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.imageValue;
 
-    if (imageValue != -1)
-    {
-        sprite->animBeginning = FALSE;
-        duration = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.duration;
-        hFlip = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.hFlip;
-        vFlip = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.vFlip;
+    if (imageValue == -1)
+        return;
 
-        if (duration)
-            duration--;
+    sprite->animBeginning = FALSE;
 
-        sprite->animDelayCounter = duration;
+    duration = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.duration;
+    hFlip = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.hFlip;
+    vFlip = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.vFlip;
 
-        if (!(sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK))
-            SetSpriteOamFlipBits(sprite, hFlip, vFlip);
+    if (duration)
+        duration--;
 
-        if (sprite->usingSheet)
-            sprite->oam.tileNum = sprite->sheetTileStart + imageValue;
-        else
-            RequestSpriteFrameImageCopy(imageValue, sprite->oam.tileNum, sprite->images);
-    }
+    sprite->animDelayCounter = duration;
+
+    if (!(sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK))
+        SetSpriteOamFlipBits(sprite, hFlip, vFlip);
+
+    if (sprite->usingSheet)
+        sprite->oam.tileNum = sprite->sheetTileStart + imageValue;
+    else
+        RequestSpriteFrameImageCopy(imageValue, sprite->oam.tileNum, sprite->images);
 }
 
-static void ContinueAnim(struct Sprite *sprite)
+void ContinueAnim(struct Sprite *sprite)
 {
     if (sprite->animDelayCounter)
     {
@@ -961,7 +964,7 @@ static void ContinueAnim(struct Sprite *sprite)
     }
 }
 
-static void AnimCmd_frame(struct Sprite *sprite)
+void AnimCmd_frame(struct Sprite *sprite)
 {
     s16 imageValue;
     u8 duration;
@@ -987,13 +990,13 @@ static void AnimCmd_frame(struct Sprite *sprite)
         RequestSpriteFrameImageCopy(imageValue, sprite->oam.tileNum, sprite->images);
 }
 
-static void AnimCmd_end(struct Sprite *sprite)
+void AnimCmd_end(struct Sprite *sprite)
 {
     sprite->animCmdIndex--;
     sprite->animEnded = TRUE;
 }
 
-static void AnimCmd_jump(struct Sprite *sprite)
+void AnimCmd_jump(struct Sprite *sprite)
 {
     s16 imageValue;
     u8 duration;
@@ -1021,7 +1024,7 @@ static void AnimCmd_jump(struct Sprite *sprite)
         RequestSpriteFrameImageCopy(imageValue, sprite->oam.tileNum, sprite->images);
 }
 
-static void AnimCmd_loop(struct Sprite *sprite)
+void AnimCmd_loop(struct Sprite *sprite)
 {
     if (sprite->animLoopCounter)
         ContinueAnimLoop(sprite);
@@ -1029,21 +1032,21 @@ static void AnimCmd_loop(struct Sprite *sprite)
         BeginAnimLoop(sprite);
 }
 
-static void BeginAnimLoop(struct Sprite *sprite)
+void BeginAnimLoop(struct Sprite *sprite)
 {
     sprite->animLoopCounter = sprite->anims[sprite->animNum][sprite->animCmdIndex].loop.count;
     JumpToTopOfAnimLoop(sprite);
     ContinueAnim(sprite);
 }
 
-static void ContinueAnimLoop(struct Sprite *sprite)
+void ContinueAnimLoop(struct Sprite *sprite)
 {
     sprite->animLoopCounter--;
     JumpToTopOfAnimLoop(sprite);
     ContinueAnim(sprite);
 }
 
-static void JumpToTopOfAnimLoop(struct Sprite *sprite)
+void JumpToTopOfAnimLoop(struct Sprite *sprite)
 {
     if (sprite->animLoopCounter)
     {
@@ -1060,9 +1063,9 @@ static void JumpToTopOfAnimLoop(struct Sprite *sprite)
     }
 }
 
-static void BeginAffineAnim(struct Sprite *sprite)
+void BeginAffineAnim(struct Sprite *sprite)
 {
-    if ((sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK) && sprite->affineAnims[0][0].type != 32767)
+    if ((sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK) && sprite->affineAnims[0][0].type != AFFINEANIMCMDTYPE_END)
     {
         struct AffineAnimFrameCmd frameCmd;
         u8 matrixNum = GetSpriteMatrixNum(sprite);
@@ -1075,7 +1078,7 @@ static void BeginAffineAnim(struct Sprite *sprite)
     }
 }
 
-static void ContinueAffineAnim(struct Sprite *sprite)
+void ContinueAffineAnim(struct Sprite *sprite)
 {
     if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
     {
@@ -1092,14 +1095,14 @@ static void ContinueAffineAnim(struct Sprite *sprite)
             sAffineAnimStates[matrixNum].animCmdIndex++;
             type = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].type;
             funcIndex = 3;
-            if (type >= 32765)
-                funcIndex = type - 32765;
+            if (type >= AFFINEANIMCMDTYPE_LOOP)
+                funcIndex = type - AFFINEANIMCMDTYPE_LOOP;
             sAffineAnimCmdFuncs[funcIndex](matrixNum, sprite);
         }
     }
 }
 
-static void AffineAnimDelay(u8 matrixNum, struct Sprite *sprite)
+void AffineAnimDelay(u8 matrixNum, struct Sprite *sprite)
 {
     if (!DecrementAffineAnimDelayCounter(sprite, matrixNum))
     {
@@ -1109,7 +1112,7 @@ static void AffineAnimDelay(u8 matrixNum, struct Sprite *sprite)
     }
 }
 
-static void AffineAnimCmd_loop(u8 matrixNum, struct Sprite *sprite)
+void AffineAnimCmd_loop(u8 matrixNum, struct Sprite *sprite)
 {
     if (sAffineAnimStates[matrixNum].loopCounter)
         ContinueAffineAnimLoop(matrixNum, sprite);
@@ -1117,27 +1120,27 @@ static void AffineAnimCmd_loop(u8 matrixNum, struct Sprite *sprite)
         BeginAffineAnimLoop(matrixNum, sprite);
 }
 
-static void BeginAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
+void BeginAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
 {
     sAffineAnimStates[matrixNum].loopCounter = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].loop.count;
     JumpToTopOfAffineAnimLoop(matrixNum, sprite);
     ContinueAffineAnim(sprite);
 }
 
-static void ContinueAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
+void ContinueAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
 {
     sAffineAnimStates[matrixNum].loopCounter--;
     JumpToTopOfAffineAnimLoop(matrixNum, sprite);
     ContinueAffineAnim(sprite);
 }
 
-static void JumpToTopOfAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
+void JumpToTopOfAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
 {
     if (sAffineAnimStates[matrixNum].loopCounter)
     {
         sAffineAnimStates[matrixNum].animCmdIndex--;
 
-        while (sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex - 1].type != 32765)
+        while (sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex - 1].type != AFFINEANIMCMDTYPE_LOOP)
         {
             if (sAffineAnimStates[matrixNum].animCmdIndex == 0)
                 break;
@@ -1148,7 +1151,7 @@ static void JumpToTopOfAffineAnimLoop(u8 matrixNum, struct Sprite *sprite)
     }
 }
 
-static void AffineAnimCmd_jump(u8 matrixNum, struct Sprite *sprite)
+void AffineAnimCmd_jump(u8 matrixNum, struct Sprite *sprite)
 {
     struct AffineAnimFrameCmd frameCmd;
     sAffineAnimStates[matrixNum].animCmdIndex = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].jump.target;
@@ -1157,7 +1160,7 @@ static void AffineAnimCmd_jump(u8 matrixNum, struct Sprite *sprite)
     sAffineAnimStates[matrixNum].delayCounter = frameCmd.duration;
 }
 
-static void AffineAnimCmd_end(u8 matrixNum, struct Sprite *sprite)
+void AffineAnimCmd_end(u8 matrixNum, struct Sprite *sprite)
 {
     struct AffineAnimFrameCmd dummyFrameCmd = {0};
     sprite->affineAnimEnded = TRUE;
@@ -1165,7 +1168,7 @@ static void AffineAnimCmd_end(u8 matrixNum, struct Sprite *sprite)
     ApplyAffineAnimFrameRelativeAndUpdateMatrix(matrixNum, &dummyFrameCmd);
 }
 
-static void AffineAnimCmd_frame(u8 matrixNum, struct Sprite *sprite)
+void AffineAnimCmd_frame(u8 matrixNum, struct Sprite *sprite)
 {
     struct AffineAnimFrameCmd frameCmd;
     GetAffineAnimFrame(matrixNum, sprite, &frameCmd);
@@ -1173,7 +1176,7 @@ static void AffineAnimCmd_frame(u8 matrixNum, struct Sprite *sprite)
     sAffineAnimStates[matrixNum].delayCounter = frameCmd.duration;
 }
 
-static void CopyOamMatrix(u8 destMatrixIndex, struct OamMatrix *srcMatrix)
+void CopyOamMatrix(u8 destMatrixIndex, struct OamMatrix *srcMatrix)
 {
     gOamMatrices[destMatrixIndex].a = srcMatrix->a;
     gOamMatrices[destMatrixIndex].b = srcMatrix->b;
@@ -1181,7 +1184,7 @@ static void CopyOamMatrix(u8 destMatrixIndex, struct OamMatrix *srcMatrix)
     gOamMatrices[destMatrixIndex].d = srcMatrix->d;
 }
 
-static u8 GetSpriteMatrixNum(struct Sprite *sprite)
+u8 GetSpriteMatrixNum(struct Sprite *sprite)
 {
     u8 matrixNum = 0;
     if (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
@@ -1189,63 +1192,63 @@ static u8 GetSpriteMatrixNum(struct Sprite *sprite)
     return matrixNum;
 }
 
-static void SetSpriteOamFlipBits(struct Sprite *sprite, u8 hFlip, u8 vFlip)
+void SetSpriteOamFlipBits(struct Sprite *sprite, u8 hFlip, u8 vFlip)
 {
     sprite->oam.matrixNum &= 0x7;
     sprite->oam.matrixNum |= (((hFlip ^ sprite->hFlip) & 1) << 3);
     sprite->oam.matrixNum |= (((vFlip ^ sprite->vFlip) & 1) << 4);
 }
 
-static void AffineAnimStateRestartAnim(u8 matrixNum)
+void AffineAnimStateRestartAnim(u8 matrixNum)
 {
     sAffineAnimStates[matrixNum].animCmdIndex = 0;
     sAffineAnimStates[matrixNum].delayCounter = 0;
     sAffineAnimStates[matrixNum].loopCounter = 0;
 }
 
-static void AffineAnimStateStartAnim(u8 matrixNum, u8 animNum)
+void AffineAnimStateStartAnim(u8 matrixNum, u8 animNum)
 {
     sAffineAnimStates[matrixNum].animNum = animNum;
     sAffineAnimStates[matrixNum].animCmdIndex = 0;
     sAffineAnimStates[matrixNum].delayCounter = 0;
     sAffineAnimStates[matrixNum].loopCounter = 0;
-    sAffineAnimStates[matrixNum].xScale = 0x0100;
-    sAffineAnimStates[matrixNum].yScale = 0x0100;
+    sAffineAnimStates[matrixNum].xScale = Q_8_8(1);
+    sAffineAnimStates[matrixNum].yScale = Q_8_8(1);
     sAffineAnimStates[matrixNum].rotation = 0;
 }
 
-static void AffineAnimStateReset(u8 matrixNum)
+void AffineAnimStateReset(u8 matrixNum)
 {
     sAffineAnimStates[matrixNum].animNum = 0;
     sAffineAnimStates[matrixNum].animCmdIndex = 0;
     sAffineAnimStates[matrixNum].delayCounter = 0;
     sAffineAnimStates[matrixNum].loopCounter = 0;
-    sAffineAnimStates[matrixNum].xScale = 0x0100;
-    sAffineAnimStates[matrixNum].yScale = 0x0100;
+    sAffineAnimStates[matrixNum].xScale = Q_8_8(1);
+    sAffineAnimStates[matrixNum].yScale = Q_8_8(1);
     sAffineAnimStates[matrixNum].rotation = 0;
 }
 
-static void ApplyAffineAnimFrameAbsolute(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
+void ApplyAffineAnimFrameAbsolute(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
 {
     sAffineAnimStates[matrixNum].xScale = frameCmd->xScale;
     sAffineAnimStates[matrixNum].yScale = frameCmd->yScale;
     sAffineAnimStates[matrixNum].rotation = frameCmd->rotation << 8;
 }
 
-static void DecrementAnimDelayCounter(struct Sprite *sprite)
+void DecrementAnimDelayCounter(struct Sprite *sprite)
 {
     if (!sprite->animPaused)
         sprite->animDelayCounter--;
 }
 
-static bool8 DecrementAffineAnimDelayCounter(struct Sprite *sprite, u8 matrixNum)
+bool8 DecrementAffineAnimDelayCounter(struct Sprite *sprite, u8 matrixNum)
 {
     if (!sprite->affineAnimPaused)
         --sAffineAnimStates[matrixNum].delayCounter;
     return sprite->affineAnimPaused;
 }
 
-static void ApplyAffineAnimFrameRelativeAndUpdateMatrix(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
+void ApplyAffineAnimFrameRelativeAndUpdateMatrix(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
 {
     struct ObjAffineSrcData srcData;
     struct OamMatrix matrix;
@@ -1259,13 +1262,13 @@ static void ApplyAffineAnimFrameRelativeAndUpdateMatrix(u8 matrixNum, struct Aff
     CopyOamMatrix(matrixNum, &matrix);
 }
 
-static s16 ConvertScaleParam(s16 scale)
+s16 ConvertScaleParam(s16 scale)
 {
     s32 val = 0x10000;
     return val / scale;
 }
 
-static void GetAffineAnimFrame(u8 matrixNum, struct Sprite *sprite, struct AffineAnimFrameCmd *frameCmd)
+void GetAffineAnimFrame(u8 matrixNum, struct Sprite *sprite, struct AffineAnimFrameCmd *frameCmd)
 {
     frameCmd->xScale = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].frame.xScale;
     frameCmd->yScale = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].frame.yScale;
@@ -1273,7 +1276,7 @@ static void GetAffineAnimFrame(u8 matrixNum, struct Sprite *sprite, struct Affin
     frameCmd->duration = sprite->affineAnims[sAffineAnimStates[matrixNum].animNum][sAffineAnimStates[matrixNum].animCmdIndex].frame.duration;
 }
 
-static void ApplyAffineAnimFrame(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
+void ApplyAffineAnimFrame(u8 matrixNum, struct AffineAnimFrameCmd *frameCmd)
 {
     struct AffineAnimFrameCmd dummyFrameCmd = {0};
 
@@ -1357,11 +1360,11 @@ void SetSpriteSheetFrameTileNum(struct Sprite *sprite)
     }
 }
 
-static void ResetAffineAnimData(void)
+void ResetAffineAnimData(void)
 {
     u8 i;
 
-    gAffineAnimsDisabled = 0;
+    gAffineAnimsDisabled = FALSE;
     gOamMatrixAllocBitmap = 0;
 
     ResetOamMatrices();
@@ -1403,7 +1406,7 @@ void FreeOamMatrix(u8 matrixNum)
     }
 
     gOamMatrixAllocBitmap &= ~bit;
-    SetOamMatrix(matrixNum, 0x100, 0, 0, 0x100);
+    SetOamMatrix(matrixNum, Q_8_8(1), 0, 0, Q_8_8(1));
 }
 
 void InitSpriteAffineAnim(struct Sprite *sprite)
@@ -1440,7 +1443,7 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     else
     {
         AllocSpriteTileRange(sheet->tag, (u16)tileStart, sheet->size / TILE_SIZE_4BPP);
-        CpuCopy16(sheet->data, OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
+        CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
         return (u16)tileStart;
     }
 }
@@ -1458,19 +1461,15 @@ void FreeSpriteTilesByTag(u16 tag)
     if (index != 0xFF)
     {
         u16 i;
-        u16 *rangeStarts;
-        u16 *rangeCounts;
         u16 start;
         u16 count;
-        rangeStarts = sSpriteTileRanges;
-        start = rangeStarts[index * 2];
-        rangeCounts = sSpriteTileRanges + 1;
-        count = rangeCounts[index * 2];
+        start = sSpriteTileRanges[index][0];
+        count = sSpriteTileRanges[index][1];
 
         for (i = start; i < start + count; i++)
             FREE_SPRITE_TILE(i);
 
-        sSpriteTileRangeTags[index] = 0xFFFF;
+        sSpriteTileRangeTags[index] = TAG_NONE;
     }
 }
 
@@ -1480,7 +1479,7 @@ void FreeSpriteTileRanges(void)
 
     for (i = 0; i < MAX_SPRITES; i++)
     {
-        sSpriteTileRangeTags[i] = 0xFFFF;
+        sSpriteTileRangeTags[i] = TAG_NONE;
         SET_SPRITE_TILE_RANGE(i, 0, 0);
     }
 }
@@ -1490,10 +1489,10 @@ u16 GetSpriteTileStartByTag(u16 tag)
     u8 index = IndexOfSpriteTileTag(tag);
     if (index == 0xFF)
         return 0xFFFF;
-    return sSpriteTileRanges[index * 2];
+    return sSpriteTileRanges[index][0];
 }
 
-static u8 IndexOfSpriteTileTag(u16 tag)
+u8 IndexOfSpriteTileTag(u16 tag)
 {
     u8 i;
 
@@ -1510,16 +1509,16 @@ u16 GetSpriteTileTagByTileStart(u16 start)
 
     for (i = 0; i < MAX_SPRITES; i++)
     {
-        if (sSpriteTileRangeTags[i] != 0xFFFF && sSpriteTileRanges[i * 2] == start)
+        if (sSpriteTileRangeTags[i] != TAG_NONE && sSpriteTileRanges[i][0] == start)
             return sSpriteTileRangeTags[i];
     }
 
-    return 0xFFFF;
+    return TAG_NONE;
 }
 
-static void AllocSpriteTileRange(u16 tag, u16 start, u16 count)
+void AllocSpriteTileRange(u16 tag, u16 start, u16 count)
 {
-    u8 freeIndex = IndexOfSpriteTileTag(0xFFFF);
+    u8 freeIndex = IndexOfSpriteTileTag(TAG_NONE);
     sSpriteTileRangeTags[freeIndex] = tag;
     SET_SPRITE_TILE_RANGE(freeIndex, start, count);
 }
@@ -1529,7 +1528,7 @@ void FreeAllSpritePalettes(void)
     u8 i;
     gReservedSpritePaletteCount = 0;
     for (i = 0; i < 16; i++)
-        sSpritePaletteTags[i] = 0xFFFF;
+        sSpritePaletteTags[i] = TAG_NONE;
 }
 
 u8 LoadSpritePalette(const struct SpritePalette *palette)
@@ -1539,7 +1538,7 @@ u8 LoadSpritePalette(const struct SpritePalette *palette)
     if (index != 0xFF)
         return index;
 
-    index = IndexOfSpritePaletteTag(0xFFFF);
+    index = IndexOfSpritePaletteTag(TAG_NONE);
 
     if (index == 0xFF)
     {
@@ -1548,7 +1547,7 @@ u8 LoadSpritePalette(const struct SpritePalette *palette)
     else
     {
         sSpritePaletteTags[index] = palette->tag;
-        DoLoadSpritePalette(palette->data, index * 16);
+        DoLoadSpritePalette(palette->data, PLTT_ID(index));
         return index;
     }
 }
@@ -1561,14 +1560,14 @@ void LoadSpritePalettes(const struct SpritePalette *palettes)
             break;
 }
 
-static void DoLoadSpritePalette(const u16 *src, u16 paletteOffset)
+void DoLoadSpritePalette(const u16 *src, u16 paletteOffset)
 {
-    LoadPalette(src, paletteOffset + 0x100, 32);
+    LoadPalette(src, OBJ_PLTT_OFFSET + paletteOffset, PLTT_SIZE_4BPP);
 }
 
 u8 AllocSpritePalette(u16 tag)
 {
-    u8 index = IndexOfSpritePaletteTag(0xFFFF);
+    u8 index = IndexOfSpritePaletteTag(TAG_NONE);
     if (index == 0xFF)
     {
         return 0xFF;
@@ -1599,7 +1598,7 @@ void FreeSpritePaletteByTag(u16 tag)
 {
     u8 index = IndexOfSpritePaletteTag(tag);
     if (index != 0xFF)
-        sSpritePaletteTags[index] = 0xFFFF;
+        sSpritePaletteTags[index] = TAG_NONE;
 }
 
 void SetSubspriteTables(struct Sprite *sprite, const struct SubspriteTable *subspriteTables)
@@ -1612,13 +1611,13 @@ void SetSubspriteTables(struct Sprite *sprite, const struct SubspriteTable *subs
 bool8 AddSpriteToOamBuffer(struct Sprite *sprite, u8 *oamIndex)
 {
     if (*oamIndex >= gOamLimit)
-        return 1;
+        return TRUE;
 
     if (!sprite->subspriteTables || sprite->subspriteMode == SUBSPRITES_OFF)
     {
         gMain.oamBuffer[*oamIndex] = sprite->oam;
         (*oamIndex)++;
-        return 0;
+        return FALSE;
     }
     else
     {
@@ -1632,7 +1631,7 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
     struct OamData *oam;
 
     if (*oamIndex >= gOamLimit)
-        return 1;
+        return TRUE;
 
     subspriteTable = &sprite->subspriteTables[sprite->subspriteTableNum];
     oam = &sprite->oam;
@@ -1641,13 +1640,12 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
     {
         *destOam = *oam;
         (*oamIndex)++;
-        return 0;
+        return FALSE;
     }
     else
     {
         u16 tileNum;
-        u16 baseX;
-        u16 baseY;
+        s16 baseX, baseY;
         u8 subspriteCount;
         u8 hFlip;
         u8 vFlip;
@@ -1655,44 +1653,40 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
 
         tileNum = oam->tileNum;
         subspriteCount = subspriteTable->subspriteCount;
-        hFlip = ((s32)oam->matrixNum >> 3) & 1;
-        vFlip = ((s32)oam->matrixNum >> 4) & 1;
-        baseX = oam->x - sprite->centerToCornerVecX;
-        baseY = oam->y - sprite->centerToCornerVecY;
+        hFlip = (oam->matrixNum >> 3) & 1;
+        vFlip = (oam->matrixNum >> 4) & 1;
+        baseX = (s16)oam->x - (s16)sprite->centerToCornerVecX;
+        baseY = (s16)oam->y - (s16)sprite->centerToCornerVecY;
 
         for (i = 0; i < subspriteCount; i++, (*oamIndex)++)
         {
-            u16 x;
-            u16 y;
-
+            s16 x, y;
             if (*oamIndex >= gOamLimit)
-                return 1;
+                return TRUE;
 
-            x = subspriteTable->subsprites[i].x;
-            y = subspriteTable->subsprites[i].y;
+            x = (s16)subspriteTable->subsprites[i].x;
+            y = (s16)subspriteTable->subsprites[i].y;
 
             if (hFlip)
             {
-                s8 width = sOamDimensions[subspriteTable->subsprites[i].shape][subspriteTable->subsprites[i].size].width;
-                s16 right = x;
-                right += width;
-                x = right;
+                x += (s16)sOamDimensions[subspriteTable->subsprites[i].shape]
+                                        [subspriteTable->subsprites[i].size]
+                                            .width;
                 x = ~x + 1;
             }
 
             if (vFlip)
             {
-                s8 height = sOamDimensions[subspriteTable->subsprites[i].shape][subspriteTable->subsprites[i].size].height;
-                s16 bottom = y;
-                bottom += height;
-                y = bottom;
+                y += (s16)sOamDimensions[subspriteTable->subsprites[i].shape]
+                                        [subspriteTable->subsprites[i].size]
+                                            .height;
                 y = ~y + 1;
             }
 
             destOam[i] = *oam;
             destOam[i].shape = subspriteTable->subsprites[i].shape;
             destOam[i].size = subspriteTable->subsprites[i].size;
-            destOam[i].x = (s16)baseX + (s16)x;
+            destOam[i].x = baseX + x;
             destOam[i].y = baseY + y;
             destOam[i].tileNum = tileNum + subspriteTable->subsprites[i].tileOffset;
 
@@ -1701,5 +1695,5 @@ bool8 AddSubspritesToOamBuffer(struct Sprite *sprite, struct OamData *destOam, u
         }
     }
 
-    return 0;
+    return FALSE;
 }

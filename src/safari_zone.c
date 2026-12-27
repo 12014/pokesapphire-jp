@@ -1,13 +1,15 @@
 #include "global.h"
-#include "safari_zone.h"
+#include "battle.h"
 #include "event_data.h"
-#include "field_screen_effect.h"
 #include "field_player_avatar.h"
-#include "main.h"
 #include "overworld.h"
+#include "main.h"
+#include "pokeblock.h"
+#include "safari_zone.h"
 #include "script.h"
 #include "string_util.h"
-#include "text.h"
+#include "constants/game_stat.h"
+#include "field_screen_effect.h"
 
 struct PokeblockFeeder
 {
@@ -20,24 +22,17 @@ struct PokeblockFeeder
 
 #define NUM_POKEBLOCK_FEEDERS 10
 
-static void ClearAllPokeblockFeeders(void);
-static void DecrementFeederStepCounters(void);
-
-extern u8 gBattleOutcome;
+extern const u8 SafariZone_EventScript_TimesUp[];
+extern const u8 SafariZone_EventScript_RetirePrompt[];
+extern const u8 SafariZone_EventScript_OutOfBallsMidBattle[];
+extern const u8 SafariZone_EventScript_OutOfBalls[];
 
 EWRAM_DATA u8 gNumSafariBalls = 0;
 EWRAM_DATA u16 gSafariZoneStepCounter = 0;
-EWRAM_DATA static struct PokeblockFeeder gPokeblockFeeders[NUM_POKEBLOCK_FEEDERS] = {0};
+EWRAM_DATA static struct PokeblockFeeder sPokeblockFeeders[NUM_POKEBLOCK_FEEDERS] = {0};
 
-extern void (*gFieldCallback)(void);
-
-extern u8 gSafariZoneData005;
-extern u8 gSafariZoneData006;
-extern u8 gSafariZoneData007;
-extern u8 gSafariZoneData008;
-extern u8 *gPokeblockNames[];
-
-extern u16 gSpecialVar_Result;
+static void ClearAllPokeblockFeeders(void);
+static void DecrementFeederStepCounters(void);
 
 bool32 GetSafariZoneFlag(void)
 {
@@ -82,7 +77,7 @@ bool8 SafariZoneTakeStep(void)
     gSafariZoneStepCounter--;
     if (gSafariZoneStepCounter == 0)
     {
-        ScriptContext_SetupScript(&gSafariZoneData007);
+        ScriptContext_SetupScript(SafariZone_EventScript_TimesUp);
         return TRUE;
     }
     return FALSE;
@@ -90,7 +85,7 @@ bool8 SafariZoneTakeStep(void)
 
 void SafariZoneRetirePrompt(void)
 {
-    ScriptContext_SetupScript(&gSafariZoneData006);
+    ScriptContext_SetupScript(SafariZone_EventScript_RetirePrompt);
 }
 
 void CB2_EndSafariBattle(void)
@@ -99,16 +94,16 @@ void CB2_EndSafariBattle(void)
     {
         SetMainCallback2(CB2_ReturnToField);
     }
-    else if (gBattleOutcome == 8)
+    else if (gBattleOutcome == B_OUTCOME_NO_SAFARI_BALLS)
     {
-        RunScriptImmediately(&gSafariZoneData005);
+        RunScriptImmediately(SafariZone_EventScript_OutOfBallsMidBattle);
         WarpIntoMap();
-        gFieldCallback = HandleOverworldPlaySpecialMapUpdate;
+        gFieldCallback = FieldCB_ReturnToFieldNoScriptCheckMusic;
         SetMainCallback2(CB2_LoadMap);
     }
-    else if (gBattleOutcome == 7)
+    else if (gBattleOutcome == B_OUTCOME_CAUGHT)
     {
-        ScriptContext_SetupScript(&gSafariZoneData008);
+        ScriptContext_SetupScript(SafariZone_EventScript_OutOfBalls);
         ScriptContext_Stop();
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
@@ -116,15 +111,15 @@ void CB2_EndSafariBattle(void)
 
 static void ClearPokeblockFeeder(u8 index)
 {
-    memset(&gPokeblockFeeders[index], 0, sizeof(struct PokeblockFeeder));
+    memset(&sPokeblockFeeders[index], 0, sizeof(struct PokeblockFeeder));
 }
 
 static void ClearAllPokeblockFeeders(void)
 {
-    memset(gPokeblockFeeders, 0, sizeof(gPokeblockFeeders));
+    memset(sPokeblockFeeders, 0, sizeof(sPokeblockFeeders));
 }
 
-void SafariZoneGetPokeblockNameInFeeder(void)
+void GetPokeblockFeederInFront(void)
 {
     s16 x, y;
     u16 i;
@@ -133,12 +128,12 @@ void SafariZoneGetPokeblockNameInFeeder(void)
 
     for (i = 0; i < NUM_POKEBLOCK_FEEDERS; i++)
     {
-        if (gSaveBlock1.location.mapNum == gPokeblockFeeders[i].mapNum
-         && gPokeblockFeeders[i].x == x
-         && gPokeblockFeeders[i].y == y)
+        if (gSaveBlock1.location.mapNum == sPokeblockFeeders[i].mapNum
+         && sPokeblockFeeders[i].x == x
+         && sPokeblockFeeders[i].y == y)
         {
             gSpecialVar_Result = i;
-            StringCopy(gStringVar1, gPokeblockNames[gPokeblockFeeders[i].pokeblock.color]);
+            StringCopy(gStringVar1, gPokeblockNames[sPokeblockFeeders[i].pokeblock.color]);
             return;
         }
     }
@@ -146,7 +141,7 @@ void SafariZoneGetPokeblockNameInFeeder(void)
     gSpecialVar_Result = -1;
 }
 
-static void GetPokeblockFeederWithinRange(void)
+void GetPokeblockFeederWithinRange(void)
 {
     s16 x, y;
     u16 i;
@@ -155,11 +150,12 @@ static void GetPokeblockFeederWithinRange(void)
 
     for (i = 0; i < NUM_POKEBLOCK_FEEDERS; i++)
     {
-        if (gSaveBlock1.location.mapNum == gPokeblockFeeders[i].mapNum)
+        if (gSaveBlock1.location.mapNum == sPokeblockFeeders[i].mapNum)
         {
-            //Get absolute value of x and y distance from Pokeblock feeder on current map
-            x -= gPokeblockFeeders[i].x;
-            y -= gPokeblockFeeders[i].y;
+            // BUG: After the first feeder on this map, x and y hold distances
+            // from the previous check instead of the player coordinates.
+            x -= sPokeblockFeeders[i].x;
+            y -= sPokeblockFeeders[i].y;
             if (x < 0)
                 x *= -1;
             if (y < 0)
@@ -175,16 +171,16 @@ static void GetPokeblockFeederWithinRange(void)
     gSpecialVar_Result = -1;
 }
 
-struct Pokeblock *GetSafariZoneFeederPokeblockWithinRange(void)
+// unused
+struct Pokeblock *SafariZoneGetPokeblockInFront(void)
 {
-    SafariZoneGetPokeblockNameInFeeder();
+    GetPokeblockFeederInFront();
 
     if (gSpecialVar_Result == 0xFFFF)
         return NULL;
     else
-        return &gPokeblockFeeders[gSpecialVar_Result].pokeblock;
+        return &sPokeblockFeeders[gSpecialVar_Result].pokeblock;
 }
-
 
 struct Pokeblock *SafariZoneGetActivePokeblock(void)
 {
@@ -193,29 +189,28 @@ struct Pokeblock *SafariZoneGetActivePokeblock(void)
     if (gSpecialVar_Result == 0xFFFF)
         return NULL;
     else
-        return &gPokeblockFeeders[gSpecialVar_Result].pokeblock;
+        return &sPokeblockFeeders[gSpecialVar_Result].pokeblock;
 }
 
-
-void SafariZoneActivatePokeblockFeeder(u8 pokeblock_index)
+void SafariZoneActivatePokeblockFeeder(u8 pkblId)
 {
     s16 x, y;
     u8 i;
 
     for (i = 0; i < NUM_POKEBLOCK_FEEDERS; i++)
     {
-        //Find free entry in gPokeblockFeeders
-        if (gPokeblockFeeders[i].mapNum == 0
-         && gPokeblockFeeders[i].x == 0
-         && gPokeblockFeeders[i].y == 0)
+        // Find free entry in sPokeblockFeeders
+        if (sPokeblockFeeders[i].mapNum == 0
+         && sPokeblockFeeders[i].x == 0
+         && sPokeblockFeeders[i].y == 0)
         {
-            //Initialize Pokeblock feeder
+            // Initialize Pokeblock feeder
             GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
-            gPokeblockFeeders[i].mapNum = gSaveBlock1.location.mapNum;
-            gPokeblockFeeders[i].pokeblock = gSaveBlock1.pokeblocks[pokeblock_index];
-            gPokeblockFeeders[i].stepCounter = 100;
-            gPokeblockFeeders[i].x = x;
-            gPokeblockFeeders[i].y = y;
+            sPokeblockFeeders[i].mapNum = gSaveBlock1.location.mapNum;
+            sPokeblockFeeders[i].pokeblock = gSaveBlock1.pokeblocks[pkblId];
+            sPokeblockFeeders[i].stepCounter = 100;
+            sPokeblockFeeders[i].x = x;
+            sPokeblockFeeders[i].y = y;
             break;
         }
     }
@@ -227,18 +222,18 @@ static void DecrementFeederStepCounters(void)
 
     for (i = 0; i < NUM_POKEBLOCK_FEEDERS; i++)
     {
-        if (gPokeblockFeeders[i].stepCounter != 0)
+        if (sPokeblockFeeders[i].stepCounter != 0)
         {
-            gPokeblockFeeders[i].stepCounter--;
-            if (gPokeblockFeeders[i].stepCounter == 0)
+            sPokeblockFeeders[i].stepCounter--;
+            if (sPokeblockFeeders[i].stepCounter == 0)
                 ClearPokeblockFeeder(i);
         }
     }
 }
 
-bool32 GetSafariZoneFeederStepCount(void)
+bool32 GetInFrontFeederPokeblockAndSteps(void)
 {
-    SafariZoneGetPokeblockNameInFeeder();
+    GetPokeblockFeederInFront();
 
     if (gSpecialVar_Result == 0xFFFF)
     {
@@ -246,7 +241,7 @@ bool32 GetSafariZoneFeederStepCount(void)
     }
 
     ConvertIntToDecimalStringN(gStringVar2,
-        gPokeblockFeeders[gSpecialVar_Result].stepCounter,
+        sPokeblockFeeders[gSpecialVar_Result].stepCounter,
         STR_CONV_MODE_LEADING_ZEROS, 3);
 
     return TRUE;

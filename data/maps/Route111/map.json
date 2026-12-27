@@ -11,23 +11,24 @@
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "down",
+      "map": "MAP_MAUVILLE_CITY",
       "offset": 0,
-      "map": "MAP_MAUVILLE_CITY"
+      "direction": "down"
     },
     {
-      "direction": "left",
+      "map": "MAP_ROUTE113",
       "offset": 0,
-      "map": "MAP_ROUTE113"
+      "direction": "left"
     },
     {
-      "direction": "left",
+      "map": "MAP_ROUTE112",
       "offset": 20,
-      "map": "MAP_ROUTE112"
+      "direction": "left"
     }
   ],
   "object_events": [
     {
+      "local_id": "LOCALID_ROUTE111_VICTOR",
       "graphics_id": "OBJ_EVENT_GFX_MAN_1",
       "x": 13,
       "y": 114,
@@ -37,11 +38,12 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1501D1",
-      "flag": "FLAG_HIDE_VICTOR_WINSTRATE"
+      "script": "Route111_EventScript_Victor",
+      "flag": "FLAG_HIDE_ROUTE_111_VICTOR_WINSTRATE"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_2",
+      "local_id": "LOCALID_ROUTE111_VICTORIA",
+      "graphics_id": "OBJ_EVENT_GFX_POKEFAN_F",
       "x": 13,
       "y": 113,
       "elevation": 0,
@@ -50,10 +52,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_VICTORIA_WINSTRATE"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_111_VICTORIA_WINSTRATE"
     },
     {
+      "local_id": "LOCALID_ROUTE111_VIVI",
       "graphics_id": "OBJ_EVENT_GFX_LASS",
       "x": 13,
       "y": 113,
@@ -63,11 +66,12 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_VIVI_WINSTRATE"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_111_VIVI_WINSTRATE"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_OLD_WOMAN_1",
+      "local_id": "LOCALID_ROUTE111_VICKY",
+      "graphics_id": "OBJ_EVENT_GFX_EXPERT_F",
       "x": 13,
       "y": 113,
       "elevation": 0,
@@ -76,8 +80,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_VICKI_WINSTRATE"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_111_VICKY_WINSTRATE"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_PICNICKER",
@@ -89,7 +93,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route111_EventScript_1503BE",
+      "script": "Route111_EventScript_Heidi",
       "flag": "0"
     },
     {
@@ -101,8 +105,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "19",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_111_RAZZ_1",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -114,12 +118,12 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "20",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_111_RAZZ_2",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 8,
       "y": 91,
       "elevation": 3,
@@ -128,7 +132,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_150395",
+      "script": "Route111_EventScript_Man1",
       "flag": "0"
     },
     {
@@ -141,7 +145,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route111_EventScript_1503A7",
+      "script": "Route111_EventScript_Drew",
       "flag": "0"
     },
     {
@@ -154,7 +158,7 @@
       "movement_range_y": 2,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route111_EventScript_150403",
+      "script": "Route111_EventScript_Dusty",
       "flag": "0"
     },
     {
@@ -167,7 +171,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "Route111_EventScript_1503D5",
+      "script": "Route111_EventScript_Cliff",
       "flag": "0"
     },
     {
@@ -180,7 +184,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route111_EventScript_1503EC",
+      "script": "Route111_EventScript_Becky",
       "flag": "0"
     },
     {
@@ -194,8 +198,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE442",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_1"
+      "script": "GabbyAndTy_EventScript_TyBattle1",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_1"
     },
     {
       "local_id": "LOCALID_ROUTE111_GABBY_1",
@@ -208,8 +212,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE422",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_1"
+      "script": "GabbyAndTy_EventScript_GabbyBattle1",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_1"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_BREAKABLE_ROCK",
@@ -221,7 +225,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "S_BreakableRock",
+      "script": "EventScript_RockSmash",
       "flag": "FLAG_TEMP_11"
     },
     {
@@ -234,7 +238,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "S_BreakableRock",
+      "script": "EventScript_RockSmash",
       "flag": "FLAG_TEMP_12"
     },
     {
@@ -247,7 +251,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1500C5",
+      "script": "Route111_EventScript_Girl",
       "flag": "0"
     },
     {
@@ -260,8 +264,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1B14C8",
-      "flag": "FLAG_ITEM_ROUTE111_1"
+      "script": "Route111_EventScript_ItemTMSandstorm",
+      "flag": "FLAG_ITEM_ROUTE_111_TM_SANDSTORM"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_BERRY_TREE",
@@ -272,8 +276,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "80",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_111_ORAN_1",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -285,8 +289,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "81",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_111_ORAN_2",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -300,8 +304,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE4E2",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_2"
+      "script": "GabbyAndTy_EventScript_GabbyBattle4",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_2"
     },
     {
       "local_id": "LOCALID_ROUTE111_TY_2",
@@ -314,8 +318,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE502",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_2"
+      "script": "GabbyAndTy_EventScript_TyBattle4",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_2"
     },
     {
       "local_id": "LOCALID_ROUTE111_GABBY_3",
@@ -328,8 +332,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE562",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_3"
+      "script": "GabbyAndTy_EventScript_GabbyBattle6",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_3"
     },
     {
       "local_id": "LOCALID_ROUTE111_TY_3",
@@ -342,8 +346,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1AE582",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_ROUTE111_3"
+      "script": "GabbyAndTy_EventScript_TyBattle6",
+      "flag": "FLAG_HIDE_ROUTE_111_GABBY_AND_TY_3"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -355,8 +359,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1B14D5",
-      "flag": "FLAG_ITEM_ROUTE111_2"
+      "script": "Route111_EventScript_ItemStardust",
+      "flag": "FLAG_ITEM_ROUTE_111_STARDUST"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -368,8 +372,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1B14E2",
-      "flag": "FLAG_ITEM_ROUTE111_3"
+      "script": "Route111_EventScript_ItemHPUp",
+      "flag": "FLAG_ITEM_ROUTE_111_HP_UP"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_CUTTABLE_TREE",
@@ -381,7 +385,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "S_CuttableTree",
+      "script": "EventScript_CutTree",
       "flag": "FLAG_TEMP_13"
     },
     {
@@ -394,7 +398,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route111_EventScript_150458",
+      "script": "Route111_EventScript_Irene",
       "flag": "0"
     },
     {
@@ -407,7 +411,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route111_EventScript_150441",
+      "script": "Route111_EventScript_Travis",
       "flag": "0"
     },
     {
@@ -420,11 +424,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route111_EventScript_15046F",
+      "script": "Route111_EventScript_Daisuke",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_7",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
       "x": 11,
       "y": 12,
       "elevation": 3,
@@ -433,11 +437,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "Route111_EventScript_1504C4",
+      "script": "Route111_EventScript_Brooke",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 9,
       "y": 27,
       "elevation": 3,
@@ -446,7 +450,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route111_EventScript_150486",
+      "script": "Route111_EventScript_Wilton",
       "flag": "0"
     },
     {
@@ -459,10 +463,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_1A3858",
-      "flag": "FLAG_HIDE_SECRET_POWER_MAN"
+      "script": "Route111_EventScript_SecretPowerMan",
+      "flag": "FLAG_HIDE_ROUTE_111_SECRET_POWER_MAN"
     },
     {
+      "local_id": "LOCALID_ROUTE111_ROOT_FOSSIL",
       "graphics_id": "OBJ_EVENT_GFX_FOSSIL",
       "x": 32,
       "y": 38,
@@ -472,10 +477,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_150023",
-      "flag": "FLAG_HIDE_ROOT_FOSSIL"
+      "script": "Route111_EventScript_RootFossil",
+      "flag": "FLAG_HIDE_ROUTE_111_ROOT_FOSSIL"
     },
     {
+      "local_id": "LOCALID_ROUTE111_CLAW_FOSSIL",
       "graphics_id": "OBJ_EVENT_GFX_FOSSIL",
       "x": 33,
       "y": 38,
@@ -485,11 +491,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_150069",
-      "flag": "FLAG_HIDE_CLAW_FOSSIL"
+      "script": "Route111_EventScript_ClawFossil",
+      "flag": "FLAG_HIDE_ROUTE_111_CLAW_FOSSIL"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
       "x": 20,
       "y": 114,
       "elevation": 3,
@@ -498,7 +504,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route111_EventScript_15039E",
+      "script": "Route111_EventScript_Man2",
       "flag": "0"
     }
   ],
@@ -531,9 +537,9 @@
       "x": 12,
       "y": 62,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
@@ -542,7 +548,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150116"
+      "script": "Route111_EventScript_ViciousSandstormTriggerDown"
     },
     {
       "type": "trigger",
@@ -551,7 +557,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150116"
+      "script": "Route111_EventScript_ViciousSandstormTriggerDown"
     },
     {
       "type": "trigger",
@@ -560,16 +566,16 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150116"
+      "script": "Route111_EventScript_ViciousSandstormTriggerDown"
     },
     {
       "type": "trigger",
       "x": 7,
       "y": 63,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
@@ -578,7 +584,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
@@ -587,7 +593,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
@@ -596,7 +602,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
@@ -605,7 +611,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
@@ -614,43 +620,43 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150116"
+      "script": "Route111_EventScript_ViciousSandstormTriggerDown"
     },
     {
       "type": "trigger",
       "x": 18,
       "y": 32,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 17,
       "y": 31,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 9,
       "y": 37,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 10,
       "y": 36,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
@@ -659,7 +665,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
@@ -668,169 +674,169 @@
       "elevation": 3,
       "var": "VAR_TEMP_3",
       "var_value": "0",
-      "script": "Route111_EventScript_150122"
+      "script": "Route111_EventScript_ViciousSandstormTriggerLeft"
     },
     {
       "type": "trigger",
       "x": 8,
       "y": 64,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 9,
       "y": 65,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 10,
       "y": 65,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 11,
       "y": 66,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 12,
       "y": 67,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 13,
       "y": 68,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 14,
       "y": 69,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501BC"
+      "script": "Route111_EventScript_SunTrigger"
     },
     {
       "type": "trigger",
       "x": 10,
       "y": 61,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 11,
       "y": 62,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 13,
       "y": 62,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 14,
       "y": 62,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 17,
       "y": 38,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 16,
       "y": 39,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 15,
       "y": 40,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 14,
       "y": 41,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 13,
       "y": 42,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 12,
       "y": 43,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     },
     {
       "type": "trigger",
       "x": 11,
       "y": 44,
       "elevation": 3,
-      "var": "0",
+      "var": "TRIGGER_RUN_IMMEDIATELY",
       "var_value": "0",
-      "script": "Route111_EventScript_1501C9"
+      "script": "Route111_EventScript_SandstormTrigger"
     }
   ],
   "bg_events": [
@@ -840,7 +846,7 @@
       "y": 114,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_150368"
+      "script": "Route111_EventScript_WinstrateHouseSign"
     },
     {
       "type": "sign",
@@ -848,7 +854,7 @@
       "y": 126,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_15035F"
+      "script": "Route111_EventScript_RouteSignMauville"
     },
     {
       "type": "sign",
@@ -856,7 +862,7 @@
       "y": 66,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_150371"
+      "script": "Route111_EventScript_RouteSign112"
     },
     {
       "type": "sign",
@@ -864,7 +870,7 @@
       "y": 6,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_15037A"
+      "script": "Route111_EventScript_RouteSign113"
     },
     {
       "type": "secret_base",
@@ -893,7 +899,7 @@
       "y": 19,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_150383"
+      "script": "Route111_EventScript_OldLadysRestStopSign"
     },
     {
       "type": "secret_base",
@@ -915,7 +921,7 @@
       "y": 70,
       "elevation": 0,
       "item": "ITEM_STARDUST",
-      "flag": "FLAG_HIDDEN_ITEM_2"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_111_STARDUST"
     },
     {
       "type": "secret_base",
@@ -930,7 +936,7 @@
       "y": 84,
       "elevation": 3,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route111_EventScript_15038C"
+      "script": "Route111_EventScript_TrainerTipsSpAtkSpDef"
     },
     {
       "type": "secret_base",
@@ -952,7 +958,7 @@
       "y": 55,
       "elevation": 0,
       "item": "ITEM_PROTEIN",
-      "flag": "FLAG_HIDDEN_ITEM_38"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_111_PROTEIN"
     },
     {
       "type": "hidden_item",
@@ -960,7 +966,7 @@
       "y": 66,
       "elevation": 0,
       "item": "ITEM_RARE_CANDY",
-      "flag": "FLAG_HIDDEN_ITEM_39"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_111_RARE_CANDY"
     }
   ]
 }

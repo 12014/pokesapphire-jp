@@ -1,69 +1,95 @@
 #include "global.h"
 #include "cable_club.h"
+#include "event_data.h"
 #include "fieldmap.h"
+#include "field_camera.h"
 #include "field_door.h"
 #include "field_effect.h"
-#include "field_screen_effect.h"
+#include "event_object_lock.h"
 #include "event_object_movement.h"
 #include "field_player_avatar.h"
+#include "field_screen_effect.h"
 #include "field_special_scene.h"
 #include "field_weather.h"
-#include "fldeff_flash.h"
+#include "io_reg.h"
 #include "link.h"
 #include "main.h"
-#include "event_object_lock.h"
+#include "menu.h"
 #include "metatile_behavior.h"
 #include "palette.h"
 #include "overworld.h"
+#include "scanline_effect.h"
 #include "script.h"
 #include "sound.h"
 #include "start_menu.h"
 #include "task.h"
 #include "new_game.h"
+#include "text.h"
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
 #include "constants/songs.h"
+#include "constants/rgb.h"
+#include "fldeff.h"
 
-void Task_ExitDoor(u8);
-void Task_HandleNonAnimatedDoorWarp(u8);
-void Task_WaitForWarpFade(u8);
-void task0A_fade_n_map_maybe(u8);
-void Task_DoDoorWarp(u8);
+static void Task_ExitNonAnimDoor(u8 taskId);
+static void Task_ExitNonDoor(u8 taskId);
+static void Task_DoContestHallWarp(u8 taskId);
+static void FillPalBufferWhite(void);
+static void Task_ExitDoor(u8 taskId);
+static bool32 WaitForWeatherFadeIn(void);
+static void Task_WarpAndLoadMap(u8 taskId);
+static void Task_DoDoorWarp(u8 taskId);
+static void Task_EnableScriptAfterMusicFade(u8 taskId);
 
-void palette_bg_fill_white(void)
+// data[0] is used universally by tasks in this file as a state for switches
+#define tState       data[0]
+
+// Smaller flash level -> larger flash radius
+static const u16 sFlashLevelToRadius[] = { 200, 72, 56, 40, 24, 0 };
+const s32 gMaxFlashLevel = 4;
+
+static const struct ScanlineEffectParams sFlashEffectParams =
+{
+    .dmaDest = (void *)REG_ADDR_WIN0H,
+    .dmaControl = SCANLINE_EFFECT_DMACNT_16BIT,
+    .initState = 1
+};
+
+// code
+static void FillPalBufferWhite(void)
 {
     CpuFastFill16(RGB_WHITE, gPlttBufferFaded, PLTT_SIZE);
 }
 
-void palette_bg_fill_black(void)
+static void FillPalBufferBlack(void)
 {
     CpuFastFill16(RGB_BLACK, gPlttBufferFaded, PLTT_SIZE);
 }
 
-void pal_fill_for_map_transition(void)
+void WarpFadeInScreen(void)
 {
     u8 previousMapType = GetLastUsedWarpMapType();
-    switch (GetMapPairFadeFromType(previousMapType, Overworld_GetMapTypeOfSaveblockLocation()))
+    switch (GetMapPairFadeFromType(previousMapType, GetCurrentMapType()))
     {
     case 0:
         FadeScreen(FADE_FROM_BLACK, 0);
-        palette_bg_fill_black();
+        FillPalBufferBlack();
         break;
     case 1:
         FadeScreen(FADE_FROM_WHITE, 0);
-        palette_bg_fill_white();
+        FillPalBufferWhite();
     }
 }
 
-void pal_fill_black(void)
+void FadeInFromBlack(void)
 {
     FadeScreen(FADE_FROM_BLACK, 0);
-    palette_bg_fill_black();
+    FillPalBufferBlack();
 }
 
-void WarpFadeScreen(void)
+void WarpFadeOutScreen(void)
 {
-    u8 currentMapType = Overworld_GetMapTypeOfSaveblockLocation();
+    u8 currentMapType = GetCurrentMapType();
     switch (GetMapPairFadeToType(currentMapType, GetDestinationWarpMapHeader()->mapType))
     {
     case 0:
@@ -74,185 +100,187 @@ void WarpFadeScreen(void)
     }
 }
 
-void SetPlayerVisibility(u8 arg)
+static void SetPlayerVisibility(bool8 visible)
 {
-    SetPlayerInvisibility(!arg);
+    SetPlayerInvisibility(!visible);
 }
 
-void task0A_asap_script_env_2_enable_and_set_ctx_running(u8 taskID)
+static void Task_WaitForFadeAndEnableScriptCtx(u8 taskID)
 {
-    if (IsTaskIDInitialize() == TRUE)
+    if (WaitForWeatherFadeIn() == TRUE)
     {
         DestroyTask(taskID);
         ScriptContext_Enable();
     }
 }
 
-void HandleOverworldPlaySpecialMap(void)
+void FieldCB_ContinueScriptHandleMusic(void)
 {
     LockPlayerFieldControls();
     Overworld_PlaySpecialMapMusic();
-    pal_fill_black();
-    CreateTask(task0A_asap_script_env_2_enable_and_set_ctx_running, 10);
+    FadeInFromBlack();
+    CreateTask(Task_WaitForFadeAndEnableScriptCtx, 10);
 }
 
-void HandlePalFillBlack(void)
+void FieldCB_ContinueScript(void)
 {
     LockPlayerFieldControls();
-    pal_fill_black();
-    CreateTask(task0A_asap_script_env_2_enable_and_set_ctx_running, 10);
+    FadeInFromBlack();
+    CreateTask(Task_WaitForFadeAndEnableScriptCtx, 10);
 }
 
-void Task_WaitForCableClubWarp(u8 taskId)
+static void Task_ReturnToFieldCableLink(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         task->data[1] = CreateTask_ReestablishCableClubLink();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (gTasks[task->data[1]].isActive != TRUE)
         {
-            pal_fill_for_map_transition();
-            task->data[0]++;
+            WarpFadeInScreen();
+            task->tState++;
         }
         break;
     case 2:
-        if (IsTaskIDInitialize() == TRUE)
+        if (WaitForWeatherFadeIn() == TRUE)
         {
             UnlockPlayerFieldControls();
             DestroyTask(taskId);
         }
+        break;
     }
 }
 
-void HandlePaletteBgFillBlack(void)
+void FieldCB_ReturnToFieldCableLink(void)
 {
     LockPlayerFieldControls();
     Overworld_PlaySpecialMapMusic();
-    palette_bg_fill_black();
-    CreateTask(Task_WaitForCableClubWarp, 10);
+    FillPalBufferBlack();
+    CreateTask(Task_ReturnToFieldCableLink, 10);
 }
 
-void TaskLinkSetCancel(u8 taskId)
+void Task_ReturnToFieldCableClub(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
-        Link_SetSendBlockCallback();
-        task->data[0]++;
+        SetLinkStandbyCallback();
+        task->tState++;
         break;
     case 1:
         if (IsLinkTaskFinished())
         {
-            pal_fill_for_map_transition();
-            task->data[0]++;
+            WarpFadeInScreen();
+            task->tState++;
         }
         break;
     case 2:
-        if (IsTaskIDInitialize() == TRUE)
+        if (WaitForWeatherFadeIn() == TRUE)
         {
-            Link_SetCancelCallback();
+            StartSendingKeysToLink();
             UnlockPlayerFieldControls();
             DestroyTask(taskId);
         }
     }
 }
 
-void HandlePaletteBgFillBlackInitialize(void)
+void FieldCB_ReturnToFieldCableClub(void)
 {
     LockPlayerFieldControls();
     Overworld_PlaySpecialMapMusic();
-    palette_bg_fill_black();
-    CreateTask(TaskLinkSetCancel, 10);
+    FillPalBufferBlack();
+    CreateTask(Task_ReturnToFieldCableClub, 10);
 }
 
-void SetUpWarpExitTask(void)
+static void SetUpWarpExitTask(void)
 {
     s16 x, y;
     u8 behavior;
     TaskFunc func;
+
     PlayerGetDestCoords(&x, &y);
     behavior = MapGridGetMetatileBehaviorAt(x, y);
     if (MetatileBehavior_IsDoor(behavior) == TRUE)
         func = Task_ExitDoor;
     else if (MetatileBehavior_IsNonAnimDoor(behavior) == TRUE)
-        func = Task_HandleNonAnimatedDoorWarp;
+        func = Task_ExitNonAnimDoor;
     else
-        func = Task_WaitForWarpFade;
+        func = Task_ExitNonDoor;
     CreateTask(func, 10);
 }
 
-void mapldr_default(void)
+void FieldCB_DefaultWarpExit(void)
 {
     Overworld_PlaySpecialMapMusic();
-    pal_fill_for_map_transition();
+    WarpFadeInScreen();
     SetUpWarpExitTask();
     LockPlayerFieldControls();
 }
 
-void HandleOverworldPlaySpecialMapInitialize(void)
+void FieldCB_WarpExitFadeFromBlack(void)
 {
     Overworld_PlaySpecialMapMusic();
-    pal_fill_black();
+    FadeInFromBlack();
     SetUpWarpExitTask();
     LockPlayerFieldControls();
 }
 
-void HandlePalFillForMap(void)
+void FieldCB_TeleportTileWarpExit(void)
 {
     Overworld_PlaySpecialMapMusic();
-    pal_fill_for_map_transition();
+    WarpFadeInScreen();
     PlaySE(SE_WARP_OUT);
-    CreateTask(Task_WaitForWarpFade, 10);
+    CreateTask(Task_ExitNonDoor, 10);
     LockPlayerFieldControls();
 }
 
-void Task_ExitDoor(u8 taskId)
+static void Task_ExitDoor(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
     s16 *x = &task->data[2];
     s16 *y = &task->data[3];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
-        SetPlayerVisibility(0);
+        SetPlayerVisibility(FALSE);
         FreezeObjectEvents();
         PlayerGetDestCoords(x, y);
         FieldSetDoorOpened(*x, *y);
-        task->data[0] = 1;
+        task->tState = 1;
         break;
     case 1:
-        if (IsTaskIDInitialize())
+        if (WaitForWeatherFadeIn())
         {
             u8 objEventId;
-            SetPlayerVisibility(1);
+            SetPlayerVisibility(TRUE);
             objEventId = GetObjectEventIdByLocalIdAndMap(LOCALID_PLAYER, 0, 0);
             ObjectEventSetHeldMovement(&gObjectEvents[objEventId], MOVEMENT_ACTION_WALK_NORMAL_DOWN);
-            task->data[0] = 2;
+            task->tState = 2;
         }
         break;
     case 2:
-        if (walkrun_is_standing_still())
+        if (IsPlayerStandingStill())
         {
             u8 objEventId;
             task->data[1] = FieldAnimateDoorClose(*x, *y);
             objEventId = GetObjectEventIdByLocalIdAndMap(LOCALID_PLAYER, 0, 0);
             ObjectEventClearHeldMovementIfFinished(&gObjectEvents[objEventId]);
-            task->data[0] = 3;
+            task->tState = 3;
         }
         break;
     case 3:
         if (task->data[1] < 0 || gTasks[task->data[1]].isActive != TRUE)
         {
             UnfreezeObjectEvents();
-            task->data[0] = 4;
+            task->tState = 4;
         }
         break;
     case 4:
@@ -262,35 +290,35 @@ void Task_ExitDoor(u8 taskId)
     }
 }
 
-void Task_HandleNonAnimatedDoorWarp(u8 taskId)
+static void Task_ExitNonAnimDoor(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
     s16 *x = &task->data[2];
     s16 *y = &task->data[3];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
-        SetPlayerVisibility(0);
+        SetPlayerVisibility(FALSE);
         FreezeObjectEvents();
         PlayerGetDestCoords(x, y);
-        task->data[0] = 1;
+        task->tState = 1;
         break;
     case 1:
-        if (IsTaskIDInitialize())
+        if (WaitForWeatherFadeIn())
         {
             u8 objEventId;
-            SetPlayerVisibility(1);
+            SetPlayerVisibility(TRUE);
             objEventId = GetObjectEventIdByLocalIdAndMap(LOCALID_PLAYER, 0, 0);
             ObjectEventSetHeldMovement(&gObjectEvents[objEventId], GetWalkNormalMovementAction(GetPlayerFacingDirection()));
-            task->data[0] = 2;
+            task->tState = 2;
         }
         break;
     case 2:
-        if (walkrun_is_standing_still())
+        if (IsPlayerStandingStill())
         {
             UnfreezeObjectEvents();
-            task->data[0] = 3;
+            task->tState = 3;
         }
         break;
     case 3:
@@ -300,17 +328,17 @@ void Task_HandleNonAnimatedDoorWarp(u8 taskId)
     }
 }
 
-void Task_WaitForWarpFade(u8 taskId)
+static void Task_ExitNonDoor(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
     case 0:
         FreezeObjectEvents();
         LockPlayerFieldControls();
-        gTasks[taskId].data[0]++;
+        gTasks[taskId].tState++;
         break;
     case 1:
-        if (IsTaskIDInitialize())
+        if (WaitForWeatherFadeIn())
         {
             UnfreezeObjectEvents();
             UnlockPlayerFieldControls();
@@ -320,25 +348,25 @@ void Task_WaitForWarpFade(u8 taskId)
     }
 }
 
-void CreateTaskFinish(u8 taskId)
+static void Task_WaitForFadeShowStartMenu(u8 taskId)
 {
-    if (IsTaskIDInitialize() == TRUE)
+    if (WaitForWeatherFadeIn() == TRUE)
     {
         DestroyTask(taskId);
         CreateTask(Task_ShowStartMenu, 80);
     }
 }
 
-void CreateStartMenuTaskInitialize(void)
+void ReturnToFieldOpenStartMenu(void)
 {
-    pal_fill_black();
-    CreateStartMenuTask(CreateTaskFinish);
+    FadeInFromBlack();
+    CreateStartMenuTask(Task_WaitForFadeShowStartMenu);
     LockPlayerFieldControls();
 }
 
-void Task_WaitForFadeThenUnfreeze(u8 taskId)
+static void Task_ReturnToFieldNoScript(u8 taskId)
 {
-    if (IsTaskIDInitialize() == 1)
+    if (WaitForWeatherFadeIn() == TRUE)
     {
         UnlockPlayerFieldControls();
         DestroyTask(taskId);
@@ -346,19 +374,19 @@ void Task_WaitForFadeThenUnfreeze(u8 taskId)
     }
 }
 
-void HandlePalFillBlackInitialize(void)
+void FieldCB_ReturnToFieldNoScript(void)
 {
     LockPlayerFieldControls();
-    pal_fill_black();
-    CreateTask(Task_WaitForFadeThenUnfreeze, 10);
+    FadeInFromBlack();
+    CreateTask(Task_ReturnToFieldNoScript, 10);
 }
 
-void HandleOverworldPlaySpecialMapUpdate(void)
+void FieldCB_ReturnToFieldNoScriptCheckMusic(void)
 {
     LockPlayerFieldControls();
     Overworld_PlaySpecialMapMusic();
-    pal_fill_black();
-    CreateTask(Task_WaitForFadeThenUnfreeze, 10);
+    FadeInFromBlack();
+    CreateTask(Task_ReturnToFieldNoScript, 10);
 }
 
 static bool32 PaletteFadeActive(void)
@@ -366,7 +394,7 @@ static bool32 PaletteFadeActive(void)
     return gPaletteFade.active;
 }
 
-bool32 IsTaskIDInitialize(void)
+static bool32 WaitForWeatherFadeIn(void)
 {
     if (IsWeatherNotFadingIn() == TRUE)
         return TRUE;
@@ -374,89 +402,91 @@ bool32 IsTaskIDInitialize(void)
         return FALSE;
 }
 
-void PlayRainSoundEffectUpdate(void)
+void DoWarp(void)
 {
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeScreen();
-    PlayRainSoundEffect();
+    WarpFadeOutScreen();
+    PlayRainStoppingSoundEffect();
     PlaySE(SE_EXIT);
-    gFieldCallback = mapldr_default;
-    CreateTask(task0A_fade_n_map_maybe, 10);
+    gFieldCallback = FieldCB_DefaultWarpExit;
+    CreateTask(Task_WarpAndLoadMap, 10);
 }
 
-void sp13E_warp_to_last_warp(void)
+void DoDiveWarp(void)
 {
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeScreen();
-    PlayRainSoundEffect();
-    gFieldCallback = mapldr_default;
-    CreateTask(task0A_fade_n_map_maybe, 10);
+    WarpFadeOutScreen();
+    PlayRainStoppingSoundEffect();
+    gFieldCallback = FieldCB_DefaultWarpExit;
+    CreateTask(Task_WarpAndLoadMap, 10);
 }
 
-void HandleLockPlayerFieldControlsUpdate(void)
+void DoDoorWarp(void)
 {
     LockPlayerFieldControls();
-    gFieldCallback = mapldr_default;
+    gFieldCallback = FieldCB_DefaultWarpExit;
     CreateTask(Task_DoDoorWarp, 10);
 }
 
 void DoFallWarp(void)
 {
-    sp13E_warp_to_last_warp();
+    DoDiveWarp();
     gFieldCallback = FieldCB_FallWarpExit;
 }
 
-void HandleLockPlayerFieldControlsFinish(u8 metatileBehavior)
+void DoEscalatorWarp(u8 metatileBehavior)
 {
     LockPlayerFieldControls();
     StartEscalatorWarp(metatileBehavior, 10);
 }
 
-void HandleLockPlayerFieldControlsWait(void)
+void DoLavaridgeGymB1FWarp(void)
 {
     LockPlayerFieldControls();
     StartLavaridgeGymB1FWarp(10);
 }
 
-void HandleLockPlayerFieldControlsPrepare(void)
+void DoLavaridgeGym1FWarp(void)
 {
     LockPlayerFieldControls();
     StartLavaridgeGym1FWarp(10);
 }
 
-void TryFadeOutOldMap(void)
+// Fade out, then use the regular non-door exit on the destination map.
+// Used by teleporting tiles, e.g. in Aqua Hideout (For the move Teleport see FldEff_TeleportWarpOut)
+void DoTeleportTileWarp(void)
 {
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeScreen();
+    WarpFadeOutScreen();
     PlaySE(SE_WARP_IN);
-    CreateTask(task0A_fade_n_map_maybe, 10);
-    gFieldCallback = HandlePalFillForMap;
+    CreateTask(Task_WarpAndLoadMap, 10);
+    gFieldCallback = FieldCB_TeleportTileWarpExit;
 }
 
-void HandleWarpFadeScreen(void)
+void DoPortholeWarp(void)
 {
     LockPlayerFieldControls();
-    WarpFadeScreen();
-    CreateTask(task0A_fade_n_map_maybe, 10);
+    WarpFadeOutScreen();
+    CreateTask(Task_WarpAndLoadMap, 10);
     gFieldCallback = FieldCB_ShowPortholeView;
 }
 
-static void WaitCableClubWarp(u8 taskId)
+static void Task_DoCableClubWarp(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         LockPlayerFieldControls();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (!PaletteFadeActive() && BGMusicStopped())
-            task->data[0]++;
+            task->tState++;
         break;
     case 2:
         WarpIntoMap();
@@ -470,29 +500,29 @@ void DoCableClubWarp(void)
 {
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeScreen();
+    WarpFadeOutScreen();
     PlaySE(SE_EXIT);
-    CreateTask(WaitCableClubWarp, 10);
+    CreateTask(Task_DoCableClubWarp, 10);
 }
 
-void Task_ReturnToWorldFromLinkRoom(u8 taskId)
+static void Task_ReturnToWorldFromLinkRoom(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
     case 0:
         ClearLinkCallback_2();
         FadeScreen(FADE_TO_BLACK, 0);
         TryFadeOutOldMapMusic();
         PlaySE(SE_EXIT);
-        data[0]++;
+        tState++;
         break;
     case 1:
         if (!PaletteFadeActive() && BGMusicStopped())
         {
             SetCloseLinkCallback();
-            data[0]++;
+            tState++;
         }
         break;
     case 2:
@@ -506,27 +536,26 @@ void Task_ReturnToWorldFromLinkRoom(u8 taskId)
     }
 }
 
-void CreateTaskHISTORY(void)
+void ReturnFromLinkRoom(void)
 {
     CreateTask(Task_ReturnToWorldFromLinkRoom, 10);
 }
 
-
-void task0A_fade_n_map_maybe(u8 taskId)
+static void Task_WarpAndLoadMap(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         FreezeObjectEvents();
         LockPlayerFieldControls();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (!PaletteFadeActive() && BGMusicStopped())
         {
-            task->data[0]++;
+            task->tState++;
         }
         break;
     case 2:
@@ -537,20 +566,20 @@ void task0A_fade_n_map_maybe(u8 taskId)
     }
 }
 
-void Task_DoDoorWarp(u8 taskId)
+static void Task_DoDoorWarp(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
     s16 *x = &task->data[2];
     s16 *y = &task->data[3];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         FreezeObjectEvents();
         PlayerGetDestCoords(x, y);
         PlaySE(GetDoorSoundEffect(*x, *y - 1));
         task->data[1] = FieldAnimateDoorOpen(*x, *y - 1);
-        task->data[0] = 1;
+        task->tState = 1;
         break;
     case 1:
         if (task->data[1] < 0 || gTasks[task->data[1]].isActive != TRUE)
@@ -560,51 +589,51 @@ void Task_DoDoorWarp(u8 taskId)
             ObjectEventClearHeldMovementIfActive(&gObjectEvents[objEventId]);
             objEventId = GetObjectEventIdByLocalIdAndMap(LOCALID_PLAYER, 0, 0);
             ObjectEventSetHeldMovement(&gObjectEvents[objEventId], MOVEMENT_ACTION_WALK_NORMAL_UP);
-            task->data[0] = 2;
+            task->tState = 2;
         }
         break;
     case 2:
-        if (walkrun_is_standing_still())
+        if (IsPlayerStandingStill())
         {
             u8 objEventId;
             task->data[1] = FieldAnimateDoorClose(*x, *y - 1);
             objEventId = GetObjectEventIdByLocalIdAndMap(LOCALID_PLAYER, 0, 0);
             ObjectEventClearHeldMovementIfFinished(&gObjectEvents[objEventId]);
-            SetPlayerVisibility(0);
-            task->data[0] = 3;
+            SetPlayerVisibility(FALSE);
+            task->tState = 3;
         }
         break;
     case 3:
         if (task->data[1] < 0 || gTasks[task->data[1]].isActive != TRUE)
         {
-            task->data[0] = 4;
+            task->tState = 4;
         }
         break;
     case 4:
         TryFadeOutOldMapMusic();
-        WarpFadeScreen();
-        PlayRainSoundEffect();
-        task->data[0] = 0;
-        task->func = task0A_fade_n_map_maybe;
+        WarpFadeOutScreen();
+        PlayRainStoppingSoundEffect();
+        task->tState = 0;
+        task->func = Task_WarpAndLoadMap;
         break;
     }
 }
 
-void TaskTaskFadeMapMaybe(u8 taskId)
+static void Task_DoContestHallWarp(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         FreezeObjectEvents();
         LockPlayerFieldControls();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (!PaletteFadeActive() && BGMusicStopped())
         {
-            task->data[0]++;
+            task->tState++;
         }
         break;
     case 2:
@@ -615,36 +644,20 @@ void TaskTaskFadeMapMaybe(u8 taskId)
     }
 }
 
-void PlayRainSoundEffectInitialize(void)
+void DoContestHallWarp(void)
 {
     LockPlayerFieldControls();
     TryFadeOutOldMapMusic();
-    WarpFadeScreen();
-    PlayRainSoundEffect();
+    WarpFadeOutScreen();
+    PlayRainStoppingSoundEffect();
     PlaySE(SE_EXIT);
-    gFieldCallback = HandleOverworldPlaySpecialMapInitialize;
-    CreateTask(TaskTaskFadeMapMaybe, 10);
+    gFieldCallback = FieldCB_WarpExitFadeFromBlack;
+    CreateTask(Task_DoContestHallWarp, 10);
 }
-
-#include "event_data.h"
-#include "field_camera.h"
-#include "menu.h"
-#include "text.h"
-#include "scanline_effect.h"
-const static u16 sFlashLevelPixelRadii[] = { 200, 72, 56, 40, 24, 0 };
-
-const s32 gMaxFlashLevel = 4;
-
-const static struct ScanlineEffectParams sFlashEffectParams =
-{
-    (void *)REG_ADDR_WIN0H,
-    ((DMA_ENABLE | DMA_START_HBLANK | DMA_REPEAT | DMA_DEST_RELOAD) << 16) | 1,
-    1
-};
 
 static void SetFlashScanlineEffectWindowBoundary(u16 *dest, u32 y, s32 left, s32 right)
 {
-    if (y <= 160)
+    if (y <= DISPLAY_HEIGHT)
     {
         if (left < 0)
             left = 0;
@@ -654,27 +667,27 @@ static void SetFlashScanlineEffectWindowBoundary(u16 *dest, u32 y, s32 left, s32
             right = 0;
         if (right > 255)
             right = 255;
-        dest[y] = (left << 8) | right;
+        dest[y] = WIN_RANGE(left, right);
     }
 }
 
 static void SetFlashScanlineEffectWindowBoundaries(u16 *dest, s32 centerX, s32 centerY, s32 radius)
 {
-    s32 r = radius;
-    s32 v2 = radius;
-    s32 v3 = 0;
-    while (r >= v3)
+    s32 x = radius;
+    s32 error = radius;
+    s32 y = 0;
+    while (x >= y)
     {
-        SetFlashScanlineEffectWindowBoundary(dest, centerY - v3, centerX - r, centerX + r);
-        SetFlashScanlineEffectWindowBoundary(dest, centerY + v3, centerX - r, centerX + r);
-        SetFlashScanlineEffectWindowBoundary(dest, centerY - r, centerX - v3, centerX + v3);
-        SetFlashScanlineEffectWindowBoundary(dest, centerY + r, centerX - v3, centerX + v3);
-        v2 -= (v3 * 2) - 1;
-        v3++;
-        if (v2 < 0)
+        SetFlashScanlineEffectWindowBoundary(dest, centerY - y, centerX - x, centerX + x);
+        SetFlashScanlineEffectWindowBoundary(dest, centerY + y, centerX - x, centerX + x);
+        SetFlashScanlineEffectWindowBoundary(dest, centerY - x, centerX - y, centerX + y);
+        SetFlashScanlineEffectWindowBoundary(dest, centerY + x, centerX - y, centerX + y);
+        error -= (y * 2) - 1;
+        y++;
+        if (error < 0)
         {
-            v2 += 2 * (r - 1);
-            r--;
+            error += 2 * (x - 1);
+            x--;
         }
     }
 }
@@ -690,22 +703,22 @@ static void UpdateFlashLevelEffect(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
     case 0:
         SetFlashScanlineEffectWindowBoundaries(gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer], tFlashCenterX, tFlashCenterY, tCurFlashRadius);
-        data[0] = 1;
+        tState = 1;
         break;
     case 1:
         SetFlashScanlineEffectWindowBoundaries(gScanlineEffectRegBuffers[gScanlineEffect.srcBuffer], tFlashCenterX, tFlashCenterY, tCurFlashRadius);
-        data[0] = 0;
+        tState = 0;
         tCurFlashRadius += tFlashRadiusDelta;
         if (tCurFlashRadius > tDestFlashRadius)
         {
-            if (tClearScanlineEffect == 1)
+            if (tClearScanlineEffect == TRUE)
             {
                 ScanlineEffect_Stop();
-                data[0] = 2;
+                tState = 2;
             }
             else
             {
@@ -759,13 +772,14 @@ static u8 StartUpdateFlashLevelEffect(s32 centerX, s32 centerY, s32 initialFlash
 #undef tFlashRadiusDelta
 #undef tClearScanlineEffect
 
-void AnimateFlash(u8 flashLevel)
+// A higher flash level is a smaller flash radius (more darkness). 0 is full brightness
+void AnimateFlash(u8 newFlashLevel)
 {
-    u8 curFlashLevel = Overworld_GetFlashLevel();
-    u8 value = 0;
-    if (!flashLevel)
-        value = 1;
-    StartUpdateFlashLevelEffect(120, 80, sFlashLevelPixelRadii[curFlashLevel], sFlashLevelPixelRadii[flashLevel], value, 1);
+    u8 curFlashLevel = GetFlashLevel();
+    bool8 fullBrightness = FALSE;
+    if (newFlashLevel == 0)
+        fullBrightness = TRUE;
+    StartUpdateFlashLevelEffect(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sFlashLevelToRadius[curFlashLevel], sFlashLevelToRadius[newFlashLevel], fullBrightness, 1);
     StartWaitForFlashUpdate();
     LockPlayerFieldControls();
 }
@@ -774,107 +788,109 @@ void WriteFlashScanlineEffectBuffer(u8 flashLevel)
 {
     if (flashLevel)
     {
-        SetFlashScanlineEffectWindowBoundaries(&gScanlineEffectRegBuffers[0][0], 120, 80, sFlashLevelPixelRadii[flashLevel]);
-        CpuFastSet(&gScanlineEffectRegBuffers[0], &gScanlineEffectRegBuffers[1], 480);
+        SetFlashScanlineEffectWindowBoundaries(&gScanlineEffectRegBuffers[0][0], DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sFlashLevelToRadius[flashLevel]);
+        CpuFastCopy(&gScanlineEffectRegBuffers[0], &gScanlineEffectRegBuffers[1], sizeof(gScanlineEffectRegBuffers[0]));
     }
 }
 
-static void LoadOrbEffectPalette(u8 a1)
+static void LoadOrbEffectPalette(bool8 blueOrb)
 {
     int i;
     u16 color[1];
 
-    if (!a1)
-        color[0] = 0x1F;
+    if (!blueOrb)
+        color[0] = RGB_RED;
     else
-        color[0] = 0x7C00;
+        color[0] = RGB_BLUE;
 
     for (i = 0; i < 16; i++)
-    {
-        LoadPalette(color, 0xF0 + i, 2);
-    }
+        LoadPalette(color, BG_PLTT_ID(15) + i, PLTT_SIZEOF(1));
 }
 
-static bool8 UpdateOrbEffectBlend(u16 a1)
+static bool8 UpdateOrbEffectBlend(u16 shakeDir)
 {
     u8 lo = REG_BLDALPHA & 0xFF;
     u8 hi = REG_BLDALPHA >> 8;
 
-    if (a1)
+    if (shakeDir != 0)
     {
         if (lo)
-        {
             lo--;
-        }
     }
     else
     {
-        if (hi < 0x10)
-        {
+        if (hi < 16)
             hi++;
-        }
     }
 
-    REG_BLDALPHA = (hi << 8) | lo;
+    REG_BLDALPHA = BLDALPHA_BLEND(lo, hi);
 
-    if (lo == 0 && hi == 0x10)
-    {
+    if (lo == 0 && hi == 16)
         return TRUE;
-    }
-
-    return FALSE;
+    else
+        return FALSE;
 }
+
+#define tBlueOrb     data[1]
+#define tCenterX     data[2]
+#define tCenterY     data[3]
+#define tShakeDelay  data[4]
+#define tShakeDir    data[5]
+#define tDispCnt     data[6]
+#define tBldCnt      data[7]
+#define tBldAlpha    data[8]
+#define tWinIn       data[9]
+#define tWinOut      data[10]
 
 static void Task_OrbEffect(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
     case 0:
-        data[6] = REG_DISPCNT;
-        data[7] = REG_BLDCNT;
-        data[8] = REG_BLDALPHA;
-        data[9] = REG_WININ;
-        data[10] = REG_WINOUT;
-        REG_DISPCNT &= 0xBFFF;
-        REG_BLDCNT |= sBldCntFirstTarget[0];
-        REG_BLDALPHA = 1804;
-        REG_WININ = 63;
-        REG_WINOUT = 30;
-        SetFlashScanlineEffectWindowBoundaries(&gScanlineEffectRegBuffers[0][0], data[2], data[3], 1);
-        CpuFastSet(&gScanlineEffectRegBuffers[0], &gScanlineEffectRegBuffers[1], 480);
+        tDispCnt = REG_DISPCNT;
+        tBldCnt = REG_BLDCNT;
+        tBldAlpha = REG_BLDALPHA;
+        tWinIn = REG_WININ;
+        tWinOut = REG_WINOUT;
+        REG_DISPCNT &= ~DISPCNT_WIN1_ON;
+        REG_BLDCNT |= gOrbEffectBackgroundLayerFlags[0];
+        REG_BLDALPHA = BLDALPHA_BLEND(12, 7);
+        REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR;
+        REG_WINOUT = WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ;
+        SetFlashScanlineEffectWindowBoundaries(&gScanlineEffectRegBuffers[0][0], tCenterX, tCenterY, 1);
+        CpuFastCopy(&gScanlineEffectRegBuffers[0], &gScanlineEffectRegBuffers[1], sizeof(gScanlineEffectRegBuffers[0]));
         ScanlineEffect_SetParams(sFlashEffectParams);
-        data[0] = 1;
+        tState = 1;
         break;
     case 1:
-        Menu_BlankWindowRect(0, 0, 29, 19);
-        LoadOrbEffectPalette(data[1]);
-        StartUpdateFlashLevelEffect(data[2], data[3], 1, 160, 1, 2);
-        data[0] = 2;
+        Menu_BlankWindowRect(0, 0, DISPLAY_TILE_WIDTH - 1, DISPLAY_TILE_HEIGHT - 1);
+        LoadOrbEffectPalette(tBlueOrb);
+        StartUpdateFlashLevelEffect(tCenterX, tCenterY, 1, 160, TRUE, 2);
+        tState = 2;
         break;
     case 2:
         if (!FuncIsActiveTask(UpdateFlashLevelEffect))
         {
             ScriptContext_Enable();
-            data[0] = 3;
+            tState = 3;
         }
         break;
     case 3:
         InstallCameraPanAheadCallback();
         SetCameraPanningCallback(NULL);
-        data[5] = 0;
-        data[4] = 4;
-        data[0] = 4;
+        tShakeDir = 0;
+        tShakeDelay = 4;
+        tState = 4;
         break;
     case 4:
-        data[4]--;
-        if (!data[4])
+        if (--tShakeDelay == 0)
         {
             s32 panning;
-            data[4] = 4;
-            data[5] ^= 1;
-            if (data[5])
+            tShakeDelay = 4;
+            tShakeDir ^= 1;
+            if (tShakeDir)
                 panning = 4;
             else
                 panning = -4;
@@ -883,28 +899,27 @@ static void Task_OrbEffect(u8 taskId)
         break;
     case 6:
         InstallCameraPanAheadCallback();
-        data[4] = 8;
-        data[0] = 7;
+        tShakeDelay = 8;
+        tState = 7;
         break;
     case 7:
-        data[4]--;
-        if (!data[4])
+        if (--tShakeDelay == 0)
         {
-            data[4] = 8;
-            data[5] ^= 1;
-            if (UpdateOrbEffectBlend(data[5]) == TRUE)
-                data[0] = 5;
+            tShakeDelay = 8;
+            tShakeDir ^= 1;
+            if (UpdateOrbEffectBlend(tShakeDir) == TRUE)
+                tState = 5;
         }
         break;
     case 5:
-        Menu_EraseWindowRect(0, 0, 29, 19);
+        Menu_EraseWindowRect(0, 0, DISPLAY_TILE_WIDTH - 1, DISPLAY_TILE_HEIGHT - 1);
         LoadFontDefaultPalette(6);
-        REG_WIN0H = 255;
-        REG_DISPCNT = data[6];
-        REG_BLDCNT = data[7];
-        REG_BLDALPHA = data[8];
-        REG_WININ = data[9];
-        REG_WINOUT = data[10];
+        REG_WIN0H = WIN_RANGE(0, 255);
+        REG_DISPCNT = tDispCnt;
+        REG_BLDCNT = tBldCnt;
+        REG_BLDALPHA = tBldAlpha;
+        REG_WININ = tWinIn;
+        REG_WINOUT = tWinOut;
         ScriptContext_Enable();
         DestroyTask(taskId);
         break;
@@ -918,43 +933,52 @@ void DoOrbEffect(void)
 
     if (gSpecialVar_Result == 0)
     {
-        data[1] = 0;
-        data[2] = 104;
+        tBlueOrb = FALSE;
+        tCenterX = 104;
     }
     else if (gSpecialVar_Result == 1)
     {
-        data[1] = 1;
-        data[2] = 104;
+        tBlueOrb = TRUE;
+        tCenterX = 104;
     }
     else if (gSpecialVar_Result == 2)
     {
-        data[1] = 0;
-        data[2] = 120;
+        tBlueOrb = FALSE;
+        tCenterX = DISPLAY_WIDTH / 2;
     }
     else
     {
-        data[1] = 1;
-        data[2] = 120;
+        tBlueOrb = TRUE;
+        tCenterX = DISPLAY_WIDTH / 2;
     }
 
-    data[3] = 80;
+    tCenterY = DISPLAY_HEIGHT / 2;
 }
 
 void FadeOutOrbEffect(void)
 {
     u8 taskId = FindTaskIdByFunc(Task_OrbEffect);
-    gTasks[taskId].data[0] = 6;
+    gTasks[taskId].tState = 6;
 }
 
-static void Task_WaitForMapMusicToStop(u8);
+#undef tBlueOrb
+#undef tCenterX
+#undef tCenterY
+#undef tShakeDelay
+#undef tShakeDir
+#undef tDispCnt
+#undef tBldCnt
+#undef tBldAlpha
+#undef tWinIn
+#undef tWinOut
 
 void Script_FadeOutMapMusic(void)
 {
     Overworld_FadeOutMapMusic();
-    CreateTask(Task_WaitForMapMusicToStop, 80);
+    CreateTask(Task_EnableScriptAfterMusicFade, 80);
 }
 
-static void Task_WaitForMapMusicToStop(u8 taskId)
+static void Task_EnableScriptAfterMusicFade(u8 taskId)
 {
     if (BGMusicStopped() == TRUE)
     {

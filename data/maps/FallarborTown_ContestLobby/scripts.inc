@@ -1,51 +1,50 @@
-FallarborTown_ContestLobby_MapScripts:: @ 81539C1
+FallarborTown_ContestLobby_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, FallarborTown_ContestLobby_OnTransition
 	.byte 0
 
-FallarborTown_ContestLobby_OnTransition:: @ 81539C7
-	call LilycoveCity_ContestLobby_EventScript_TryShowContestReporter
+@ Some scripts for this room are split into data/scripts/contest_hall and data/scripts/berry_blender
+
+FallarborTown_ContestLobby_OnTransition:
+	call FallarborTown_ContestLobby_EventScript_TryShowContestReporter
 	end
 
-FallarborTown_ContestLobby_EventScript_ContestReceptionist:: @ 81539CD
-	setvar VAR_0x800B, 6
-	setvar VAR_CONTEST_RANK, 1
-	call LilycoveCity_ContestLobby_EventScript_1A4E92
-	call FallarborTown_ContestLobby_EventScript_1539F8
+@ EventScript_SpeakToContestReceptionist either ends or returns after a contest entry is submitted
+FallarborTown_ContestLobby_EventScript_ContestReceptionist::
+	setvar VAR_0x800B, STDSTRING_SUPER
+	setvar VAR_CONTEST_RANK, CONTEST_RANK_SUPER
+	call FallarborTown_ContestLobby_EventScript_SpeakToContestReceptionist
+	call FallarborTown_ContestLobby_EventScript_LeadToContestHall
 	special SetContestTrainerGfxIds
-	call LilycoveCity_ContestLobby_EventScript_SetupRivalGfxId
-	setvar VAR_CONTEST_LOCATION, 2
-	warp MAP_LINK_CONTEST_ROOM1, 255, 7, 5
+	call FallarborTown_ContestLobby_EventScript_SetPlayerGfx
+	setvar VAR_CONTEST_TYPE, CONTEST_TYPE_NPC_SUPER
+	warp MAP_CONTEST_HALL, WARP_ID_NONE, 7, 5
 	waitstate
 	end
 
-FallarborTown_ContestLobby_EventScript_1539F8:: @ 81539F8
+FallarborTown_ContestLobby_EventScript_LeadToContestHall::
 	lockall
-	applymovement 1, FallarborTown_ContestLobby_Movement_153A7C
-	waitmovement 0
+	applywaitmovement LOCALID_CONTEST_LOBBY_RECEPTIONIST, FallarborTown_ContestLobby_Movement_ReceptionistApproachCounter
 	playse SE_BRIDGE_WALK
-	setmetatile 4, 2, METATILE_Contest_WallShadow, 1
-	setmetatile 4, 3, METATILE_Contest_FloorShadow, 1
+	setmetatile 4, 2, METATILE_Contest_WallShadow, TRUE
+	setmetatile 4, 3, METATILE_Contest_FloorShadow, TRUE
 	special DrawWholeMapView
-	applymovement 1, FallarborTown_ContestLobby_Movement_153A7F
-	waitmovement 0
+	applywaitmovement LOCALID_CONTEST_LOBBY_RECEPTIONIST, FallarborTown_ContestLobby_Movement_ReceptionistExitCounter
 	playse SE_BRIDGE_WALK
-	setmetatile 4, 2, METATILE_Contest_CounterFlap_Top, 1
-	setmetatile 4, 3, METATILE_Contest_CounterFlap_Bottom, 1
+	setmetatile 4, 2, METATILE_Contest_CounterFlap_Top, TRUE
+	setmetatile 4, 3, METATILE_Contest_CounterFlap_Bottom, TRUE
 	special DrawWholeMapView
 	delay 20
-	applymovement 1, FallarborTown_ContestLobby_Movement_153A8C
-	waitmovement 0
-	applymovement LOCALID_PLAYER, FallarborTown_ContestLobby_Movement_153A7A
-	waitmovement 0
-	msgbox LilycoveCity_ContestLobby_Text_ComeThroughHere, MSGBOX_DEFAULT
+	applywaitmovement LOCALID_CONTEST_LOBBY_RECEPTIONIST, FallarborTown_ContestLobby_Movement_ReceptionistFacePlayer
+	applywaitmovement LOCALID_PLAYER, FallarborTown_ContestLobby_Movement_PlayerApproachReceptionist
+	msgbox FallarborTown_ContestLobby_Text_ComeThroughHere, MSGBOX_DEFAULT
 	closemessage
-	applymovement 1, FallarborTown_ContestLobby_Movement_153A83
-	applymovement LOCALID_PLAYER, FallarborTown_ContestLobby_Movement_153A70
-	waitmovement 0
+	applymovement LOCALID_CONTEST_LOBBY_RECEPTIONIST, FallarborTown_ContestLobby_Movement_ReceptionistWalkToContestHall
+	applymovement LOCALID_PLAYER, FallarborTown_ContestLobby_Movement_PlayerWalkToContestHall
+	waitmovement LOCALID_NONE
 	releaseall
 	return
 
-FallarborTown_ContestLobby_Movement_153A70:: @ 8153A70
+FallarborTown_ContestLobby_Movement_PlayerWalkToContestHall:
 	walk_left
 	walk_left
 	walk_left
@@ -57,22 +56,22 @@ FallarborTown_ContestLobby_Movement_153A70:: @ 8153A70
 	set_invisible
 	step_end
 
-FallarborTown_ContestLobby_Movement_153A7A:: @ 8153A7A
-	walk_in_place_fastest_left
+FallarborTown_ContestLobby_Movement_PlayerApproachReceptionist:
+	walk_in_place_faster_left
 	step_end
 
-FallarborTown_ContestLobby_Movement_153A7C:: @ 8153A7C
+FallarborTown_ContestLobby_Movement_ReceptionistApproachCounter:
 	walk_left
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-FallarborTown_ContestLobby_Movement_153A7F:: @ 8153A7F
+FallarborTown_ContestLobby_Movement_ReceptionistExitCounter:
 	walk_down
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-FallarborTown_ContestLobby_Movement_153A83:: @ 8153A83
+FallarborTown_ContestLobby_Movement_ReceptionistWalkToContestHall:
 	walk_left
 	walk_left
 	walk_left
@@ -83,35 +82,35 @@ FallarborTown_ContestLobby_Movement_153A83:: @ 8153A83
 	set_invisible
 	step_end
 
-FallarborTown_ContestLobby_Movement_153A8C:: @ 8153A8C
-	walk_in_place_fastest_right
+FallarborTown_ContestLobby_Movement_ReceptionistFacePlayer:
+	walk_in_place_faster_right
 	step_end
 
-FallarborTown_ContestLobby_EventScript_Boy:: @ 8153A8E
+FallarborTown_ContestLobby_EventScript_Boy::
 	msgbox FallarborTown_ContestLobby_Text_UsedToHaveSketch, MSGBOX_NPC
 	end
 
-FallarborTown_ContestLobby_EventScript_SketchArtist:: @ 8153A97
-	goto_if_set FLAG_CONTEST_SKETCH_CREATED, FallarborTown_ContestLobby_EventScript_153AA9
+FallarborTown_ContestLobby_EventScript_SketchArtist::
+	goto_if_set FLAG_CONTEST_SKETCH_CREATED, FallarborTown_ContestLobby_EventScript_YourSketchIsUp
 	msgbox FallarborTown_ContestLobby_Text_ICreateSketches, MSGBOX_NPC
 	end
 
-FallarborTown_ContestLobby_EventScript_153AA9:: @ 8153AA9
+FallarborTown_ContestLobby_EventScript_YourSketchIsUp::
 	msgbox FallarborTown_ContestLobby_Text_YourSketchIsUp, MSGBOX_NPC
 	end
 
-FallarborTown_ContestLobby_EventScript_Lass:: @ 8153AB2
+FallarborTown_ContestLobby_EventScript_Lass::
 	msgbox FallarborTown_ContestLobby_Text_AreYouMakingPokeblock, MSGBOX_NPC
 	end
 
-FallarborTown_ContestLobby_EventScript_ContestWinner1:: @ 8153ABB
+FallarborTown_ContestLobby_EventScript_ContestWinner1::
 	lockall
 	fadescreen FADE_TO_BLACK
-	showcontestwinner 2
+	showcontestpainting CONTEST_WINNER_SUPER
 	releaseall
 	end
 
-FallarborTown_ContestLobby_EventScript_ContestWinner2:: @ 8153AC2
+FallarborTown_ContestLobby_EventScript_BerryBlenderSpeedRecords::
 	lockall
 	special ShowBerryBlenderRecordWindow
 	waitbuttonpress

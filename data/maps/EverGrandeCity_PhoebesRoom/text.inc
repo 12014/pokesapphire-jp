@@ -1,4 +1,4 @@
-EverGrandeCity_PhoebesRoom_Text_IntroSpeech::
+EverGrandeCity_PhoebesRoom_Text_IntroSpeech:
 	.string "アハハ！\p"
 	.string "アタシ　してんのうの　フヨウ\p"
 	.string "おくりびやまで　しゅぎょう　するうちに\n"
@@ -10,11 +10,11 @@ EverGrandeCity_PhoebesRoom_Text_IntroSpeech::
 	.string "ダメージを　あたえる　ことが　できるか\l"
 	.string "ためして　ごらんよ！$"
 
-EverGrandeCity_PhoebesRoom_Text_Defeat::
+EverGrandeCity_PhoebesRoom_Text_Defeat:
 	.string "あーあ\n"
 	.string "まけちゃった$"
 
-EverGrandeCity_PhoebesRoom_Text_PostBattleSpeech::
+EverGrandeCity_PhoebesRoom_Text_PostBattleSpeech:
 	.string "あなたと　ポケモンとの　あいだにも\n"
 	.string "たしかな　きずなが　あったのね\p"
 	.string "それが　わからなかった\n"

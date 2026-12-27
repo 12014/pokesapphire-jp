@@ -1,8 +1,3 @@
-#ifndef GUARD_DATA_POKEDEX_ORDERS_H
-#define GUARD_DATA_POKEDEX_ORDERS_H
-
-// Ordering tables decoded from the Japanese reference ROM.
-
 const u16 gPokedexOrder_Alphabetical[] =
 {
     NATIONAL_DEX_OLD_UNOWN_B,
@@ -30,6 +25,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_OLD_UNOWN_X,
     NATIONAL_DEX_OLD_UNOWN_Y,
     NATIONAL_DEX_OLD_UNOWN_Z,
+    // Actual Pokémon start here.
     NATIONAL_DEX_EKANS,
     NATIONAL_DEX_ARBOK,
     NATIONAL_DEX_ARMALDO,
@@ -1197,7 +1193,3 @@ const u16 gPokedexOrder_Height[] =
     NATIONAL_DEX_STEELIX,
     NATIONAL_DEX_WAILORD,
 };
-
-static const u8 sPokedexOrderGap[2] = {0, 0};
-
-#endif

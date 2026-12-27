@@ -1,15 +1,14 @@
 #include "global.h"
+#include "event_data.h"
 #include "event_object_lock.h"
 #include "event_object_movement.h"
 #include "field_player_avatar.h"
+#include "field_screen_effect.h"
 #include "script_movement.h"
 #include "task.h"
 #include "constants/event_objects.h"
 
-extern u16 gSpecialVar_Facing;
-u8 gSelectedObjectEvent;
-
-bool8 walkrun_is_standing_still(void)
+bool8 IsPlayerStandingStill(void)
 {
     if (gPlayerAvatar.tileTransitionState == T_TILE_TRANSITION)
         return FALSE;
@@ -17,11 +16,12 @@ bool8 walkrun_is_standing_still(void)
         return TRUE;
 }
 
-void Task_FreezePlayer(u8 taskId)
+// Call PlayerFreeze once the player is no longer between tiles.
+static void Task_FreezePlayer(u8 taskId)
 {
-    if (walkrun_is_standing_still())
+    if (IsPlayerStandingStill())
     {
-        PlayerForceFacingDirection();
+        PlayerFreeze();
         DestroyTask(taskId);
     }
 }
@@ -39,27 +39,32 @@ bool8 IsFreezePlayerFinished(void)
     }
 }
 
-void ScriptFreezeObjectEvents(void)
+
+void FreezeObjects_WaitForPlayer(void)
 {
     FreezeObjectEvents();
     CreateTask(Task_FreezePlayer, 80);
 }
 
-void Task_FreezeSelectedObjectAndPlayer(u8 taskId)
+#define tPlayerFrozen data[0]
+#define tObjectFrozen data[1]
+
+// Wait separately for the player and the selected object to stop moving.
+static void Task_FreezeSelectedObjectAndPlayer(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    if (!task->data[0] && walkrun_is_standing_still() == TRUE)
+    if (!task->tPlayerFrozen && IsPlayerStandingStill() == TRUE)
     {
-        PlayerForceFacingDirection();
-        task->data[0] = 1;
+        PlayerFreeze();
+        task->tPlayerFrozen = TRUE;
     }
-    if (!task->data[1] && !gObjectEvents[gSelectedObjectEvent].singleMovementActive)
+    if (!task->tObjectFrozen && !gObjectEvents[gSelectedObjectEvent].singleMovementActive)
     {
         FreezeObjectEvent(&gObjectEvents[gSelectedObjectEvent]);
-        task->data[1] = 1;
+        task->tObjectFrozen = TRUE;
     }
-    if (task->data[0] && task->data[1])
+    if (task->tPlayerFrozen && task->tObjectFrozen)
         DestroyTask(taskId);
 }
 
@@ -76,7 +81,9 @@ bool8 IsFreezeSelectedObjectAndPlayerFinished(void)
     }
 }
 
-void LockSelectedObjectEvent(void)
+// Try to freeze the other objects immediately. FreezeObjectEvent skips held movements.
+// Wait for the selected object to finish its single movement and the player to finish the tile transition.
+void FreezeObjects_WaitForPlayerAndSelected(void)
 {
     u8 taskId;
     FreezeObjectEventsExceptOne(gSelectedObjectEvent);
@@ -84,9 +91,12 @@ void LockSelectedObjectEvent(void)
     if (!gObjectEvents[gSelectedObjectEvent].singleMovementActive)
     {
         FreezeObjectEvent(&gObjectEvents[gSelectedObjectEvent]);
-        gTasks[taskId].data[1] = 1;
+        gTasks[taskId].tObjectFrozen = TRUE;
     }
 }
+
+#undef tPlayerFrozen
+#undef tObjectFrozen
 
 void ScriptUnfreezeObjectEvents(void)
 {

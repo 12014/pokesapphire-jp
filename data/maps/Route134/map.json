@@ -6,19 +6,19 @@
   "region_map_section": "MAPSEC_ROUTE_134",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
-  "map_type": "MAP_TYPE_6",
+  "map_type": "MAP_TYPE_OCEAN_ROUTE",
   "show_map_name": true,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "left",
+      "map": "MAP_SLATEPORT_CITY",
       "offset": 0,
-      "map": "MAP_SLATEPORT_CITY"
+      "direction": "left"
     },
     {
-      "direction": "right",
+      "map": "MAP_ROUTE133",
       "offset": 0,
-      "map": "MAP_ROUTE133"
+      "direction": "right"
     }
   ],
   "object_events": [
@@ -32,7 +32,7 @@
       "movement_range_y": 5,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route134_EventScript_1525C4",
+      "script": "Route134_EventScript_Jack",
       "flag": "0"
     },
     {
@@ -45,11 +45,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route134_EventScript_1525DB",
+      "script": "Route134_EventScript_Laurel",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 41,
       "y": 23,
       "elevation": 3,
@@ -58,11 +58,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "1",
-      "script": "Route134_EventScript_152609",
+      "script": "Route134_EventScript_Aaron",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 65,
       "y": 14,
       "elevation": 3,
@@ -71,7 +71,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route134_EventScript_1525F2",
+      "script": "Route134_EventScript_Alex",
       "flag": "0"
     },
     {
@@ -84,7 +84,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route134_EventScript_152620",
+      "script": "Route134_EventScript_Hitoshi",
       "flag": "0"
     }
   ],

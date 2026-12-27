@@ -1,17 +1,14 @@
 #ifndef GUARD_POKEDEX_H
 #define GUARD_POKEDEX_H
 
-#include "sprite.h"
+extern u8 gUnusedPokedexU8;
+extern void (*gPokedexVBlankCB)(void);
 
-#define HOENN_DEX_COUNT 202
-#define NATIONAL_DEX_COUNT 386
-
-void ResetPokedex(void);
-void ResetPokedexScrollPositions(void);
-void CB2_InitPokedex(void);
-u8 DisplayCaughtMonDexPage(u16 dexNum, u32 b, u32 c);
-const u8 *GetPokemonCategory(u16);
-u16 GetPokedexHeightWeight(u16 dexNum, u8 data);
+enum
+{
+    DEX_MODE_HOENN,
+    DEX_MODE_NATIONAL
+};
 
 enum
 {
@@ -20,15 +17,6 @@ enum
     FLAG_SET_SEEN,
     FLAG_SET_CAUGHT
 };
-
-s8 GetSetPokedexFlag(u16, u8);
-
-u16 GetNationalPokedexCount(u8);
-u16 GetHoennPokedexCount(u8);
-bool8 CompletedHoennPokedex(void);
-bool16 CompletedNationalPokedex(void);
-
-extern bool8 gUnusedPokedexU8;
 
 struct PokedexEntry
 {
@@ -46,9 +34,19 @@ struct PokedexEntry
 
 extern const struct PokedexEntry gPokedexEntries[];
 
-u16 CreateSizeScreenTrainerPic(u16 gender, s16 x, s16 y, u16 paletteNum);
-u16 CreateMonSpriteFromNationalDexNumber(u16 num, s16 x, s16 y, u16 paletteNum);
-
-void PrintFootprint(u16 num, u16 b, u16 c);
+void ResetPokedex(void);
+const u8 *GetPokedexCategoryName(u16 dexNum);
+u16 GetPokedexHeightWeight(u16 dexNum, u8 data);
+u16 GetNationalPokedexCount(u8 caseID);
+u16 GetHoennPokedexCount(u8 caseID);
+u8 DisplayCaughtMonDexPage(u16 dexNum, u32 otId, u32 personality);
+s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID);
+u16 CreateSizeScreenTrainerPic(u16 gender, s16 x, s16 y, u16 paletteSlot);
+u16 CreateMonSpriteFromNationalDexNumber(u16 nationalNum, s16 x, s16 y, u16 paletteSlot);
+bool16 HasAllHoennMons(void);
+void ResetPokedexScrollPositions(void);
+bool16 HasAllMons(void);
+void CB2_OpenPokedex(void);
+void DrawFootprint(u16 dexNum, u16 charBase, u16 tileNum);
 
 #endif // GUARD_POKEDEX_H

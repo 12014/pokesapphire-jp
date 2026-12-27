@@ -1,215 +1,324 @@
-
 #include "global.h"
-#include "event_data.h"
+#include "script.h"
+#include "sound.h"
+#include "sprite.h"
+#include "task.h"
+#include "strings.h"
+#include "party_menu.h"
 #include "fieldmap.h"
 #include "field_effect.h"
+#include "field_camera.h"
 #include "field_player_avatar.h"
-#include "metatile_behavior.h"
 #include "overworld.h"
-#include "pokemon_menu.h"
 #include "fldeff.h"
-#include "script.h"
+#include "fldeff_misc.h"
 #include "secret_base.h"
-#include "sound.h"
+#include "event_data.h"
+#include "event_scripts.h"
+#include "event_object_movement.h"
+#include "metatile_behavior.h"
+#include "string_util.h"
+#include "text.h"
 #include "constants/field_effects.h"
 #include "constants/metatile_behaviors.h"
+#include "constants/metatile_labels.h"
 #include "constants/songs.h"
 
-extern u8 DoSecretBaseCaveFieldEffectScript[];
-extern u8 DoSecretBaseTreeFieldEffectScript[];
-extern u8 DoSecretBaseShrubFieldEffectScript[];
 
-const u8 sCaveEntrance_Gfx0[] = INCBIN_U8("graphics/unknown_sprites/83D259C/0.4bpp");
-const u8 sCaveEntrance_Gfx1[] = INCBIN_U8("graphics/unknown_sprites/83D259C/1.4bpp");
-const u8 sCaveEntrance_Gfx2[] = INCBIN_U8("graphics/unknown_sprites/83D259C/2.4bpp");
-const u8 sCaveEntrance_Gfx3[] = INCBIN_U8("graphics/unknown_sprites/83D259C/3.4bpp");
-const u8 sCaveEntrance_Gfx4[] = INCBIN_U8("graphics/unknown_sprites/83D259C/4.4bpp");
-const u8 sSecretPowerBlankTiles[32] = {0};
-const u16 gFieldEffectObjectPalette7[] = INCBIN_U16("graphics/field_effect_objects/palettes/07.gbapal");
-const u8 sShrubEntrance_Gfx0[] = INCBIN_U8("graphics/unknown_sprites/83D25EC/0.4bpp");
-const u8 sShrubEntrance_Gfx1[] = INCBIN_U8("graphics/unknown_sprites/83D25EC/1.4bpp");
-const u8 sShrubEntrance_Gfx2[] = INCBIN_U8("graphics/unknown_sprites/83D25EC/2.4bpp");
-const u8 sShrubEntrance_Gfx3[] = INCBIN_U8("graphics/unknown_sprites/83D25EC/3.4bpp");
-const u8 sShrubEntrance_Gfx4[] = INCBIN_U8("graphics/unknown_sprites/83D25EC/4.4bpp");
-const u8 sTreeEntrance_Gfx0[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/0.4bpp");
-const u8 sTreeEntrance_Gfx1[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/1.4bpp");
-const u8 sTreeEntrance_Gfx2[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/2.4bpp");
-const u8 sTreeEntrance_Gfx3[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/3.4bpp");
-const u8 sTreeEntrance_Gfx4[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/4.4bpp");
-const u8 sTreeEntrance_UnusedGfx[] = INCBIN_U8("graphics/unknown_sprites/83D25C4/5.4bpp");  // unused
-const u16 gFieldEffectObjectPalette8[] = INCBIN_U16("graphics/field_effect_objects/palettes/08.gbapal");
-const u8 sSecretPowerDecorationGfx0[] = INCBIN_U8("graphics/unknown_sprites/83D2688/0.4bpp");
-const u8 sSecretPowerDecorationGfx1[] = INCBIN_U8("graphics/unknown_sprites/83D2688/1.4bpp");
-const u8 sSecretPowerDecorationGfx2[] = INCBIN_U8("graphics/unknown_sprites/83D2688/2.4bpp");
+EWRAM_DATA struct MapPosition gPlayerFacingPosition = {0};
 
-static const struct OamData sSecretPowerEntranceOam =
-{
-    .size = 1,
-    .priority = 2,
-};
+static void Task_SecretBasePCTurnOn(u8);
 
-const union AnimCmd sAnim_CaveEntranceOpen[] =
-{
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(1, 8),
-    ANIMCMD_FRAME(2, 8),
-    ANIMCMD_FRAME(3, 8),
-    ANIMCMD_FRAME(4, 8),
-    ANIMCMD_END,
-};
+static void Task_PopSecretBaseBalloon(u8);
+static void DoBalloonSoundEffect(s16);
 
-const union AnimCmd sAnim_TreeEntranceOpen[] =
-{
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(1, 8),
-    ANIMCMD_FRAME(2, 8),
-    ANIMCMD_FRAME(3, 8),
-    ANIMCMD_FRAME(4, 8),
-    ANIMCMD_END,
-};
-
-const union AnimCmd sAnim_TreeEntranceClose[] =
-{
-    ANIMCMD_FRAME(4, 8),
-    ANIMCMD_FRAME(3, 8),
-    ANIMCMD_FRAME(2, 8),
-    ANIMCMD_FRAME(1, 8),
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_END,
-};
-
-const union AnimCmd sAnim_TreeEntranceOpenFlipped[] =
-{
-    ANIMCMD_FRAME(0, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(1, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(2, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(3, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(4, 8, .hFlip = TRUE),
-    ANIMCMD_END,
-};
-
-const union AnimCmd sAnim_TreeEntranceCloseFlipped[] =
-{
-    ANIMCMD_FRAME(4, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(3, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(2, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(1, 8, .hFlip = TRUE),
-    ANIMCMD_FRAME(0, 8, .hFlip = TRUE),
-    ANIMCMD_END,
-};
-
-const union AnimCmd sAnim_ShrubEntranceOpen[] =
-{
-    ANIMCMD_FRAME(0, 8),
-    ANIMCMD_FRAME(1, 8),
-    ANIMCMD_FRAME(2, 8),
-    ANIMCMD_FRAME(3, 8),
-    ANIMCMD_FRAME(4, 8),
-    ANIMCMD_END,
-};
-
-const union AnimCmd *const sAnims_CaveEntrance[] =
-{
-    sAnim_CaveEntranceOpen,
-};
-
-const union AnimCmd *const sSecretPowerSpriteAnimTable1[] =
-{
-    sAnim_TreeEntranceOpen,
-    sAnim_TreeEntranceClose,
-    sAnim_TreeEntranceOpenFlipped,
-    sAnim_TreeEntranceCloseFlipped,
-};
-
-const union AnimCmd *const sSecretPowerSpriteAnimTable2[] =
-{
-    sAnim_ShrubEntranceOpen,
-};
-
-const struct SpriteFrameImage sFrames_CaveEntrance[] =
-{
-    {sCaveEntrance_Gfx0, 0x80},
-    {sCaveEntrance_Gfx1, 0x80},
-    {sCaveEntrance_Gfx2, 0x80},
-    {sCaveEntrance_Gfx3, 0x80},
-    {sCaveEntrance_Gfx4, 0x80},
-};
-
-const struct SpriteFrameImage sFrames_TreeEntrance[] =
-{
-    {sTreeEntrance_Gfx0, 0x80},
-    {sTreeEntrance_Gfx1, 0x80},
-    {sTreeEntrance_Gfx2, 0x80},
-    {sTreeEntrance_Gfx3, 0x80},
-    {sTreeEntrance_Gfx4, 0x80},
-};
-
-const struct SpriteFrameImage sFrames_ShrubEntrance[] =
-{
-    {sShrubEntrance_Gfx0, 0x80},
-    {sShrubEntrance_Gfx1, 0x80},
-    {sShrubEntrance_Gfx2, 0x80},
-    {sShrubEntrance_Gfx3, 0x80},
-    {sShrubEntrance_Gfx4, 0x80},
-};
-
-static void CaveEntranceSpriteCallback1(struct Sprite *);
-static const struct SpriteTemplate sSpriteTemplate_CaveEntrance =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 4099,
-    .oam = &sSecretPowerEntranceOam,
-    .anims = sAnims_CaveEntrance,
-    .images = sFrames_CaveEntrance,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = CaveEntranceSpriteCallback1,
-};
-
-static void TreeEntranceSpriteCallback1(struct Sprite *);
-const struct SpriteTemplate sSpriteTemplate_TreeEntrance =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 4104,
-    .oam = &sSecretPowerEntranceOam,
-    .anims = sSecretPowerSpriteAnimTable1,
-    .images = sFrames_TreeEntrance,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = TreeEntranceSpriteCallback1,
-};
-
-static void ShrubEntranceSpriteCallback1(struct Sprite *);
-const struct SpriteTemplate sSpriteTemplate_ShrubEntrance =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 4104,
-    .oam = &sSecretPowerEntranceOam,
-    .anims = sSecretPowerSpriteAnimTable2,
-    .images = sFrames_ShrubEntrance,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = ShrubEntranceSpriteCallback1,
-};
-
-const struct SpritePalette gFieldEffectObjectPaletteInfo7 =
-    {gFieldEffectObjectPalette7, 0x1003};
-const struct SpritePalette gFieldEffectObjectPaletteInfo8 = {gFieldEffectObjectPalette8, 0x1008};
+static void Task_WateringBerryTreeAnim_Start(u8);
+static void Task_WateringBerryTreeAnim_Continue(u8);
+static void Task_WateringBerryTreeAnim_End(u8);
 
 static void FieldCallback_SecretBaseCave(void);
+static void SpriteCB_CaveEntranceInit(struct Sprite *);
+static void SpriteCB_CaveEntranceOpen(struct Sprite *);
+static void SpriteCB_CaveEntranceEnd(struct Sprite *);
 static void StartSecretBaseCaveFieldEffect(void);
-static void CaveEntranceSpriteCallback2(struct Sprite *);
-static void CaveEntranceSpriteCallbackEnd(struct Sprite *);
+
 static void FieldCallback_SecretBaseTree(void);
+static void SpriteCB_TreeEntranceInit(struct Sprite *);
+static void SpriteCB_TreeEntranceOpen(struct Sprite *);
+static void SpriteCB_TreeEntranceEnd(struct Sprite *);
 static void StartSecretBaseTreeFieldEffect(void);
-static void TreeEntranceSpriteCallback2(struct Sprite *);
-static void TreeEntranceSpriteCallbackEnd(struct Sprite *);
+
 static void FieldCallback_SecretBaseShrub(void);
+static void SpriteCB_ShrubEntranceInit(struct Sprite *);
+static void SpriteCB_ShrubEntranceOpen(struct Sprite *);
+static void SpriteCB_ShrubEntranceEnd(struct Sprite *);
 static void StartSecretBaseShrubFieldEffect(void);
-static void ShrubEntranceSpriteCallback2(struct Sprite *sprite);
-static void ShrubEntranceSpriteCallbackEnd(struct Sprite *sprite);
+
+static void SpriteCB_SandPillar_BreakTop(struct Sprite *);
+static void SpriteCB_SandPillar_BreakBase(struct Sprite *);
+static void SpriteCB_SandPillar_End(struct Sprite *);
+
+static const u8 sSecretPowerCave_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_cave.png", ".4bpp", "-mwidth 2 -mheight 2");
+static const u8 sFiller[32] = {0};
+static const u16 sSecretPowerCave_Pal[] = INCGFX_U16("graphics/field_effects/palettes/secret_power_cave.pal", ".gbapal");
+static const u8 sSecretPowerShrub_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_shrub.png", ".4bpp", "-mwidth 2 -mheight 2");
+static const u8 sSecretPowerTree_Gfx[] = INCGFX_U8("graphics/field_effects/pics/secret_power_tree.png", ".4bpp", "-mwidth 2 -mheight 2");
+static const u16 sSecretPowerPlant_Pal[] = INCGFX_U16("graphics/field_effects/palettes/secret_power_plant.pal", ".gbapal");
+
+static const u8 sSandPillar0_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/0.png", ".4bpp");
+static const u8 sSandPillar1_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/1.png", ".4bpp");
+static const u8 sSandPillar2_Gfx[] = INCGFX_U8("graphics/field_effects/pics/sand_pillar/2.png", ".4bpp");
+
+static const struct OamData sOam_SecretPower =
+{
+    .y = 0,
+    .x = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = 0,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x16),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sAnim_SecretPowerCave[] =
+{
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_FRAME(1, 8),
+    ANIMCMD_FRAME(2, 8),
+    ANIMCMD_FRAME(3, 8),
+    ANIMCMD_FRAME(4, 8),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_VineDropLeft[] =
+{
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_FRAME(1, 8),
+    ANIMCMD_FRAME(2, 8),
+    ANIMCMD_FRAME(3, 8),
+    ANIMCMD_FRAME(4, 8),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_VineRiseLeft[] =
+{
+    ANIMCMD_FRAME(4, 8),
+    ANIMCMD_FRAME(3, 8),
+    ANIMCMD_FRAME(2, 8),
+    ANIMCMD_FRAME(1, 8),
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_VineDropRight[] =
+{
+    ANIMCMD_FRAME(0, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(1, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(2, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(3, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(4, 8, .hFlip = TRUE),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_VineRiseRight[] =
+{
+    ANIMCMD_FRAME(4, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(3, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(2, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(1, 8, .hFlip = TRUE),
+    ANIMCMD_FRAME(0, 8, .hFlip = TRUE),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sAnim_SecretPowerShrub[] =
+{
+    ANIMCMD_FRAME(0, 8),
+    ANIMCMD_FRAME(1, 8),
+    ANIMCMD_FRAME(2, 8),
+    ANIMCMD_FRAME(3, 8),
+    ANIMCMD_FRAME(4, 8),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sAnimTable_SecretPowerCave[] =
+{
+    sAnim_SecretPowerCave,
+};
+
+static const union AnimCmd *const sAnimTable_SecretPowerTree[] =
+{
+    sAnim_VineDropLeft,
+    sAnim_VineRiseLeft,
+    sAnim_VineDropRight,
+    sAnim_VineRiseRight,
+};
+
+static const union AnimCmd *const sAnimTable_SecretPowerShrub[] =
+{
+    sAnim_SecretPowerShrub,
+};
+
+static const struct SpriteFrameImage sPicTable_SecretPowerCave[] =
+{
+    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 0),
+    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 1),
+    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 2),
+    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 3),
+    overworld_frame(sSecretPowerCave_Gfx, 2, 2, 4),
+};
+
+static const struct SpriteFrameImage sPicTable_SecretPowerTree[] =
+{
+    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 0),
+    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 1),
+    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 2),
+    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 3),
+    overworld_frame(sSecretPowerTree_Gfx, 2, 2, 4),
+    // 6th frame exists but isnt accessed, the tree vine metatile is used instead
+};
+
+static const struct SpriteFrameImage sPicTable_SecretPowerShrub[] =
+{
+    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 0),
+    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 1),
+    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 2),
+    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 3),
+    overworld_frame(sSecretPowerShrub_Gfx, 2, 2, 4),
+};
+
+static const struct SpriteTemplate sSpriteTemplate_SecretPowerCave =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_SECRET_POWER_TREE,
+    .oam = &sOam_SecretPower,
+    .anims = sAnimTable_SecretPowerCave,
+    .images = sPicTable_SecretPowerCave,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_CaveEntranceInit,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_SecretPowerTree =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_SECRET_POWER_PLANT,
+    .oam = &sOam_SecretPower,
+    .anims = sAnimTable_SecretPowerTree,
+    .images = sPicTable_SecretPowerTree,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_TreeEntranceInit,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_SecretPowerShrub =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_SECRET_POWER_PLANT,
+    .oam = &sOam_SecretPower,
+    .anims = sAnimTable_SecretPowerShrub,
+    .images = sPicTable_SecretPowerShrub,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_ShrubEntranceInit,
+};
+
+const struct SpritePalette gSpritePalette_SecretPower_Cave = {sSecretPowerCave_Pal, FLDEFF_PAL_TAG_SECRET_POWER_TREE};
+const struct SpritePalette gSpritePalette_SecretPower_Plant = {sSecretPowerPlant_Pal, FLDEFF_PAL_TAG_SECRET_POWER_PLANT};
+
+static const struct OamData sOam_SandPillar =
+{
+    .x = 0,
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = 0,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x32),
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x32),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sAnim_SandPillar[] =
+{
+    ANIMCMD_FRAME(0, 6),
+    ANIMCMD_FRAME(1, 6),
+    ANIMCMD_FRAME(2, 6),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sAnimTable_SandPillar[] =
+{
+    sAnim_SandPillar,
+};
+
+static const struct SpriteFrameImage sPicTable_SandPillar[] =
+{
+    {sSandPillar0_Gfx, sizeof(sSandPillar0_Gfx)},
+    {sSandPillar1_Gfx, sizeof(sSandPillar1_Gfx)},
+    {sSandPillar2_Gfx, sizeof(sSandPillar2_Gfx)},
+};
+
+static const struct SpriteTemplate sSpriteTemplate_SandPillar =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_SAND_PILLAR,
+    .oam = &sOam_SandPillar,
+    .anims = sAnimTable_SandPillar,
+    .images = sPicTable_SandPillar,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_SandPillar_BreakTop,
+};
+
+// This uses one of the Secret Base tileset palettes.
+const struct SpritePalette gSpritePalette_SandPillar = {gTilesetPalettes_SecretBase[5], FLDEFF_PAL_TAG_SAND_PILLAR};
+
+static const u8 sRecordMixLights_Gfx[] = INCGFX_U8("graphics/field_effects/pics/record_mix_lights.png", ".4bpp", "-mwidth 4 -mheight 1");
+static const u16 sRecordMixLights_Pal[] = INCGFX_U16("graphics/field_effects/palettes/record_mix_lights.pal", ".gbapal");
+
+static const struct SpriteFrameImage sPicTable_RecordMixLights[] =
+{
+    overworld_frame(sRecordMixLights_Gfx, 4, 1, 0),
+    overworld_frame(sRecordMixLights_Gfx, 4, 1, 1),
+    overworld_frame(sRecordMixLights_Gfx, 4, 1, 2),
+};
+
+static const struct SpritePalette sSpritePalette_RecordMixLights = {sRecordMixLights_Pal, 0x1000};
+
+static const union AnimCmd sAnim_RecordMixLights[] =
+{
+    ANIMCMD_FRAME(0, 30),
+    ANIMCMD_FRAME(1, 30),
+    ANIMCMD_FRAME(2, 30),
+    ANIMCMD_JUMP(0),
+};
+
+static const union AnimCmd *const sAnimTable_RecordMixLights[] =
+{
+    sAnim_RecordMixLights,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_RecordMixLights =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = 0x1000,
+    .oam = &gObjectEventBaseOam_32x8,
+    .anims = sAnimTable_RecordMixLights,
+    .images = sPicTable_RecordMixLights,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
+};
 
 static void SetCurrentSecretBase(void)
 {
-    SetCurrentSecretBaseFromPosition(&gPlayerFacingPosition, gMapHeader.events);
-    SetCurrentSecretBaseVar();
+    SetCurSecretBaseIdFromPosition(&gPlayerFacingPosition, gMapHeader.events);
+    TrySetCurSecretBaseIndex();
 }
 
 static void AdjustSecretPowerSpritePixelOffsets(void)
@@ -235,13 +344,13 @@ static void AdjustSecretPowerSpritePixelOffsets(void)
     }
 }
 
-
 bool8 SetUpFieldMove_SecretPower(void)
 {
     u8 behavior;
 
     CheckPlayerHasSecretBase();
-    if (gSpecialVar_Result == 1 || GetPlayerFacingDirection() != DIR_NORTH)
+
+    if (gSpecialVar_Result == TRUE || GetPlayerFacingDirection() != DIR_NORTH)
         return FALSE;
 
     GetXYCoordsOneStepInFrontOfPlayer(&gPlayerFacingPosition.x, &gPlayerFacingPosition.y);
@@ -276,13 +385,13 @@ bool8 SetUpFieldMove_SecretPower(void)
 
 static void FieldCallback_SecretBaseCave(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
-    ScriptContext_SetupScript(DoSecretBaseCaveFieldEffectScript);
+    gFieldEffectArguments[0] = gMonMenuSelection;
+    ScriptContext_SetupScript(SecretBase_EventScript_CaveUseSecretPower);
 }
 
 bool8 FldEff_UseSecretPowerCave(void)
 {
-    u8 taskId = oei_task_add();
+    u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (uintptr_t)StartSecretBaseCaveFieldEffect >> 16;
     gTasks[taskId].data[9] = (uintptr_t)StartSecretBaseCaveFieldEffect;
@@ -299,37 +408,36 @@ static void StartSecretBaseCaveFieldEffect(void)
 bool8 FldEff_SecretPowerCave(void)
 {
     AdjustSecretPowerSpritePixelOffsets();
-    CreateSprite(
-        &sSpriteTemplate_CaveEntrance,
-        gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
-        gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
-        148);
+    CreateSprite(&sSpriteTemplate_SecretPowerCave,
+                 gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
+                 gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
+                 148);
     return FALSE;
 }
 
-static void CaveEntranceSpriteCallback1(struct Sprite *sprite)
+static void SpriteCB_CaveEntranceInit(struct Sprite *sprite)
 {
     PlaySE(SE_M_ROCK_THROW);
+
     sprite->data[0] = 0;
-    sprite->callback = CaveEntranceSpriteCallback2;
+    sprite->callback = SpriteCB_CaveEntranceOpen;
 }
 
-static void CaveEntranceSpriteCallback2(struct Sprite *sprite)
+static void SpriteCB_CaveEntranceOpen(struct Sprite *sprite)
 {
     if (sprite->data[0] < 40)
     {
-        sprite->data[0]++;
-        if (sprite->data[0] == 20)
-            SetOpenedSecretBaseMetatile();
+        if (++sprite->data[0] == 20)
+            ToggleSecretBaseEntranceMetatile();
     }
     else
     {
         sprite->data[0] = 0;
-        sprite->callback = CaveEntranceSpriteCallbackEnd;
+        sprite->callback = SpriteCB_CaveEntranceEnd;
     }
 }
 
-static void CaveEntranceSpriteCallbackEnd(struct Sprite *sprite)
+static void SpriteCB_CaveEntranceEnd(struct Sprite *sprite)
 {
     FieldEffectStop(sprite, FLDEFF_SECRET_POWER_CAVE);
     ScriptContext_Enable();
@@ -337,13 +445,13 @@ static void CaveEntranceSpriteCallbackEnd(struct Sprite *sprite)
 
 static void FieldCallback_SecretBaseTree(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
-    ScriptContext_SetupScript(DoSecretBaseTreeFieldEffectScript);
+    gFieldEffectArguments[0] = gMonMenuSelection;
+    ScriptContext_SetupScript(SecretBase_EventScript_TreeUseSecretPower);
 }
 
 bool8 FldEff_UseSecretPowerTree(void)
 {
-    u8 taskId = oei_task_add();
+    u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (uintptr_t)StartSecretBaseTreeFieldEffect >> 16;
     gTasks[taskId].data[9] = (uintptr_t)StartSecretBaseTreeFieldEffect;
@@ -361,48 +469,49 @@ bool8 FldEff_SecretPowerTree(void)
 {
     s16 behavior = MapGridGetMetatileBehaviorAt(gPlayerFacingPosition.x, gPlayerFacingPosition.y) & 0xFFF;
 
-    if (behavior == MB_SECRET_BASE_SPOT_TREE_1)
+    if (behavior == MB_SECRET_BASE_SPOT_TREE_LEFT)
         gFieldEffectArguments[7] = 0;
 
-    if (behavior == MB_SECRET_BASE_SPOT_TREE_2)
+    if (behavior == MB_SECRET_BASE_SPOT_TREE_RIGHT)
         gFieldEffectArguments[7] = 2;
 
     AdjustSecretPowerSpritePixelOffsets();
-    CreateSprite(
-        &sSpriteTemplate_TreeEntrance,
-        gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
-        gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
-        148);
+
+    CreateSprite(&sSpriteTemplate_SecretPowerTree,
+                 gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
+                 gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
+                 148);
 
     if (gFieldEffectArguments[7] == 1 || gFieldEffectArguments[7] == 3)
-        SetOpenedSecretBaseMetatile();
+        ToggleSecretBaseEntranceMetatile();
 
     return FALSE;
 }
 
-static void TreeEntranceSpriteCallback1(struct Sprite *sprite)
+static void SpriteCB_TreeEntranceInit(struct Sprite *sprite)
 {
     PlaySE(SE_M_SCRATCH);
+
     sprite->animNum = gFieldEffectArguments[7];
     sprite->data[0] = 0;
-    sprite->callback = TreeEntranceSpriteCallback2;
+    sprite->callback = SpriteCB_TreeEntranceOpen;
 }
 
-static void TreeEntranceSpriteCallback2(struct Sprite *sprite)
+static void SpriteCB_TreeEntranceOpen(struct Sprite *sprite)
 {
     sprite->data[0]++;
 
     if (sprite->data[0] >= 40)
     {
         if (gFieldEffectArguments[7] == 0 || gFieldEffectArguments[7] == 2)
-            SetOpenedSecretBaseMetatile();
+            ToggleSecretBaseEntranceMetatile();
 
         sprite->data[0] = 0;
-        sprite->callback = TreeEntranceSpriteCallbackEnd;
+        sprite->callback = SpriteCB_TreeEntranceEnd;
     }
 }
 
-static void TreeEntranceSpriteCallbackEnd(struct Sprite *sprite)
+static void SpriteCB_TreeEntranceEnd(struct Sprite *sprite)
 {
     FieldEffectStop(sprite, FLDEFF_SECRET_POWER_TREE);
     ScriptContext_Enable();
@@ -410,13 +519,13 @@ static void TreeEntranceSpriteCallbackEnd(struct Sprite *sprite)
 
 static void FieldCallback_SecretBaseShrub(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
-    ScriptContext_SetupScript(DoSecretBaseShrubFieldEffectScript);
+    gFieldEffectArguments[0] = gMonMenuSelection;
+    ScriptContext_SetupScript(SecretBase_EventScript_ShrubUseSecretPower);
 }
 
 bool8 FldEff_UseSecretPowerShrub(void)
 {
-    u8 taskId = oei_task_add();
+    u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (uintptr_t)StartSecretBaseShrubFieldEffect >> 16;
     gTasks[taskId].data[9] = (uintptr_t)StartSecretBaseShrubFieldEffect;
@@ -433,46 +542,48 @@ static void StartSecretBaseShrubFieldEffect(void)
 bool8 FldEff_SecretPowerShrub(void)
 {
     AdjustSecretPowerSpritePixelOffsets();
-    CreateSprite(
-        &sSpriteTemplate_ShrubEntrance,
-        gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
-        gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
-        148);
+
+    CreateSprite(&sSpriteTemplate_SecretPowerShrub,
+                 gSprites[gPlayerAvatar.spriteId].oam.x + gFieldEffectArguments[5],
+                 gSprites[gPlayerAvatar.spriteId].oam.y + gFieldEffectArguments[6],
+                 148);
+
     return FALSE;
 }
 
-static void ShrubEntranceSpriteCallback1(struct Sprite *sprite)
+static void SpriteCB_ShrubEntranceInit(struct Sprite *sprite)
 {
     PlaySE(SE_M_POISON_POWDER);
+
     sprite->data[0] = 0;
-    sprite->callback = ShrubEntranceSpriteCallback2;
+    sprite->callback = SpriteCB_ShrubEntranceOpen;
 }
 
-static void ShrubEntranceSpriteCallback2(struct Sprite *sprite)
+static void SpriteCB_ShrubEntranceOpen(struct Sprite *sprite)
 {
     if (sprite->data[0] < 40)
     {
         sprite->data[0]++;
+
         if (sprite->data[0] == 20)
-            SetOpenedSecretBaseMetatile();
+            ToggleSecretBaseEntranceMetatile();
     }
     else
     {
         sprite->data[0] = 0;
-        sprite->callback = ShrubEntranceSpriteCallbackEnd;
+        sprite->callback = SpriteCB_ShrubEntranceEnd;
     }
 }
 
-static void ShrubEntranceSpriteCallbackEnd(struct Sprite *sprite)
+static void SpriteCB_ShrubEntranceEnd(struct Sprite *sprite)
 {
     FieldEffectStop(sprite, FLDEFF_SECRET_POWER_SHRUB);
     ScriptContext_Enable();
 }
 
-#include "field_camera.h"
-#include "task.h"
-
-static void Task_SecretBasePCTurnOn(u8);
+#define tX     data[0]
+#define tY     data[1]
+#define tState data[2]
 
 u32 FldEff_SecretBasePCTurnOn(void)
 {
@@ -480,41 +591,46 @@ u32 FldEff_SecretBasePCTurnOn(void)
     u8 taskId;
 
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
-    taskId = CreateTask(Task_SecretBasePCTurnOn, 0);
-    gTasks[taskId].data[0] = x;
-    gTasks[taskId].data[1] = y;
-    gTasks[taskId].data[2] = 0;
 
-    return 0;
+    taskId = CreateTask(Task_SecretBasePCTurnOn, 0);
+    gTasks[taskId].tX = x;
+    gTasks[taskId].tY = y;
+    gTasks[taskId].tState = 0;
+
+    return FALSE;
 }
 
 static void Task_SecretBasePCTurnOn(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[2])
+    switch (tState)
     {
     case 4:
     case 12:
-        MapGridSetMetatileIdAt(data[0], data[1], 548);
-        CurrentMapDrawMetatileAt(data[0], data[1]);
+        MapGridSetMetatileIdAt(tX, tY, METATILE_SecretBase_PC_On);
+        CurrentMapDrawMetatileAt(tX, tY);
         break;
     case 8:
     case 16:
-        MapGridSetMetatileIdAt(data[0], data[1], 544);
-        CurrentMapDrawMetatileAt(data[0], data[1]);
+        MapGridSetMetatileIdAt(tX, tY, METATILE_SecretBase_PC);
+        CurrentMapDrawMetatileAt(tX, tY);
         break;
     case 20:
-        MapGridSetMetatileIdAt(data[0], data[1], 548);
-        CurrentMapDrawMetatileAt(data[0], data[1]);
-        FieldEffectActiveListRemove(FLDEFF_SECRET_BASE_PC_TURN_ON);
+        MapGridSetMetatileIdAt(tX, tY, METATILE_SecretBase_PC_On);
+        CurrentMapDrawMetatileAt(tX, tY);
+        FieldEffectActiveListRemove(FLDEFF_PCTURN_ON);
         ScriptContext_Enable();
         DestroyTask(taskId);
         return;
     }
 
-    data[2]++;
+    tState++;
 }
+
+#undef tX
+#undef tY
+#undef tState
 
 void DoSecretBasePCTurnOffEffect(void)
 {
@@ -524,81 +640,12 @@ void DoSecretBasePCTurnOffEffect(void)
     PlaySE(SE_PC_OFF);
 
     if (!VarGet(VAR_CURRENT_SECRET_BASE))
-        MapGridSetMetatileIdAt(x, y, 3616);
+        MapGridSetMetatileIdAt(x, y, METATILE_SecretBase_PC | MAPGRID_IMPASSABLE);
     else
-        MapGridSetMetatileIdAt(x, y, 3617);
+        MapGridSetMetatileIdAt(x, y, METATILE_SecretBase_RegisterPC | MAPGRID_IMPASSABLE);
 
     CurrentMapDrawMetatileAt(x, y);
 }
-
-#include "event_object_movement.h"
-#include "string_util.h"
-#include "strings.h"
-#include "text.h"
-
-extern const u8 sSecretPowerDecorationGfx0[];
-extern const u8 sSecretPowerDecorationGfx1[];
-extern const u8 sSecretPowerDecorationGfx2[];
-extern const u16 gTilesetPalettes_SecretBase[][16];
-
-const struct OamData gOamData_AffineOff_ObjNormal_16x32_4 =
-{
-    .y = 0,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 2,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 2,
-    .tileNum = 0,
-    .priority = 2,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-
-const union AnimCmd gFldeffDecorationSpriteAnim001[] =
-{
-    ANIMCMD_FRAME(0, 6),
-    ANIMCMD_FRAME(1, 6),
-    ANIMCMD_FRAME(2, 6),
-    ANIMCMD_END,
-};
-
-const union AnimCmd *const gFldeffDecorationSpriteAnimTable001[] =
-{
-    gFldeffDecorationSpriteAnim001,
-};
-
-const struct SpriteFrameImage gFldeffDecorationSpriteImageTable001[] =
-{
-    {sSecretPowerDecorationGfx0, 0x100},
-    {sSecretPowerDecorationGfx1, 0x100},
-    {sSecretPowerDecorationGfx2, 0x100},
-};
-
-void SpriteCB_SandPillar_0(struct Sprite *);
-void SpriteCB_SandPillar_1(struct Sprite *);
-void SpriteCB_SandPillar_2(struct Sprite *);
-const struct SpriteTemplate gFldeffDecorationSpriteTemplate001 =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 4110,
-    .oam = &gOamData_AffineOff_ObjNormal_16x32_4,
-    .anims = gFldeffDecorationSpriteAnimTable001,
-    .images = gFldeffDecorationSpriteImageTable001,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_SandPillar_0,
-};
-
-// This uses one of the secret base palettes, so there is no "09.pal" file.
-const struct SpritePalette gFieldEffectObjectPaletteInfo9 = {gTilesetPalettes_SecretBase[5], 0x100E};
-
-extern const struct SpriteTemplate *const gFieldEffectObjectTemplatePointers[36];
-
-static void Task_PopSecretBaseBalloon(u8);
-static void DoBalloonSoundEffect(s16);
 
 void PopSecretBaseBalloon(s16 metatileId, s16 x, s16 y)
 {
@@ -615,7 +662,7 @@ static void Task_PopSecretBaseBalloon(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    if (data[3]  == 6)
+    if (data[3] == 6)
         data[3] = 0;
     else
         data[3]++;
@@ -624,8 +671,10 @@ static void Task_PopSecretBaseBalloon(u8 taskId)
     {
         if (data[4] == 2)
             DoBalloonSoundEffect(data[0]);
+
         MapGridSetMetatileIdAt(data[1], data[2], data[0] + data[4]);
         CurrentMapDrawMetatileAt(data[1], data[2]);
+
         if (data[4] == 3)
             DestroyTask(taskId);
         else
@@ -637,16 +686,16 @@ static void DoBalloonSoundEffect(s16 metatileId)
 {
     switch (metatileId)
     {
-    case 824:
+    case METATILE_SecretBase_RedBalloon:
         PlaySE(SE_BALLOON_RED);
         break;
-    case 828:
+    case METATILE_SecretBase_BlueBalloon:
         PlaySE(SE_BALLOON_BLUE);
         break;
-    case 832:
+    case METATILE_SecretBase_YellowBalloon:
         PlaySE(SE_BALLOON_YELLOW);
         break;
-    case 552:
+    case METATILE_SecretBase_MudBall:
         PlaySE(SE_MUD_BALL);
         break;
     }
@@ -665,8 +714,8 @@ bool8 FldEff_Nop48(void)
 static void DoSecretBaseBreakableDoorEffect(s16 x, s16 y)
 {
     PlaySE(SE_BREAKABLE_DOOR);
-    MapGridSetMetatileIdAt(x, y, 630);
-    MapGridSetMetatileIdAt(x, y - 1, 622);
+    MapGridSetMetatileIdAt(x, y, METATILE_SecretBase_BreakableDoor_BottomOpen);
+    MapGridSetMetatileIdAt(x, y - 1, METATILE_SecretBase_BreakableDoor_TopOpen);
     CurrentMapDrawMetatileAt(x, y);
     CurrentMapDrawMetatileAt(x, y - 1);
 }
@@ -687,6 +736,7 @@ static void Task_ShatterSecretBaseBreakableDoor(u8 taskId)
 void ShatterSecretBaseBreakableDoor(s16 x, s16 y)
 {
     u8 dir = GetPlayerFacingDirection();
+
     if (dir == DIR_SOUTH)
     {
         DoSecretBaseBreakableDoorEffect(x, y);
@@ -700,34 +750,35 @@ void ShatterSecretBaseBreakableDoor(s16 x, s16 y)
     }
 }
 
+#define tMetatileID data[0]
 static void Task_SecretBaseMusicNoteMatSound(u8 taskId)
 {
     if (gTasks[taskId].data[1] == 7)
     {
-        switch (gTasks[taskId].data[0]) // metatileId
+        switch (gTasks[taskId].tMetatileID)
         {
-        case 632:
+        case METATILE_SecretBase_NoteMat_C_Low:
             PlaySE(SE_NOTE_C);
             break;
-        case 633:
+        case METATILE_SecretBase_NoteMat_D:
             PlaySE(SE_NOTE_D);
             break;
-        case 634:
+        case METATILE_SecretBase_NoteMat_E:
             PlaySE(SE_NOTE_E);
             break;
-        case 635:
+        case METATILE_SecretBase_NoteMat_F:
             PlaySE(SE_NOTE_F);
             break;
-        case 636:
+        case METATILE_SecretBase_NoteMat_G:
             PlaySE(SE_NOTE_G);
             break;
-        case 637:
+        case METATILE_SecretBase_NoteMat_A:
             PlaySE(SE_NOTE_A);
             break;
-        case 638:
+        case METATILE_SecretBase_NoteMat_B:
             PlaySE(SE_NOTE_B);
             break;
-        case 691:
+        case METATILE_SecretBase_NoteMat_C_High:
             PlaySE(SE_NOTE_C_HIGH);
             break;
         }
@@ -743,15 +794,19 @@ static void Task_SecretBaseMusicNoteMatSound(u8 taskId)
 void PlaySecretBaseMusicNoteMatSound(s16 metatileId)
 {
     u8 taskId = CreateTask(Task_SecretBaseMusicNoteMatSound, 5);
-    gTasks[taskId].data[0] = metatileId;
+
+    gTasks[taskId].tMetatileID = metatileId;
     gTasks[taskId].data[1] = 0;
 }
+#undef tMetatileID
 
-void SpriteCB_GlitterMatSparkle(struct Sprite *sprite)
+static void SpriteCB_GlitterMatSparkle(struct Sprite *sprite)
 {
     sprite->data[0]++;
+
     if (sprite->data[0] == 8)
         PlaySE(SE_M_HEAL_BELL);
+
     if (sprite->data[0] >= 32)
         DestroySprite(sprite);
 }
@@ -762,8 +817,9 @@ void DoSecretBaseGlitterMatSparkle(void)
     s16 y = gObjectEvents[gPlayerAvatar.objectEventId].currentCoords.y;
     u8 spriteId;
 
-    SetFieldEffectScreenPosition(&x, &y, 8, 4);
-    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[22], x, y, 0);
+    SetSpritePosToOffsetMapCoords(&x, &y, 8, 4);
+
+    spriteId = CreateSpriteAtEnd(gFieldEffectObjectTemplatePointers[FLDEFFOBJ_SPARKLE], x, y, 0);
     if (spriteId != MAX_SPRITES)
     {
         gSprites[spriteId].coordOffsetEnabled = TRUE;
@@ -780,59 +836,66 @@ bool8 FldEff_SandPillar(void)
 
     LockPlayerFieldControls();
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
+
     gFieldEffectArguments[5] = x;
     gFieldEffectArguments[6] = y;
 
     switch (GetPlayerFacingDirection())
     {
     case DIR_SOUTH:
-        CreateSprite(
-            &gFldeffDecorationSpriteTemplate001,
-            gSprites[gPlayerAvatar.spriteId].oam.x + 8,
-            gSprites[gPlayerAvatar.spriteId].oam.y + 32,
-            0);
+        CreateSprite(&sSpriteTemplate_SandPillar,
+                     gSprites[gPlayerAvatar.spriteId].oam.x + 8,
+                     gSprites[gPlayerAvatar.spriteId].oam.y + 32,
+                     0);
+
         break;
+
     case DIR_NORTH:
-        CreateSprite(
-            &gFldeffDecorationSpriteTemplate001,
-            gSprites[gPlayerAvatar.spriteId].oam.x + 8,
-            gSprites[gPlayerAvatar.spriteId].oam.y,
-            148);
+        CreateSprite(&sSpriteTemplate_SandPillar,
+                     gSprites[gPlayerAvatar.spriteId].oam.x + 8,
+                     gSprites[gPlayerAvatar.spriteId].oam.y,
+                     148);
+
         break;
+
     case DIR_WEST:
-        CreateSprite(
-            &gFldeffDecorationSpriteTemplate001,
-            gSprites[gPlayerAvatar.spriteId].oam.x - 8,
-            gSprites[gPlayerAvatar.spriteId].oam.y + 16,
-            148);
+        CreateSprite(&sSpriteTemplate_SandPillar,
+                     gSprites[gPlayerAvatar.spriteId].oam.x - 8,
+                     gSprites[gPlayerAvatar.spriteId].oam.y + 16,
+                     148);
+
         break;
+
     case DIR_EAST:
-        CreateSprite(
-            &gFldeffDecorationSpriteTemplate001,
-            gSprites[gPlayerAvatar.spriteId].oam.x + 24,
-            gSprites[gPlayerAvatar.spriteId].oam.y + 16,
-            148);
+        CreateSprite(&sSpriteTemplate_SandPillar,
+                     gSprites[gPlayerAvatar.spriteId].oam.x + 24,
+                     gSprites[gPlayerAvatar.spriteId].oam.y + 16,
+                     148);
+
         break;
     }
 
     return FALSE;
 }
 
-void SpriteCB_SandPillar_0(struct Sprite *sprite)
+static void SpriteCB_SandPillar_BreakTop(struct Sprite *sprite)
 {
     PlaySE(SE_M_ROCK_THROW);
-    if (MapGridGetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1) == 646)
-        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1, 3586);
+
+    if (MapGridGetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1) == METATILE_SecretBase_SandOrnament_TopWall)
+        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1, METATILE_SecretBase_Wall_TopMid | MAPGRID_IMPASSABLE);
     else
-        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1, 644);
-    MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6], 522);
+        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1, METATILE_SecretBase_SandOrnament_BrokenTop);
+
+    MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6], METATILE_SecretBase_Ground);
     CurrentMapDrawMetatileAt(gFieldEffectArguments[5], gFieldEffectArguments[6] - 1);
     CurrentMapDrawMetatileAt(gFieldEffectArguments[5], gFieldEffectArguments[6]);
+
     sprite->data[0] = 0;
-    sprite->callback = SpriteCB_SandPillar_1;
+    sprite->callback = SpriteCB_SandPillar_BreakBase;
 }
 
-void SpriteCB_SandPillar_1(struct Sprite *sprite)
+static void SpriteCB_SandPillar_BreakBase(struct Sprite *sprite)
 {
     if (sprite->data[0] < 18)
     {
@@ -840,20 +903,20 @@ void SpriteCB_SandPillar_1(struct Sprite *sprite)
     }
     else
     {
-        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6], 3724);
+        MapGridSetMetatileIdAt(gFieldEffectArguments[5], gFieldEffectArguments[6], METATILE_SecretBase_SandOrnament_BrokenBase | MAPGRID_IMPASSABLE);
         CurrentMapDrawMetatileAt(gFieldEffectArguments[5], gFieldEffectArguments[6]);
         sprite->data[0] = 0;
-        sprite->callback = SpriteCB_SandPillar_2;
+        sprite->callback = SpriteCB_SandPillar_End;
     }
 }
 
-void SpriteCB_SandPillar_2(struct Sprite *sprite)
+static void SpriteCB_SandPillar_End(struct Sprite *sprite)
 {
     FieldEffectStop(sprite, FLDEFF_SAND_PILLAR);
     ScriptContext_Enable();
 }
 
-void GetShieldToyTVDecorationInfo(void)
+void InteractWithShieldOrTVDecoration(void)
 {
     s16 x, y;
     s32 metatileId;
@@ -864,110 +927,106 @@ void GetShieldToyTVDecorationInfo(void)
 
     switch (metatileId)
     {
-    case 822:
+    case METATILE_SecretBase_GoldShield_Base1:
         ConvertIntToDecimalStringN(gStringVar1, 100, STR_CONV_MODE_LEFT_ALIGN, 3);
-        StringCopy(gStringVar2, gSecretBaseText_GoldRank);
+        StringCopy(gStringVar2, gText_Gold);
+
         gSpecialVar_Result = 0;
         break;
-    case 734:
+    case METATILE_SecretBase_SilverShield_Base1:
         ConvertIntToDecimalStringN(gStringVar1, 50, STR_CONV_MODE_LEFT_ALIGN, 2);
-        StringCopy(gStringVar2, gSecretBaseText_SilverRank);
+        StringCopy(gStringVar2, gText_Silver);
+
         gSpecialVar_Result = 0;
         break;
-    case 756:
+    case METATILE_SecretBase_TV:
         gSpecialVar_Result = 1;
         break;
-    case 757:
+    case METATILE_SecretBase_RoundTV:
         gSpecialVar_Result = 2;
         break;
-    case 758:
+    case METATILE_SecretBase_CuteTV:
         gSpecialVar_Result = 3;
         break;
     }
 }
 
-#include "fldeff_misc.h"
+#define tState  data[0]
+#define tMosaic data[1]
 
 static void Task_FieldPoisonEffect(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
     case 0:
-        data[1] += 2;
-        if (data[1] > 8)
-        {
-            data[0]++;
-        }
+        tMosaic += 2;
+        if (tMosaic > 8)
+            tState++;
         break;
     case 1:
-        data[1] -= 2;
-        if (data[1] == 0)
-        {
-            data[0]++;
-        }
+        tMosaic -= 2;
+        if (tMosaic == 0)
+            tState++;
         break;
     case 2:
         DestroyTask(taskId);
         return;
     }
-
-    REG_MOSAIC = (data[1] << 4) | data[1];
+    REG_MOSAIC = (tMosaic << 4) | tMosaic;
 }
 
-void FldeffPoison_Start(void)
+#undef tState
+#undef tMosaic
+
+void FldEffPoison_Start(void)
 {
     PlaySE(SE_FIELD_POISON);
     CreateTask(Task_FieldPoisonEffect, 80);
 }
 
-bool32 FldeffPoison_IsActive(void)
+bool32 FldEffPoison_IsActive(void)
 {
     return FuncIsActiveTask(Task_FieldPoisonEffect);
 }
 
-static void Task_WateringBerryTreeAnim_0(u8);
-static void Task_WateringBerryTreeAnim_1(u8);
-static void Task_WateringBerryTreeAnim_2(u8);
-static void Task_WateringBerryTreeAnim_3(u8);
-
-static void Task_WateringBerryTreeAnim_0(u8 taskId)
+static void Task_WateringBerryTreeAnim(u8 taskId)
 {
-    gTasks[taskId].func = Task_WateringBerryTreeAnim_1;
+    gTasks[taskId].func = Task_WateringBerryTreeAnim_Start;
 }
 
-static void Task_WateringBerryTreeAnim_1(u8 taskId)
+static void Task_WateringBerryTreeAnim_Start(u8 taskId)
 {
     struct ObjectEvent *playerObjEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
+
     if (!ObjectEventIsMovementOverridden(playerObjEvent)
         || ObjectEventClearHeldMovementIfFinished(playerObjEvent))
     {
+        // Start watering
         SetPlayerAvatarWatering(GetPlayerFacingDirection());
         ObjectEventSetHeldMovement(playerObjEvent, GetWalkInPlaceNormalMovementAction(GetPlayerFacingDirection()));
-        gTasks[taskId].func = Task_WateringBerryTreeAnim_2;
+        gTasks[taskId].func = Task_WateringBerryTreeAnim_Continue;
     }
 }
 
-static void Task_WateringBerryTreeAnim_2(u8 taskId)
+static void Task_WateringBerryTreeAnim_Continue(u8 taskId)
 {
     struct ObjectEvent *playerObjEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
+
     if (ObjectEventClearHeldMovementIfFinished(playerObjEvent))
     {
         s16 value = gTasks[taskId].data[1]++;
 
+        // Continue holding watering action 10 times, then end
         if (value < 10)
-        {
             ObjectEventSetHeldMovement(playerObjEvent, GetWalkInPlaceNormalMovementAction(GetPlayerFacingDirection()));
-        }
         else
-        {
-            gTasks[taskId].func = Task_WateringBerryTreeAnim_3;
-        }
+            gTasks[taskId].func = Task_WateringBerryTreeAnim_End;
     }
 }
 
-static void Task_WateringBerryTreeAnim_3(u8 taskId)
+static void Task_WateringBerryTreeAnim_End(u8 taskId)
 {
     SetPlayerAvatarTransitionFlags(GetPlayerAvatarFlags());
     DestroyTask(taskId);
@@ -976,58 +1035,17 @@ static void Task_WateringBerryTreeAnim_3(u8 taskId)
 
 void DoWateringBerryTreeAnim(void)
 {
-    CreateTask(Task_WateringBerryTreeAnim_0, 80);
+    CreateTask(Task_WateringBerryTreeAnim, 80);
 }
 
-#include "sprite.h"
-
-extern const struct OamData gFieldOamData_32x8;
-
-static const u8 sRecordMixingEffectGfx0[] = INCBIN_U8("graphics/unknown_sprites/83D2860/0.4bpp");
-static const u8 sRecordMixingEffectGfx1[] = INCBIN_U8("graphics/unknown_sprites/83D2860/1.4bpp");
-static const u8 sRecordMixingEffectGfx2[] = INCBIN_U8("graphics/unknown_sprites/83D2860/2.4bpp");
-static const u16 sPalette_3D2840[] = INCBIN_U16("graphics/unknown/unknown_3D2840.gbapal");
-
-static const struct SpriteFrameImage sBattleTransitionSpriteImageTable001[] =
-{
-    { sRecordMixingEffectGfx0, sizeof(sRecordMixingEffectGfx0) },
-    { sRecordMixingEffectGfx1, sizeof(sRecordMixingEffectGfx1) },
-    { sRecordMixingEffectGfx2, sizeof(sRecordMixingEffectGfx2) },
-};
-
-static const struct SpritePalette sRecordMixingSpritePalette = { sPalette_3D2840, 0x1000 };
-
-static const union AnimCmd sFldeffRecordmixingSpriteAnim001[] =
-{
-    ANIMCMD_FRAME(0, 30),
-    ANIMCMD_FRAME(1, 30),
-    ANIMCMD_FRAME(2, 30),
-    ANIMCMD_JUMP(0),
-};
-
-static const union AnimCmd *const sFldeffRecordmixingSpriteAnimTable001[] =
-{
-    sFldeffRecordmixingSpriteAnim001,
-};
-
-static const struct SpriteTemplate sFldeffRecordmixingSpriteTemplate001 =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 0x1000,
-    .oam = &gFieldOamData_32x8,
-    .anims = sFldeffRecordmixingSpriteAnimTable001,
-    .images = sBattleTransitionSpriteImageTable001,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallbackDummy,
-};
-
-u8 CreateRecordMixingSprite(void)
+// The lights that blink on the counter when mixing records in the cable club
+u8 CreateRecordMixingLights(void)
 {
     u8 spriteId;
 
-    LoadSpritePalette(&sRecordMixingSpritePalette);
+    LoadSpritePalette(&sSpritePalette_RecordMixLights);
 
-    spriteId = CreateSprite(&sFldeffRecordmixingSpriteTemplate001, 0, 0, 82);
+    spriteId = CreateSprite(&sSpriteTemplate_RecordMixLights, 0, 0, 82);
 
     if (spriteId == MAX_SPRITES)
     {
@@ -1041,17 +1059,16 @@ u8 CreateRecordMixingSprite(void)
         sprite->x += 16;
         sprite->y += 2;
     }
-
     return spriteId;
 }
 
-void DestroyRecordMixingSprite(void)
+void DestroyRecordMixingLights(void)
 {
     int i;
 
     for (i = 0; i < MAX_SPRITES; i++)
     {
-        if (gSprites[i].template == &sFldeffRecordmixingSpriteTemplate001)
+        if (gSprites[i].template == &sSpriteTemplate_RecordMixLights)
         {
             FreeSpritePalette(&gSprites[i]);
             DestroySprite(&gSprites[i]);

@@ -1,36 +1,35 @@
 #include "global.h"
-#include "constants/heal_locations.h"
-#include "script_pokemon_util.h"
+#include "main.h"
+#include "credits.h"
 #include "event_data.h"
 #include "hall_of_fame.h"
 #include "load_save.h"
-#include "main.h"
 #include "overworld.h"
+#include "script_pokemon_util.h"
 #include "pokemon.h"
-
-extern bool8 gHasHallOfFameRecords;
+#include "constants/heal_locations.h"
 
 int GameClear(void)
 {
     int i;
     bool32 ribbonGet;
 
-    ScrSpecial_HealPlayerParty();
+    HealPlayerParty();
 
     if (FlagGet(FLAG_SYS_GAME_CLEAR) == TRUE)
     {
-        gHasHallOfFameRecords = 1;
+        gHasHallOfFameRecords = TRUE;
     }
     else
     {
-        gHasHallOfFameRecords = 0;
+        gHasHallOfFameRecords = FALSE;
         FlagSet(FLAG_SYS_GAME_CLEAR);
     }
 
-    if (!GetGameStat(GAME_STAT_FIRST_HOF_PLAY_TIME))
+    if (GetGameStat(GAME_STAT_FIRST_HOF_PLAY_TIME) == 0)
         SetGameStat(GAME_STAT_FIRST_HOF_PLAY_TIME, (gSaveBlock2.playTimeHours << 16) | (gSaveBlock2.playTimeMinutes << 8) | gSaveBlock2.playTimeSeconds);
 
-    SetSecretBase2Field_9();
+    SetContinueGameWarpStatus();
 
     if (gSaveBlock2.playerGender == MALE)
         SetContinueGameWarpToHealLocation(HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F);
@@ -39,16 +38,16 @@ int GameClear(void)
 
     ribbonGet = FALSE;
 
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < PARTY_SIZE; i++)
     {
-        u8 val;
-        u8 *ptr = &val;
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SANITY_BIT2)
-         && !GetMonData(&gPlayerParty[i], MON_DATA_SANITY_BIT3)
-         && !GetMonData(&gPlayerParty[i], MON_DATA_CHAMPION_RIBBON))
+        struct Pokemon *mon = &gPlayerParty[i];
+
+        if (GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES)
+         && !GetMonData(mon, MON_DATA_SANITY_IS_EGG)
+         && !GetMonData(mon, MON_DATA_CHAMPION_RIBBON))
         {
-            *ptr = 1;
-            SetMonData(&gPlayerParty[i], MON_DATA_CHAMPION_RIBBON, ptr);
+            u8 val[1] = {TRUE};
+            SetMonData(mon, MON_DATA_CHAMPION_RIBBON, val);
             ribbonGet = TRUE;
         }
     }
@@ -63,8 +62,8 @@ int GameClear(void)
     return 0;
 }
 
-int sp0C8_whiteout_maybe(void)
+bool8 SetCB2WhiteOut(void)
 {
     SetMainCallback2(CB2_WhiteOut);
-    return 0;
+    return FALSE;
 }

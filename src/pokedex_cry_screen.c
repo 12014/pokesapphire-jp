@@ -1,15 +1,33 @@
 #include "global.h"
+#include "ewram.h"
 #include "m4a.h"
 #include "main.h"
-#include "pokedex_cry_screen.h"
 #include "palette.h"
-#include "sprite.h"
-#include "ewram.h"
-#include "trig.h"
+#include "pokedex_cry_screen.h"
 #include "sound.h"
+#include "sprite.h"
+#include "trig.h"
+#include "constants/sound.h"
 
-extern struct SoundInfo gSoundInfo;
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
+// Cry meter needle positions
+//
+//          0
+//    32   .  .  -32
+//      .        .
+// 64  .          . -64
+//     .          .
+//      .        .
+//    96   .  .  -96
+//         127
+//
+#define MIN_NEEDLE_POS  32
+#define MAX_NEEDLE_POS -32
+
+#define NEEDLE_MOVE_INCREMENT  5
+
+#define WAVEFORM_WINDOW_HEIGHT 56
+
+#define TAG_NEEDLE 0x2000
 
 struct PokedexCryMeterNeedle {
     s8 rotation;
@@ -20,7 +38,7 @@ struct PokedexCryMeterNeedle {
 
 struct PokedexCryScreen
 {
-    u8 cryWaveformBuffer[0x10];
+    u8 cryWaveformBuffer[16];
     u8 cryState;
     u8 playhead;
     u8 waveformPreviousY;
@@ -31,28 +49,28 @@ struct PokedexCryScreen
     u8 cryRepeatDelay;
 };
 
-void PlayCryScreenCry(u16 species);
-void BufferCryWaveformSegment(void);
-void DrawWaveformFlatline(void);
-void AdvancePlayhead(u8 bgId);
-void DrawWaveformSegment(u8 position, u8 amplitude);
-void DrawWaveformWindow(void);
-void ShiftWaveformOver(u8 bgId, s16 pos, u8 axis);
-void SpriteCB_CryMeterNeedle(struct Sprite *);
-void SetCryMeterNeedleTarget(s8);
+static void PlayCryScreenCry(u16 species);
+static void BufferCryWaveformSegment(void);
+static void DrawWaveformFlatline(void);
+static void AdvancePlayhead(u8 bgId);
+static void DrawWaveformSegment(u8 position, u8 amplitude);
+static void DrawWaveformWindow(void);
+static void ShiftWaveformOver(u8 bgId, s16 offset, bool8 rsVertical);
+static void SpriteCB_CryMeterNeedle(struct Sprite *sprite);
+static void SetCryMeterNeedleTarget(s8 offset);
 
-u8 gDexCryScreenState;
+// IWRAM common
+COMMON_DATA u8 gDexCryScreenState = 0;
 
-// data/pokedex_cry_screen.o
-
-const u16 CryMeterNeedlePalette[] = INCBIN_U16("graphics/pokedex/cry_meter_needle.gbapal");
-const u8 CryMeterNeedleTiles[] = INCBIN_U8("graphics/pokedex/cry_meter_needle.4bpp");
+static const u16 sCryMeterNeedle_Pal[] = INCGFX_U16("graphics/pokedex/cry_meter_needle.png", ".gbapal");
+static const u8 sCryMeterNeedle_Gfx[] = INCGFX_U8("graphics/pokedex/cry_meter_needle.png", ".4bpp");
 
 const u16 gCryMeter_Tilemap[] = INCBIN_U16("graphics/pokedex/cry_meter_map.bin");
-const u16 gCryMeter_Pal[] = INCBIN_U16("graphics/pokedex/cry_meter.gbapal");
-const u8 gCryMeter_Gfx[] = INCBIN_U8("graphics/pokedex/cry_meter.4bpp.lz");
+const u16 gCryMeter_Pal[] = INCGFX_U16("graphics/pokedex/cry_meter.png", ".gbapal");
+const u8 gCryMeter_Gfx[] = INCGFX_U8("graphics/pokedex/cry_meter.png", ".4bpp.lz");
 
-const u16 sWaveformOffsets[][72] = {
+static const u16 sWaveformOffsets[][72] =
+{
     {
         0x0000, 0x0004, 0x0008, 0x000C, 0x0010, 0x0014, 0x0018, 0x001C,
         0x0400, 0x0404, 0x0408, 0x040C, 0x0410, 0x0414, 0x0418, 0x041C,
@@ -136,65 +154,79 @@ const u16 sWaveformOffsets[][72] = {
     }
 };
 
-struct PokedexCryScreen * const gPokedexCryScreenPtr = &ePokedexCryScreen;
-const u16 sCryScreenBg_Pal[] = INCBIN_U16("graphics/pokedex/83FB6F8.gbapal");
-const u16 sCryScreenBg_Gfx[] = INCBIN_U16("graphics/pokedex/83FB718.4bpp");
+static struct PokedexCryScreen * const sDexCryScreen = &ePokedexCryScreen;
 
-const u8 sWaveformTileDataNybbleMasks[] = {0xF0, 0x0F};
+static const u16 sCryScreenBg_Pal[] = INCGFX_U16("graphics/pokedex/cry_screen_bg.pal", ".gbapal");
+static const u16 sCryScreenBg_Gfx[] = INCGFX_U16("graphics/pokedex/cry_screen_bg.png", ".4bpp");
+
+static const u8 sWaveformTileDataNybbleMasks[] = {0xF0, 0x0F};
 
 // Waveform is blue in the middle (8) grading to white at peaks (15)
 // Split into two arrays for the two vertical slice halves
-const u8 sWaveformColor[][16] = {
+static const u8 sWaveformColor[][16] =
+{
     {
-        0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08,
-        0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F
+        15,      14,      13,      12,      11,      10,       9,       8,
+         8,       9,      10,      11,      12,      13,      14,      15,
     }, {
-        0xF0, 0xE0, 0xD0, 0xC0, 0xB0, 0xA0, 0x90, 0x80,
-        0x80, 0x90, 0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0
+        15 << 4, 14 << 4, 13 << 4, 12 << 4, 11 << 4, 10 << 4,  9 << 4,  8 << 4,
+         8 << 4,  9 << 4, 10 << 4, 11 << 4, 12 << 4, 13 << 4, 14 << 4, 15 << 4,
     }
 };
 
-const u8 sWaveformColorTail[2] = {0, 0};
+static struct PokedexCryMeterNeedle * const sCryMeterNeedle = &ePokedexCryScreen2;
 
-struct PokedexCryMeterNeedle * const gPokedexCryScreenPtr2 = &ePokedexCryScreen2;
-
-const union AnimCmd sAnim_CryMeterNeedle_0[] = {
+static const union AnimCmd sSpriteAnim_CryMeterNeedle[] =
+{
     ANIMCMD_FRAME(0, 30),
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnimTable_CryMeterNeedle[] = { sAnim_CryMeterNeedle_0 };
+static const union AnimCmd *const sSpriteAnimTable_CryMeterNeedle[] =
+{
+    sSpriteAnim_CryMeterNeedle
+};
 
-const struct OamData sOamData_CryMeterNeedle = {
-    .y = 160,
+static const struct OamData sOamData_CryMeterNeedle =
+{
+    .y = DISPLAY_HEIGHT,
     .affineMode = ST_OAM_AFFINE_NORMAL,
-    .size = 3,
-    .priority = 1
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
 };
 
-const struct SpriteTemplate sSpriteTemplate_CryMeterNeedle = {
-    0x2000,
-    0x2000,
-    &sOamData_CryMeterNeedle,
-    sAnimTable_CryMeterNeedle,
-    NULL,
-    gDummySpriteAffineAnimTable,
-    SpriteCB_CryMeterNeedle
+static const struct SpriteTemplate sCryMeterNeedleSpriteTemplate =
+{
+    .tileTag = TAG_NEEDLE,
+    .paletteTag = TAG_NEEDLE,
+    .oam = &sOamData_CryMeterNeedle,
+    .anims = sSpriteAnimTable_CryMeterNeedle,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_CryMeterNeedle
 };
 
-const struct SpriteSheet gCryMeterNeedleSpriteSheets[] = {
-    {CryMeterNeedleTiles, 0x800, 0x2000},
+static const struct SpriteSheet sCryMeterNeedleSpriteSheets[] =
+{
+    {sCryMeterNeedle_Gfx, sizeof(sCryMeterNeedle_Gfx), TAG_NEEDLE},
     {}
 };
 
-const struct SpritePalette gCryMeterNeedleSpritePalettes[] = {
-    {CryMeterNeedlePalette, 0x2000},
+static const struct SpritePalette sCryMeterNeedleSpritePalettes[] =
+{
+    {sCryMeterNeedle_Pal, TAG_NEEDLE},
     {}
 };
 
 #define CRY_METER_MAP_WIDTH 10
 
-bool8 LoadCryWaveformWindow(struct CryScreenWindow *cry, u8 bgId)
+bool8 LoadCryWaveformWindow(struct CryScreenWindow *window, u8 bgId)
 {
     u8 i;
     u8 j;
@@ -206,159 +238,178 @@ bool8 LoadCryWaveformWindow(struct CryScreenWindow *cry, u8 bgId)
     switch (gDexCryScreenState)
     {
     case 0:
-        gPokedexCryScreenPtr->charBase = cry->charBase;
-        gPokedexCryScreenPtr->playStartPos = cry->yPos;
-        gPokedexCryScreenPtr->cryOverrideCountdown = 0;
-        gPokedexCryScreenPtr->cryRepeatDelay = 0;
-        gPokedexCryScreenPtr->cryState = 0;
-        gPokedexCryScreenPtr->waveformPreviousY = 28;
-        gPokedexCryScreenPtr->playhead = 0;
-        ShiftWaveformOver(bgId, -8 * cry->xPos, 1);
-        for (i = 0; i < 7; i++)
+        sDexCryScreen->charBase = window->charBase;
+        sDexCryScreen->playStartPos = window->yPos;
+        sDexCryScreen->cryOverrideCountdown = 0;
+        sDexCryScreen->cryRepeatDelay = 0;
+        sDexCryScreen->cryState = 0;
+        sDexCryScreen->waveformPreviousY = WAVEFORM_WINDOW_HEIGHT / 2;
+        sDexCryScreen->playhead = 0;
+        ShiftWaveformOver(bgId, -8 * window->xPos, TRUE);
+        for (i = 0; i < WAVEFORM_WINDOW_HEIGHT / TILE_HEIGHT; i++)
         {
             for (j = 0; j < 32; j++)
             {
-                DmaCopy16(3, sCryScreenBg_Gfx, &sCryWaveformWindowTiledata[((32 * i) + j) * 32], 32);
+                DmaCopy16(3, sCryScreenBg_Gfx, &sCryWaveformWindowTiledata[((32 * i) + j) * TILE_SIZE_4BPP], TILE_SIZE_4BPP);
             }
         }
+
         gDexCryScreenState++;
         break;
     case 1:
-        screenBase = cry->screenBase * 0x800;
-        tileNum = (cry->paletteNo << 12) + ((cry->charBase >> 5) & 0x1FF);
-        for (i = 0; i < 7; i++)
+        screenBase = window->screenBase * BG_SCREEN_SIZE;
+        tileNum = (window->paletteNo << 12) + ((window->charBase / TILE_SIZE_4BPP) & 0x1FF);
+        for (i = 0; i < WAVEFORM_WINDOW_HEIGHT / TILE_HEIGHT; i++)
         {
             for (j = 0; j < 32; j++)
             {
                 *((u16 *)(VRAM + (2 * j) + (64 * i) + screenBase)) = tileNum++;
             }
         }
-        for (position = 0; position < gPokedexCryScreenPtr->playStartPos * 8; position++)
-        {
+
+        for (position = 0; position < sDexCryScreen->playStartPos * 8; position++)
             DrawWaveformSegment(position, 0);
-        }
+
         gDexCryScreenState++;
         break;
     case 2:
         DrawWaveformWindow();
-        LoadPalette(sCryScreenBg_Pal, cry->paletteNo * 16, 32);
+        LoadPalette(sCryScreenBg_Pal, BG_PLTT_ID(window->paletteNo), PLTT_SIZE_4BPP);
         finished = TRUE;
         break;
     }
+
     return finished;
 }
 
 void UpdateCryWaveformWindow(u8 bgId)
 {
-    u8 r4;
+    u8 waveformIdx;
+
     DrawWaveformWindow();
     AdvancePlayhead(bgId);
-    if (gPokedexCryScreenPtr->cryRepeatDelay)
-        gPokedexCryScreenPtr->cryRepeatDelay--;
-    if (gPokedexCryScreenPtr->cryOverrideCountdown && !--gPokedexCryScreenPtr->cryOverrideCountdown)
+
+    // Cry cant be replayed until this counter is done
+    if (sDexCryScreen->cryRepeatDelay)
+        sDexCryScreen->cryRepeatDelay--;
+
+    // Once a cry replay has started, it waits for this countdown before playing
+    if (sDexCryScreen->cryOverrideCountdown)
     {
-        PlayCryScreenCry(gPokedexCryScreenPtr->species);
+        sDexCryScreen->cryOverrideCountdown--;
+        if (!sDexCryScreen->cryOverrideCountdown)
+        {
+            PlayCryScreenCry(sDexCryScreen->species);
+            DrawWaveformFlatline();
+            return;
+        }
+    }
+
+    // No cry playing
+    if (sDexCryScreen->cryState == 0)
+    {
         DrawWaveformFlatline();
         return;
     }
-    if (gPokedexCryScreenPtr->cryState == 0)
-    {
-        DrawWaveformFlatline();
-        return;
-    }
-    if (gPokedexCryScreenPtr->cryState == 1)
+
+    // Cry playing, buffer waveform
+    if (sDexCryScreen->cryState == 1)
     {
         BufferCryWaveformSegment();
     }
-    else if (gPokedexCryScreenPtr->cryState > 8)
+    else if (sDexCryScreen->cryState > 8)
     {
+        // Buffered waveform exhausted, end or buffer more
         if (!IsCryPlaying())
         {
             DrawWaveformFlatline();
-            gPokedexCryScreenPtr->cryState = 0;
+            sDexCryScreen->cryState = 0;
             return;
         }
+
         BufferCryWaveformSegment();
-        gPokedexCryScreenPtr->cryState = 1;
+        sDexCryScreen->cryState = 1;
     }
-    r4 = 2 * (gPokedexCryScreenPtr->cryState - 1);
-    DrawWaveformSegment(gPokedexCryScreenPtr->playStartPos * 8 + gPokedexCryScreenPtr->playhead - 2,
-        gPokedexCryScreenPtr->cryWaveformBuffer[r4]);
-    DrawWaveformSegment(gPokedexCryScreenPtr->playStartPos * 8 + gPokedexCryScreenPtr->playhead - 1,
-        gPokedexCryScreenPtr->cryWaveformBuffer[r4 + 1]);
-    gPokedexCryScreenPtr->cryState++;
+
+    // Draw cry
+    waveformIdx = 2 * (sDexCryScreen->cryState - 1);
+    DrawWaveformSegment(sDexCryScreen->playStartPos * 8 + sDexCryScreen->playhead - 2, sDexCryScreen->cryWaveformBuffer[waveformIdx]);
+    DrawWaveformSegment(sDexCryScreen->playStartPos * 8 + sDexCryScreen->playhead - 1, sDexCryScreen->cryWaveformBuffer[waveformIdx + 1]);
+    sDexCryScreen->cryState++;
 }
 
 void CryScreenPlayButton(u16 species)
 {
-    if (gMPlayInfo_BGM.status & MUSICPLAYER_STATUS_PAUSE && !gPokedexCryScreenPtr->cryOverrideCountdown)
+    if (gMPlayInfo_BGM.status & MUSICPLAYER_STATUS_PAUSE && !sDexCryScreen->cryOverrideCountdown)
     {
-        if (!gPokedexCryScreenPtr->cryRepeatDelay)
+        if (!sDexCryScreen->cryRepeatDelay)
         {
-            gPokedexCryScreenPtr->cryRepeatDelay = 4;
+            sDexCryScreen->cryRepeatDelay = 4;
             if (IsCryPlaying() == TRUE)
             {
                 StopCry();
-                gPokedexCryScreenPtr->species = species;
-                gPokedexCryScreenPtr->cryOverrideCountdown = 2;
+                sDexCryScreen->species = species;
+                sDexCryScreen->cryOverrideCountdown = 2;
             }
             else
+            {
                 PlayCryScreenCry(species);
+            }
         }
     }
 }
 
-void PlayCryScreenCry(u16 species)
+static void PlayCryScreenCry(u16 species)
 {
-    PlayCry2(species, 0, 125, 10);
-    gPokedexCryScreenPtr->cryState = 1;
+    PlayCry_NormalNoDucking(species, 0, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL);
+    sDexCryScreen->cryState = 1;
 }
 
-#define GetSrcBufferForCryWaveformSegment(counter) ({ \
-    const s8 * p;                     \
-    if ((counter) < 2)                \
-        p = gSoundInfo.pcmBuffer;     \
-    else                              \
-        p = gSoundInfo.pcmBuffer + (gSoundInfo.pcmDmaPeriod + 1 - gPcmDmaCounter) * gSoundInfo.pcmSamplesPerVBlank; \
-    p + PCM_DMA_BUF_SIZE;             \
-})
-
-void BufferCryWaveformSegment(void)
+static void BufferCryWaveformSegment(void)
 {
-    const s8 * src;
     u8 i;
+    const s8 *baseBuffer;
+    const s8 *buffer;
 
-    src = GetSrcBufferForCryWaveformSegment(gPcmDmaCounter);
-    for (i = 0; i < 16; i++)
-        gPokedexCryScreenPtr->cryWaveformBuffer[i] = src[i * 2] * 2;
+    if (gPcmDmaCounter < 2)
+        baseBuffer = gSoundInfo.pcmBuffer;
+    else
+        baseBuffer = gSoundInfo.pcmBuffer + (gSoundInfo.pcmDmaPeriod + 1 - gPcmDmaCounter) * gSoundInfo.pcmSamplesPerVBlank;
 
+    buffer = baseBuffer + PCM_DMA_BUF_SIZE;
+    for (i = 0; i < ARRAY_COUNT(sDexCryScreen->cryWaveformBuffer); i++)
+        sDexCryScreen->cryWaveformBuffer[i] = buffer[i * 2] * 2;
 }
 
-void DrawWaveformFlatline(void)
+static void DrawWaveformFlatline(void)
 {
-    DrawWaveformSegment(gPokedexCryScreenPtr->playStartPos * 8 + gPokedexCryScreenPtr->playhead - 2, 0);
-    DrawWaveformSegment(gPokedexCryScreenPtr->playStartPos * 8 + gPokedexCryScreenPtr->playhead - 1, 0);
+    DrawWaveformSegment(sDexCryScreen->playStartPos * 8 + sDexCryScreen->playhead - 2, 0);
+    DrawWaveformSegment(sDexCryScreen->playStartPos * 8 + sDexCryScreen->playhead - 1, 0);
 }
 
-void AdvancePlayhead(u8 bgId)
+static void AdvancePlayhead(u8 bgId)
 {
     u8 i;
     u16 offset;
 
-    ShiftWaveformOver(bgId, gPokedexCryScreenPtr->playhead, 0);
-    gPokedexCryScreenPtr->playhead += 2;
-    offset = (gPokedexCryScreenPtr->playhead / 8 + gPokedexCryScreenPtr->playStartPos + 1) % 32;
-    for (i = 0; i < 7; i++)
+    ShiftWaveformOver(bgId, sDexCryScreen->playhead, FALSE);
+    sDexCryScreen->playhead += 2;
+    offset = (sDexCryScreen->playhead / 8 + sDexCryScreen->playStartPos + 1) % 32;
+    for (i = 0; i < WAVEFORM_WINDOW_HEIGHT / TILE_HEIGHT; i++)
     {
-        DmaCopy16(3, sCryScreenBg_Gfx, &sCryWaveformWindowTiledata[32 * (32 * i + offset)], 32);
+        DmaCopy16(3, sCryScreenBg_Gfx, &sCryWaveformWindowTiledata[TILE_SIZE_4BPP * (32 * i + offset)], TILE_SIZE_4BPP);
     }
 }
 
-void DrawWaveformSegment(u8 position, u8 amplitude)
+// Waveform segments are drawn in alternate vertical slices
+// Note that the waveform isnt put on screen until DrawWaveformWindow
+static void DrawWaveformSegment(u8 position, u8 amplitude)
 {
-#define PLAY_START_POS            (position >> 3)
-#define PLAYHEAD_POS              (position & ((1 << 3) - 1))
-#define VERT_SLICE                (position & 1)
+    // Position is a bitfield containing the play start pos, the playhead pos, and which vertical slice half to draw
+    #define PLAY_START_POS (position >> 3)
+    #define PLAYHEAD_POS   (position & ((1 << 3) - 1))
+    #define VERT_SLICE     (position & 1)
+
     u8 currentPointY;
     u8 nybble;
     u16 offset;
@@ -367,101 +418,105 @@ void DrawWaveformSegment(u8 position, u8 amplitude)
 
     temp = (amplitude + 127) * 256;
     y = temp / 1152.0;
-    if (y > 71 - 16)
-        y = 71 - 16;
+    if (y > WAVEFORM_WINDOW_HEIGHT - 1)
+        y = WAVEFORM_WINDOW_HEIGHT - 1;
     currentPointY = y;
     nybble = VERT_SLICE;
-    if (y > gPokedexCryScreenPtr->waveformPreviousY)
+    if (y > sDexCryScreen->waveformPreviousY)
     {
+        // Current point lower than previous point, draw point and draw line up to previous
         do
         {
             offset = sWaveformOffsets[PLAYHEAD_POS][y] + PLAY_START_POS * TILE_SIZE_4BPP;
             sCryWaveformWindowTiledata[offset] &= sWaveformTileDataNybbleMasks[nybble];
             sCryWaveformWindowTiledata[offset] |= sWaveformColor[nybble][((y / 3) - 1) & 0x0F];
             y--;
-        } while (y > gPokedexCryScreenPtr->waveformPreviousY);
+        } while (y > sDexCryScreen->waveformPreviousY);
     }
     else
     {
+        // Draw down to the previous point, or just draw this point if the height is unchanged
         do
         {
             offset = sWaveformOffsets[PLAYHEAD_POS][y] + PLAY_START_POS * TILE_SIZE_4BPP;
             sCryWaveformWindowTiledata[offset] &= sWaveformTileDataNybbleMasks[nybble];
             sCryWaveformWindowTiledata[offset] |= sWaveformColor[nybble][((y / 3) - 1) & 0x0F];
             y++;
-        } while (y < gPokedexCryScreenPtr->waveformPreviousY);
+        } while (y < sDexCryScreen->waveformPreviousY);
     }
-    gPokedexCryScreenPtr->waveformPreviousY = currentPointY;
+
+    sDexCryScreen->waveformPreviousY = currentPointY;
+
     #undef PLAYHEAD_POS
     #undef PLAY_START_POS
     #undef VERT_SLICE
 }
 
-void DrawWaveformWindow(void)
+static void DrawWaveformWindow(void)
 {
-    DmaCopy16(3, sCryWaveformWindowTiledata, VRAM + gPokedexCryScreenPtr->charBase, 0x1c00);
+    DmaCopy16(3, sCryWaveformWindowTiledata, VRAM + sDexCryScreen->charBase, WAVEFORM_WINDOW_HEIGHT / TILE_HEIGHT * 32 * TILE_SIZE_4BPP);
 }
 
-void ShiftWaveformOver(u8 bgId, s16 pos, u8 axis)
+static void ShiftWaveformOver(u8 bgId, s16 offset, bool8 rsVertical)
 {
     switch (bgId)
     {
-        case 0:
-            if (axis)
-                REG_BG0VOFS = pos;
-            else
-                REG_BG0HOFS = pos;
-            break;
-        case 1:
-            if (axis)
-                REG_BG1VOFS = pos;
-            else
-                REG_BG1HOFS = pos;
-            break;
-        case 2:
-            if (axis)
-                REG_BG2VOFS = pos;
-            else
-                REG_BG2HOFS = pos;
-            break;
-        case 3:
-            if (axis)
-                REG_BG3VOFS = pos;
-            else
-                REG_BG3HOFS = pos;
-            break;
+    case 0:
+        if (rsVertical)
+            REG_BG0VOFS = offset;
+        else
+            REG_BG0HOFS = offset;
+        break;
+    case 1:
+        if (rsVertical)
+            REG_BG1VOFS = offset;
+        else
+            REG_BG1HOFS = offset;
+        break;
+    case 2:
+        if (rsVertical)
+            REG_BG2VOFS = offset;
+        else
+            REG_BG2HOFS = offset;
+        break;
+    case 3:
+        if (rsVertical)
+            REG_BG3VOFS = offset;
+        else
+            REG_BG3HOFS = offset;
+        break;
     }
 }
 
-bool8 ShowPokedexCryScreen(struct CryScreenWindow *cry, UNUSED u8 arg1) {
-    int returnVal = FALSE;
+bool8 LoadCryMeter(struct CryScreenWindow *window, UNUSED u8 unused)
+{
+    bool8 finished = FALSE;
 
     switch (gDexCryScreenState)
     {
     case 0:
-        LZ77UnCompVram(gCryMeter_Gfx, (void *) (VRAM + cry->charBase));
-        LoadPalette(gCryMeter_Pal, cry->paletteNo * 16, 0x20);
+        LZ77UnCompVram(gCryMeter_Gfx, (void *)(VRAM + window->charBase));
+        LoadPalette(gCryMeter_Pal, BG_PLTT_ID(window->paletteNo), PLTT_SIZE_4BPP);
         gDexCryScreenState++;
         break;
-
     case 1:
     {
         void *vram;
         u8 row, col;
-        u32 r12;
+        u32 baseTile;
         int x, y;
 
-        vram = BG_SCREEN_ADDR(cry->screenBase);
+        vram = BG_SCREEN_ADDR(window->screenBase);
 
-        r12 = (cry->charBase >> 5) & 0x1FF;
+        baseTile = (window->charBase / TILE_SIZE_4BPP) & 0x1FF;
 
         for (row = 0; row < 8; row++)
         {
             for (col = 0; col < 10; col++)
             {
-                y = row + cry->yPos;
-                x = col + cry->xPos;
-                *(u16 *) (vram + (y * 64 + x * 2)) = (gCryMeter_Tilemap[row * CRY_METER_MAP_WIDTH + col] | (cry->paletteNo << 12)) + r12;
+                y = row + window->yPos;
+                x = col + window->xPos;
+                *(u16 *)(vram + (y * 64 + x * 2)) = (gCryMeter_Tilemap[row * CRY_METER_MAP_WIDTH + col] | (window->paletteNo << 12)) + baseTile;
             }
         }
 
@@ -471,28 +526,27 @@ bool8 ShowPokedexCryScreen(struct CryScreenWindow *cry, UNUSED u8 arg1) {
 
     case 2:
     {
-        LoadSpriteSheets(gCryMeterNeedleSpriteSheets);
-        LoadSpritePalettes(gCryMeterNeedleSpritePalettes);
-        gPokedexCryScreenPtr2->spriteId = CreateSprite(&sSpriteTemplate_CryMeterNeedle, 40 + cry->xPos * 8, 56 + cry->yPos * 8, 1);
-        gPokedexCryScreenPtr2->rotation = 0x20;
-        gPokedexCryScreenPtr2->targetRotation = 0x20;
-        gPokedexCryScreenPtr2->moveIncrement = 0;
-
-        returnVal = TRUE;
+        LoadSpriteSheets(sCryMeterNeedleSpriteSheets);
+        LoadSpritePalettes(sCryMeterNeedleSpritePalettes);
+        sCryMeterNeedle->spriteId = CreateSprite(&sCryMeterNeedleSpriteTemplate, 40 + window->xPos * 8, 56 + window->yPos * 8, 1);
+        sCryMeterNeedle->rotation = MIN_NEEDLE_POS;
+        sCryMeterNeedle->targetRotation = MIN_NEEDLE_POS;
+        sCryMeterNeedle->moveIncrement = 0;
+        finished = TRUE;
         break;
     }
     }
 
-    return returnVal;
+    return finished;
 }
 
 void DestroyCryMeterNeedleSprite(void)
 {
-    FreeSpritePaletteByTag(GetSpritePaletteTagByPaletteNum(gSprites[gPokedexCryScreenPtr2->spriteId].oam.paletteNum));
-    DestroySprite(gSprites + gPokedexCryScreenPtr2->spriteId);
+    FreeSpritePaletteByTag(GetSpritePaletteTagByPaletteNum(gSprites[sCryMeterNeedle->spriteId].oam.paletteNum));
+    DestroySprite(&gSprites[sCryMeterNeedle->spriteId]);
 }
 
-void SpriteCB_CryMeterNeedle(struct Sprite * sprite)
+static void SpriteCB_CryMeterNeedle(struct Sprite *sprite)
 {
     u16 i;
     s8 peakAmplitude;
@@ -500,72 +554,88 @@ void SpriteCB_CryMeterNeedle(struct Sprite * sprite)
     s16 y;
     struct ObjAffineSrcData affine;
     struct OamMatrix matrix;
-    u8 * r0;
+    u8 *amplitudePtr;
 
-    gSprites[gPokedexCryScreenPtr2->spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
-    gSprites[gPokedexCryScreenPtr2->spriteId].oam.affineParam = 0;
-    switch (gPokedexCryScreenPtr->cryState)
+    gSprites[sCryMeterNeedle->spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
+    gSprites[sCryMeterNeedle->spriteId].oam.affineParam = 0;
+
+    // While no cry is playing, cryState is 0
+    // States 1-8 draw two samples each. State 9 checks whether to refill the buffer.
+    switch (sDexCryScreen->cryState)
     {
-        case 0:
-            gPokedexCryScreenPtr2->targetRotation = 0x20;
-            if (gPokedexCryScreenPtr2->rotation > 0)
-            {
-                if (gPokedexCryScreenPtr2->moveIncrement != 1)
-                    gPokedexCryScreenPtr2->moveIncrement--;
-            }
-            else
-                gPokedexCryScreenPtr2->moveIncrement = 5;
-            break;
-        case 2:
-            peakAmplitude = 0;
-            for (i = 0; i < 16; i++)
-            {
-                if (peakAmplitude < gPokedexCryScreenPtr->cryWaveformBuffer[i])
-                    peakAmplitude = gPokedexCryScreenPtr->cryWaveformBuffer[i];
-            }
-            SetCryMeterNeedleTarget(peakAmplitude * 0xd0 / 0x100);
-            break;
-        case 6:
-            r0 = &gPokedexCryScreenPtr->cryWaveformBuffer[10];
-            SetCryMeterNeedleTarget(*r0 * 0xd0 / 0x100);
-            break;
+    case 0:
+        sCryMeterNeedle->targetRotation = MIN_NEEDLE_POS;
+        if (sCryMeterNeedle->rotation > 0)
+        {
+            if (sCryMeterNeedle->moveIncrement != 1)
+                sCryMeterNeedle->moveIncrement--;
+        }
+        else
+        {
+            sCryMeterNeedle->moveIncrement = NEEDLE_MOVE_INCREMENT;
+        }
+        break;
+    case 2:
+        peakAmplitude = 0;
+        for (i = 0; i < ARRAY_COUNT(sDexCryScreen->cryWaveformBuffer); i++)
+        {
+            if (peakAmplitude < sDexCryScreen->cryWaveformBuffer[i])
+                peakAmplitude = sDexCryScreen->cryWaveformBuffer[i];
+        }
+        SetCryMeterNeedleTarget(peakAmplitude * 208 / 256);
+        break;
+    case 6:
+        // Use a fixed sample instead of the peak amplitude
+        amplitudePtr = &sDexCryScreen->cryWaveformBuffer[10];
+        SetCryMeterNeedleTarget(*amplitudePtr * 208 / 256);
+        break;
     }
-    if (gPokedexCryScreenPtr2->rotation == gPokedexCryScreenPtr2->targetRotation)
-        ; // Empty, needle has reached target
-    else if (gPokedexCryScreenPtr2->rotation < gPokedexCryScreenPtr2->targetRotation)
+
+    if (sCryMeterNeedle->rotation == sCryMeterNeedle->targetRotation)
+    {
+        // Empty, needle has reached target
+    }
+    else if (sCryMeterNeedle->rotation < sCryMeterNeedle->targetRotation)
     {
         // Rotate needle left
-        if ((gPokedexCryScreenPtr2->rotation += gPokedexCryScreenPtr2->moveIncrement) > gPokedexCryScreenPtr2->targetRotation)
+        sCryMeterNeedle->rotation += sCryMeterNeedle->moveIncrement;
+        if (sCryMeterNeedle->rotation > sCryMeterNeedle->targetRotation)
         {
-            gPokedexCryScreenPtr2->rotation = gPokedexCryScreenPtr2->targetRotation;
-            gPokedexCryScreenPtr2->targetRotation = 0;
+            sCryMeterNeedle->rotation = sCryMeterNeedle->targetRotation;
+            sCryMeterNeedle->targetRotation = 0;
         }
     }
     else
     {
         // Rotate needle right
-        if ((gPokedexCryScreenPtr2->rotation -= gPokedexCryScreenPtr2->moveIncrement) < gPokedexCryScreenPtr2->targetRotation)
+        sCryMeterNeedle->rotation -= sCryMeterNeedle->moveIncrement;
+        if (sCryMeterNeedle->rotation < sCryMeterNeedle->targetRotation)
         {
-            gPokedexCryScreenPtr2->rotation = gPokedexCryScreenPtr2->targetRotation;
-            gPokedexCryScreenPtr2->targetRotation = 0;
+            sCryMeterNeedle->rotation = sCryMeterNeedle->targetRotation;
+            sCryMeterNeedle->targetRotation = 0;
         }
     }
-    affine.xScale = 0x100;
-    affine.yScale = 0x100;
-    affine.rotation = gPokedexCryScreenPtr2->rotation * 256;
+
+    affine.xScale = Q_8_8(1);
+    affine.yScale = Q_8_8(1);
+    affine.rotation = sCryMeterNeedle->rotation * 256;
     ObjAffineSet(&affine, &matrix, 1, 2);
     SetOamMatrix(0, matrix.a, matrix.b, matrix.c, matrix.d);
-    x = gSineTable[((gPokedexCryScreenPtr2->rotation + 0x7F) & 0xFF)];
-    y = gSineTable[((gPokedexCryScreenPtr2->rotation + 0x7F) & 0xFF) + 0x40];
+    x = gSineTable[((sCryMeterNeedle->rotation + 0x7F) & 0xFF)];
+    y = gSineTable[((sCryMeterNeedle->rotation + 0x7F) & 0xFF) + 64];
     sprite->x2 = x * 24 / 256;
     sprite->y2 = y * 24 / 256;
 }
 
-void SetCryMeterNeedleTarget(s8 offset)
+static void SetCryMeterNeedleTarget(s8 offset)
 {
-    u16 rotation = (0x20 - offset) & 0xff;
-    if (rotation > 0x20 && rotation < 0xe0)
-        rotation = 0xe0;
-    gPokedexCryScreenPtr2->targetRotation = rotation;
-    gPokedexCryScreenPtr2->moveIncrement = 5;
+    u16 rotation = (MIN_NEEDLE_POS - offset) & 0xFF;
+
+    // Min is positive, max is negative. Make sure needle hasnt moved out of bounds
+    if (rotation > MIN_NEEDLE_POS && rotation < (u8)MAX_NEEDLE_POS)
+        rotation = (u8)MAX_NEEDLE_POS;
+
+    sCryMeterNeedle->targetRotation = rotation;
+    sCryMeterNeedle->moveIncrement = NEEDLE_MOVE_INCREMENT;
 }
+

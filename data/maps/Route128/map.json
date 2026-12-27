@@ -6,29 +6,29 @@
   "region_map_section": "MAPSEC_ROUTE_128",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
-  "map_type": "MAP_TYPE_6",
+  "map_type": "MAP_TYPE_OCEAN_ROUTE",
   "show_map_name": true,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "up",
+      "map": "MAP_ROUTE127",
       "offset": 0,
-      "map": "MAP_ROUTE127"
+      "direction": "up"
     },
     {
-      "direction": "down",
+      "map": "MAP_ROUTE129",
       "offset": 0,
-      "map": "MAP_ROUTE129"
+      "direction": "down"
     },
     {
-      "direction": "right",
+      "map": "MAP_EVER_GRANDE_CITY",
       "offset": -40,
-      "map": "MAP_EVER_GRANDE_CITY"
+      "direction": "right"
     },
     {
-      "direction": "dive",
+      "map": "MAP_UNDERWATER_ROUTE128",
       "offset": 0,
-      "map": "MAP_UNDERWATER4"
+      "direction": "dive"
     }
   ],
   "object_events": [
@@ -42,7 +42,7 @@
       "movement_range_y": 5,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route128_EventScript_1522A4",
+      "script": "Route128_EventScript_Isaiah",
       "flag": "0"
     },
     {
@@ -55,10 +55,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "7",
-      "script": "Route128_EventScript_1522E2",
+      "script": "Route128_EventScript_Katelyn",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_ROUTE128_STEVEN",
       "graphics_id": "OBJ_EVENT_GFX_STEVEN",
       "x": 40,
       "y": 22,
@@ -68,10 +69,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_STEVEN_ROUTE128"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_128_STEVEN"
     },
     {
+      "local_id": "LOCALID_ROUTE128_EVIL_LEADER",
       "graphics_id": "OBJ_EVENT_GFX_VAR_6",
       "x": 37,
       "y": 22,
@@ -81,10 +83,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_EVIL_LEADER_ROUTE128"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_128_EVIL_LEADER"
     },
     {
+      "local_id": "LOCALID_ROUTE128_GOOD_LEADER",
       "graphics_id": "OBJ_EVENT_GFX_VAR_7",
       "x": 38,
       "y": 21,
@@ -94,8 +97,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_OTHER_LEADER_ROUTE128"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_ROUTE_128_GOOD_LEADER"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_FISHERMAN",
@@ -107,11 +110,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route128_EventScript_15234E",
+      "script": "Route128_EventScript_Wayne",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 24,
       "y": 8,
       "elevation": 3,
@@ -120,11 +123,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "2",
-      "script": "Route128_EventScript_152337",
+      "script": "Route128_EventScript_Ruben",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_7",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
       "x": 47,
       "y": 9,
       "elevation": 3,
@@ -133,7 +136,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route128_EventScript_152320",
+      "script": "Route128_EventScript_Alexa",
       "flag": "0"
     }
   ],
@@ -146,7 +149,7 @@
       "y": 9,
       "elevation": 3,
       "item": "ITEM_HEART_SCALE",
-      "flag": "FLAG_HIDDEN_ITEM_5C"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_128_HEART_SCALE_1"
     },
     {
       "type": "hidden_item",
@@ -154,7 +157,7 @@
       "y": 21,
       "elevation": 3,
       "item": "ITEM_HEART_SCALE",
-      "flag": "FLAG_HIDDEN_ITEM_5D"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_128_HEART_SCALE_2"
     },
     {
       "type": "hidden_item",
@@ -162,7 +165,7 @@
       "y": 33,
       "elevation": 3,
       "item": "ITEM_HEART_SCALE",
-      "flag": "FLAG_HIDDEN_ITEM_5E"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_128_HEART_SCALE_3"
     }
   ]
 }

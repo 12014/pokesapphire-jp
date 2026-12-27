@@ -1,796 +1,796 @@
 {
-    "map_sections": [
-        {
-            "id": "MAPSEC_LITTLEROOT_TOWN",
-            "name": "LITTLEROOT{NAME_END} TOWN",
-            "name_jp": "ミシロタウン",
-            "x": 4,
-            "y": 11,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_OLDALE_TOWN",
-            "name": "OLDALE{NAME_END} TOWN",
-            "name_jp": "コトキタウン",
-            "x": 4,
-            "y": 9,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_DEWFORD_TOWN",
-            "name": "DEWFORD{NAME_END} TOWN",
-            "name_jp": "ムロタウン",
-            "x": 2,
-            "y": 14,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_LAVARIDGE_TOWN",
-            "name": "LAVARIDGE{NAME_END} TOWN",
-            "name_jp": "フエンタウン",
-            "x": 5,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_FALLARBOR_TOWN",
-            "name": "FALLARBOR{NAME_END} TOWN",
-            "name_jp": "ハジツゲタウン",
-            "x": 3,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_VERDANTURF_TOWN",
-            "name": "VERDANTURF{NAME_END} TOWN",
-            "name_jp": "シダケタウン",
-            "x": 4,
-            "y": 6,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_PACIFIDLOG_TOWN",
-            "name": "PACIFIDLOG{NAME_END} TOWN",
-            "name_jp": "キナギタウン",
-            "x": 17,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_PETALBURG_CITY",
-            "name": "PETALBURG{NAME_END} CITY",
-            "name_jp": "トウカシティ",
-            "x": 1,
-            "y": 9,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SLATEPORT_CITY",
-            "name": "SLATEPORT{NAME_END} CITY",
-            "name_jp": "カイナシティ",
-            "x": 8,
-            "y": 10,
-            "width": 1,
-            "height": 2
-        },
-        {
-            "id": "MAPSEC_MAUVILLE_CITY",
-            "name": "MAUVILLE{NAME_END} CITY",
-            "name_jp": "キンセツシティ",
-            "x": 8,
-            "y": 6,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_RUSTBORO_CITY",
-            "name": "RUSTBORO{NAME_END} CITY",
-            "name_jp": "カナズミシティ",
-            "x": 0,
-            "y": 5,
-            "width": 1,
-            "height": 2
-        },
-        {
-            "id": "MAPSEC_FORTREE_CITY",
-            "name": "FORTREE{NAME_END} CITY",
-            "name_jp": "ヒワマキシティ",
-            "x": 12,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_LILYCOVE_CITY",
-            "name": "LILYCOVE{NAME_END} CITY",
-            "name_jp": "ミナモシティ",
-            "x": 18,
-            "y": 3,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_MOSSDEEP_CITY",
-            "name": "MOSSDEEP{NAME_END} CITY",
-            "name_jp": "トクサネシティ",
-            "x": 24,
-            "y": 5,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SOOTOPOLIS_CITY",
-            "name": "SOOTOPOLIS{NAME_END} CITY",
-            "name_jp": "ルネシティ",
-            "x": 21,
-            "y": 7,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_EVER_GRANDE_CITY",
-            "name": "EVER GRANDE{NAME_END} CITY",
-            "name_jp": "サイユウシティ",
-            "x": 27,
-            "y": 8,
-            "width": 1,
-            "height": 2
-        },
-        {
-            "id": "MAPSEC_ROUTE_101",
-            "name": "ROUTE 101",
-            "name_jp": "101ばん　どうろ",
-            "x": 4,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_102",
-            "name": "ROUTE 102",
-            "name_jp": "102ばん　どうろ",
-            "x": 2,
-            "y": 9,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_103",
-            "name": "ROUTE 103",
-            "name_jp": "103ばん　どうろ",
-            "x": 4,
-            "y": 8,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_104",
-            "name": "ROUTE 104",
-            "name_jp": "104ばん　どうろ",
-            "x": 0,
-            "y": 7,
-            "width": 1,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_105",
-            "name": "ROUTE 105",
-            "name_jp": "105ばん　すいどう",
-            "x": 0,
-            "y": 10,
-            "width": 1,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_106",
-            "name": "ROUTE 106",
-            "name_jp": "106ばん　すいどう",
-            "x": 0,
-            "y": 13,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_107",
-            "name": "ROUTE 107",
-            "name_jp": "107ばん　すいどう",
-            "x": 3,
-            "y": 14,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_108",
-            "name": "ROUTE 108",
-            "name_jp": "108ばん　すいどう",
-            "x": 6,
-            "y": 14,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_109",
-            "name": "ROUTE 109",
-            "name_jp": "109ばん　すいどう",
-            "x": 8,
-            "y": 12,
-            "width": 1,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_110",
-            "name": "ROUTE 110",
-            "name_jp": "110ばん　どうろ",
-            "x": 8,
-            "y": 7,
-            "width": 1,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_111",
-            "name": "ROUTE 111",
-            "name_jp": "111ばん　どうろ",
-            "x": 8,
-            "y": 0,
-            "width": 1,
-            "height": 6
-        },
-        {
-            "id": "MAPSEC_ROUTE_112",
-            "name": "ROUTE 112",
-            "name_jp": "112ばん　どうろ",
-            "x": 6,
-            "y": 3,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_113",
-            "name": "ROUTE 113",
-            "name_jp": "113ばん　どうろ",
-            "x": 4,
-            "y": 0,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_114",
-            "name": "ROUTE 114",
-            "name_jp": "114ばん　どうろ",
-            "x": 1,
-            "y": 0,
-            "width": 2,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_115",
-            "name": "ROUTE 115",
-            "name_jp": "115ばん　どうろ",
-            "x": 0,
-            "y": 2,
-            "width": 1,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_116",
-            "name": "ROUTE 116",
-            "name_jp": "116ばん　どうろ",
-            "x": 1,
-            "y": 5,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_117",
-            "name": "ROUTE 117",
-            "name_jp": "117ばん　どうろ",
-            "x": 5,
-            "y": 6,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_118",
-            "name": "ROUTE 118",
-            "name_jp": "118ばん　どうろ",
-            "x": 10,
-            "y": 6,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_119",
-            "name": "ROUTE 119",
-            "name_jp": "119ばん　どうろ",
-            "x": 11,
-            "y": 0,
-            "width": 1,
-            "height": 6
-        },
-        {
-            "id": "MAPSEC_ROUTE_120",
-            "name": "ROUTE 120",
-            "name_jp": "120ばん　どうろ",
-            "x": 13,
-            "y": 0,
-            "width": 1,
-            "height": 4
-        },
-        {
-            "id": "MAPSEC_ROUTE_121",
-            "name": "ROUTE 121",
-            "name_jp": "121ばん　どうろ",
-            "x": 14,
-            "y": 3,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_122",
-            "name": "ROUTE 122",
-            "name_jp": "122ばん　すいどう",
-            "x": 16,
-            "y": 4,
-            "width": 1,
-            "height": 2
-        },
-        {
-            "id": "MAPSEC_ROUTE_123",
-            "name": "ROUTE 123",
-            "name_jp": "123ばん　どうろ",
-            "x": 12,
-            "y": 6,
-            "width": 5,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_124",
-            "name": "ROUTE 124",
-            "name_jp": "124ばん　すいどう",
-            "x": 20,
-            "y": 3,
-            "width": 4,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_125",
-            "name": "ROUTE 125",
-            "name_jp": "125ばん　すいどう",
-            "x": 24,
-            "y": 3,
-            "width": 2,
-            "height": 2
-        },
-        {
-            "id": "MAPSEC_ROUTE_126",
-            "name": "ROUTE 126",
-            "name_jp": "126ばん　すいどう",
-            "x": 20,
-            "y": 6,
-            "width": 3,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_127",
-            "name": "ROUTE 127",
-            "name_jp": "127ばん　すいどう",
-            "x": 23,
-            "y": 6,
-            "width": 3,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_ROUTE_128",
-            "name": "ROUTE 128",
-            "name_jp": "128ばん　すいどう",
-            "x": 23,
-            "y": 9,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_129",
-            "name": "ROUTE 129",
-            "name_jp": "129ばん　すいどう",
-            "x": 24,
-            "y": 10,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_130",
-            "name": "ROUTE 130",
-            "name_jp": "130ばん　すいどう",
-            "x": 21,
-            "y": 10,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_131",
-            "name": "ROUTE 131",
-            "name_jp": "131ばん　すいどう",
-            "x": 18,
-            "y": 10,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_132",
-            "name": "ROUTE 132",
-            "name_jp": "132ばん　すいどう",
-            "x": 15,
-            "y": 10,
-            "width": 2,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_133",
-            "name": "ROUTE 133",
-            "name_jp": "133ばん　すいどう",
-            "x": 12,
-            "y": 10,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ROUTE_134",
-            "name": "ROUTE 134",
-            "name_jp": "134ばん　すいどう",
-            "x": 9,
-            "y": 10,
-            "width": 3,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_124",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 20,
-            "y": 3,
-            "width": 4,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_125",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 20,
-            "y": 6,
-            "width": 3,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_126",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 23,
-            "y": 6,
-            "width": 3,
-            "height": 3
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_127",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 23,
-            "y": 9,
-            "width": 4,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_SOOTOPOLIS",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 21,
-            "y": 7,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_GRANITE_CAVE",
-            "name": "GRANITE CAVE",
-            "name_jp": "いしのどうくつ",
-            "x": 1,
-            "y": 13,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_MT_CHIMNEY",
-            "name": "MT. CHIMNEY",
-            "name_jp": "えんとつやま",
-            "x": 6,
-            "y": 2,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SAFARI_ZONE",
-            "name": "SAFARI ZONE",
-            "name_jp": "サファリゾーン",
-            "x": 16,
-            "y": 2,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_BATTLE_TOWER",
-            "name": "BATTLE TOWER",
-            "name_jp": "バトルタワー",
-            "x": 22,
-            "y": 12,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_PETALBURG_WOODS",
-            "name": "PETALBURG WOODS",
-            "name_jp": "トウカのもり",
-            "x": 0,
-            "y": 8,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_RUSTURF_TUNNEL",
-            "name": "RUSTURF TUNNEL",
-            "name_jp": "カナシダトンネル",
-            "x": 2,
-            "y": 5,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ABANDONED_SHIP",
-            "name": "ABANDONED SHIP",
-            "name_jp": "すてられぶね",
-            "x": 6,
-            "y": 14,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_NEW_MAUVILLE",
-            "name": "NEW MAUVILLE",
-            "name_jp": "ニューキンセツ",
-            "x": 8,
-            "y": 7,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_METEOR_FALLS",
-            "name": "METEOR FALLS",
-            "name_jp": "りゅうせいのたき",
-            "x": 0,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_METEOR_FALLS_2",
-            "name": "METEOR FALLS",
-            "name_jp": "りゅうせいのたき",
-            "x": 1,
-            "y": 2,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_MT_PYRE",
-            "name": "MT. PYRE",
-            "name_jp": "おくりびやま",
-            "x": 16,
-            "y": 4,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_EVIL_TEAM_HIDEOUT",
-            "name": "{EVIL_TEAM} HIDEOUT",
-            "name_jp": "{EVIL_TEAM}だん　アジト",
-            "x": 19,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SHOAL_CAVE",
-            "name": "SHOAL CAVE",
-            "name_jp": "あさせのほらあな",
-            "x": 24,
-            "y": 4,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SEAFLOOR_CAVERN",
-            "name": "SEAFLOOR CAVERN",
-            "name_jp": "かいていどうくつ",
-            "x": 24,
-            "y": 9,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_128",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 24,
-            "y": 9,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_VICTORY_ROAD",
-            "name": "VICTORY ROAD",
-            "name_jp": "チャンピオンロード",
-            "x": 27,
-            "y": 9,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_MIRAGE_ISLAND",
-            "name": "MIRAGE ISLAND",
-            "name_jp": "まぼろしじま",
-            "x": 17,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_CAVE_OF_ORIGIN",
-            "name": "CAVE OF ORIGIN",
-            "name_jp": "めざめのほこら",
-            "x": 21,
-            "y": 7,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SOUTHERN_ISLAND",
-            "name": "SOUTHERN ISLAND",
-            "name_jp": "みなみの　ことう",
-            "x": 12,
-            "y": 14,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_FIERY_PATH",
-            "name": "FIERY PATH",
-            "name_jp": "ほのおのぬけみち",
-            "x": 6,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_FIERY_PATH_2",
-            "name": "FIERY PATH",
-            "name_jp": "ほのおのぬけみち",
-            "x": 7,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_JAGGED_PASS",
-            "name": "JAGGED PASS",
-            "name_jp": "デコボコさんどう",
-            "x": 6,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_JAGGED_PASS_2",
-            "name": "JAGGED PASS",
-            "name_jp": "デコボコさんどう",
-            "x": 7,
-            "y": 2,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SEALED_CHAMBER",
-            "name": "SEALED CHAMBER",
-            "name_jp": "おふれのせきしつ",
-            "x": 11,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_UNDERWATER_SEALED_CHAMBER",
-            "name": "UNDERWATER",
-            "name_jp": "すいちゅう",
-            "x": 11,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SCORCHED_SLAB",
-            "name": "SCORCHED SLAB",
-            "name_jp": "ひでりのいわと",
-            "x": 13,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ISLAND_CAVE",
-            "name": "ISLAND CAVE",
-            "name_jp": "こじまのよこあな",
-            "x": 0,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_DESERT_RUINS",
-            "name": "DESERT RUINS",
-            "name_jp": "さばくいせき",
-            "x": 8,
-            "y": 3,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_ANCIENT_TOMB",
-            "name": "ANCIENT TOMB",
-            "name_jp": "こだいづか",
-            "x": 13,
-            "y": 2,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_INSIDE_OF_TRUCK",
-            "name": "INSIDE OF TRUCK",
-            "name_jp": "トラックのなか",
-            "x": 0,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SKY_PILLAR",
-            "name": "SKY PILLAR",
-            "name_jp": "そらのはしら",
-            "x": 19,
-            "y": 10,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_SECRET_BASE",
-            "name": "SECRET BASE",
-            "name_jp": "ひみつきち",
-            "x": 0,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        },
-        {
-            "id": "MAPSEC_DYNAMIC",
-            "name": "",
-            "name_jp": "とくしゅ",
-            "x": 0,
-            "y": 0,
-            "width": 1,
-            "height": 1
-        }
-    ]
+  "map_sections": [
+    {
+      "id": "MAPSEC_LITTLEROOT_TOWN",
+      "name": "LITTLEROOT{NAME_END} TOWN",
+      "name_jp": "ミシロタウン",
+      "x": 4,
+      "y": 11,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_OLDALE_TOWN",
+      "name": "OLDALE{NAME_END} TOWN",
+      "name_jp": "コトキタウン",
+      "x": 4,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_DEWFORD_TOWN",
+      "name": "DEWFORD{NAME_END} TOWN",
+      "name_jp": "ムロタウン",
+      "x": 2,
+      "y": 14,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_LAVARIDGE_TOWN",
+      "name": "LAVARIDGE{NAME_END} TOWN",
+      "name_jp": "フエンタウン",
+      "x": 5,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_FALLARBOR_TOWN",
+      "name": "FALLARBOR{NAME_END} TOWN",
+      "name_jp": "ハジツゲタウン",
+      "x": 3,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_VERDANTURF_TOWN",
+      "name": "VERDANTURF{NAME_END} TOWN",
+      "name_jp": "シダケタウン",
+      "x": 4,
+      "y": 6,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_PACIFIDLOG_TOWN",
+      "name": "PACIFIDLOG{NAME_END} TOWN",
+      "name_jp": "キナギタウン",
+      "x": 17,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_PETALBURG_CITY",
+      "name": "PETALBURG{NAME_END} CITY",
+      "name_jp": "トウカシティ",
+      "x": 1,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SLATEPORT_CITY",
+      "name": "SLATEPORT{NAME_END} CITY",
+      "name_jp": "カイナシティ",
+      "x": 8,
+      "y": 10,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "id": "MAPSEC_MAUVILLE_CITY",
+      "name": "MAUVILLE{NAME_END} CITY",
+      "name_jp": "キンセツシティ",
+      "x": 8,
+      "y": 6,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_RUSTBORO_CITY",
+      "name": "RUSTBORO{NAME_END} CITY",
+      "name_jp": "カナズミシティ",
+      "x": 0,
+      "y": 5,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "id": "MAPSEC_FORTREE_CITY",
+      "name": "FORTREE{NAME_END} CITY",
+      "name_jp": "ヒワマキシティ",
+      "x": 12,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_LILYCOVE_CITY",
+      "name": "LILYCOVE{NAME_END} CITY",
+      "name_jp": "ミナモシティ",
+      "x": 18,
+      "y": 3,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_MOSSDEEP_CITY",
+      "name": "MOSSDEEP{NAME_END} CITY",
+      "name_jp": "トクサネシティ",
+      "x": 24,
+      "y": 5,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SOOTOPOLIS_CITY",
+      "name": "SOOTOPOLIS{NAME_END} CITY",
+      "name_jp": "ルネシティ",
+      "x": 21,
+      "y": 7,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_EVER_GRANDE_CITY",
+      "name": "EVER GRANDE{NAME_END} CITY",
+      "name_jp": "サイユウシティ",
+      "x": 27,
+      "y": 8,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "id": "MAPSEC_ROUTE_101",
+      "name": "ROUTE 101",
+      "name_jp": "101ばん　どうろ",
+      "x": 4,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_102",
+      "name": "ROUTE 102",
+      "name_jp": "102ばん　どうろ",
+      "x": 2,
+      "y": 9,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_103",
+      "name": "ROUTE 103",
+      "name_jp": "103ばん　どうろ",
+      "x": 4,
+      "y": 8,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_104",
+      "name": "ROUTE 104",
+      "name_jp": "104ばん　どうろ",
+      "x": 0,
+      "y": 7,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_105",
+      "name": "ROUTE 105",
+      "name_jp": "105ばん　すいどう",
+      "x": 0,
+      "y": 10,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_106",
+      "name": "ROUTE 106",
+      "name_jp": "106ばん　すいどう",
+      "x": 0,
+      "y": 13,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_107",
+      "name": "ROUTE 107",
+      "name_jp": "107ばん　すいどう",
+      "x": 3,
+      "y": 14,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_108",
+      "name": "ROUTE 108",
+      "name_jp": "108ばん　すいどう",
+      "x": 6,
+      "y": 14,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_109",
+      "name": "ROUTE 109",
+      "name_jp": "109ばん　すいどう",
+      "x": 8,
+      "y": 12,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_110",
+      "name": "ROUTE 110",
+      "name_jp": "110ばん　どうろ",
+      "x": 8,
+      "y": 7,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_111",
+      "name": "ROUTE 111",
+      "name_jp": "111ばん　どうろ",
+      "x": 8,
+      "y": 0,
+      "width": 1,
+      "height": 6
+    },
+    {
+      "id": "MAPSEC_ROUTE_112",
+      "name": "ROUTE 112",
+      "name_jp": "112ばん　どうろ",
+      "x": 6,
+      "y": 3,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_113",
+      "name": "ROUTE 113",
+      "name_jp": "113ばん　どうろ",
+      "x": 4,
+      "y": 0,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_114",
+      "name": "ROUTE 114",
+      "name_jp": "114ばん　どうろ",
+      "x": 1,
+      "y": 0,
+      "width": 2,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_115",
+      "name": "ROUTE 115",
+      "name_jp": "115ばん　どうろ",
+      "x": 0,
+      "y": 2,
+      "width": 1,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_116",
+      "name": "ROUTE 116",
+      "name_jp": "116ばん　どうろ",
+      "x": 1,
+      "y": 5,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_117",
+      "name": "ROUTE 117",
+      "name_jp": "117ばん　どうろ",
+      "x": 5,
+      "y": 6,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_118",
+      "name": "ROUTE 118",
+      "name_jp": "118ばん　どうろ",
+      "x": 10,
+      "y": 6,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_119",
+      "name": "ROUTE 119",
+      "name_jp": "119ばん　どうろ",
+      "x": 11,
+      "y": 0,
+      "width": 1,
+      "height": 6
+    },
+    {
+      "id": "MAPSEC_ROUTE_120",
+      "name": "ROUTE 120",
+      "name_jp": "120ばん　どうろ",
+      "x": 13,
+      "y": 0,
+      "width": 1,
+      "height": 4
+    },
+    {
+      "id": "MAPSEC_ROUTE_121",
+      "name": "ROUTE 121",
+      "name_jp": "121ばん　どうろ",
+      "x": 14,
+      "y": 3,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_122",
+      "name": "ROUTE 122",
+      "name_jp": "122ばん　すいどう",
+      "x": 16,
+      "y": 4,
+      "width": 1,
+      "height": 2
+    },
+    {
+      "id": "MAPSEC_ROUTE_123",
+      "name": "ROUTE 123",
+      "name_jp": "123ばん　どうろ",
+      "x": 12,
+      "y": 6,
+      "width": 5,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_124",
+      "name": "ROUTE 124",
+      "name_jp": "124ばん　すいどう",
+      "x": 20,
+      "y": 3,
+      "width": 4,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_125",
+      "name": "ROUTE 125",
+      "name_jp": "125ばん　すいどう",
+      "x": 24,
+      "y": 3,
+      "width": 2,
+      "height": 2
+    },
+    {
+      "id": "MAPSEC_ROUTE_126",
+      "name": "ROUTE 126",
+      "name_jp": "126ばん　すいどう",
+      "x": 20,
+      "y": 6,
+      "width": 3,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_127",
+      "name": "ROUTE 127",
+      "name_jp": "127ばん　すいどう",
+      "x": 23,
+      "y": 6,
+      "width": 3,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_ROUTE_128",
+      "name": "ROUTE 128",
+      "name_jp": "128ばん　すいどう",
+      "x": 23,
+      "y": 9,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_129",
+      "name": "ROUTE 129",
+      "name_jp": "129ばん　すいどう",
+      "x": 24,
+      "y": 10,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_130",
+      "name": "ROUTE 130",
+      "name_jp": "130ばん　すいどう",
+      "x": 21,
+      "y": 10,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_131",
+      "name": "ROUTE 131",
+      "name_jp": "131ばん　すいどう",
+      "x": 18,
+      "y": 10,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_132",
+      "name": "ROUTE 132",
+      "name_jp": "132ばん　すいどう",
+      "x": 15,
+      "y": 10,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_133",
+      "name": "ROUTE 133",
+      "name_jp": "133ばん　すいどう",
+      "x": 12,
+      "y": 10,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ROUTE_134",
+      "name": "ROUTE 134",
+      "name_jp": "134ばん　すいどう",
+      "x": 9,
+      "y": 10,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_124",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 20,
+      "y": 3,
+      "width": 4,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_126",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 20,
+      "y": 6,
+      "width": 3,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_127",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 23,
+      "y": 6,
+      "width": 3,
+      "height": 3
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_128",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 23,
+      "y": 9,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_SOOTOPOLIS",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 21,
+      "y": 7,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_GRANITE_CAVE",
+      "name": "GRANITE CAVE",
+      "name_jp": "いしのどうくつ",
+      "x": 1,
+      "y": 13,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_MT_CHIMNEY",
+      "name": "MT. CHIMNEY",
+      "name_jp": "えんとつやま",
+      "x": 6,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SAFARI_ZONE",
+      "name": "SAFARI ZONE",
+      "name_jp": "サファリゾーン",
+      "x": 16,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_BATTLE_TOWER",
+      "name": "BATTLE TOWER",
+      "name_jp": "バトルタワー",
+      "x": 22,
+      "y": 12,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_PETALBURG_WOODS",
+      "name": "PETALBURG WOODS",
+      "name_jp": "トウカのもり",
+      "x": 0,
+      "y": 8,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_RUSTURF_TUNNEL",
+      "name": "RUSTURF TUNNEL",
+      "name_jp": "カナシダトンネル",
+      "x": 2,
+      "y": 5,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ABANDONED_SHIP",
+      "name": "ABANDONED SHIP",
+      "name_jp": "すてられぶね",
+      "x": 6,
+      "y": 14,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_NEW_MAUVILLE",
+      "name": "NEW MAUVILLE",
+      "name_jp": "ニューキンセツ",
+      "x": 8,
+      "y": 7,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_METEOR_FALLS",
+      "name": "METEOR FALLS",
+      "name_jp": "りゅうせいのたき",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_METEOR_FALLS_2",
+      "name": "METEOR FALLS",
+      "name_jp": "りゅうせいのたき",
+      "x": 1,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_MT_PYRE",
+      "name": "MT. PYRE",
+      "name_jp": "おくりびやま",
+      "x": 16,
+      "y": 4,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_EVIL_TEAM_HIDEOUT",
+      "name": "{EVIL_TEAM} HIDEOUT",
+      "name_jp": "{EVIL_TEAM}だん　アジト",
+      "x": 19,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SHOAL_CAVE",
+      "name": "SHOAL CAVE",
+      "name_jp": "あさせのほらあな",
+      "x": 24,
+      "y": 4,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SEAFLOOR_CAVERN",
+      "name": "SEAFLOOR CAVERN",
+      "name_jp": "かいていどうくつ",
+      "x": 24,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_SEAFLOOR_CAVERN",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 24,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_VICTORY_ROAD",
+      "name": "VICTORY ROAD",
+      "name_jp": "チャンピオンロード",
+      "x": 27,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_MIRAGE_ISLAND",
+      "name": "MIRAGE ISLAND",
+      "name_jp": "まぼろしじま",
+      "x": 17,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_CAVE_OF_ORIGIN",
+      "name": "CAVE OF ORIGIN",
+      "name_jp": "めざめのほこら",
+      "x": 21,
+      "y": 7,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SOUTHERN_ISLAND",
+      "name": "SOUTHERN ISLAND",
+      "name_jp": "みなみの　ことう",
+      "x": 12,
+      "y": 14,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_FIERY_PATH",
+      "name": "FIERY PATH",
+      "name_jp": "ほのおのぬけみち",
+      "x": 6,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_FIERY_PATH_2",
+      "name": "FIERY PATH",
+      "name_jp": "ほのおのぬけみち",
+      "x": 7,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_JAGGED_PASS",
+      "name": "JAGGED PASS",
+      "name_jp": "デコボコさんどう",
+      "x": 6,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_JAGGED_PASS_2",
+      "name": "JAGGED PASS",
+      "name_jp": "デコボコさんどう",
+      "x": 7,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SEALED_CHAMBER",
+      "name": "SEALED CHAMBER",
+      "name_jp": "おふれのせきしつ",
+      "x": 11,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_UNDERWATER_SEALED_CHAMBER",
+      "name": "UNDERWATER",
+      "name_jp": "すいちゅう",
+      "x": 11,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SCORCHED_SLAB",
+      "name": "SCORCHED SLAB",
+      "name_jp": "ひでりのいわと",
+      "x": 13,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ISLAND_CAVE",
+      "name": "ISLAND CAVE",
+      "name_jp": "こじまのよこあな",
+      "x": 0,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_DESERT_RUINS",
+      "name": "DESERT RUINS",
+      "name_jp": "さばくいせき",
+      "x": 8,
+      "y": 3,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_ANCIENT_TOMB",
+      "name": "ANCIENT TOMB",
+      "name_jp": "こだいづか",
+      "x": 13,
+      "y": 2,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_INSIDE_OF_TRUCK",
+      "name": "INSIDE OF TRUCK",
+      "name_jp": "トラックのなか",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SKY_PILLAR",
+      "name": "SKY PILLAR",
+      "name_jp": "そらのはしら",
+      "x": 19,
+      "y": 10,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_SECRET_BASE",
+      "name": "SECRET BASE",
+      "name_jp": "ひみつきち",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "MAPSEC_DYNAMIC",
+      "name": "",
+      "name_jp": "とくしゅ",
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-GraniteCave_StevensRoom_Text_194AE5::
+GraniteCave_StevensRoom_Text_ImStevenLetterForMe:
 	.string "きみの　それ‥‥\n"
 	.string "ポケナビ　じゃないか\p"
 	.string "たしか　ポケナビを　もっている\n"
@@ -11,7 +11,7 @@ GraniteCave_StevensRoom_Text_194AE5::
 	.string "えっ？\n"
 	.string "ボクに　てがみ‥‥？$"
 
-GraniteCave_StevensRoom_Text_194BDD::
+GraniteCave_StevensRoom_Text_ThankYouTakeThis:
 	.string "ダイゴ『うん　ありがとう\p"
 	.string "わざわざ　とどけて　くれたんだ\n"
 	.string "なにか　おれいを　させてもらうよ\p"
@@ -20,7 +20,7 @@ GraniteCave_StevensRoom_Text_194BDD::
 	.string "はがねのつばさ　といって\n"
 	.string "ボクの　おきにいりの　わざ　だから$"
 
-GraniteCave_StevensRoom_Text_194C8D::
+GraniteCave_StevensRoom_Text_CouldBecomeChampion:
 	.string "ダイゴ『きみの　ポケモン\n"
 	.string "なかなか　いい　かんじ　だね\p"
 	.string "しゅぎょうを　つづければ\n"
@@ -30,7 +30,7 @@ GraniteCave_StevensRoom_Text_194C8D::
 	.string "‥‥じゃあ\n"
 	.string "ボクは　さきを　いそぐから$"
 
-GraniteCave_StevensRoom_Text_194D43::
+GraniteCave_StevensRoom_Text_OhBagIsFull:
 	.string "バッグが　いっぱい　なのか‥‥\n"
 	.string "じゃあ　しかたないね$"
 

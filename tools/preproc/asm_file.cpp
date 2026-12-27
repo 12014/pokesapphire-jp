@@ -156,6 +156,8 @@ Directive AsmFile::GetDirective()
         return Directive::Braille;
     else if (CheckForDirective("enum"))
         return Directive::Enum;
+    else if (CheckForDirective(".macro"))
+        return Directive::Macro;
     else
         return Directive::Unknown;
 }
@@ -283,7 +285,7 @@ void AsmFile::VerifyStringLength(int length)
 
 int AsmFile::ReadBraille(unsigned char* s)
 {
-    static std::map<char, unsigned char> encoding =
+    static const std::map<int, unsigned char> encoding =
     {
         { 'A', BRAILLE_CHAR_A },
         { 'B', BRAILLE_CHAR_B },
@@ -383,15 +385,15 @@ int AsmFile::ReadBraille(unsigned char* s)
         }
         else
         {
-            char c = m_buffer[m_pos];
+            UnicodeChar ch = DecodeUtf8(&m_buffer[m_pos]);
+            int c = ch.code;
+            auto it = encoding.find(c);
+            if (c < 0)
+                RaiseError("invalid UTF-8 in braille string");
+            if (it == encoding.end())
+                RaiseError("character U+%04X not valid in braille string", (unsigned)c);
 
-            if (encoding.count(c) == 0)
-            {
-                if (IsAsciiPrintable(c))
-                    RaiseError("character '%c' not valid in braille string", m_buffer[m_pos]);
-                else
-                    RaiseError("character '\\x%02X' not valid in braille string", m_buffer[m_pos]);
-            }
+            unsigned char value = it->second;
 
             if (!inNumber && c >= '0' && c <= '9' )
             {
@@ -400,7 +402,7 @@ int AsmFile::ReadBraille(unsigned char* s)
                 VerifyStringLength(length);
                 s[length++] = BRAILLE_CHAR_NUMBER;
             }
-            else if (inNumber && encoding[c] == BRAILLE_CHAR_SPACE)
+            else if (inNumber && value == BRAILLE_CHAR_SPACE)
             {
                 // Number ends at a space.
                 // Non-number characters encountered before a space will simply be output as is.
@@ -408,8 +410,8 @@ int AsmFile::ReadBraille(unsigned char* s)
             }
 
             VerifyStringLength(length);
-            s[length++] = encoding[c];
-            m_pos++;
+            s[length++] = value;
+            m_pos += ch.encodingLength;
         }
     }
 
@@ -524,6 +526,17 @@ bool AsmFile::ParseEnum()
     long enumCounter = 0;
     long symbolCount = 0;
 
+    if (m_buffer[m_pos] == ':') // : <type>
+    {
+        m_pos++;
+        std::string underlyingType;
+        do {
+            currentHeaderLine += SkipWhitespaceAndEol();
+            underlyingType = ReadIdentifier();
+        } while (!underlyingType.empty());
+        currentHeaderLine += SkipWhitespaceAndEol();
+    }
+
     if (m_buffer[m_pos] != '{') // assume assembly macro, otherwise assume enum and report errors accordingly
     {
         m_pos = fallbackPosition - 4;
@@ -549,7 +562,7 @@ bool AsmFile::ParseEnum()
                 {
                     if (m_pos == m_size)
                         RaiseError("unexpected EOF");
-                    if (m_buffer[m_pos] == ',')
+                    if (m_buffer[m_pos] == ',' || m_buffer[m_pos] == '}')
                         break;
                     if (m_buffer[m_pos] == '\n')
                     {
@@ -573,7 +586,11 @@ bool AsmFile::ParseEnum()
             RaiseError("%s:%ld: empty enum is invalid", headerFilename.c_str(), currentHeaderLine);
         }
 
-        if (m_buffer[m_pos] != ',')
+        if (m_buffer[m_pos] == '#')
+        {
+            currentHeaderLine = ParseLineSkipInEnum();
+        }
+        else if (m_buffer[m_pos] != ',')
         {
             currentHeaderLine += SkipWhitespaceAndEol();
             if (m_buffer[m_pos++] == '}' && m_buffer[m_pos++] == ';')
@@ -668,13 +685,57 @@ void AsmFile::RaiseWarning(const char* format, ...)
 int AsmFile::SkipWhitespaceAndEol()
 {
     int newlines = 0;
-    while (m_buffer[m_pos] == '\t' || m_buffer[m_pos] == ' ' || m_buffer[m_pos] == '\n')
+    while (m_buffer[m_pos] == '\t' || m_buffer[m_pos] == ' ' || m_buffer[m_pos] == '\r' || m_buffer[m_pos] == '\n')
     {
         if (m_buffer[m_pos] == '\n')
             newlines++;
         m_pos++;
     }
     return newlines;
+}
+
+int AsmFile::ParseLineSkipInEnum(void)
+{
+    m_pos++;
+    while (m_buffer[m_pos] == ' ' || m_buffer[m_pos] == '\t')
+        m_pos++;
+
+     if (!IsAsciiDigit(m_buffer[m_pos]))
+        RaiseError("malformatted line indicator found inside `enum`, expected line number");
+
+    unsigned n = 0;
+    int digit = 0;
+    while ((digit = ConvertDigit(m_buffer[m_pos++], 10)) != -1)
+        n = 10 * n + digit;
+
+    while (m_buffer[m_pos] == ' ' || m_buffer[m_pos] == '\t')
+        m_pos++;
+
+    if (m_buffer[m_pos++] != '"')
+        RaiseError("malformatted line indicator found before `enum`, expected filename");
+
+    while (m_buffer[m_pos] != '"')
+    {
+        unsigned char c = m_buffer[m_pos++];
+
+        if (c == 0)
+        {
+            if (m_pos >= m_size)
+                RaiseError("unexpected EOF in line indicator");
+            else
+                RaiseError("unexpected null character in line indicator");
+        }
+
+        if (!IsAsciiPrintable(c))
+            RaiseError("unexpected character '\\x%02X' in line indicator", c);
+
+        if (c == '\\')
+        {
+            c = m_buffer[m_pos];
+            RaiseError("unexpected escape '\\%c' in line indicator", c);
+        }
+    }
+    return n - 1;
 }
 
 // returns the last line indicator and its corresponding file name without modifying the token index
@@ -691,14 +752,14 @@ int AsmFile::FindLastLineNumber(std::string& filename)
 
     if (pos < 0)
         RaiseError("line indicator for header file not found before `enum`");
-    
+
     pos++;
     while (m_buffer[pos] == ' ' || m_buffer[pos] == '\t')
         pos++;
 
     if (!IsAsciiDigit(m_buffer[pos]))
         RaiseError("malformatted line indicator found before `enum`, expected line number");
-    
+
     unsigned n = 0;
     int digit = 0;
     while ((digit = ConvertDigit(m_buffer[pos++], 10)) != -1)
@@ -733,7 +794,7 @@ int AsmFile::FindLastLineNumber(std::string& filename)
 
         filename += c;
     }
-    
+
     return n + linebreaks - 1;
 }
 

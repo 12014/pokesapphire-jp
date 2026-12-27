@@ -1,10 +1,11 @@
 #include "global.h"
+#include "list_menu.h"
 #include "constants/decorations.h"
+#include "constants/mauville_old_man.h"
 #include "decoration.h"
 #include "decoration_inventory.h"
 #include "event_data.h"
 #include "main.h"
-#include "mauville_old_man.h"
 #include "menu.h"
 #include "menu_helpers.h"
 #include "script.h"
@@ -13,20 +14,17 @@
 #include "string_util.h"
 #include "strings.h"
 #include "task.h"
+#include "trader.h"
 
-extern u16 gSpecialVar_0x8004;
-extern u16 gSpecialVar_0x8005;
-extern u16 gSpecialVar_0x8006;
-
-static const u8 * const sTraderNames[] =
+static const u8 *const sDefaultTraderNames[NUM_TRADER_ITEMS] =
 {
-    SecretBaseText_Tristan,
-    SecretBaseText_Philip,
-    SecretBaseText_Dennis,
-    SecretBaseText_Roberto,
+    gText_Tristan,
+    gText_Philip,
+    gText_Dennis,
+    gText_Roberto,
 };
 
-static const u8 gTraderDecorations[] =
+static const u8 sDefaultTraderDecorations[NUM_TRADER_ITEMS] =
 {
     DECOR_DUSKULL_DOLL,
     DECOR_BALL_CUSHION,
@@ -34,24 +32,24 @@ static const u8 gTraderDecorations[] =
     DECOR_PRETTY_FLOWERS,
 };
 
-void HandleStringCopyInitialize(void)
+void CompactTraderDecorations(void)
 {
     u8 i, j;
-    u8 buffer[12];
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    u8 playerNameBuffer[12];
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
 
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < NUM_TRADER_ITEMS - 1; i++)
     {
-        for (j = i + 1; j < 4; j++)
+        for (j = i + 1; j < NUM_TRADER_ITEMS; j++)
         {
-            if (trader->unk1[i] == 0)
+            if (trader->decorations[i] == DECOR_NONE)
             {
-                u8 temp = trader->unk1[i];
-                trader->unk1[i] = trader->unk1[j];
-                trader->unk1[j] = temp;
-                StringCopy(buffer, trader->unk5[i]);
-                StringCopy(trader->unk5[i], trader->unk5[j]);
-                StringCopy(trader->unk5[j], buffer);
+                u8 emptySlotDecorationId = trader->decorations[i];
+                trader->decorations[i] = trader->decorations[j];
+                trader->decorations[j] = emptySlotDecorationId;
+                StringCopy(playerNameBuffer, trader->playerNames[i]);
+                StringCopy(trader->playerNames[i], trader->playerNames[j]);
+                StringCopy(trader->playerNames[j], playerNameBuffer);
             }
         }
     }
@@ -60,41 +58,43 @@ void HandleStringCopyInitialize(void)
 void TraderSetup(void)
 {
     u8 i;
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
 
     trader->id = MAUVILLE_MAN_TRADER;
     trader->alreadyTraded = FALSE;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < NUM_TRADER_ITEMS; i++)
     {
-        StringCopy(trader->unk5[i], sTraderNames[i]);
-        trader->unk1[i] = gTraderDecorations[i];
+        StringCopy(trader->playerNames[i], sDefaultTraderNames[i]);
+        trader->decorations[i] = sDefaultTraderDecorations[i];
     }
 
-    HandleStringCopyInitialize();
+    CompactTraderDecorations();
 }
 
 void Trader_ResetFlag(void)
 {
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
     trader->alreadyTraded = FALSE;
 }
 
-void HandleVarSet(u8 value)
+void SetRecycledDecoration(u8 decorationId)
 {
-    VarSet(VAR_RECYCLE_GOODS, value);
+    VarSet(VAR_RECYCLE_GOODS, decorationId);
 }
+
+#define tNumDecorations data[1]
 
 void CreateAvailableDecorationsMenu(u8 taskId)
 {
     u8 i;
     u8 numChoices = 1;
     u8 numDecorations = 0;
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < NUM_TRADER_ITEMS; i++)
     {
-        if (trader->unk1[i])
+        if (trader->decorations[i] != DECOR_NONE)
         {
             numChoices++;
         }
@@ -102,38 +102,34 @@ void CreateAvailableDecorationsMenu(u8 taskId)
 
     Menu_DrawStdWindowFrame(0, 1, 12, numChoices * 2 + 2);
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < NUM_TRADER_ITEMS; i++)
     {
-        if (trader->unk1[i])
+        if (trader->decorations[i] != DECOR_NONE)
         {
-            if (trader->unk1[i] > DECOR_REGISTEEL_DOLL)
+            if (trader->decorations[i] > NUM_DECORATIONS)
             {
-                Menu_PrintText(gOtherText_FiveQuestions, 2, numDecorations * 2 + 2);
+                Menu_PrintText(gText_FiveMarks, 2, numDecorations * 2 + 2);
             }
             else
             {
-                Menu_PrintText(gDecorations[trader->unk1[i]].name, 2, numDecorations * 2 + 2);
+                Menu_PrintText(gDecorations[trader->decorations[i]].name, 2, numDecorations * 2 + 2);
             }
 
             numDecorations++;
         }
     }
 
-    Menu_PrintText(gOtherText_CancelNoTerminator, 2, numDecorations * 2 + 2);
+    Menu_PrintText(gText_Cancel2, 2, numDecorations * 2 + 2);
     InitMenu(1, 2, numChoices, 0);
-    gTasks[taskId].data[1] = numDecorations;
+    gTasks[taskId].tNumDecorations = numDecorations;
 }
 
 void Task_BufferDecorSelectionAndCloseWindow(u8 taskId, u8 decorationId)
 {
-    if (decorationId > DECOR_REGISTEEL_DOLL)
-    {
+    if (decorationId > NUM_DECORATIONS)
         gSpecialVar_0x8004 = 0xFFFF;
-    }
     else
-    {
         gSpecialVar_0x8004 = decorationId;
-    }
 
     Menu_EraseWindowRect(0, 1, 12, 12);
     DestroyTask(taskId);
@@ -142,7 +138,7 @@ void Task_BufferDecorSelectionAndCloseWindow(u8 taskId, u8 decorationId)
 
 void Task_HandleGetDecorationMenuInput(u8 taskId)
 {
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
 
     if (JOY_NEW(DPAD_UP))
     {
@@ -158,36 +154,38 @@ void Task_HandleGetDecorationMenuInput(u8 taskId)
     {
         PlaySE(SE_SELECT);
         gSpecialVar_0x8005 = Menu_GetCursorPos();
-        if (gTasks[taskId].data[1] == gSpecialVar_0x8005)
+        if (gTasks[taskId].tNumDecorations == gSpecialVar_0x8005)
         {
-            Task_BufferDecorSelectionAndCloseWindow(taskId, 0);
+            Task_BufferDecorSelectionAndCloseWindow(taskId, DECOR_NONE);
         }
         else
         {
-            StringCopy(gStringVar1, trader->unk5[gSpecialVar_0x8005]);
-            Task_BufferDecorSelectionAndCloseWindow(taskId, trader->unk1[gSpecialVar_0x8005]);
+            StringCopy(gStringVar1, trader->playerNames[gSpecialVar_0x8005]);
+            Task_BufferDecorSelectionAndCloseWindow(taskId, trader->decorations[gSpecialVar_0x8005]);
         }
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Task_BufferDecorSelectionAndCloseWindow(taskId, 0);
+        Task_BufferDecorSelectionAndCloseWindow(taskId, DECOR_NONE);
     }
 }
 
-void ScrSpecial_GetTraderTradedFlag(void)
+#undef tNumDecorations
+
+void GetTraderTradedFlag(void)
 {
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
     gSpecialVar_Result = trader->alreadyTraded;
 }
 
-void ScrSpecial_DoesPlayerHaveNoDecorations(void)
+void DoesPlayerHaveNoDecorations(void)
 {
     u8 i;
 
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < DECORCAT_COUNT; i++)
     {
-        if (GetNumDecorationsInInventoryCategory(i))
+        if (GetNumOwnedDecorationsInCategory(i))
         {
             gSpecialVar_Result = FALSE;
             return;
@@ -196,29 +194,29 @@ void ScrSpecial_DoesPlayerHaveNoDecorations(void)
     gSpecialVar_Result = TRUE;
 }
 
-void ScrSpecial_IsDecorationFull(void)
+void IsDecorationCategoryFull(void)
 {
     gSpecialVar_Result = FALSE;
     if (gDecorations[gSpecialVar_0x8004].category != gDecorations[gSpecialVar_0x8006].category
-        && FindFreeDecorationInventorySlot(gDecorations[gSpecialVar_0x8004].category) == -1)
+        && GetFirstEmptyDecorSlot(gDecorations[gSpecialVar_0x8004].category) == -1)
     {
         CopyDecorationCategoryName(gStringVar2, gDecorations[gSpecialVar_0x8004].category);
         gSpecialVar_Result = TRUE;
     }
 }
 
-void ScrSpecial_TraderMenuGiveDecoration(void)
+void TraderShowDecorationMenu(void)
 {
     CreateTask(ShowDecorationCategoriesWindow, 0);
 }
 
 void DecorationItemsMenuAction_Trade(u8 taskId)
 {
-    Menu_EraseWindowRect(0, 0, 29, 19);
-    DestroyVerticalScrollIndicator(TOP_ARROW);
-    DestroyVerticalScrollIndicator(BOTTOM_ARROW);
-    DestroyScrollIndicatorSprites(sDecorMenuWindowIds, 8);
-    BuyMenuFreeMemory();
+    Menu_EraseWindowRect(0, 0, DISPLAY_TILE_WIDTH - 1, DISPLAY_TILE_HEIGHT - 1);
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_UP);
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_DOWN);
+    DestroyDecorationMarkerSprites(gDecorationInUseMarkerSpriteIds, ARRAY_COUNT(gDecorationInUseMarkerSpriteIds));
+    FreeScrollIndicatorPalette();
     if (IsSelectedDecorInThePC() == TRUE)
     {
         gSpecialVar_0x8006 = gCurDecorationItems[gCurDecorationIndex];
@@ -235,25 +233,25 @@ void DecorationItemsMenuAction_Trade(u8 taskId)
 
 void ExitTraderMenu(u8 taskId)
 {
-    Menu_EraseWindowRect(0, 0, 29, 19);
-    gSpecialVar_0x8006 = 0;
+    Menu_EraseWindowRect(0, 0, DISPLAY_TILE_WIDTH - 1, DISPLAY_TILE_HEIGHT - 1);
+    gSpecialVar_0x8006 = DECOR_NONE;
     DestroyTask(taskId);
     ScriptContext_Enable();
 }
 
-void ScrSpecial_TraderDoDecorationTrade(void)
+void TraderDoDecorationTrade(void)
 {
-    struct MauvilleManTrader *trader = &gSaveBlock1.mauvilleMan.trader;
+    struct MauvilleOldManTrader *trader = &gSaveBlock1.oldMan.trader;
 
-    RemoveDecorationFromInventory(gSpecialVar_0x8006);
-    AddDecoration(gSpecialVar_0x8004);
-    StringCopy(trader->unk5[gSpecialVar_0x8005], gSaveBlock2.playerName);
-    trader->unk1[gSpecialVar_0x8005] = gSpecialVar_0x8006;
-    HandleStringCopyInitialize();
+    DecorationRemove(gSpecialVar_0x8006);
+    DecorationAdd(gSpecialVar_0x8004);
+    StringCopy(trader->playerNames[gSpecialVar_0x8005], gSaveBlock2.playerName);
+    trader->decorations[gSpecialVar_0x8005] = gSpecialVar_0x8006;
+    CompactTraderDecorations();
     trader->alreadyTraded = TRUE;
 }
 
-void ScrSpecial_TraderMenuGetDecoration(void)
+void TraderMenuGetDecoration(void)
 {
     u8 taskId = CreateTask(Task_HandleGetDecorationMenuInput, 0);
     CreateAvailableDecorationsMenu(taskId);

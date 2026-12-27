@@ -11,23 +11,24 @@
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "up",
+      "map": "MAP_ROUTE110",
       "offset": 0,
-      "map": "MAP_ROUTE110"
+      "direction": "up"
     },
     {
-      "direction": "down",
+      "map": "MAP_ROUTE109",
       "offset": 0,
-      "map": "MAP_ROUTE109"
+      "direction": "down"
     },
     {
-      "direction": "right",
+      "map": "MAP_ROUTE134",
       "offset": 0,
-      "map": "MAP_ROUTE134"
+      "direction": "right"
     }
   ],
   "object_events": [
     {
+      "local_id": "LOCALID_SLATEPORT_FAT_MAN",
       "graphics_id": "OBJ_EVENT_GFX_FAT_MAN",
       "x": 21,
       "y": 11,
@@ -41,6 +42,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_MAN_1",
       "graphics_id": "OBJ_EVENT_GFX_MAN_1",
       "x": 35,
       "y": 27,
@@ -54,7 +56,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_BOY_4",
+      "local_id": "LOCALID_SLATEPORT_RICH_BOY",
+      "graphics_id": "OBJ_EVENT_GFX_RICH_BOY",
       "x": 15,
       "y": 13,
       "elevation": 3,
@@ -67,7 +70,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_4",
       "x": 26,
       "y": 29,
       "elevation": 3,
@@ -80,6 +83,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_1",
       "graphics_id": "OBJ_EVENT_GFX_VAR_0",
       "x": 31,
       "y": 27,
@@ -90,9 +94,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt1",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_COOK",
       "graphics_id": "OBJ_EVENT_GFX_COOK",
       "x": 5,
       "y": 43,
@@ -106,7 +111,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_OLD_WOMAN_2",
+      "local_id": "LOCALID_SLATEPORT_OLD_WOMAN",
+      "graphics_id": "OBJ_EVENT_GFX_OLD_WOMAN",
       "x": 20,
       "y": 37,
       "elevation": 3,
@@ -119,6 +125,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GIRL",
       "graphics_id": "OBJ_EVENT_GFX_GIRL_1",
       "x": 8,
       "y": 42,
@@ -132,6 +139,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_TY",
       "graphics_id": "OBJ_EVENT_GFX_CAMERAMAN",
       "x": 29,
       "y": 13,
@@ -142,9 +150,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_Ty",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_GABBY_AND_TY"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GABBY",
       "graphics_id": "OBJ_EVENT_GFX_REPORTER_F",
       "x": 28,
       "y": 14,
@@ -155,9 +164,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_Gabby",
-      "flag": "FLAG_HIDE_GABBY_AND_TY_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_GABBY_AND_TY"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_CAPT_STERN",
       "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
       "x": 28,
       "y": 13,
@@ -168,7 +178,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_CaptStern",
-      "flag": "FLAG_HIDE_STERN_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_CAPTAIN_STERN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SAILOR",
@@ -197,7 +207,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_2",
+      "graphics_id": "OBJ_EVENT_GFX_POKEFAN_F",
       "x": 9,
       "y": 50,
       "elevation": 3,
@@ -210,7 +220,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 16,
       "y": 46,
       "elevation": 3,
@@ -232,7 +242,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "SlateportCity_EventScript_SchoolKid",
+      "script": "SlateportCity_EventScript_SchoolKidM",
       "flag": "0"
     },
     {
@@ -249,7 +259,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_7",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
       "x": 15,
       "y": 31,
       "elevation": 3,
@@ -262,6 +272,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_2",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 30,
       "y": 27,
@@ -272,9 +283,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt2",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_3",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 29,
       "y": 27,
@@ -285,7 +297,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt3",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_MART_EMPLOYEE",
@@ -314,7 +326,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 34,
       "y": 51,
       "elevation": 3,
@@ -327,7 +339,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_7",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
       "x": 4,
       "y": 47,
       "elevation": 3,
@@ -350,10 +362,11 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_PowerTMClerk",
-      "flag": "FLAG_HIDE_TM_SALESMAN_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_TM_SALESMAN"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
+      "local_id": "LOCALID_SLATEPORT_ENERGY_GURU",
+      "graphics_id": "OBJ_EVENT_GFX_POKEFAN_M",
       "x": 5,
       "y": 47,
       "elevation": 3,
@@ -366,6 +379,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_4",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 22,
       "y": 27,
@@ -376,9 +390,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt4",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_5",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 23,
       "y": 27,
@@ -389,9 +404,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt5",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_6",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 24,
       "y": 27,
@@ -402,9 +418,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt6",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_7",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 21,
       "y": 26,
@@ -415,9 +432,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt7",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     },
     {
+      "local_id": "LOCALID_SLATEPORT_GRUNT_8",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 20,
       "y": 26,
@@ -428,7 +446,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "SlateportCity_EventScript_EvilTeamGrunt8",
-      "flag": "FLAG_HIDE_EVIL_TEAM_SLATEPORT"
+      "flag": "FLAG_HIDE_SLATEPORT_CITY_EVIL_TEAM"
     }
   ],
   "warp_events": [
@@ -478,7 +496,7 @@
       "x": 5,
       "y": 19,
       "elevation": 0,
-      "dest_map": "MAP_SLATEPORT_CITY_HOUSE1",
+      "dest_map": "MAP_SLATEPORT_CITY_NAME_RATERS_HOUSE",
       "dest_warp_id": "0"
     },
     {
@@ -506,7 +524,7 @@
       "x": 21,
       "y": 44,
       "elevation": 0,
-      "dest_map": "MAP_SLATEPORT_CITY_HOUSE2",
+      "dest_map": "MAP_SLATEPORT_CITY_HOUSE",
       "dest_warp_id": "0"
     }
   ],
@@ -526,7 +544,7 @@
       "y": 19,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
-      "script": "Common_EventScript_PokemonCenterSign"
+      "script": "Common_EventScript_ShowPokemonCenterSign"
     },
     {
       "type": "sign",
@@ -534,7 +552,7 @@
       "y": 19,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
-      "script": "Common_EventScript_PokemonCenterSign"
+      "script": "Common_EventScript_ShowPokemonCenterSign"
     },
     {
       "type": "sign",
@@ -542,7 +560,7 @@
       "y": 26,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
-      "script": "Common_EventScript_PokemartSign"
+      "script": "Common_EventScript_ShowPokemartSign"
     },
     {
       "type": "sign",
@@ -558,7 +576,7 @@
       "y": 26,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_NORTH",
-      "script": "Common_EventScript_PokemartSign"
+      "script": "Common_EventScript_ShowPokemartSign"
     },
     {
       "type": "sign",

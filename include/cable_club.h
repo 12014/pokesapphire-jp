@@ -2,22 +2,24 @@
 #define GUARD_CABLE_CLUB_H
 
 #include "task.h"
+#include "constants/cable_club.h"
 
-void TryBattleLinkup(u8 arg0);
+void TryBattleLinkup(void);
 void TryTradeLinkup(void);
 void TryRecordMixLinkup(void);
 void TryBerryBlenderLinkup(void);
 void TryContestGModeLinkup(void);
-u8 CreateTask_ReestablishCableClubLink(void);
 void CableClubSaveGame(void);
 void CleanupLinkRoomState(void);
-void HandleStateCableClub(void);
-void CreateTask_EnterCableClubSeat(TaskFunc followupFunc);
+void ExitLinkRoom(void);
 void PlayerEnteredTradeSeat(void);
-void CreateTaskStartWiredTrade(void);
+void Script_StartWiredTrade(void);
 void ColosseumPlayerSpotTriggered(void);
 void Script_ShowLinkTrainerCard(void);
+void CreateTask_EnterCableClubSeat(TaskFunc followupFunc);
+u8 CreateTask_ReestablishCableClubLink(void);
+void CB2_ReturnFromCableClubBattle(void);
+void Task_WaitForLinkPlayerConnection(u8 taskId);
 bool32 GetLinkTrainerCardColor(u8 linkPlayerIndex);
-void Task_WaitForTradePartner(u8 taskId);
 
-#endif // GUARD_CABLE_CLUB_H
+#endif //GUARD_CABLE_CLUB_H

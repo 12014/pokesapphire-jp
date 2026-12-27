@@ -1,37 +1,34 @@
 #include "global.h"
-#include "gba/flash_internal.h"
-#include "gba/m4a_internal.h"
-#include "main.h"
-#include "battle_controllers.h"
-#include "intro.h"
+#include "crt0.h"
 #include "link.h"
-#include "load_save.h"
 #include "m4a.h"
+#include "rtc.h"
+#include "scanline_effect.h"
+#include "overworld.h"
 #include "play_time.h"
 #include "random.h"
-#include "overworld.h"
-#include "rtc.h"
+#include "gba/flash_internal.h"
+#include "agb_flash.h"
+#include "load_save.h"
+#include "gba/m4a_internal.h"
 #include "siirtc.h"
-#include "sound.h"
 #include "sprite.h"
-#include "scanline_effect.h"
+#include "sound.h"
+#include "battle_controllers.h"
+#include "intro.h"
+#include "main.h"
 
-extern struct SoundInfo gSoundInfo;
-extern u32 IntrMain[];
 static void VBlankIntr(void);
 static void HBlankIntr(void);
 static void VCountIntr(void);
 static void SerialIntr(void);
 static void IntrDummy(void);
 
-const struct GameRevisionMetadata gGameRevisionMetadata =
-{
-    .gameVersion = GAME_VERSION,
-    .gameLanguage = GAME_LANGUAGE,
-    .buildDateTime = "\0\0" "2002 10 13 16:31\0\0\0",
-};
+const u8 gGameVersion = GAME_VERSION;
 
-// International versions of the debug menu use a different format.
+const u8 gGameLanguage = GAME_LANGUAGE;
+
+const u8 BuildDateTime[] = "2002 10 13 16:31";
 
 const IntrFunc gIntrTableTemplate[] =
 {
@@ -53,15 +50,15 @@ const IntrFunc gIntrTableTemplate[] =
 
 #define INTR_COUNT ((int)(sizeof(gIntrTableTemplate)/sizeof(IntrFunc)))
 
-u16 gKeyRepeatStartDelay;
-bool8 gLinkTransferringData;
-struct Main gMain;
-u16 gKeyRepeatContinueDelay;
-u8 gSoftResetDisabled;
-IntrFunc gIntrTable[INTR_COUNT];
-bool8 gLinkVSyncDisabled;
-u32 IntrMain_Buffer[0x200];
-s8 gPcmDmaCounter;
+COMMON_DATA u16 gKeyRepeatStartDelay = 0;
+COMMON_DATA bool8 gLinkTransferringData = 0;
+COMMON_DATA struct Main gMain = {0};
+COMMON_DATA u16 gKeyRepeatContinueDelay = 0;
+COMMON_DATA bool8 gSoftResetDisabled = 0;
+COMMON_DATA IntrFunc gIntrTable[INTR_COUNT] = {0};
+COMMON_DATA bool8 gLinkVSyncDisabled = 0;
+COMMON_DATA u32 IntrMain_Buffer[0x200] = {0};
+COMMON_DATA s8 gPcmDmaCounter = 0;
 
 EWRAM_DATA u8 gSharedMem[0x20000] = {0};
 EWRAM_DATA void (**gFlashTimerIntrFunc)(void) = NULL;
@@ -80,11 +77,11 @@ static void WaitForVBlank(void);
     #include <stdlib.h> // don't include if not needed.
 #endif
 
-void AgbMain()
+void AgbMain(void)
 {
-#if MODERN
     // Modern compilers are liberal with the stack on entry to this function,
     // so RegisterRamReset may crash if it resets IWRAM.
+#if MODERN
     RegisterRamReset(RESET_ALL & ~RESET_IWRAM);
     asm("mov\tr1, #0xC0\n"
         "\tlsl\tr1, r1, #0x12\n"
@@ -102,7 +99,7 @@ void AgbMain()
     );
 #else
     RegisterRamReset(RESET_ALL);
-#endif
+#endif //MODERN
     REG_WAITCNT = WAITCNT_PREFETCH_ENABLE | WAITCNT_WS0_S_1 | WAITCNT_WS0_N_3;
     InitKeys();
     InitIntrHandlers();
@@ -133,11 +130,11 @@ void AgbMain()
         ReadKeys();
 
         if (gSoftResetDisabled == FALSE
-         && (gMain.heldKeysRaw & A_BUTTON)
-         && (gMain.heldKeysRaw & B_START_SELECT) == B_START_SELECT)
+         && JOY_HELD_RAW(A_BUTTON)
+         && JOY_HELD_RAW(B_START_SELECT) == B_START_SELECT)
             DoSoftReset();
 
-        if (gLink.sendQueue.count > 1 && Overworld_SendKeysToLinkIsRunning() == 1)
+        if (gLink.sendQueue.count > 1 && Overworld_SendKeysToLinkIsRunning() == TRUE)
         {
             gLinkTransferringData = TRUE;
             UpdateLinkAndCallCallbacks();
@@ -148,13 +145,16 @@ void AgbMain()
             gLinkTransferringData = FALSE;
             UpdateLinkAndCallCallbacks();
 
-            if (gLink.recvQueue.count > 1 && Overworld_RecvKeysFromLinkIsRunning() == 1)
+            if (gLink.recvQueue.count > 1)
             {
-                gMain.newKeys = 0;
-                ClearSpriteCopyRequests();
-                gLinkTransferringData = TRUE;
-                UpdateLinkAndCallCallbacks();
-                gLinkTransferringData = FALSE;
+                if (Overworld_RecvKeysFromLinkIsRunning() == TRUE)
+                {
+                    gMain.newKeys = 0;
+                    ClearSpriteCopyRequests();
+                    gLinkTransferringData = TRUE;
+                    UpdateLinkAndCallCallbacks();
+                    gLinkTransferringData = FALSE;
+                }
             }
         }
 
@@ -168,7 +168,7 @@ static void UpdateLinkAndCallCallbacks(void)
 {
     gLinkStatus = LinkMain1(&gShouldAdvanceLinkState, gSendCmd, gRecvCmds);
     LinkMain2(&gMain.heldKeys);
-    if (!(gLinkStatus & LINK_STAT_RECEIVED_NOTHING) || IsLinkCancelCallbackActive() != 1)
+    if (!(gLinkStatus & LINK_STAT_RECEIVED_NOTHING) || IsSendingKeysOverCable() != TRUE)
         CallCallbacks();
 }
 
@@ -245,7 +245,7 @@ static void ReadKeys(void)
     gMain.heldKeys = gMain.heldKeysRaw;
 
     // Remap L to A if the L=A option is enabled.
-    if (gSaveBlock2.optionsButtonMode == 2)
+    if (gSaveBlock2.optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
     {
         if (JOY_NEW(L_BUTTON))
             gMain.newKeys |= A_BUTTON;
@@ -303,7 +303,7 @@ static void VBlankIntr(void)
 {
     u16 savedIme;
 
-    if (!gLinkVSyncDisabled)
+    if (gLinkVSyncDisabled == FALSE)
         LinkVSync();
 
     savedIme = REG_IME;
@@ -321,7 +321,7 @@ static void VBlankIntr(void)
     gPcmDmaCounter = gSoundInfo.pcmDmaCounter;
 
     m4aSoundMain();
-    HandleStateControllers();
+    TryReceiveLinkBattleData();
     Random();
 
     INTR_CHECK |= INTR_FLAG_VBLANK;
@@ -385,4 +385,3 @@ void ClearPokemonCrySongs(void)
 {
     CpuFill16(0, gPokemonCrySongs, MAX_POKEMON_CRIES * sizeof(struct PokemonCrySong));
 }
-

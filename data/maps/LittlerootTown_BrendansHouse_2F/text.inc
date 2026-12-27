@@ -1,14 +1,8 @@
 PlayersHouse_2F_Text_ClockIsStopped::
-sTextData029::
-	.string "がうっ　がうっ‥‥$"
-
-PlayersHouse_2F_Text_HowDoYouLikeYourRoom::
-sTextData030::
 	.string "かべの　とけいが　とまっている‥‥\p"
 	.string "じかんを　あわせて　おかなくちゃ！$"
 
-sTextData136::
-sTextData031::
+PlayersHouse_2F_Text_HowDoYouLikeYourRoom::
 	.string "ママ『{PLAYER}\n"
 	.string "どう　あたらしい　へやは？\p"
 	.string "うん！　きれいに　かたづいてるわね！\n"
@@ -17,12 +11,12 @@ sTextData031::
 	.string "そうだ！　つくえの　うえの　ものも\n"
 	.string "だいじょうぶか　みておいてね$"
 
-sTextData032::
+PlayersHouse_2F_Text_PokemonBookCollection:
 	.string "ポケモンについて　かかれた　ほんが\n"
 	.string "ずらりと　ならんでいる！\p"
 	.string "{PLAYER}の　じまんの　コレクションだ！$"
 
-sTextData033::
+PlayersHouse_2F_Text_BootUpPC:
 	.string "{PLAYER}は　パソコンの\n"
 	.string "スイッチを　いれた！$"
 
@@ -34,8 +28,7 @@ PlayersHouse_2F_Text_Notebook::
 	.string "ポケモン　レポートで　きろく　できる！\p"
 	.string "あとは　まっしろ　だ‥‥$"
 
-Common_Text_LookCloserAtMap::
-sTextData034::
+Common_Text_LookCloserAtMap:
 	.string "{PLAYER}は　ホウエンちほうの\n"
 	.string "タウンマップに　かおを　ちかづけた！$"
 
@@ -43,4 +36,3 @@ PlayersHouse_2F_Text_ItsAGameCube::
 	.string "ゲームキューブが　ある！\p"
 	.string "コントローラの　かわりに\n"
 	.string "ゲームボーイ　アドバンスが　つながってる！$"
-

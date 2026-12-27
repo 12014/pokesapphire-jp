@@ -1,15 +1,15 @@
-Text_HowMayIServeYou:: @ 81A0BE4
+gText_HowMayIServeYou::
 	.string "ようこそ！\p"
 	.string "おかいもの　ですね！$"
 
-Text_PleaseComeAgain:: @ 81A0C02
+gText_PleaseComeAgain::
 	.string "またどうぞ！$"
 
 @ Unused
-Text_DiscountSaleToday: @ 81A0C15
+Text_DiscountSaleToday:
 	.string "ようこそ！\p"
 	.string "きょうは　やすうり　ですよ！$"
 
-Text_PlayerWhatCanIDoForYou:: @ 81A0C42
+gText_PlayerWhatCanIDoForYou::
 	.string "{PLAYER}{KUN}　いらっしゃい！\p"
 	.string "おかいものね！$"

@@ -1,35 +1,36 @@
 #ifndef GUARD_FIELD_SCREEN_EFFECT_H
 #define GUARD_FIELD_SCREEN_EFFECT_H
 
-void AnimateFlash(u8);
-void WriteFlashScanlineEffectBuffer(u8 val);
+extern const s32 gMaxFlashLevel;
 
-void palette_bg_fill_white(void);
-void palette_bg_fill_black(void);
-void pal_fill_black(void);
-void pal_fill_black();
-void task0A_asap_script_env_2_enable_and_set_ctx_running(u8);
-void HandleOverworldPlaySpecialMap(void);
-void HandlePalFillBlack(void);
-void HandlePaletteBgFillBlack(void);
-void HandlePaletteBgFillBlackInitialize(void);
-void mapldr_default();
-void HandleOverworldPlaySpecialMapInitialize(void);
-void CreateStartMenuTaskInitialize(void);
-void HandlePalFillBlackInitialize(void);
-void HandleOverworldPlaySpecialMapUpdate(void);
-bool32 IsTaskIDInitialize(void);
-void PlayRainSoundEffectUpdate(void);
-void sp13E_warp_to_last_warp(void);
-void HandleLockPlayerFieldControlsUpdate(void);
+void WarpFadeInScreen(void);
+void WarpFadeOutScreen(void);
+void FadeInFromBlack(void);
+void FieldCB_ContinueScriptHandleMusic(void);
+void FieldCB_ContinueScript(void);
+void FieldCB_ReturnToFieldCableLink(void);
+void FieldCB_ReturnToFieldCableClub(void);
+void FieldCB_DefaultWarpExit(void);
+void FieldCB_WarpExitFadeFromBlack(void);
+void ReturnToFieldOpenStartMenu(void);
+void FieldCB_ReturnToFieldNoScript(void);
+void FieldCB_ReturnToFieldNoScriptCheckMusic(void);
+void DoWarp(void);
+void DoDiveWarp(void);
+void DoDoorWarp(void);
 void DoFallWarp(void);
-void HandleLockPlayerFieldControlsFinish(u8);
-void HandleLockPlayerFieldControlsWait(void);
-void HandleLockPlayerFieldControlsPrepare(void);
-void TryFadeOutOldMap(void);
-void HandleWarpFadeScreen(void);
-void Debug_StartNewGameFromLink(void);
-void WarpFadeScreen(void);
-void pal_fill_for_map_transition(void);
+void DoEscalatorWarp(u8 metatileBehavior);
+void DoLavaridgeGymB1FWarp(void);
+void DoLavaridgeGym1FWarp(void);
+void DoTeleportTileWarp(void);
+void DoPortholeWarp(void);
+void DoCableClubWarp(void);
+void DoContestHallWarp(void);
+
+void AnimateFlash(u8 newFlashLevel);
+void DoOrbEffect(void);
+void FadeOutOrbEffect(void);
+void WriteFlashScanlineEffectBuffer(u8 flashLevel);
+bool8 IsPlayerStandingStill(void);
 
 #endif // GUARD_FIELD_SCREEN_EFFECT_H

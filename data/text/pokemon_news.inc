@@ -1,4 +1,5 @@
-gTVNewsText_EnergyGuru1:: @ 81AD135
+
+gPokeNewsTextSlateport_Upcoming::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "カイナシティの　いちばの　にんきもの\n"
@@ -12,7 +13,7 @@ gTVNewsText_EnergyGuru1:: @ 81AD135
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_EnergyGuru2:: @ 81AD2E0
+gPokeNewsTextSlateport_Ongoing::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "おまたせ　しました！\p"
@@ -26,7 +27,7 @@ gTVNewsText_EnergyGuru2:: @ 81AD2E0
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_EnergyGuru3:: @ 81AD434
+gPokeNewsTextSlateport_Ending::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "おまたせ　しました！\p"
@@ -41,7 +42,7 @@ gTVNewsText_EnergyGuru3:: @ 81AD434
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_GameCorner1:: @ 81AD5B0
+gPokeNewsTextGameCorner_Upcoming::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "ついに　きます！\n"
@@ -53,7 +54,7 @@ gTVNewsText_GameCorner1:: @ 81AD5B0
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_GameCorner2:: @ 81AD6AE
+gPokeNewsTextGameCorner_Ongoing::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "ついに　きた！\n"
@@ -67,7 +68,7 @@ gTVNewsText_GameCorner2:: @ 81AD6AE
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_GameCorner3:: @ 81AD7A7
+gPokeNewsTextGameCorner_Ending::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "ついに　きた！\n"
@@ -81,7 +82,7 @@ gTVNewsText_GameCorner3:: @ 81AD7A7
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_LilycoveDepartment1:: @ 81AD8B4
+gPokeNewsTextLilycove_Upcoming::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "ミナモシティの　デパートから\n"
@@ -93,7 +94,7 @@ gTVNewsText_LilycoveDepartment1:: @ 81AD8B4
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_LilycoveDepartment2:: @ 81AD9D3
+gPokeNewsTextLilycove_Ongoing::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "おまたせ　しました！\p"
@@ -106,7 +107,7 @@ gTVNewsText_LilycoveDepartment2:: @ 81AD9D3
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVNewsText_LilycoveDepartment3:: @ 81ADB01
+gPokeNewsTextLilycove_Ending::
 	.string "こんにちは\n"
 	.string "『ポケモン　ニュース』の　じかんです\p"
 	.string "おまたせ　しました！\p"
@@ -119,28 +120,29 @@ gTVNewsText_LilycoveDepartment3:: @ 81ADB01
 	.string "いじょう\n"
 	.string "『ポケモン　ニュース』でした$"
 
-gTVUnusedText_DevonCorporation:: @ 81ADC2F
+	@ all text advertisements below are unused.
+gTVUnusedText_DevonCorporation::
 	.string "この　ばんぐみは\n"
 	.string "デボン　コーポレーションの　ていきょうで\l"
 	.string "おおくり　いたしました‥‥$"
 
-gTVUnusedText_Contests:: @ 81ADC6E
+gTVUnusedText_Contests::
 	.string "たいせつ　なのは　ポケモンへの　ラブ\p"
 	.string "ひつよう　なのは　ちょっとの　ゆうき\p"
 	.string "だいじな　ポケモンの　はれぶたい\n"
 	.string "ポケモン　コンテストに　ようこそ！$"
 
-gTVUnusedText_DayCare:: @ 81ADCF7
+gTVUnusedText_DayCare::
 	.string "あなたの　だいじな　ポケモン\n"
 	.string "あいじょうを　こめて　そだてます！\p"
 	.string "ポケモンの　いくせい　なら\n"
 	.string "117ばんどうろの　そだてや　まで　どうぞ$"
 
-gTVUnusedText_LavaridgeSpa:: @ 81ADD71
+gTVUnusedText_LavaridgeSpa::
 	.string "ふつふつと　わきあがる　えがおの　みなもと\n"
 	.string "　　　　　　　　　　　フエン　おんせん$"
 
-gTVUnusedText_LilycoveDepartment:: @ 81ADDA7
+gTVUnusedText_LilycoveDepartment::
 	.string "グッズ　いっぱい！　ドキドキ　いっぱい！\n"
 	.string "なにかが　みつかる　すてきな　ところ\l"
 	.string "おかいもの　なら　ミナモの　デパートで！$"

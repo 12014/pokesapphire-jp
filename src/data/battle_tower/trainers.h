@@ -1,105 +1,603 @@
-// Japanese Battle Tower trainer data.
-// Names use three kana bytes, matching the original Japanese layout.
-const struct BattleTowerTrainer gBattleTowerTrainers[] =
+const struct BattleTowerTrainer gBattleTowerTrainers[BATTLE_TOWER_TRAINERS_COUNT] =
 {
-    {FACILITY_CLASS_YOUNGSTER,    __("ウサオ"), 0x01, 0x00, {0x0603, 0x1405, 0x0C02, 0x0E0E, 0x0803, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_BIRD_KEEPER,  __("ヨリト"), 0x01, 0x00, {0x0C38, 0x1210, 0x100E, 0x0C10, 0x0C01, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_LADY,         __("ユカコ"), 0x02, 0x00, {0x063B, 0x1026, 0x1032, 0x0E0E, 0x1C21, 0x1039, 0x0000}},
-    {FACILITY_CLASS_BLACK_BELT,   __("マヒロ"), 0x05, 0x00, {0x060D, 0x0E11, 0x0C00, 0x0C11, 0x0C1D, 0x0C34, 0x0000}},
-    {FACILITY_CLASS_NINJA_BOY,    __("カスケ"), 0x05, 0x00, {0x0C3A, 0x0618, 0x1016, 0x0601, 0x0A3A, 0x020E, 0x0000}},
-    {FACILITY_CLASS_SCHOOL_KID_F, __("アサエ"), 0x0A, 0x00, {0x1822, 0x1C00, 0x1010, 0x0618, 0x100D, 0x103F, 0x0000}},
-    {FACILITY_CLASS_BUG_MANIAC,   __("センゴ"), 0x41, 0x00, {0x0822, 0x0C01, 0x0620, 0x0A39, 0x2690, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_FISHERMAN,    __("ミナト"), 0x01, 0x00, {0x1A34, 0x1203, 0x081A, 0x1A31, 0x1236, 0x081A, 0x0000}},
-    {FACILITY_CLASS_TUBER_F,      _("カヤ"), 0x02, 0x00, {0x0A0D, 0x0A22, 0x0A3D, 0x020E, 0x1228, 0x102B, 0x0000}},
-    {FACILITY_CLASS_POKEFAN_F,    __("ヌマエ"), 0x42, 0x00, {0x0418, 0x0A11, 0x101F, 0x0C13, 0x0C04, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_GENTLEMAN,    __("コリン"), 0x01, 0x00, {0x1E12, 0x1023, 0x081A, 0x1C21, 0x1038, 0x1002, 0x0000}},
-    {FACILITY_CLASS_CAMPER,       __("キミオ"), 0x01, 0x00, {0x1C0D, 0x0E08, 0x0A33, 0x1017, 0xFFFF, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_RUNNING_TRIATHLETE_F, __("ナリス"), 0x0A, 0x00, {0x0A49, 0x2481, 0x103E, 0x0A06, 0x1E22, 0x1004, 0x0000}},
-    {FACILITY_CLASS_HIKER,        __("タイガ"), 0x01, 0x00, {0x0C3E, 0x0805, 0xFFFF, 0x1405, 0x0E09, 0x100B, 0x0000}},
-    {FACILITY_CLASS_BATTLE_GIRL,  __("アキホ"), 0x0A, 0x00, {0x0C04, 0x0A02, 0x0620, 0x1021, 0x164C, 0x1044, 0x0000}},
-    {FACILITY_CLASS_PSYCHIC_M,    __("ナオジ"), 0x05, 0x00, {0x0C2B, 0xFFFF, 0xFFFF, 0x0A1E, 0x060A, 0x0C05, 0x0000}},
-    {FACILITY_CLASS_LASS,         __("ハイネ"), 0x02, 0x00, {0x0A02, 0x1800, 0x1034, 0x1A00, 0x1616, 0x1041, 0x0000}},
-    {FACILITY_CLASS_GUITARIST,    __("カイリ"), 0x01, 0x00, {0x0A14, 0x141C, 0x0C01, 0x0A1E, 0x0C33, 0x0C33, 0x0000}},
-    {FACILITY_CLASS_RICH_BOY,     __("リマー"), 0x01, 0x00, {0x0422, 0x100B, 0x081C, 0x0C02, 0x0403, 0x0403, 0x0000}},
-    {FACILITY_CLASS_BUG_CATCHER,  __("エイタ"), 0x01, 0x00, {0x200F, 0x0C00, 0xFFFF, 0x0A37, 0x060B, 0x1005, 0x0000}},
-    {FACILITY_CLASS_PICNICKER,    __("コマキ"), 0x02, 0x00, {0x020E, 0x1A14, 0x1A05, 0x122A, 0x103F, 0x0C00, 0x0000}},
-    {FACILITY_CLASS_COLLECTOR,    __("スミト"), 0x09, 0x00, {0x1C07, 0x0E08, 0x1421, 0x020E, 0x0802, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_TUBER_M,      _("カイ"), 0x01, 0x00, {0x0A37, 0x0624, 0x020B, 0x1012, 0x0606, 0x103D, 0x0000}},
-    {FACILITY_CLASS_KINDLER,      __("オトキ"), 0x05, 0x00, {0x045A, 0x2020, 0x0C04, 0x0C31, 0x045A, 0x2020, 0x0000}},
-    {FACILITY_CLASS_PSYCHIC_F,    _("ノン"), 0x0A, 0x00, {0x0E1B, 0x143A, 0x1423, 0x1E19, 0x0618, 0x1000, 0x0000}},
-    {FACILITY_CLASS_SWIMMER_F,    __("ナオカ"), 0x02, 0x00, {0x0E2C, 0x080D, 0x0C01, 0x0A06, 0x0A47, 0x060A, 0x0000}},
-    {FACILITY_CLASS_CYCLING_TRIATHLETE_F, __("ヒトエ"), 0x06, 0x00, {0x0620, 0x0A15, 0x0E28, 0x0620, 0x020E, 0x1032, 0x0000}},
-    {FACILITY_CLASS_POKEMANIAC,   __("ナルオ"), 0x40, 0x00, {0x0A3A, 0x020E, 0x0415, 0x0A1D, 0x020E, 0x1625, 0x0000}},
-    {FACILITY_CLASS_SAILOR,       __("サンジ"), 0x09, 0x00, {0x1C1B, 0x0A0A, 0x1034, 0x0A00, 0x102C, 0x0C00, 0x0000}},
-    {FACILITY_CLASS_POKEMON_BREEDER_F, __("ミネコ"), 0x06, 0x00, {0x1E23, 0x122C, 0x081A, 0x26BB, 0x1621, 0x1623, 0x0000}},
-    {FACILITY_CLASS_HEX_MANIAC,   __("ヒイナ"), 0x42, 0x00, {0x24B4, 0x24CB, 0xFFFF, 0x141E, 0x061D, 0x0C06, 0x0000}},
-    {FACILITY_CLASS_RUIN_MANIAC,  __("トキオ"), 0x41, 0x00, {0x1A2B, 0x0C05, 0x0618, 0x0C05, 0x0C0F, 0x2023, 0x0000}},
-    {FACILITY_CLASS_SWIMMING_TRIATHLETE_M, __("オウキ"), 0x09, 0x00, {0x1E10, 0x0A22, 0x0A00, 0x0609, 0x0E21, 0x1015, 0x0000}},
-    {FACILITY_CLASS_SCHOOL_KID_M, __("スグル"), 0x08, 0x00, {0x1806, 0x0E1F, 0x1811, 0x0E1F, 0x1C25, 0x020E, 0x0000}},
-    {FACILITY_CLASS_POKEMON_RANGER_F, __("ナツル"), 0x04, 0x00, {0x081C, 0x0A05, 0x020E, 0x1616, 0x140F, 0x0C03, 0x0000}},
-    {FACILITY_CLASS_SWIMMER_M,    __("トヨジ"), 0x09, 0x00, {0x0A14, 0x1034, 0x061D, 0x0E2E, 0x040B, 0x100E, 0x0000}},
-    {FACILITY_CLASS_RUNNING_TRIATHLETE_M, __("デイブ"), 0x09, 0x00, {0x2013, 0x0C06, 0xFFFF, 0x142A, 0x1A1C, 0x0C07, 0x0000}},
-    {FACILITY_CLASS_BEAUTY,       __("コトエ"), 0x06, 0x00, {0x0A1A, 0x103B, 0x020B, 0x200F, 0x1628, 0x0C3D, 0x0000}},
-    {FACILITY_CLASS_AROMA_LADY,   __("キリエ"), 0x06, 0x00, {0x0A06, 0x24E6, 0x0C03, 0x0401, 0x0C03, 0x0C13, 0x0000}},
-    {FACILITY_CLASS_COLLECTOR,    __("ヒダカ"), 0x81, 0x00, {0x0A1D, 0x020E, 0x0C06, 0x0C06, 0x0C06, 0x1236, 0x0000}},
-    {FACILITY_CLASS_SWIMMING_TRIATHLETE_F, __("クレア"), 0x04, 0x00, {0x0E0E, 0x060D, 0x140C, 0x120F, 0x0804, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_POKEMON_RANGER_M, __("テツシ"), 0x0C, 0x00, {0x0C0A, 0x0C16, 0x0C19, 0x0C06, 0x0C25, 0x2539, 0x0000}},
-    {FACILITY_CLASS_POKEFAN_M,    __("スギオ"), 0x80, 0x00, {0x1213, 0x0C03, 0x0A48, 0x1421, 0x1A01, 0x1A02, 0x0000}},
-    {FACILITY_CLASS_CYCLING_TRIATHLETE_M, __("トウア"), 0x04, 0x00, {0x0618, 0x0E16, 0x1A17, 0x0E16, 0x1440, 0x142F, 0x0000}},
-    {FACILITY_CLASS_POKEMON_BREEDER_M, __("ノンキ"), 0x41, 0x00, {0x0A1A, 0x140A, 0x0C03, 0x200D, 0x1A31, 0x102A, 0x0000}},
-    {FACILITY_CLASS_PARASOL_LADY, __("ソヨギ"), 0x08, 0x00, {0x1E00, 0x24EA, 0xFFFF, 0x0620, 0x1026, 0x0C04, 0x0000}},
-    {FACILITY_CLASS_CAMPER,       __("ヒビキ"), 0x0C, 0x00, {0x1405, 0x0618, 0x1621, 0x2023, 0x100D, 0x100E, 0x0000}},
-    {FACILITY_CLASS_SCHOOL_KID_F, _("ニナ"), 0x42, 0x00, {0x1434, 0x0E0C, 0x0A0D, 0x0A0F, 0x244A, 0x121D, 0x0000}},
-    {FACILITY_CLASS_BEAUTY,       __("カナコ"), 0x04, 0x00, {0x0C09, 0x0A22, 0x1240, 0x120B, 0x081A, 0x0C07, 0x0000}},
-    {FACILITY_CLASS_NINJA_BOY,    __("トイチ"), 0x0C, 0x00, {0x0418, 0x0A39, 0x0E02, 0x1622, 0x1021, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_CYCLING_TRIATHLETE_M, _("ルイ"), 0x01, 0x00, {0x0A3A, 0x26ED, 0x0C01, 0x160C, 0x103E, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_POKEMON_RANGER_F, __("リリコ"), 0x02, 0x00, {0x220C, 0x122A, 0x1033, 0x0829, 0x1032, 0x0C00, 0x0000}},
-    {FACILITY_CLASS_RUIN_MANIAC,  __("ザック"), 0x41, 0x00, {0x0402, 0x046A, 0xFFFF, 0x0447, 0x0C01, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_SWIMMER_M,    __("ツカサ"), 0x81, 0x00, {0x201A, 0x0C06, 0x1C1C, 0x1219, 0x0A0F, 0x1013, 0x0000}},
-    {FACILITY_CLASS_HEX_MANIAC,   _("マヤ"), 0x42, 0x00, {0x121A, 0x0618, 0x121D, 0x122A, 0x0618, 0x121E, 0x0000}},
-    {FACILITY_CLASS_RUNNING_TRIATHLETE_M, __("ソウキ"), 0x01, 0x00, {0x1410, 0x045F, 0x2008, 0x0C04, 0x2805, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_POKEFAN_M,    _("シゲ"), 0x80, 0x00, {0x0803, 0x0C01, 0x0A3A, 0x2021, 0x020E, 0x0A32, 0x0000}},
-    {FACILITY_CLASS_PSYCHIC_F,    _("シオ"), 0x82, 0x00, {0x1400, 0x0618, 0xFFFF, 0x1C17, 0x1628, 0x1034, 0x0000}},
-    {FACILITY_CLASS_GUITARIST,    __("ナミオ"), 0x01, 0x00, {0x1A08, 0x0C26, 0x0C01, 0x0A14, 0x1034, 0x182C, 0x0000}},
-    {FACILITY_CLASS_KINDLER,      __("チカシ"), 0x41, 0x00, {0x1405, 0x0C05, 0xFFFF, 0x0C35, 0x1405, 0x0C05, 0x0000}},
-    {FACILITY_CLASS_AROMA_LADY,   __("フミカ"), 0x82, 0x00, {0x0408, 0x0408, 0x020B, 0x140F, 0x1034, 0x081C, 0x0000}},
-    {FACILITY_CLASS_SWIMMING_TRIATHLETE_M, __("トーマ"), 0x10, 0x00, {0x0822, 0x0A1A, 0x0C01, 0x0A45, 0x062E, 0x1625, 0x0000}},
-    {FACILITY_CLASS_DRAGON_TAMER, __("トニー"), 0x10, 0x00, {0x043E, 0x043E, 0x0C00, 0x0415, 0x0C00, 0x0C3A, 0x0000}},
-    {FACILITY_CLASS_LASS,         _("ルリ"), 0x82, 0x00, {0x0A02, 0x0621, 0x1022, 0x0E2E, 0x123D, 0x100C, 0x0000}},
-    {FACILITY_CLASS_POKEMANIAC,   __("キハチ"), 0x40, 0x00, {0x1A24, 0x0C04, 0x1400, 0x0E1F, 0x121C, 0x0C08, 0x0000}},
-    {FACILITY_CLASS_SWIMMING_TRIATHLETE_F, __("ミイナ"), 0x10, 0x00, {0x0804, 0x0A45, 0x0C01, 0x275A, 0x1A00, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_POKEFAN_F,    __("ウキコ"), 0x20, 0x00, {0x142E, 0x0618, 0x1012, 0x0A3E, 0x1234, 0x102E, 0x0000}},
-    {FACILITY_CLASS_GENTLEMAN,    __("ケント"), 0x20, 0x00, {0x0A45, 0x1034, 0x0A00, 0x1611, 0x1032, 0x0C07, 0x0000}},
-    {FACILITY_CLASS_SWIMMER_F,    __("トウコ"), 0x82, 0x00, {0x1E0B, 0x040B, 0x0A47, 0x0A02, 0x060B, 0x0C03, 0x0000}},
-    {FACILITY_CLASS_COOL_TRAINER_M, __("モリヤ"), 0x10, 0x00, {0x1C25, 0x061D, 0x1641, 0x0E14, 0x0A38, 0x0606, 0x0000}},
-    {FACILITY_CLASS_BIRD_KEEPER,  __("コダマ"), 0x11, 0x00, {0x0C06, 0x2005, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_CYCLING_TRIATHLETE_F, __("アマネ"), 0x12, 0x00, {0x1027, 0xFFFF, 0xFFFF, 0x1C0F, 0x1034, 0x0A02, 0x0000}},
-    {FACILITY_CLASS_BUG_MANIAC,   _("ヒロ"), 0x40, 0x00, {0x045F, 0x0461, 0x0C3A, 0x045F, 0x0461, 0x0C20, 0x0000}},
-    {FACILITY_CLASS_BATTLE_GIRL,  __("エレナ"), 0x20, 0x00, {0x0E24, 0x0454, 0x0C01, 0x0C06, 0x0431, 0x0C03, 0x0000}},
-    {FACILITY_CLASS_FISHERMAN,    __("カズホ"), 0x10, 0x00, {0x0A22, 0x1034, 0x0A1B, 0x0A47, 0x060B, 0x1005, 0x0000}},
-    {FACILITY_CLASS_SAILOR,       __("ナンリ"), 0x20, 0x00, {0x0825, 0x0825, 0x0825, 0x0E2E, 0x123D, 0x1025, 0x0000}},
-    {FACILITY_CLASS_EXPERT_F,     _("キサ"), 0x20, 0x00, {0x1440, 0x1619, 0x101E, 0x0827, 0x100B, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_BUG_MANIAC,   _("コウ"), 0x11, 0x00, {0x2491, 0x2491, 0x0A1A, 0x0620, 0x0C02, 0x2001, 0x0000}},
-    {FACILITY_CLASS_POKEMON_BREEDER_F, __("コスズ"), 0x12, 0x00, {0x1C06, 0x062E, 0x200D, 0x1C0D, 0x0E0B, 0x0C05, 0x0000}},
-    {FACILITY_CLASS_PARASOL_LADY, __("イリス"), 0x10, 0x00, {0x1E19, 0x24B8, 0x1622, 0x0E1F, 0x1405, 0x1021, 0x0000}},
-    {FACILITY_CLASS_RUNNING_TRIATHLETE_F, _("メリ"), 0x04, 0x00, {0x1637, 0x101B, 0x103E, 0x201E, 0x142A, 0x142F, 0x0000}},
-    {FACILITY_CLASS_POKEMON_RANGER_M, __("ケイマ"), 0x08, 0x00, {0x1C06, 0x141B, 0x1011, 0x020E, 0x122A, 0x0C00, 0x0000}},
-    {FACILITY_CLASS_BLACK_BELT,   __("タスク"), 0x04, 0x00, {0x0808, 0x0C01, 0x0E2E, 0x060D, 0x1019, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_COOL_TRAINER_F, __("ミワコ"), 0x02, 0x00, {0x0A01, 0x0E28, 0x060C, 0x1044, 0x0C13, 0x0C04, 0x0000}},
-    {FACILITY_CLASS_COLLECTOR,    _("セオ"), 0x80, 0x00, {0x020E, 0x0C01, 0x020E, 0x140C, 0x0C2B, 0x0C2F, 0x0000}},
-    {FACILITY_CLASS_SWIMMING_TRIATHLETE_M, __("ナツオ"), 0x01, 0x00, {0x1A17, 0x100B, 0x081C, 0x1E0F, 0x0618, 0x1011, 0x0000}},
-    {FACILITY_CLASS_GENTLEMAN,    __("ユーリ"), 0x20, 0x00, {0x0A0A, 0x1C10, 0x1210, 0x1012, 0x0A1A, 0x0630, 0x0000}},
-    {FACILITY_CLASS_BATTLE_GIRL,  __("コウコ"), 0x02, 0x00, {0x201F, 0x200F, 0x1628, 0x0C1A, 0x0829, 0xFFFF, 0x0000}},
-    {FACILITY_CLASS_BEAUTY,       __("イカホ"), 0x20, 0x00, {0x24AF, 0x1E11, 0x0E1D, 0x0626, 0x164A, 0x1044, 0x0000}},
-    {FACILITY_CLASS_HIKER,        __("ホクト"), 0x04, 0x00, {0x0826, 0x0C00, 0x0C06, 0x0C26, 0x0826, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_EXPERT_M,     __("ヒフミ"), 0x10, 0x00, {0x1426, 0x061D, 0x121D, 0x103C, 0x100B, 0x0C05, 0x0000}},
-    {FACILITY_CLASS_POKEMON_BREEDER_M, __("バンリ"), 0x40, 0x00, {0x0A1A, 0x1034, 0x063E, 0x0E24, 0x1A06, 0x1011, 0x0000}},
-    {FACILITY_CLASS_GUITARIST,    __("チカオ"), 0x01, 0x00, {0x0A32, 0x0A32, 0x0A32, 0x1002, 0x0A32, 0x1002, 0x0000}},
-    {FACILITY_CLASS_PSYCHIC_M,    __("ミノブ"), 0x08, 0x00, {0x0443, 0x0C01, 0xFFFF, 0x1221, 0x0425, 0x0616, 0x0000}},
-    {FACILITY_CLASS_COOL_TRAINER_F, __("サトヒ"), 0x02, 0x00, {0x0620, 0x020B, 0x161D, 0x101E, 0x1034, 0x0C05, 0x0000}},
-    {FACILITY_CLASS_EXPERT_M,     __("タモン"), 0x10, 0x00, {0x0A05, 0x020E, 0x1627, 0x1210, 0x1034, 0x100B, 0x0000}},
-    {FACILITY_CLASS_DRAGON_TAMER, _("ニノ"), 0x0C, 0x00, {0x0A49, 0x042F, 0x1034, 0x0A0F, 0x1228, 0x1E24, 0x0000}},
-    {FACILITY_CLASS_COOL_TRAINER_M, __("ソウマ"), 0x01, 0x00, {0x0610, 0x0A3A, 0x061E, 0x140C, 0x1034, 0x0612, 0x0000}},
-    {FACILITY_CLASS_EXPERT_F,     __("チヅコ"), 0x10, 0x00, {0x020B, 0x1E1D, 0x1440, 0x120F, 0x140F, 0x0C01, 0x0000}},
-    {FACILITY_CLASS_LADY,         __("ユキノ"), 0x02, 0x00, {0x0E0E, 0x141C, 0x1034, 0x061D, 0x0821, 0x103E, 0x0000}},
+    [BATTLE_TOWER_TRAINER_ALVIN] = {
+        .facilityClass = FACILITY_CLASS_YOUNGSTER,
+        .trainerName = __("ウサオ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_DECIDE, EC_WORD_GOOD, EC_WORD_QUES_EXCL, EC_WORD_MISS, EC_WORD_HERE_I_COME, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_DIRK] = {
+        .facilityClass = FACILITY_CLASS_BIRD_KEEPER,
+        .trainerName = __("ヨリト"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_OKAY, EC_WORD_TRIES, EC_WORD_OTHER, EC_WORD_WHOAH, EC_WORD_EXCL_EXCL, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_CYBIL] = {
+        .facilityClass = FACILITY_CLASS_LADY,
+        .trainerName = __("ユカコ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_PUSHOVER, EC_WORD_MAYBE, EC_WORD_EVER, EC_WORD_MISS, EC_WORD_BEGINNING, EC_WORD_TOO}
+    },
+    [BATTLE_TOWER_TRAINER_CHEN] = {
+        .facilityClass = FACILITY_CLASS_BLACK_BELT,
+        .trainerName = __("マヒロ"),
+        .teamFlags = 0x05,
+        .speechBefore = {EC_WORD_SPIRIT, EC_WORD_ENOUGH, EC_WORD_EXCL, EC_WORD_WROOOAAR_EXCL, EC_WORD_OH, EC_WORD_ARRGH}
+    },
+    [BATTLE_TOWER_TRAINER_YOSHI] = {
+        .facilityClass = FACILITY_CLASS_NINJA_BOY,
+        .trainerName = __("カスケ"),
+        .teamFlags = 0x05,
+        .speechBefore = {EC_WORD_YAY, EC_WORD_MATCH, EC_WORD_CAN, EC_WORD_GO, EC_WORD_THEIR, EC_WORD_POKEMON}
+    },
+    [BATTLE_TOWER_TRAINER_TINA] = {
+        .facilityClass = FACILITY_CLASS_SCHOOL_KID_F,
+        .trainerName = __("アサエ"),
+        .teamFlags = 0x0A,
+        .speechBefore = {EC_WORD_STUDY, EC_WORD_FALL, EC_WORD_WAS, EC_WORD_MATCH, EC_WORD_LET_S, EC_WORD_AFTER}
+    },
+    [BATTLE_TOWER_TRAINER_COREY] = {
+        .facilityClass = FACILITY_CLASS_BUG_MANIAC,
+        .trainerName = __("センゴ"),
+        .teamFlags = 0x41,
+        .speechBefore = {EC_WORD_HEY, EC_WORD_EXCL_EXCL, EC_WORD_STRONG, EC_WORD_TO_THEM, EC_MOVE2(TRANSFORM), EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_GORDON] = {
+        .facilityClass = FACILITY_CLASS_FISHERMAN,
+        .trainerName = __("ミナト"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_VACATION, EC_WORD_GOES, EC_WORD_HEY_QUES, EC_WORD_HOLIDAY, EC_WORD_WANT, EC_WORD_HEY_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_ANN] = {
+        .facilityClass = FACILITY_CLASS_TUBER_F,
+        .trainerName = _("カヤ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_ADULT, EC_WORD_CHILDREN, EC_WORD_WE, EC_WORD_POKEMON, EC_WORD_ADORE, EC_WORD_FOR}
+    },
+    [BATTLE_TOWER_TRAINER_JULIA] = {
+        .facilityClass = FACILITY_CLASS_POKEFAN_F,
+        .trainerName = __("ヌマエ"),
+        .teamFlags = 0x42,
+        .speechBefore = {EC_WORD_CUTE, EC_WORD_AUNT, EC_WORD_HAVEN_T, EC_WORD_GIGGLE, EC_WORD_ELLIPSIS, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_GREGORY] = {
+        .facilityClass = FACILITY_CLASS_GENTLEMAN,
+        .trainerName = __("コリン"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_THESE_WERE, EC_WORD_THERE, EC_WORD_HEY_QUES, EC_WORD_BEGINNING, EC_WORD_OUT, EC_WORD_OR}
+    },
+    [BATTLE_TOWER_TRAINER_KEITH] = {
+        .facilityClass = FACILITY_CLASS_CAMPER,
+        .trainerName = __("キミオ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_TODAY, EC_WORD_FROM, EC_WORD_FRIEND, EC_WORD_DON_T, EC_EMPTY_WORD, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_KENDRA] = {
+        .facilityClass = FACILITY_CLASS_RUNNING_TRIATHLETE_F,
+        .trainerName = __("ナリス"),
+        .teamFlags = 0x0A,
+        .speechBefore = {EC_WORD_SHE_IS, EC_MOVE(SWIFT), EC_WORD_WITHOUT, EC_WORD_YOU_RE, EC_WORD_WHAT, EC_WORD_WONDER}
+    },
+    [BATTLE_TOWER_TRAINER_DEV] = {
+        .facilityClass = FACILITY_CLASS_HIKER,
+        .trainerName = __("タイガ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_WAHAHAHA, EC_WORD_YEAH, EC_EMPTY_WORD, EC_WORD_GOOD, EC_WORD_FEELING, EC_WORD_IS}
+    },
+    [BATTLE_TOWER_TRAINER_CASSIE] = {
+        .facilityClass = FACILITY_CLASS_BATTLE_GIRL,
+        .trainerName = __("アキホ"),
+        .teamFlags = 0x0A,
+        .speechBefore = {EC_WORD_ELLIPSIS, EC_WORD_YOU, EC_WORD_STRONG, EC_WORD_AN, EC_WORD_FAINT, EC_WORD_ANYWHERE}
+    },
+    [BATTLE_TOWER_TRAINER_JULIAN] = {
+        .facilityClass = FACILITY_CLASS_PSYCHIC_M,
+        .trainerName = __("ナオジ"),
+        .teamFlags = 0x05,
+        .speechBefore = {EC_WORD_FUFUFU, EC_EMPTY_WORD, EC_EMPTY_WORD, EC_WORD_HE_S, EC_WORD_CAN_T_WIN, EC_WORD_ELLIPSIS_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_JOYCE] = {
+        .facilityClass = FACILITY_CLASS_LASS,
+        .trainerName = __("ハイネ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_YOU, EC_WORD_CHORES, EC_WORD_OF, EC_WORD_IDOL, EC_WORD_LAVISH, EC_WORD_WHILE}
+    },
+    [BATTLE_TOWER_TRAINER_LES] = {
+        .facilityClass = FACILITY_CLASS_GUITARIST,
+        .trainerName = __("カイリ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_ME, EC_WORD_EXCELLENT, EC_WORD_EXCL_EXCL, EC_WORD_HE_S, EC_WORD_OH_DEAR, EC_WORD_OH_DEAR}
+    },
+    [BATTLE_TOWER_TRAINER_CLINTON] = {
+        .facilityClass = FACILITY_CLASS_RICH_BOY,
+        .trainerName = __("リマー"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_ROUGH_SKIN, EC_WORD_IS, EC_WORD_HUH_QUES, EC_WORD_QUES_EXCL, EC_WORD_RAIN_DISH, EC_WORD_RAIN_DISH}
+    },
+    [BATTLE_TOWER_TRAINER_LEWIS] = {
+        .facilityClass = FACILITY_CLASS_BUG_CATCHER,
+        .trainerName = __("エイタ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_EXCITING, EC_WORD_EXCL, EC_EMPTY_WORD, EC_WORD_THEY, EC_WORD_CAN_WIN, EC_WORD_IS_IT_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_RACHAEL] = {
+        .facilityClass = FACILITY_CLASS_PICNICKER,
+        .trainerName = __("コマキ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_POKEMON, EC_WORD_WALK, EC_WORD_CHAT, EC_WORD_ENJOY, EC_WORD_AFTER, EC_WORD_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_HAROLD] = {
+        .facilityClass = FACILITY_CLASS_COLLECTOR,
+        .trainerName = __("スミト"),
+        .teamFlags = 0x09,
+        .speechBefore = {EC_WORD_CURRENT, EC_WORD_FROM, EC_WORD_MUCH, EC_WORD_POKEMON, EC_WORD_HERE_GOES, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_KIPP] = {
+        .facilityClass = FACILITY_CLASS_TUBER_M,
+        .trainerName = _("カイ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_THEY, EC_WORD_GENIUS, EC_WORD_TRAINER, EC_WORD_THOSE, EC_WORD_WIN, EC_WORD_DOESN_T}
+    },
+    [BATTLE_TOWER_TRAINER_IRWIN] = {
+        .facilityClass = FACILITY_CLASS_KINDLER,
+        .trainerName = __("オトキ"),
+        .teamFlags = 0x05,
+        .speechBefore = {EC_WORD_FIRE, EC_WORD_FIERY, EC_WORD_ELLIPSIS, EC_WORD_HOHOHO, EC_WORD_FIRE, EC_WORD_FIERY}
+    },
+    [BATTLE_TOWER_TRAINER_EILEEN] = {
+        .facilityClass = FACILITY_CLASS_PSYCHIC_F,
+        .trainerName = _("ノン"),
+        .teamFlags = 0x0A,
+        .speechBefore = {EC_WORD_A_TINY_BIT, EC_WORD_MYSTERY, EC_WORD_FABULOUS, EC_WORD_THAT_WAS, EC_WORD_MATCH, EC_WORD_WILL}
+    },
+    [BATTLE_TOWER_TRAINER_ANNE] = {
+        .facilityClass = FACILITY_CLASS_SWIMMER_F,
+        .trainerName = __("ナオカ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_REALLY, EC_WORD_FORGIVE, EC_WORD_EXCL_EXCL, EC_WORD_YOU_RE, EC_WORD_TO_HER, EC_WORD_CAN_T_WIN}
+    },
+    [BATTLE_TOWER_TRAINER_RUTH] = {
+        .facilityClass = FACILITY_CLASS_CYCLING_TRIATHLETE_F,
+        .trainerName = __("ヒトエ"),
+        .teamFlags = 0x06,
+        .speechBefore = {EC_WORD_STRONG, EC_WORD_GIRL, EC_WORD_ALTHOUGH, EC_WORD_STRONG, EC_WORD_POKEMON, EC_WORD_EVER}
+    },
+    [BATTLE_TOWER_TRAINER_JEREMY] = {
+        .facilityClass = FACILITY_CLASS_POKEMANIAC,
+        .trainerName = __("ナルオ"),
+        .teamFlags = 0x40,
+        .speechBefore = {EC_WORD_THEIR, EC_WORD_POKEMON, EC_WORD_COOL, EC_WORD_HIS, EC_WORD_POKEMON, EC_WORD_IGNORANT}
+    },
+    [BATTLE_TOWER_TRAINER_TREVOR] = {
+        .facilityClass = FACILITY_CLASS_SAILOR,
+        .trainerName = __("サンジ"),
+        .teamFlags = 0x09,
+        .speechBefore = {EC_WORD_FINAL, EC_WORD_UNCLE, EC_WORD_OF, EC_WORD_OPPONENT, EC_WORD_ON, EC_WORD_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_COLETTE] = {
+        .facilityClass = FACILITY_CLASS_PKMN_BREEDER_F,
+        .trainerName = __("ミネコ"),
+        .teamFlags = 0x06,
+        .speechBefore = {EC_WORD_DEEP, EC_WORD_EAT, EC_WORD_HEY_QUES, EC_MOVE2(BELLY_DRUM), EC_WORD_KNOWS, EC_WORD_STORES}
+    },
+    [BATTLE_TOWER_TRAINER_PAULA] = {
+        .facilityClass = FACILITY_CLASS_HEX_MANIAC,
+        .trainerName = __("ヒイナ"),
+        .teamFlags = 0x42,
+        .speechBefore = {EC_MOVE(SPITE), EC_MOVE(ENDURE), EC_EMPTY_WORD, EC_WORD_COLD, EC_WORD_FIGHTS, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS}
+    },
+    [BATTLE_TOWER_TRAINER_STANLY] = {
+        .facilityClass = FACILITY_CLASS_RUIN_MANIAC,
+        .trainerName = __("トキオ"),
+        .teamFlags = 0x41,
+        .speechBefore = {EC_WORD_ADVENTURE, EC_WORD_ELLIPSIS_EXCL, EC_WORD_MATCH, EC_WORD_ELLIPSIS_EXCL, EC_WORD_HMM, EC_WORD_ANTICIPATION}
+    },
+    [BATTLE_TOWER_TRAINER_TROY] = {
+        .facilityClass = FACILITY_CLASS_SWIMMING_TRIATHLETE_M,
+        .trainerName = __("オウキ"),
+        .teamFlags = 0x09,
+        .speechBefore = {EC_WORD_EVERY, EC_WORD_CHILDREN, EC_WORD_OPPONENT, EC_WORD_WHEN_I_WIN, EC_WORD_NATURALLY, EC_WORD_CAN_T}
+    },
+    [BATTLE_TOWER_TRAINER_ED] = {
+        .facilityClass = FACILITY_CLASS_SCHOOL_KID_M,
+        .trainerName = __("スグル"),
+        .teamFlags = 0x08,
+        .speechBefore = {EC_WORD_SCHOOL, EC_WORD_EVEN_SO, EC_WORD_LESSONS, EC_WORD_EVEN_SO, EC_WORD_DAILY, EC_WORD_POKEMON}
+    },
+    [BATTLE_TOWER_TRAINER_ELLEN] = {
+        .facilityClass = FACILITY_CLASS_PKMN_RANGER_F,
+        .trainerName = __("ナツル"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_HUH_QUES, EC_WORD_YOUR, EC_WORD_POKEMON, EC_WORD_LAVISH, EC_WORD_NEED, EC_WORD_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_ARNIE] = {
+        .facilityClass = FACILITY_CLASS_SWIMMER_M,
+        .trainerName = __("トヨジ"),
+        .teamFlags = 0x09,
+        .speechBefore = {EC_WORD_ME, EC_WORD_OF, EC_WORD_FIGHTS, EC_WORD_SERIOUSLY, EC_WORD_BEAUTIFUL, EC_WORD_OTHER}
+    },
+    [BATTLE_TOWER_TRAINER_HAL] = {
+        .facilityClass = FACILITY_CLASS_RUNNING_TRIATHLETE_M,
+        .trainerName = __("デイブ"),
+        .teamFlags = 0x09,
+        .speechBefore = {EC_WORD_THIN, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_EMPTY_WORD, EC_WORD_TIRED, EC_WORD_TRAVEL, EC_WORD_DASH}
+    },
+    [BATTLE_TOWER_TRAINER_LAUREN] = {
+        .facilityClass = FACILITY_CLASS_BEAUTY,
+        .trainerName = __("コトエ"),
+        .teamFlags = 0x06,
+        .speechBefore = {EC_WORD_HE, EC_WORD_DID, EC_WORD_TRAINER, EC_WORD_EXCITING, EC_WORD_SLIDE, EC_WORD_GWAH}
+    },
+    [BATTLE_TOWER_TRAINER_STACY] = {
+        .facilityClass = FACILITY_CLASS_AROMA_LADY,
+        .trainerName = __("キリエ"),
+        .teamFlags = 0x06,
+        .speechBefore = {EC_WORD_YOU_RE, EC_MOVE(SWEET_SCENT), EC_WORD_QUES, EC_WORD_STENCH, EC_WORD_QUES, EC_WORD_GIGGLE}
+    },
+    [BATTLE_TOWER_TRAINER_DARYL] = {
+        .facilityClass = FACILITY_CLASS_COLLECTOR,
+        .trainerName = __("ヒダカ"),
+        .teamFlags = 0x81,
+        .speechBefore = {EC_WORD_HIS, EC_WORD_POKEMON, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_WANT}
+    },
+    [BATTLE_TOWER_TRAINER_KATHY] = {
+        .facilityClass = FACILITY_CLASS_SWIMMING_TRIATHLETE_F,
+        .trainerName = __("クレア"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_MISS, EC_WORD_SPIRIT, EC_WORD_FULL, EC_WORD_TRY, EC_WORD_HERE_IT_IS, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_HARRIS] = {
+        .facilityClass = FACILITY_CLASS_PKMN_RANGER_M,
+        .trainerName = __("テツシ"),
+        .teamFlags = 0x0C,
+        .speechBefore = {EC_WORD_WAAAH, EC_WORD_CRIES, EC_WORD_CRY, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_HEHE, EC_MOVE(FAKE_TEARS)}
+    },
+    [BATTLE_TOWER_TRAINER_GLENN] = {
+        .facilityClass = FACILITY_CLASS_POKEFAN_M,
+        .trainerName = __("スギオ"),
+        .teamFlags = 0x80,
+        .speechBefore = {EC_WORD_HEAR, EC_WORD_QUES, EC_WORD_HERS, EC_WORD_MUCH, EC_WORD_ANIME, EC_WORD_SONG}
+    },
+    [BATTLE_TOWER_TRAINER_NICO] = {
+        .facilityClass = FACILITY_CLASS_CYCLING_TRIATHLETE_M,
+        .trainerName = __("トウア"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_MATCH, EC_WORD_ONLY, EC_WORD_SPORTS, EC_WORD_ONLY, EC_WORD_WELL, EC_WORD_NONE}
+    },
+    [BATTLE_TOWER_TRAINER_BAILEY] = {
+        .facilityClass = FACILITY_CLASS_PKMN_BREEDER_M,
+        .trainerName = __("ノンキ"),
+        .teamFlags = 0x41,
+        .speechBefore = {EC_WORD_HE, EC_WORD_BUSY, EC_WORD_QUES, EC_WORD_USELESS, EC_WORD_HOLIDAY, EC_WORD_ALL}
+    },
+    [BATTLE_TOWER_TRAINER_ABBIE] = {
+        .facilityClass = FACILITY_CLASS_PARASOL_LADY,
+        .trainerName = __("ソヨギ"),
+        .teamFlags = 0x08,
+        .speechBefore = {EC_WORD_HIGHS, EC_MOVE(MORNING_SUN), EC_EMPTY_WORD, EC_WORD_STRONG, EC_WORD_MAYBE, EC_WORD_ELLIPSIS}
+    },
+    [BATTLE_TOWER_TRAINER_AL] = {
+        .facilityClass = FACILITY_CLASS_CAMPER,
+        .trainerName = __("ヒビキ"),
+        .teamFlags = 0x0C,
+        .speechBefore = {EC_WORD_GOOD, EC_WORD_MATCH, EC_WORD_KNOWS, EC_WORD_ANTICIPATION, EC_WORD_LET_S, EC_WORD_OTHER}
+    },
+    [BATTLE_TOWER_TRAINER_PEGGY] = {
+        .facilityClass = FACILITY_CLASS_SCHOOL_KID_F,
+        .trainerName = _("ニナ"),
+        .teamFlags = 0x42,
+        .speechBefore = {EC_WORD_FAST, EC_WORD_CASE, EC_WORD_ADULT, EC_WORD_SISTER, EC_MOVE(GROWTH), EC_WORD_GETS}
+    },
+    [BATTLE_TOWER_TRAINER_NAOMI] = {
+        .facilityClass = FACILITY_CLASS_BEAUTY,
+        .trainerName = __("カナコ"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_UH_OH, EC_WORD_CHILDREN, EC_WORD_GREAT, EC_WORD_GO_HOME, EC_WORD_HEY_QUES, EC_WORD_DASH}
+    },
+    [BATTLE_TOWER_TRAINER_KENJI] = {
+        .facilityClass = FACILITY_CLASS_NINJA_BOY,
+        .trainerName = __("トイチ"),
+        .teamFlags = 0x0C,
+        .speechBefore = {EC_WORD_CUTE, EC_WORD_TO_THEM, EC_WORD_MEAN, EC_WORD_REFUSE, EC_WORD_AN, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_ROSS] = {
+        .facilityClass = FACILITY_CLASS_CYCLING_TRIATHLETE_M,
+        .trainerName = _("ルイ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_THEIR, EC_MOVE2(HIDDEN_POWER), EC_WORD_EXCL_EXCL, EC_WORD_WAKE_UP, EC_WORD_WITHOUT, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_EDNA] = {
+        .facilityClass = FACILITY_CLASS_PKMN_RANGER_F,
+        .trainerName = __("リリコ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_BATTLE_TOWER, EC_WORD_ENJOY, EC_WORD_SINCE, EC_WORD_COUNT_ON, EC_WORD_EVER, EC_WORD_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_ANTON] = {
+        .facilityClass = FACILITY_CLASS_RUIN_MANIAC,
+        .trainerName = __("ザック"),
+        .teamFlags = 0x41,
+        .speechBefore = {EC_WORD_THICK_FAT, EC_WORD_CHLOROPHYLL, EC_EMPTY_WORD, EC_WORD_ILLUMINATE, EC_WORD_EXCL_EXCL, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_MITCH] = {
+        .facilityClass = FACILITY_CLASS_SWIMMER_M,
+        .trainerName = __("ツカサ"),
+        .teamFlags = 0x81,
+        .speechBefore = {EC_WORD_SHAKY, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_NEXT, EC_WORD_SCARY, EC_WORD_SISTER, EC_WORD_ISN_T}
+    },
+    [BATTLE_TOWER_TRAINER_ROD] = {
+        .facilityClass = FACILITY_CLASS_HEX_MANIAC,
+        .trainerName = _("マヤ"),
+        .teamFlags = 0x42,
+        .speechBefore = {EC_WORD_LONESOME, EC_WORD_MATCH, EC_WORD_GETS, EC_WORD_ENJOY, EC_WORD_MATCH, EC_WORD_NEVER}
+    },
+    [BATTLE_TOWER_TRAINER_RICH] = {
+        .facilityClass = FACILITY_CLASS_RUNNING_TRIATHLETE_M,
+        .trainerName = __("ソウキ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_TASTY, EC_WORD_WATER, EC_WORD_THIRSTY, EC_WORD_ELLIPSIS, EC_WORD_YEEHAW_EXCL, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_DANIEL] = {
+        .facilityClass = FACILITY_CLASS_POKEFAN_M,
+        .trainerName = _("シゲ"),
+        .teamFlags = 0x80,
+        .speechBefore = {EC_WORD_HERE_I_COME, EC_WORD_EXCL_EXCL, EC_WORD_THEIR, EC_WORD_LOVEY_DOVEY, EC_WORD_POKEMON, EC_WORD_LADY}
+    },
+    [BATTLE_TOWER_TRAINER_GLORIA] = {
+        .facilityClass = FACILITY_CLASS_PSYCHIC_F,
+        .trainerName = _("シオ"),
+        .teamFlags = 0x82,
+        .speechBefore = {EC_WORD_HOT, EC_WORD_MATCH, EC_EMPTY_WORD, EC_WORD_START, EC_WORD_SLIDE, EC_WORD_OF}
+    },
+    [BATTLE_TOWER_TRAINER_NELSON] = {
+        .facilityClass = FACILITY_CLASS_GUITARIST,
+        .trainerName = __("ナミオ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_MUSIC, EC_WORD_HAH, EC_WORD_EXCL_EXCL, EC_WORD_ME, EC_WORD_OF, EC_WORD_WORLD}
+    },
+    [BATTLE_TOWER_TRAINER_FERRIS] = {
+        .facilityClass = FACILITY_CLASS_KINDLER,
+        .trainerName = __("チカシ"),
+        .teamFlags = 0x41,
+        .speechBefore = {EC_WORD_GOOD, EC_WORD_ELLIPSIS_EXCL, EC_EMPTY_WORD, EC_WORD_MUFUFU, EC_WORD_GOOD, EC_WORD_ELLIPSIS_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_AMANDA] = {
+        .facilityClass = FACILITY_CLASS_AROMA_LADY,
+        .trainerName = __("フミカ"),
+        .teamFlags = 0x82,
+        .speechBefore = {EC_WORD_COLOR, EC_WORD_COLOR, EC_WORD_TRAINER, EC_WORD_NEED, EC_WORD_OF, EC_WORD_HUH_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_MASON] = {
+        .facilityClass = FACILITY_CLASS_SWIMMING_TRIATHLETE_M,
+        .trainerName = __("トーマ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_HEY, EC_WORD_HE, EC_WORD_EXCL_EXCL, EC_WORD_SHE, EC_WORD_LOSS, EC_WORD_IGNORANT}
+    },
+    [BATTLE_TOWER_TRAINER_NATE] = {
+        .facilityClass = FACILITY_CLASS_DRAGON_TAMER,
+        .trainerName = __("トニー"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_DRAGON, EC_WORD_DRAGON, EC_WORD_EXCL, EC_WORD_COOL, EC_WORD_EXCL, EC_WORD_YAY}
+    },
+    [BATTLE_TOWER_TRAINER_MIRIAM] = {
+        .facilityClass = FACILITY_CLASS_LASS,
+        .trainerName = _("ルリ"),
+        .teamFlags = 0x82,
+        .speechBefore = {EC_WORD_YOU, EC_WORD_TOO_STRONG, EC_WORD_NOT, EC_WORD_SERIOUSLY, EC_WORD_DANGER, EC_WORD_ISN_T_IT_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_THEO] = {
+        .facilityClass = FACILITY_CLASS_POKEMANIAC,
+        .trainerName = __("キハチ"),
+        .teamFlags = 0x40,
+        .speechBefore = {EC_WORD_PLUSH_DOLL, EC_WORD_ELLIPSIS, EC_WORD_HOT, EC_WORD_EVEN_SO, EC_WORD_JOY, EC_WORD_DASH_DASH_DASH}
+    },
+    [BATTLE_TOWER_TRAINER_PAMELA] = {
+        .facilityClass = FACILITY_CLASS_SWIMMING_TRIATHLETE_F,
+        .trainerName = __("ミイナ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_HERE_IT_IS, EC_WORD_SHE, EC_WORD_EXCL_EXCL, EC_MOVE2(WATER_SPORT), EC_WORD_IDOL, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_ALISSA] = {
+        .facilityClass = FACILITY_CLASS_POKEFAN_F,
+        .trainerName = __("ウキコ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_PREPOSTEROUS, EC_WORD_MATCH, EC_WORD_THOSE, EC_WORD_BEEN, EC_WORD_SURPRISE, EC_WORD_AS}
+    },
+    [BATTLE_TOWER_TRAINER_ARTHUR] = {
+        .facilityClass = FACILITY_CLASS_GENTLEMAN,
+        .trainerName = __("ケント"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_SHE, EC_WORD_OF, EC_WORD_OPPONENT, EC_WORD_PLEASE, EC_WORD_EVER, EC_WORD_DASH}
+    },
+    [BATTLE_TOWER_TRAINER_MARCY] = {
+        .facilityClass = FACILITY_CLASS_SWIMMER_F,
+        .trainerName = __("トウコ"),
+        .teamFlags = 0x82,
+        .speechBefore = {EC_WORD_INSIDE, EC_WORD_BEAUTIFUL, EC_WORD_TO_HER, EC_WORD_YOU, EC_WORD_CAN_WIN, EC_WORD_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_MILLER] = {
+        .facilityClass = FACILITY_CLASS_COOLTRAINER_M,
+        .trainerName = __("モリヤ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_DAILY, EC_WORD_FIGHTS, EC_WORD_OVERDO, EC_WORD_ABSOLUTELY, EC_WORD_THEY_WERE, EC_WORD_WIN}
+    },
+    [BATTLE_TOWER_TRAINER_OLIVER] = {
+        .facilityClass = FACILITY_CLASS_BIRD_KEEPER,
+        .trainerName = __("コダマ"),
+        .teamFlags = 0x11,
+        .speechBefore = {EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_TICKLISH, EC_EMPTY_WORD, EC_EMPTY_WORD, EC_EMPTY_WORD, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_MOLLY] = {
+        .facilityClass = FACILITY_CLASS_CYCLING_TRIATHLETE_F,
+        .trainerName = __("アマネ"),
+        .teamFlags = 0x12,
+        .speechBefore = {EC_WORD_ABOUT, EC_EMPTY_WORD, EC_EMPTY_WORD, EC_WORD_MONDAY, EC_WORD_OF, EC_WORD_YOU}
+    },
+    [BATTLE_TOWER_TRAINER_JASON] = {
+        .facilityClass = FACILITY_CLASS_BUG_MANIAC,
+        .trainerName = _("ヒロ"),
+        .teamFlags = 0x40,
+        .speechBefore = {EC_WORD_WATER, EC_WORD_BUG, EC_WORD_YAY, EC_WORD_WATER, EC_WORD_BUG, EC_WORD_EEK}
+    },
+    [BATTLE_TOWER_TRAINER_AVA] = {
+        .facilityClass = FACILITY_CLASS_BATTLE_GIRL,
+        .trainerName = __("エレナ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_JOKING, EC_WORD_PRESSURE, EC_WORD_EXCL_EXCL, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_STATIC, EC_WORD_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_HANK] = {
+        .facilityClass = FACILITY_CLASS_FISHERMAN,
+        .trainerName = __("カズホ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_CHILDREN, EC_WORD_OF, EC_WORD_PLACE, EC_WORD_TO_HER, EC_WORD_CAN_WIN, EC_WORD_IS_IT_QUES}
+    },
+    [BATTLE_TOWER_TRAINER_PETER] = {
+        .facilityClass = FACILITY_CLASS_SAILOR,
+        .trainerName = __("ナンリ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_HOO_HAH, EC_WORD_HOO_HAH, EC_WORD_HOO_HAH, EC_WORD_SERIOUSLY, EC_WORD_DANGER, EC_WORD_SO}
+    },
+    [BATTLE_TOWER_TRAINER_MINDY] = {
+        .facilityClass = FACILITY_CLASS_EXPERT_F,
+        .trainerName = _("キサ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_WELL, EC_WORD_TRAINS, EC_WORD_HAVE, EC_WORD_YO, EC_WORD_IS, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_DWIGHT] = {
+        .facilityClass = FACILITY_CLASS_BUG_MANIAC,
+        .trainerName = _("コウ"),
+        .teamFlags = 0x11,
+        .speechBefore = {EC_MOVE(BUBBLE), EC_MOVE(BUBBLE), EC_WORD_HE, EC_WORD_STRONG, EC_WORD_QUES_EXCL, EC_WORD_RICKETY}
+    },
+    [BATTLE_TOWER_TRAINER_REENA] = {
+        .facilityClass = FACILITY_CLASS_PKMN_BREEDER_F,
+        .trainerName = __("コスズ"),
+        .teamFlags = 0x12,
+        .speechBefore = {EC_WORD_ALWAYS, EC_WORD_LOSS, EC_WORD_USELESS, EC_WORD_TODAY, EC_WORD_HOWEVER, EC_WORD_ELLIPSIS_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_MEGAN] = {
+        .facilityClass = FACILITY_CLASS_PARASOL_LADY,
+        .trainerName = __("イリス"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_THAT_WAS, EC_MOVE(SCARY_FACE), EC_WORD_REFUSE, EC_WORD_EVEN_SO, EC_WORD_GOOD, EC_WORD_AN}
+    },
+    [BATTLE_TOWER_TRAINER_SIERRA] = {
+        .facilityClass = FACILITY_CLASS_RUNNING_TRIATHLETE_F,
+        .trainerName = _("メリ"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_RUNS, EC_WORD_WHICH, EC_WORD_WITHOUT, EC_WORD_YET, EC_WORD_TIRED, EC_WORD_NONE}
+    },
+    [BATTLE_TOWER_TRAINER_ARNOLD] = {
+        .facilityClass = FACILITY_CLASS_PKMN_RANGER_M,
+        .trainerName = __("ケイマ"),
+        .teamFlags = 0x08,
+        .speechBefore = {EC_WORD_ALWAYS, EC_WORD_HEALTHY, EC_WORD_WERE, EC_WORD_POKEMON, EC_WORD_ENJOY, EC_WORD_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_XIN] = {
+        .facilityClass = FACILITY_CLASS_BLACK_BELT,
+        .trainerName = __("タスク"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_HOW_DO, EC_WORD_EXCL_EXCL, EC_WORD_SERIOUSLY, EC_WORD_SPIRIT, EC_WORD_DOES, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_KELLY] = {
+        .facilityClass = FACILITY_CLASS_COOLTRAINER_F,
+        .trainerName = __("ミワコ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_I, EC_WORD_ALTHOUGH, EC_WORD_NO_MATCH, EC_WORD_ANYWHERE, EC_WORD_GIGGLE, EC_WORD_ELLIPSIS}
+    },
+    [BATTLE_TOWER_TRAINER_VANCE] = {
+        .facilityClass = FACILITY_CLASS_COLLECTOR,
+        .trainerName = _("セオ"),
+        .teamFlags = 0x80,
+        .speechBefore = {EC_WORD_POKEMON, EC_WORD_EXCL_EXCL, EC_WORD_POKEMON, EC_WORD_FULL, EC_WORD_FUFUFU, EC_WORD_HEHEHE}
+    },
+    [BATTLE_TOWER_TRAINER_TOBY] = {
+        .facilityClass = FACILITY_CLASS_SWIMMING_TRIATHLETE_M,
+        .trainerName = __("ナツオ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_SPORTS, EC_WORD_IS, EC_WORD_HUH_QUES, EC_WORD_THIS, EC_WORD_MATCH, EC_WORD_WERE}
+    },
+    [BATTLE_TOWER_TRAINER_NORTON] = {
+        .facilityClass = FACILITY_CLASS_GENTLEMAN,
+        .trainerName = __("ユーリ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_WORD_UNCLE, EC_WORD_LATER, EC_WORD_TRIES, EC_WORD_THOSE, EC_WORD_HE, EC_WORD_LOST}
+    },
+    [BATTLE_TOWER_TRAINER_ZOE] = {
+        .facilityClass = FACILITY_CLASS_BATTLE_GIRL,
+        .trainerName = __("コウコ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_DESTROYED, EC_WORD_EXCITING, EC_WORD_SLIDE, EC_WORD_EHEHE, EC_WORD_COUNT_ON, EC_EMPTY_WORD}
+    },
+    [BATTLE_TOWER_TRAINER_EMMA] = {
+        .facilityClass = FACILITY_CLASS_BEAUTY,
+        .trainerName = __("イカホ"),
+        .teamFlags = 0x20,
+        .speechBefore = {EC_MOVE(FLAIL), EC_WORD_THESE, EC_WORD_THAT_S, EC_WORD_ESCAPE, EC_WORD_FORGETS, EC_WORD_ANYWHERE}
+    },
+    [BATTLE_TOWER_TRAINER_VINCE] = {
+        .facilityClass = FACILITY_CLASS_HIKER,
+        .trainerName = __("ホクト"),
+        .teamFlags = 0x04,
+        .speechBefore = {EC_WORD_YAHOO, EC_WORD_EXCL, EC_WORD_ELLIPSIS_ELLIPSIS_ELLIPSIS, EC_WORD_HAH, EC_WORD_YAHOO, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_MARV] = {
+        .facilityClass = FACILITY_CLASS_EXPERT_M,
+        .trainerName = __("ヒフミ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_CORRECT, EC_WORD_FIGHTS, EC_WORD_GETS, EC_WORD_DIDN_T, EC_WORD_IS, EC_WORD_ELLIPSIS_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_TODD] = {
+        .facilityClass = FACILITY_CLASS_PKMN_BREEDER_M,
+        .trainerName = __("バンリ"),
+        .teamFlags = 0x40,
+        .speechBefore = {EC_WORD_HE, EC_WORD_OF, EC_WORD_MOVE, EC_WORD_JOKING, EC_WORD_CHILD_S_PLAY, EC_WORD_WERE}
+    },
+    [BATTLE_TOWER_TRAINER_GAVIN] = {
+        .facilityClass = FACILITY_CLASS_GUITARIST,
+        .trainerName = __("チカオ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_LADY, EC_WORD_LADY, EC_WORD_LADY, EC_WORD_OR, EC_WORD_LADY, EC_WORD_OR}
+    },
+    [BATTLE_TOWER_TRAINER_QUINN] = {
+        .facilityClass = FACILITY_CLASS_PSYCHIC_M,
+        .trainerName = __("ミノブ"),
+        .teamFlags = 0x08,
+        .speechBefore = {EC_WORD_STICKY_HOLD, EC_WORD_EXCL_EXCL, EC_EMPTY_WORD, EC_WORD_INCREDIBLE, EC_WORD_DAMP, EC_WORD_STRATEGY}
+    },
+    [BATTLE_TOWER_TRAINER_JENN] = {
+        .facilityClass = FACILITY_CLASS_COOLTRAINER_F,
+        .trainerName = __("サトヒ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_STRONG, EC_WORD_TRAINER, EC_WORD_SEARCH, EC_WORD_HAVE, EC_WORD_OF, EC_WORD_ELLIPSIS_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_JOEL] = {
+        .facilityClass = FACILITY_CLASS_EXPERT_M,
+        .trainerName = __("タモン"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_YOUR, EC_WORD_POKEMON, EC_WORD_BELIEVE, EC_WORD_TRIES, EC_WORD_OF, EC_WORD_IS}
+    },
+    [BATTLE_TOWER_TRAINER_KYLE] = {
+        .facilityClass = FACILITY_CLASS_DRAGON_TAMER,
+        .trainerName = _("ニノ"),
+        .teamFlags = 0x0C,
+        .speechBefore = {EC_WORD_SHE_IS, EC_WORD_KEEN_EYE, EC_WORD_OF, EC_WORD_SISTER, EC_WORD_ADORE, EC_WORD_SHALLOW}
+    },
+    [BATTLE_TOWER_TRAINER_BRET] = {
+        .facilityClass = FACILITY_CLASS_COOLTRAINER_M,
+        .trainerName = __("ソウマ"),
+        .teamFlags = 0x01,
+        .speechBefore = {EC_WORD_TAKE_THAT, EC_WORD_THEIR, EC_WORD_POWER, EC_WORD_FULL, EC_WORD_OF, EC_WORD_ATTACK}
+    },
+    [BATTLE_TOWER_TRAINER_CARRIE] = {
+        .facilityClass = FACILITY_CLASS_EXPERT_F,
+        .trainerName = __("チヅコ"),
+        .teamFlags = 0x10,
+        .speechBefore = {EC_WORD_TRAINER, EC_WORD_FAR, EC_WORD_WELL, EC_WORD_TRY, EC_WORD_NEED, EC_WORD_EXCL_EXCL}
+    },
+    [BATTLE_TOWER_TRAINER_GILLIAN] = {
+        .facilityClass = FACILITY_CLASS_LADY,
+        .trainerName = __("ユキノ"),
+        .teamFlags = 0x02,
+        .speechBefore = {EC_WORD_MISS, EC_WORD_EXCELLENT, EC_WORD_OF, EC_WORD_FIGHTS, EC_WORD_MEET_YOU, EC_WORD_WITHOUT}
+    },
 };

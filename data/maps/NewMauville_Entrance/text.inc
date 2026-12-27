@@ -1,10 +1,10 @@
-NewMauville_Entrance_Text_1982C0::
+NewMauville_Entrance_Text_DoorIsLocked:
 	.string "とびらは　しまっている$"
 
-NewMauville_Entrance_Text_1982D4::
+NewMauville_Entrance_Text_UseBasementKey:
 	.string "ちかのカギを　つかいますか？$"
 
-NewMauville_Entrance_Text_1982EA::
+NewMauville_Entrance_Text_UsedBasementKey:
 	.string "{PLAYER}は\n"
 	.string "ちかのカギを　つかった！\p"
 	.string "とびらは　ひらいた！$"

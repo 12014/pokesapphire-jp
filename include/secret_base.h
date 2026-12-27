@@ -1,23 +1,22 @@
 #ifndef GUARD_SECRET_BASE_H
 #define GUARD_SECRET_BASE_H
 
-// Maximum number of secret bases the game can store. This include 1 for the player, and up to 19 others from linked players.
-#define MAX_SECRET_BASES 20
-
-void ResetSecretBases(void);
-void SetCurrentSecretBaseVar(void);
-void CheckPlayerHasSecretBase(void);
-void SetOpenedSecretBaseMetatile(void);
-void SetOccupiedSecretBaseEntranceMetatiles(const struct MapEvents *events);
-u8 SecretBase_IsMapReadyForInit(void);
-void InitSecretBaseAppearance(u8 flagIn);
-void SetCurrentSecretBaseFromPosition(struct MapPosition *, const struct MapEvents *);
-void SecretBase_SetCurrentFromMapPosition(struct MapPosition *, const struct MapEvents *);
-u8 SecretBase_CheckCurrentFromMapPosition();
+void CopyCurSecretBaseOwnerName_StrVar1(void);
+void SetPlayerSecretBaseParty(void);
 u8 *GetSecretBaseMapName(u8 *dest);
-void SetPlayerSecretBaseRecordMixingParty();
 const u8 *GetSecretBaseTrainerLoseText(void);
-void Task_SecretBase_StartBattle(u8 taskId);
-void ReceiveSecretBasesData(void *playerRecords, u32 size, u8 c);
+void SetOccupiedSecretBaseEntranceMetatiles(struct MapEvents const *events);
+void InitSecretBaseAppearance(bool8 hidePC);
+bool8 CurMapIsSecretBase(void);
+void SecretBasePerStepCallback(u8 taskId);
+bool8 TrySetCurSecretBase(void);
+void WarpIntoSecretBase(const struct MapPosition *position, const struct MapEvents *events);
+bool8 SecretBaseMapPopupEnabled(void);
+void ClearSecretBases(void);
+void SetCurSecretBaseIdFromPosition(const struct MapPosition *position, const struct MapEvents *events);
+void TrySetCurSecretBaseIndex(void);
+void CheckPlayerHasSecretBase(void);
+void ToggleSecretBaseEntranceMetatile(void);
+void ReceiveSecretBasesData(void *secretBases, size_t recordSize, u8 linkIdx);
 
-#endif // GUARD_SECRET_BASE_H
+#endif //GUARD_SECRET_BASE_H

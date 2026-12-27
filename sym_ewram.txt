@@ -1,361 +1,355 @@
-. = ALIGN(4); src/main.o(ewram_data);
-. = ALIGN(4); src/sprite.o(ewram_data);
-. = ALIGN(4); src/text.o(ewram_data);
-. = ALIGN(4); src/text.o(ewram_bold_text_window);
-. = ALIGN(4); src/text.o(ewram_text_strings);
-. = ALIGN(4); src/string_util.o(ewram_data);
+	.include "src/main.o"
+	.include "src/sprite.o"
+	.include "src/text.o"
+	.include "src/string_util.o"
 
-. += 0x3d4;
+	.space 0x3D4
 
-. = ALIGN(4); src/link.o(ewram_data);
-. = ALIGN(4); src/battle_controllers.o(ewram_data);
+	.include "src/link.o"
+	.include "src/battle_controllers.o"
 
 /* battle */
 
-	. = ALIGN(4);
-gUnusedControllerStruct = .; /* 20238C8 */
-    . += 0x4;
+	.align 2
+gUnusedControllerStruct: /* 2023628 */
+	.space 0x4
 
-gDisplayedStringBattle = .; /* 20238CC */
-    . += 0x12C; /* 300 */
+gDisplayedStringBattle: /* 202362C */
+	.space 0x12C /* 300 */
 
-	. = ALIGN(2);
-gBattleTypeFlags = .; /* 20239F8 */
-    . += 0x2;
+	.align 1
+gBattleTypeFlags: /* 2023758 */
+	.space 0x2
 
-	. = ALIGN(4);
-gBattleControllersData003 = .; /* 20239FC */
-    . += 0x4;
+	.align 2
+gUnusedFirstBattleVar1: /* 202375C */
+	.space 0x4
 
-	. = ALIGN(4);
-gMultiPartnerParty = .; /* 2023A00 */
-    . += 0x60;
+	.align 2
+gMultiPartnerParty: /* 2023760 */
+	.space 0x60
 
 
-gBattleBufferA = .; /* 2023A60 */
-    . += 0x800;
+gBattleBufferA: /* 20237C0 */
+	.space 0x800
 
-gBattleBufferB = .; /* 2024260 */
-    . += 0x800;
+gBattleBufferB: /* 2023FC0 */
+	.space 0x800
 
-gActiveBattler = .; /* 2024A60 */
-    . += 0x4;
+gActiveBattler: /* 20247C0 */
+	.space 0x4
 
-gBattleControllerExecFlags = .; /* 2024A64 */
-    . += 0x4;
+gBattleControllerExecFlags: /* 20247C4 */
+	.space 0x4
 
-gBattlersCount = .; /* 2024A68 */
-    . += 0x2;
+gBattlersCount: /* 20247C8 */
+	.space 0x2
 
-gBattlerPartyIndexes = .; /* 2024A6A */
-    . += 0x8;
+gBattlerPartyIndexes: /* 20247CA */
+	.space 0x8
 
-gBattlerPositions = .; /* 2024A72 */
-    . += 0x4;
+gBattlerPositions: /* 20247D2 */
+	.space 0x4
 
-gActionsByTurnOrder = .; /* 2024A76 */
-    . += 0x4;
+gActionsByTurnOrder: /* 20247D6 */
+	.space 0x4
 
-gBattlerByTurnOrder = .; /* 2024A7A */
-    . += 0x4;
+gBattlerByTurnOrder: /* 20247DA */
+	.space 0x4
 
-gCurrentTurnActionNumber = .; /* 2024A7E */
-    . += 0x1;
+gCurrentTurnActionNumber: /* 20247DE */
+	.space 0x1
 
-gCurrentActionFuncId = .; /* 2024A7F */
-    . += 0x1;
+gCurrentActionFuncId: /* 20247DF */
+	.space 0x1
 
-gBattleMons = .; /* 2024A80 */
-    . += 0x160;
+gBattleMons: /* 20247E0 */
+	.space 0x160
 
-gBattlerSpriteIds = .; /* 2024BE0 */
-    . += 0x4;
+gBattlerSpriteIds: /* 2024940 */
+	.space 0x4
 
-gCurrMovePos = .; /* 2024BE4 */
-    . += 0x1;
+gCurrMovePos: /* 2024944 */
+	.space 0x1
 
-gBattleMainData027 = .; /* 2024BE5 */
-    . += 0x1;
+gChosenMovePos: /* 2024945 */
+	.space 0x1
 
-gCurrentMove = .; /* 2024BE6 */
-    . += 0x2;
+gCurrentMove: /* 2024946 */
+	.space 0x2
 
-gChosenMove = .; /* 2024BE8 */
-    . += 0x2;
+gChosenMove: /* 2024948 */
+	.space 0x2
 
-gRandomMove = .; /* 2024BEA */
-    . += 0x2;
+gCalledMove: /* 202494A */
+	.space 0x2
 
-gBattleMoveDamage = .; /* 2024BEC */
-    . += 0x4;
+gBattleMoveDamage: /* 202494C */
+	.space 0x4
 
-gHpDealt = .; /* 2024BF0 */
-    . += 0x4;
+gHpDealt: /* 2024950 */
+	.space 0x4
 
-gTakenDmg = .; /* 2024BF4 */
-    . += 0x10;
+gBideDmg: /* 2024954 */
+	.space 0x10
 
-gLastUsedItem = .; /* 2024C04 */
-    . += 0x2;
+gLastUsedItem: /* 2024964 */
+	.space 0x2
 
-gLastUsedAbility = .; /* 2024C06 */
-    . += 0x1;
+gLastUsedAbility: /* 2024966 */
+	.space 0x1
 
-gBattlerAttacker = .; /* 2024C07 */
-    . += 0x1;
+gBattlerAttacker: /* 2024967 */
+	.space 0x1
 
-gBattlerTarget = .; /* 2024C08 */
-    . += 0x1;
+gBattlerTarget: /* 2024968 */
+	.space 0x1
 
-gBank1 = .; /* 2024C09 */
-    . += 0x1;
+gBattlerFainted: /* 2024969 */
+	.space 0x1
 
-gEffectBattler = .; /* 2024C0A */
-    . += 0x1;
+gEffectBattler: /* 202496A */
+	.space 0x1
 
-gPotentialItemEffectBattler = .; /* 2024C0B */
-    . += 0x1;
+gPotentialItemEffectBattler: /* 202496B */
+	.space 0x1
 
-gAbsentBattlerFlags = .; /* 2024C0C */
-    . += 0x1;
+gAbsentBattlerFlags: /* 202496C */
+	.space 0x1
 
-gCritMultiplier = .; /* 2024C0D */
-    . += 0x1;
+gCritMultiplier: /* 202496D */
+	.space 0x1
 
-gMultiHitCounter = .; /* 2024C0E */
-    . += 0x2;
+gMultiHitCounter: /* 202496E */
+	.space 0x2
 
-gBattlescriptCurrInstr = .; /* 2024C10 */
-    . += 0x8;
+gBattlescriptCurrInstr: /* 2024970 */
+	.space 0x8
 
-gActionForBanks = .; /* 2024C18 */
-    . += 0x4;
+gChosenActionByBattler: /* 2024978 */
+	.space 0x4
 
-gSelectionBattleScripts = .; /* 2024C1C */
-    . += 0x10;
+gSelectionBattleScripts: /* 202497C */
+	.space 0x10
 
-gLastPrintedMoves = .; /* 2024C2C */
-    . += 0x8;
+gLastPrintedMoves: /* 202498C */
+	.space 0x8
 
-gLastMoves = .; /* 2024C34 */
-    . += 0x8;
+gLastMoves: /* 2024994 */
+	.space 0x8
 
-gLastLandedMoves = .; /* 2024C3C */
-    . += 0x8;
+gLastLandedMoves: /* 202499C */
+	.space 0x8
 
-gLastHitByType = .; /* 2024C44 */
-    . += 0x8;
+gLastHitByType: /* 20249A4 */
+	.space 0x8
 
-gLastResultingMoves = .; /* 2024C4C */
-    . += 0x8;
+gLastResultingMoves: /* 20249AC */
+	.space 0x8
 
-gLockedMoves = .; /* 2024C54 */
-    . += 0x8;
+gLockedMoves: /* 20249B4 */
+	.space 0x8
 
-gLastHitBy = .; /* 2024C5C */
-    . += 0x4;
+gLastHitBy: /* 20249BC */
+	.space 0x4
 
-gChosenMovesByBanks = .; /* 2024C60 */
-    . += 0x8;
+gChosenMoveByBattler: /* 20249C0 */
+	.space 0x8
 
-gMoveResultFlags = .; /* 2024C68 */
-    . += 0x4;
+gMoveResultFlags: /* 20249C8 */
+	.space 0x4
 
-gHitMarker = .; /* 2024C6C */
-    . += 0x4;
+gHitMarker: /* 20249CC */
+	.space 0x4
 
-sUnusedBattlersArray = .; /* 2024C70 */
-    . += 0x4;
+sUnusedBattlersArray: /* 20249D0 */
+	.space 0x4
 
-gTakenDmgByBattler = .; /* 2024C74 */
-    . += 0x4;
+gBideTarget: /* 20249D4 */
+	.space 0x4
 
-gBattleControllersData004 = .; /* 2024C78 */
-    . += 0x2;
+gUnusedFirstBattleVar2: /* 20249D8 */
+	.space 0x2
 
-gSideStatuses = .; /* 2024C7A */
-    . += 0x6;
+gSideStatuses: /* 20249DA */ /* Two u16 entries followed by two bytes of padding */
+	.space 0x6
 
-gSideTimers = .; /* 2024C80 */
-    . += 0x18;
+gSideTimers: /* 20249E0 */
+	.space 0x18
 
-gStatuses3 = .; /* 2024C98 */
-    . += 0x10;
+gStatuses3: /* 20249F8 */
+	.space 0x10
 
-gDisableStructs = .; /* 2024CA8 */
-    . += 0x70;
+gDisableStructs: /* 2024A08 */
+	.space 0x70
 
-gPauseCounterBattle = .; /* 2024D18 */
-    . += 0x2;
+gPauseCounterBattle: /* 2024A78 */
+	.space 0x2
 
-gPaydayMoney = .; /* 2024D1A */
-    . += 0x2;
+gPaydayMoney: /* 2024A7A */
+	.space 0x2
 
-gRandomTurnNumber = .; /* 2024D1C */
-    . += 0x2;
+gRandomTurnNumber: /* 2024A7C */
+	.space 0x2
 
-gBattleCommunication = .; /* 2024D1E */
-    . += 0x1;
+gBattleCommunication: /* 2024A7E */
+	.space 0x1
 
-gBattleMainData028 = .; /* 2024D1F */
-    . += 0x7;
+gBattleCommunicationTail: /* 2024A7F */
+	.space 0x7
 
-gBattleOutcome = .; /* 2024D26 */
-    . += 0x2;
+gBattleOutcome: /* 2024A86 */
+	.space 0x2
 
-gProtectStructs = .; /* 2024D28 */
-    . += 0x40;
+gProtectStructs: /* 2024A88 */
+	.space 0x40
 
-gSpecialStatuses = .; /* 2024D68 */
-    . += 0x50;
+gSpecialStatuses: /* 2024AC8 */
+	.space 0x50
 
-gBattleWeather = .; /* 2024DB8 */
-    . += 0x4;
+gBattleWeather: /* 2024B18 */
+	.space 0x4
 
-gWishFutureKnock = .; /* 2024DBC */
-    . += 0x20;
+gWishFutureKnock: /* 2024B1C */
+	.space 0x20
 
-gSymEwramState001 = .; /* 2024DDC */
-    . += 0xC;
-
-gIntroSlideFlags = .; /* 2024DE8 */
-    . += 0x2;
-
-gSentPokesToOpponent = .; /* 2024DEA */
-    . += 0x2;
-
-gDynamicBasePower = .; /* 2024DEC */
-    . += 0x2;
-
-gExpShareExp = .; /* 2024DEE */
-    . += 0x2;
-
-gEnigmaBerries = .; /* 2024DF0 */
-    . += 0x8;
-
-gSymEwramState002 = .; /* 2024DF8 */
-    . += 0x68;
-
-gActionSelectionCursor = .; /* 2024E60 */
-    . += 0x4;
-
-gMoveSelectionCursor = .; /* 2024E64 */
-    . += 0x4;
-
-gBattlerStatusSummaryTaskId = .; /* 2024E68 */
-    . += 0x4;
-
-gBattlerInMenuId = .; /* 2024E6C */
-    . += 0x1;
-
-gDoingBattleAnim = .; /* 2024E6D */
-    . += 0x3;
-
-gTransformedPersonalities = .; /* 2024E70 */
-    . += 0x10;
-
-gBattleMovePower = .; /* 2024E80 */
-    . += 0x2;
-
-gMoveToLearn = .; /* 2024E82 */
-    . += 0x2;
-
-gBattleMonForms = .; /* 2024E84 */
-    . += 0x4;
-
-. = ALIGN(4); src/pokemon_1.o(ewram_data);
-. = ALIGN(4); src/pokemon_2.o(ewram_data);
-. = ALIGN(4); src/load_save.o(ewram_data);
-. = ALIGN(4); src/trade.o(ewram_data);
-. = ALIGN(4); src/berry_blender.o(ewram_data);
-. = ALIGN(4); src/new_game.o(ewram_data);
-. = ALIGN(4); src/overworld.o(ewram_data);
-. = ALIGN(4); src/fieldmap.o(ewram_data);
-. = ALIGN(4); src/field_camera.o(ewram_data);
-. = ALIGN(4); src/field_player_avatar.o(ewram_data);
-. = ALIGN(4); src/field_message_box.o(ewram_data);
-. = ALIGN(4); KEEP(src/start_menu.o(ewram_data));
-. = ALIGN(4); src/event_data.o(ewram_data);
-. = ALIGN(4); src/party_menu.o(ewram_data);
-. = ALIGN(4); src/script.o(ewram_data);
-. = ALIGN(4); src/scrcmd.o(ewram_data);
-. = ALIGN(4); src/field_control_avatar.o(ewram_data);
-. = ALIGN(4); src/menu.o(ewram_data);
-. = ALIGN(4); src/tileset_anims.o(ewram_data);
-. = ALIGN(4); src/palette.o(ewram_data);
-. = ALIGN(4); src/sound.o(ewram_data);
-. = ALIGN(4); src/battle_anim.o(ewram_data);
-. = ALIGN(4); src/battle_anim_mons.o(ewram_data);
-. = ALIGN(4); src/title_screen.o(ewram_data);
-. = ALIGN(4); src/field_weather.o(ewram_data);
-. = ALIGN(4); src/battle_setup.o(ewram_data);
-. = ALIGN(4); src/cable_club.o(ewram_data);
-. = ALIGN(4); src/wild_encounter.o(ewram_data);
-. = ALIGN(4); src/field_effect.o(ewram_data);
-. = ALIGN(4); src/scanline_effect.o(ewram_data);
-. = ALIGN(4); src/pokemon_menu.o(ewram_data);
-. = ALIGN(4); src/pokedex.o(ewram_data);
-. = ALIGN(4); src/trainer_card.o(ewram_data);
-. = ALIGN(4); src/save_menu_util.o(ewram_data);
-. = ALIGN(4); src/battle_party_menu.o(ewram_data);
-. = ALIGN(4); src/pokemon_storage_system.o(ewram_data);
-. = ALIGN(4); src/pokemon_storage_system_3.o(ewram_data);
-. = ALIGN(4); src/pokemon_summary_screen.o(ewram_data);
-. += 0x4;
-. = ALIGN(4); src/item_menu.o(ewram_data);
-. = ALIGN(4); src/contest.o(ewram_data);
-. = ALIGN(4); src/shop.o(ewram_data);
-. = ALIGN(4); src/fldeff_escalator.o(ewram_data);
-. = ALIGN(4); src/money.o(ewram_data);
-. = ALIGN(4); src/record_mixing.o(ewram_data);
-. = ALIGN(4); src/debug/sound_check_menu.o(ewram_data);
-. = ALIGN(4); src/secret_base.o(ewram_data);
-. = ALIGN(4); src/tv.o(ewram_data);
-. = ALIGN(4); src/pc_screen_effect.o(ewram_data);
-. = ALIGN(4); src/rotating_gate.o(ewram_data);
-. = ALIGN(4); src/safari_zone.o(ewram_data);
-. = ALIGN(4); src/easy_chat_2.o(ewram_data);
-. = ALIGN(4); src/pokenav_before.o(ewram_data);
-. = ALIGN(4); src/pokenav.o(ewram_data);
-. = ALIGN(4); src/mon_markings.o(ewram_data);
-. = ALIGN(4); src/mauville_old_man.o(ewram_data);
-. = ALIGN(4); src/menu_helpers.o(ewram_data);
-. = ALIGN(4); src/region_map.o(ewram_data);
-. = ALIGN(4); src/decoration.o(ewram_data);
-. = ALIGN(4); src/battle_ai_script_commands.o(ewram_data);
-. = ALIGN(4); src/fldeff_rocksmash.o(ewram_data);
-. = ALIGN(4); src/pokeblock.o(ewram_data);
-. = ALIGN(4); src/field_specials.o(ewram_data);
-. = ALIGN(4); src/pokedex_area_screen.o(ewram_data);
-. = ALIGN(4); src/roulette.o(ewram_data);
-. = ALIGN(4); src/battle_message.o(ewram_data);
-. = ALIGN(4); src/choose_party.o(ewram_data);
-. = ALIGN(4); src/cable_car.o(ewram_data);
-. = ALIGN(4); src/save.o(ewram_data);
-. = ALIGN(4); src/mystery_event_script.o(ewram_data);
-. = ALIGN(4); src/roamer.o(ewram_data);
-. = ALIGN(4); src/use_pokeblock.o(ewram_data);
-. = ALIGN(4); src/player_pc.o(ewram_data);
-. = ALIGN(4); src/intro.o(ewram_data);
-. = ALIGN(4); src/hall_of_fame.o(ewram_data);
-. = ALIGN(4); src/credits.o(ewram_data);
-. = ALIGN(4); src/lottery_corner.o(ewram_data);
-. = ALIGN(4); src/berry_tag_screen.o(ewram_data);
-. = ALIGN(4); src/mystery_event_menu.o(ewram_data);
-. = ALIGN(4); src/save_failed_screen.o(ewram_data);
-. = ALIGN(4); src/pokeblock_feed.o(ewram_data);
-. = ALIGN(4); src/intro_credits_graphics.o(ewram_data);
-
-/* ??? */
-
-    . = ALIGN(16);
-gTileBuffer = .; /* 2039360 */
-    . += 0x400;
-
-gPokemonStorageSystemData006 = .; /* 2039760 */
-    . += 0xC00;
-
-. = ALIGN(4); src/script.o(ewram_data_tail);
-. = ALIGN(4); src/scrcmd.o(ewram_data_tail);
-. = ALIGN(4); src/field_control_avatar.o(ewram_data_tail);
-
+gUnknown_02024B3C: /* 2024B3C */ /* gWishFutureKnock.wishCounter */
+	.space 0xC
+
+gIntroSlideFlags: /* 2024B48 */
+	.space 0x2
+
+gSentPokesToOpponent: /* 2024B4A */
+	.space 0x2
+
+gDynamicBasePower: /* 2024B4C */
+	.space 0x2
+
+gExpShareExp: /* 2024B4E */
+	.space 0x2
+
+gEnigmaBerries: /* 2024B50 */
+	.space 0x8
+
+gUnknown_02024B58: /* 2024B58 */ /* gEnigmaBerries[0].itemEffect */
+	.space 0x68
+
+gActionSelectionCursor: /* 2024BC0 */
+	.space 0x4
+
+gMoveSelectionCursor: /* 2024BC4 */
+	.space 0x4
+
+gBattlerStatusSummaryTaskId: /* 2024BC8 */
+	.space 0x4
+
+gBattlerInMenuId: /* 2024BCC */
+	.space 0x1
+
+gDoingBattleAnim: /* 2024BCD */
+	.space 0x3
+
+gTransformedPersonalities: /* 2024BD0 */
+	.space 0x10
+
+gBattleMovePower: /* 2024BE0 */
+	.space 0x2
+
+gMoveToLearn: /* 2024BE2 */
+	.space 0x2
+
+gBattleMonForms: /* 2024BE4 */
+	.space 0x4
+
+	.include "src/pokemon.o"
+	.include "src/pokemon_2.o"
+	.include "src/load_save.o"
+	.include "src/trade.o"
+	.include "src/berry_blender.o"
+	.include "src/new_game.o"
+	.include "src/overworld.o"
+	.include "src/fieldmap.o"
+	.include "src/field_camera.o"
+	.include "src/field_player_avatar.o"
+	.include "src/field_message_box.o"
+	.include "src/scrcmd.o"
+	.include "src/field_control_avatar.o"
+	.include "src/event_data.o"
+	.include "src/party_menu.o"
+	.include "src/script.o"
+	.include "src/start_menu.o"
+	.include "src/menu.o"
+	.include "src/tileset_anims.o"
+	.include "src/palette.o"
+	.include "src/sound.o"
+	.include "src/battle_anim.o"
+	.include "src/battle_anim_mons.o"
+	.include "src/title_screen.o"
+	.include "src/field_weather.o"
+	.include "src/battle_setup.o"
+	.include "src/cable_club.o"
+	.include "src/wild_encounter.o"
+	.include "src/field_effect.o"
+	.include "src/scanline_effect.o"
+	.include "src/pokemon_menu.o"
+	.include "src/pokedex.o"
+	.include "src/trainer_card.o"
+	.include "src/save_menu_util.o"
+	.include "src/battle_party_menu.o"
+	.include "src/pokemon_storage_system.o"
+	.include "src/pokemon_storage_system_3.o"
+	.include "src/pokemon_summary_screen.o"
+	.include "src/script_movement.o"
+	.include "src/map_name_popup.o"
+	.include "src/item_menu.o"
+	.include "src/item_menu_icons.o"
+	.include "src/contest.o"
+	.include "src/shop.o"
+/* Keep the task byte packed immediately after the shop data. */
+	.include_packed "src/fldeff_escalator.o"
+	.include "src/money.o"
+	.include "src/record_mixing.o"
+	.include "src/debug/sound_check_menu.o"
+	.include "src/secret_base.o"
+	.include "src/tv.o"
+	.include "src/pc_screen_effect.o"
+	.include "src/rotating_gate.o"
+	.include "src/safari_zone.o"
+	.include "src/easy_chat_2.o"
+	.include "src/pokenav_before.o"
+	.include "src/pokenav.o"
+	.include "src/mon_markings.o"
+	.include "src/mauville_old_man.o"
+	.include "src/menu_helpers.o"
+	.include "src/region_map.o"
+	.include "src/decoration.o"
+	.include "src/battle_ai_script_commands.o"
+	.include "src/fldeff_misc.o"
+	.include "src/pokeblock.o"
+	.include "src/field_specials.o"
+	.include "src/pokedex_area_screen.o"
+	.include "src/roulette.o"
+	.include "src/battle_message.o"
+	.include "src/choose_party.o"
+	.include "src/cable_car.o"
+	.include "src/save.o"
+	.include "src/mystery_event_script.o"
+	.include "src/roamer.o"
+	.include "src/use_pokeblock.o"
+	.include "src/player_pc.o"
+	.include "src/intro.o"
+	.include "src/hall_of_fame.o"
+	.include "src/credits.o"
+	.include "src/lottery_corner.o"
+	.include "src/berry_tag_screen.o"
+	.include "src/mystery_event_menu.o"
+	.include "src/save_failed_screen.o"
+	.include "src/pokeblock_feed.o"
+	.include "src/intro_credits_graphics.o"
+
+	.align 4
+gTileBuffer: /* 2039060 */
+	.space 0x400
+
+gStorageSystemDisplayMenuTilemapBuffer: /* 2039460 */
+	.space 0xC00

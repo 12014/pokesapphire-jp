@@ -3,14 +3,11 @@
 
 extern u8 gSharedMem[];
 
-// Note: we have duplicate ewram labels because its clear some memory
-// regions overlap others but have different definitions. Until some
-// dupes can be determined to be the same, they will be deliberate
-// seperated.
-#define gDecompressionBuffer            (gSharedMem + 0x1E000)
+// Different features reuse the same EWRAM. Keep separate names for
+// overlapping regions unless they refer to the same data.
 
 // battle_interface.c
-#define eBattleInterfaceGfxBuffer       ((u8 *)EWRAM)
+#define eBattleInterfaceGfxBuffer       ((u8 *)EWRAM_START)
 
 // region_map.c, field_region_map.c
 #define eRegionMapState                 (*(struct RegionMapState *)gSharedMem)
@@ -18,11 +15,13 @@ extern u8 gSharedMem[];
 // field_weather.c
 #define eDroughtPaletteData             (*(struct WeatherPaletteData *)gSharedMem)
 
-// battle etc.
-// This overlaps with so many things it's not even funny
-// The actual data starts at 0x02014000
+// data.c, battle_anim_smokescreen.c
+#define BATTLER_OFFSET(i) (gSharedMem + 0x8000 + MON_PIC_SIZE * (i))
+
+// battle_main.c
+// The transfer buffer overlays the start of BattleStruct's padding.
+// The first field after the padding is linkSend at offset 0x14000.
 #define eMultiTxBuffer                  (*(union MultiBuffers *)gSharedMem)
-#define gBattleStruct                   ((struct BattleStruct *)     (gSharedMem + 0x0))
 // This macro ensures that any changes to the battle struct
 // definition will not horribly break things in battle.
 #define BSTRUCT_OFF(member)             (offsetof(struct BattleStruct, member) + ((u8 *)gBattleStruct - gSharedMem))
@@ -32,13 +31,12 @@ extern u8 gSharedMem[];
 #define TRANSITION_STRUCT               (*(struct TransitionData *)   (gSharedMem + 0xC000))
 #define eTransitionMugshotDecompBuff    (&gSharedMem[0xC03C])
 
-#define ewram16400                      (gSharedMem + 0x16400)
+#define eCastformPalette                (gSharedMem + 0x16400)
 
 // gBattleResources
-#define AI_THINKING_STRUCT                ((struct AI_ThinkingStruct *)(gSharedMem + 0x16800))
-#define AI_BATTLE_HISTORY                 ((struct BattleHistory *) (gSharedMem + 0x16A00))
-#define AI_STACK                          ((struct AI_Stack *)         (gSharedMem + 0x16C00))
-#define eSecretBaseRecord                 ((struct SecretBaseRecord *)(gSharedMem + 0x17000))
+#define BATTLE_HISTORY                    ((struct BattleHistory *) (gSharedMem + 0x16A00))
+#define AI_STACK                          ((struct BattleScriptsStack *)(gSharedMem + 0x16C00))
+#define eSecretBaseRecord                 ((struct SecretBase *)(gSharedMem + 0x17000))
 #define eBattleFlagsArr                   (*(struct ResourceFlags *)(gSharedMem + 0x17100))
 #define B_BATTLESCRIPTS_STACK             ((struct BattleScriptsStack *)     (gSharedMem + 0x17110))
 #define B_FUNCTION_STACK                  ((struct BattleCallbacksStack *)        (gSharedMem + 0x17140))
@@ -46,41 +44,31 @@ extern u8 gSharedMem[];
 #define gBattleSpriteInfo                 ((struct BattleSpriteInfo *)    (gSharedMem + 0x17800))
 #define gBattleHealthBoxInfo              ((struct BattleHealthboxInfo *)    (gSharedMem + 0x17810))
 #define gBattleAnimationInfo              ((struct BattleAnimationInfo *)   (gSharedMem + 0x17840))
-#define eBattleBars                       ((struct BattleBar *)(gSharedMem + 0x17850))
+#define eBattleBars                       ((struct BattleBarInfo *)(gSharedMem + 0x17850))
 
-#define eBattleAnimPalBackup_Battle     ((u16 *)(gSharedMem + 0x18000)) // also: shop.c, battle_anim.c
+#define eBattleAnimPalBackup_Battle     ((u16 *)(gSharedMem + 0x18000))
+#define eBattleAnimBgTilemap_Battle     ((u16 *)(gSharedMem + 0x18000))
+#define eBattleAnimMusicPals_Battle     (gSharedMem + 0x18000)
 
 // Contest
 #define eBattleAnimPalBackup_Contest    ((u16 *)(gSharedMem + 0x14800))
-#define eUnzippedContestAudience_Gfx    (&gSharedMem[0x15800]) // overlaps other contest vars
-#define eCurContestWinnerSaveIdx        (gSharedMem[0x15DDE])
-#define eCurContestWinnerIsForArtist    (gSharedMem[0x15DDF])
-#define eCurContestWinner               ((*(struct ContestWinner*)(gSharedMem + 0x15DE0)))
+#define eBattleAnimBgTilemap_Contest    ((u16 *)(gSharedMem + 0x14800))
+#define eBattleAnimMusicPals_Contest    (gSharedMem + 0x14800)
 #define eContestPaintingBuffers         ((*(struct ContestPaintingBuffers*)(gSharedMem + 0x15E00)))
-#define eEnableContestDebugging         (gSharedMem[0x18000])
-#define eContestTempSave                (*(struct ContestTempSave *)(gSharedMem + 0x18004))
-#define sContest                        (*(struct Contest *)(gSharedMem + 0x19204))
-#define sContestantStatus               ((struct ContestantStatus *)(gSharedMem + 0x19260))
-#define eContestAppealResults           (*(struct ContestAppealMoveResults *)(gSharedMem + 0x192D0))
-#define eContestAI                      ((struct ContestAIInfo *)(gSharedMem + 0x192E4))
-#define eContestExcitement              (*(struct ContestExcitement *)(gSharedMem + 0x19328))
-#define eContestGfxState                ((struct ContestGfxState *)(gSharedMem + 0x19338))
-#define gContestResources__moveAnim     (*(struct ContestMoveAnim *)(gSharedMem + 0x19348))
+#define gContestResources__moveAnim     (*(struct ContestMoveAnimData *)(gSharedMem + 0x19348))
 
 // Non-battle allocations
 #define namingScreenData                (*(struct NamingScreenData *)(gSharedMem + 0x0))
-#define eSaveSection                    (struct SaveSector *)(gSharedMem + 0x0)
-#define eSlotMachine                    ((struct SlotMachineEwramStruct *)(gSharedMem + 0x0))
+#define eSlotMachine                    ((struct SlotMachine *)(gSharedMem + 0x0))
 #define ePokemonStorageSystem           (*(struct PokemonStorageSystemData *)(gSharedMem + 0))
 
 #define ewramSavedItemsPocket           ((struct ItemSlot *)(gSharedMem + 0x1E000))  // saved items pocket (for Wally battle)
 #define ewramSavedPokeballsPocket       ((struct ItemSlot *)(gSharedMem + 0x1F000))  // saved Pokeballs pocket (for Wally battle)
 
 // party_menu.c
-#define ePartyMenu                      (*(struct Unk2001000 *)(gSharedMem + 0x1000))
+#define ePartyMenu                      (*(struct PartyMenuTwoMonActionState *)(gSharedMem + 0x1000))
 #define eMoveTutorMenu                  (struct MoveTutorMenu *)(gSharedMem + 0x17000)
-#define ePartyMenu2                     (*(struct Unk201B000 *)(gSharedMem + 0x1B000))
-#define gPartyMenu                      (*(struct PartyMenu *)(gSharedMem + 0x1C000))
+#define ePartyMenu2                     (*(struct PartyMenuWorkState *)(gSharedMem + 0x1B000))
 
 // player_pc.c, party_menu.c
 #define eMailboxInfo                    (*(struct MailboxStruct *)(gSharedMem + 0x1FE00))
@@ -89,16 +77,11 @@ extern u8 gSharedMem[];
 #define ewramBerryPic                   (gSharedMem + 0x0)
 #define ewramBerryPicTemp               (gSharedMem + 0x1000)
 
-// script_movement.c; shared with screen-only EWRAM overlays.
-#define eScriptMovementPointers ((const u8 **)(gSharedMem + 0x38214))
-
 // record_mixing.c
-#define eRecordMixTvShows               ((union TVShow (*)[TV_SHOWS_COUNT])(gSharedMem + 0x7000))
-#define eRecordMixPokeNews              ((struct PokeNews (*)[POKE_NEWS_COUNT])(gSharedMem + 0x7000)) // same addr as above
-#define eLinkedDewfordTrendsBuffer      ((struct EasyChatPair *)(gSharedMem + 0x7800))
-#define eSavedDewfordTrendsBuffer       ((struct EasyChatPair *)(gSharedMem + 0x7900))
-#define eReceivedRecords                (*(struct PlayerRecords *)(gSharedMem + 0x08000))
-#define eSentRecord                     (*(struct PlayerRecords *)(gSharedMem + 0x18000))
+#define eRecordMixTvShows               ((TVShow (*)[TV_SHOWS_COUNT])(gSharedMem + 0x7000))
+#define eRecordMixPokeNews              ((PokeNews (*)[POKE_NEWS_COUNT])(gSharedMem + 0x7000)) // same addr as above
+#define eLinkedDewfordTrendsBuffer      ((struct DewfordTrend *)(gSharedMem + 0x7800))
+#define eSavedDewfordTrendsBuffer       ((struct DewfordTrend *)(gSharedMem + 0x7900))
 
 // pokedex.c
 #define ePokedexGraphicsBuffer          ((void *)&gSharedMem[0x8000])
@@ -112,36 +95,38 @@ extern u8 gSharedMem[];
 #define ePokedexCryScreen               (*(struct PokedexCryScreen *)(gSharedMem + 0x1C000))
 #define ePokedexCryScreen2              (*(struct PokedexCryMeterNeedle *)(gSharedMem + 0x1C800))
 
-#define sTradeData009                   (*(struct TradeEwramStruct *)(gSharedMem + 0x10000))
+#define eTradeSharedMem                 (*(struct TradeSharedMem *)(gSharedMem + 0x10000))
 #define eBerryBlenderGfxBuffer          (&gSharedMem[0x10000])
 #define eSlotMachineGfxBuffer           (void *)(gSharedMem + 0x10000) // slot machine
-#define eSlotMachineReelTimeGfxBuffer   (&gSharedMem[0x13200])
+#define sReelTimeGfxPtr                 (&gSharedMem[0x13200])
 #define sEvoInfo                        ((*(struct EvoInfo*)(gSharedMem + 0x14800)))
 
-// roulette_gfx.c
-#define ewram17000                      (&gSharedMem[0x17000])
-#define ewram17E00                      ((u16 *)(gSharedMem + 0x17E00))
-#define ewram18000                      ((u16 *)(gSharedMem + 0x18000)) // also: shop.c, battle_anim.c
+// The shop tilemap and roulette shadows reuse the battle animation buffer.
+#define eShopMenuTilemap                ((u16 *)(gSharedMem + 0x18000))
 
-#define eCableCar1                      ((struct CableCarEwramStruct1 *)(gSharedMem + 0x17000))
+// roulette.c
+#define eRouletteShroomishTaillowGfx    (&gSharedMem[0x17000])
+#define eRouletteBallGfx                ((u16 *)(gSharedMem + 0x17E00))
+#define eRouletteShadowGfx              ((u16 *)(gSharedMem + 0x18000))
+
+#define eCableCar1                      ((struct CableCar *)(gSharedMem + 0x17000))
 #define eCableCar2                      ((struct CableCarEwramStruct2 *)(gSharedMem + 0x19000))
 
-#define eBerryBlenderData               (struct BerryBlenderData*)(&gSharedMem[0x18000])
+#define eBerryBlenderData               (struct BerryBlender*)(&gSharedMem[0x18000])
 #define eEggHatchData                   (struct EggHatchData*)(&gSharedMem[0x18000])
 
 // pokemon_summary_screen.c
-#define pssData                         (*(struct PokemonSummaryScreenStruct *)(gSharedMem + 0x18000))
-#define ewram1A000                      (&gSharedMem[0x1A000])
+#define sMonSummaryScreen               (*(struct PokemonSummaryScreenData *)(gSharedMem + 0x18000))
 
 // roulette.c
-#define ewram18800                      ((u16 *)(gSharedMem + 0x18800))
-#define eRoulette                       ((struct Roulette *)(gSharedMem + 0x19000))
+#define eRouletteGridTilemap            ((u16 *)(gSharedMem + 0x18800))
+#define sRoulette                       ((struct Roulette *)(gSharedMem + 0x19000))
 
 #define sCreditsData                    (*(struct CreditsData *)(gSharedMem + 0x1C000))
 
 // hall_of_fame.c
 #define eHofGfxPtr                      (gSharedMem + 0x8000)
-#define eHofMonPtr                      (struct HallofFameMons*)(&gSharedMem[0x1C000])
+#define sHofMonPtr                      (struct HallofFameTeam*)(&gSharedMem[0x1C000])
 #define eHOFPCScreenEffect              (*(struct PCScreenEffectStruct *)(gSharedMem + 0x1c000))
 
 #define eMultiBattleSetupPartySendBuffer \
@@ -152,13 +137,11 @@ extern u8 gSharedMem[];
 #define ePokeblockFeedMonAnimY          ((s16 *)(gSharedMem + 0x1D400))
 
 // decoration.c
-#define sDecorationContext              (*(struct DecoPCPointers *)(gSharedMem + 0x1f000))
-
-#define eCutGrassSpriteArray            (gSharedMem + 0x1FFF0) // 8 sprite IDs
+#define sDecorationContext              (*(struct DecorationPCContext *)(gSharedMem + 0x1f000))
 
 // reshow_battle_screen.c
-#define gHelperState                    (gSharedMem[0x1FFFE])
-#define gReshowState                    (gSharedMem[0x1FFFF])
+#define gReshowHelperState              (gSharedMem[0x1FFFE])
+#define gReshowMainState                (gSharedMem[0x1FFFF])
 
 // item_menu.c
 #define ewramBagSetupStep               (gSharedMem[0x1FFFF])
@@ -171,5 +154,8 @@ extern u8 gSharedMem[];
 // pokeblock.c
 #define ePokeblockCaseSpriteId          (gSharedMem[0x1FFFE])
 #define ePokeblockGfxState              (gSharedMem[0x1FFFF])
+
+// berry_tag_screen.c
+#define eBerryTagScreen                 (*(struct BerryTagScreenStruct *)gSharedMem)
 
 #endif

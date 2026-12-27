@@ -1,8 +1,10 @@
 #include "global.h"
-#include "text_window.h"
-#include "main.h"
-#include "palette.h"
 #include "text.h"
+#include "text_window.h"
+#include "window.h"
+#include "palette.h"
+#include "main.h"
+#include "graphics.h"
 
 #define STD_WINDOW_PALETTE_NUM 14
 
@@ -12,61 +14,56 @@
 #define STD_DLG_FRAME_WIDTH  22
 #define STD_DLG_FRAME_HEIGHT  4
 
-static void LoadTextWindowTiles(u8, void *);
-static void LoadTextWindowPalette(u8, u8);
-static void DrawStandardFrame(u16 *dest, u16 baseTileNum, u8 left, u8 top, u8 right, u8 bottom);
-static u16 GetDialogueFrameTilemapEntry(u16 tilemapEntry, u8 x, u8 y, u8 width, u8 height);
-static void DrawDialogueFrame(struct TextPrinterWindow *win, u8 left, u8 top, u8 width, u8 height);
+static void LoadTextWindowTiles(u8 frameType, void *dest);
+static void LoadTextWindowPalette(u8 frameType, u8 palSlot);
+static void DrawStandardFrame(u16 *tilemap, u16 baseTileNum, u8 left, u8 top, u8 right, u8 bottom);
+static u16 GetDialogueFrameTilemapEntry(u16 baseTilemapEntry, u8 x, u8 y, u8 width, u8 height);
+static void DrawDialogueFrame(struct Window *win, u8 left, u8 top, u8 width, u8 height);
 
 static u16 sTextWindowBaseTileNum;
 static u16 sDialogueFrameBaseTileNum;
 
-const u8 gTextWindowFrame1_Gfx[] = INCBIN_U8("graphics/text_window/1.4bpp");
-const u8 gTextWindowFrame2_Gfx[] = INCBIN_U8("graphics/text_window/2.4bpp");
-const u8 gTextWindowFrame3_Gfx[] = INCBIN_U8("graphics/text_window/3.4bpp");
-const u8 gTextWindowFrame4_Gfx[] = INCBIN_U8("graphics/text_window/4.4bpp");
-const u8 gTextWindowFrame5_Gfx[] = INCBIN_U8("graphics/text_window/5.4bpp");
-const u8 gTextWindowFrame6_Gfx[] = INCBIN_U8("graphics/text_window/6.4bpp");
-const u8 gTextWindowFrame7_Gfx[] = INCBIN_U8("graphics/text_window/7.4bpp");
-const u8 gTextWindowFrame8_Gfx[] = INCBIN_U8("graphics/text_window/8.4bpp");
-const u8 gTextWindowFrame9_Gfx[] = INCBIN_U8("graphics/text_window/9.4bpp");
-const u8 gTextWindowFrame10_Gfx[] = INCBIN_U8("graphics/text_window/10.4bpp");
-const u8 gTextWindowFrame11_Gfx[] = INCBIN_U8("graphics/text_window/11.4bpp");
-const u8 gTextWindowFrame12_Gfx[] = INCBIN_U8("graphics/text_window/12.4bpp");
-const u8 gTextWindowFrame13_Gfx[] = INCBIN_U8("graphics/text_window/13.4bpp");
-const u8 gTextWindowFrame14_Gfx[] = INCBIN_U8("graphics/text_window/14.4bpp");
-const u8 gTextWindowFrame15_Gfx[] = INCBIN_U8("graphics/text_window/15.4bpp");
-const u8 gTextWindowFrame16_Gfx[] = INCBIN_U8("graphics/text_window/16.4bpp");
-const u8 gTextWindowFrame17_Gfx[] = INCBIN_U8("graphics/text_window/17.4bpp");
-const u8 gTextWindowFrame18_Gfx[] = INCBIN_U8("graphics/text_window/18.4bpp");
-const u8 gTextWindowFrame19_Gfx[] = INCBIN_U8("graphics/text_window/19.4bpp");
-const u8 gTextWindowFrame20_Gfx[] = INCBIN_U8("graphics/text_window/20.4bpp");
+extern const u8 gTextWindowFrame2_Gfx[];
+extern const u8 gTextWindowFrame3_Gfx[];
+extern const u8 gTextWindowFrame4_Gfx[];
+extern const u8 gTextWindowFrame5_Gfx[];
+extern const u8 gTextWindowFrame6_Gfx[];
+extern const u8 gTextWindowFrame7_Gfx[];
+extern const u8 gTextWindowFrame8_Gfx[];
+extern const u8 gTextWindowFrame9_Gfx[];
+extern const u8 gTextWindowFrame10_Gfx[];
+extern const u8 gTextWindowFrame11_Gfx[];
+extern const u8 gTextWindowFrame12_Gfx[];
+extern const u8 gTextWindowFrame13_Gfx[];
+extern const u8 gTextWindowFrame14_Gfx[];
+extern const u8 gTextWindowFrame15_Gfx[];
+extern const u8 gTextWindowFrame16_Gfx[];
+extern const u8 gTextWindowFrame17_Gfx[];
+extern const u8 gTextWindowFrame18_Gfx[];
+extern const u8 gTextWindowFrame19_Gfx[];
+extern const u8 gTextWindowFrame20_Gfx[];
 
-const u16 gTextWindowFrame1_Pal[] = INCBIN_U16("graphics/text_window/1.gbapal");
-const u16 gTextWindowFrame2_Pal[] = INCBIN_U16("graphics/text_window/2.gbapal");
-const u16 gTextWindowFrame3_Pal[] = INCBIN_U16("graphics/text_window/3.gbapal");
-const u16 gTextWindowFrame4_Pal[] = INCBIN_U16("graphics/text_window/4.gbapal");
-const u16 gTextWindowFrame5_Pal[] = INCBIN_U16("graphics/text_window/5.gbapal");
-const u16 gTextWindowFrame6_Pal[] = INCBIN_U16("graphics/text_window/6.gbapal");
-const u16 gTextWindowFrame7_Pal[] = INCBIN_U16("graphics/text_window/7.gbapal");
-const u16 gTextWindowFrame8_Pal[] = INCBIN_U16("graphics/text_window/8.gbapal");
-const u16 gTextWindowFrame9_Pal[] = INCBIN_U16("graphics/text_window/9.gbapal");
-const u16 gTextWindowFrame10_Pal[] = INCBIN_U16("graphics/text_window/10.gbapal");
-const u16 gTextWindowFrame11_Pal[] = INCBIN_U16("graphics/text_window/11.gbapal");
-const u16 gTextWindowFrame12_Pal[] = INCBIN_U16("graphics/text_window/12.gbapal");
-const u16 gTextWindowFrame13_Pal[] = INCBIN_U16("graphics/text_window/13.gbapal");
-const u16 gTextWindowFrame14_Pal[] = INCBIN_U16("graphics/text_window/14.gbapal");
-const u16 gTextWindowFrame15_Pal[] = INCBIN_U16("graphics/text_window/15.gbapal");
-const u16 gTextWindowFrame16_Pal[] = INCBIN_U16("graphics/text_window/16.gbapal");
-const u16 gTextWindowFrame17_Pal[] = INCBIN_U16("graphics/text_window/17.gbapal");
-const u16 gTextWindowFrame18_Pal[] = INCBIN_U16("graphics/text_window/18.gbapal");
-const u16 gTextWindowFrame19_Pal[] = INCBIN_U16("graphics/text_window/19.gbapal");
-const u16 gTextWindowFrame20_Pal[] = INCBIN_U16("graphics/text_window/20.gbapal");
+extern const u16 gTextWindowFrame2_Pal[];
+extern const u16 gTextWindowFrame3_Pal[];
+extern const u16 gTextWindowFrame4_Pal[];
+extern const u16 gTextWindowFrame5_Pal[];
+extern const u16 gTextWindowFrame6_Pal[];
+extern const u16 gTextWindowFrame7_Pal[];
+extern const u16 gTextWindowFrame8_Pal[];
+extern const u16 gTextWindowFrame9_Pal[];
+extern const u16 gTextWindowFrame10_Pal[];
+extern const u16 gTextWindowFrame11_Pal[];
+extern const u16 gTextWindowFrame12_Pal[];
+extern const u16 gTextWindowFrame13_Pal[];
+extern const u16 gTextWindowFrame14_Pal[];
+extern const u16 gTextWindowFrame15_Pal[];
+extern const u16 gTextWindowFrame16_Pal[];
+extern const u16 gTextWindowFrame17_Pal[];
+extern const u16 gTextWindowFrame18_Pal[];
+extern const u16 gTextWindowFrame19_Pal[];
+extern const u16 gTextWindowFrame20_Pal[];
 
-const u8 gDialogueFrame_Gfx[] =
-    INCBIN_U8("graphics/text_window/message_box.4bpp");
-
-static const struct FrameGraphics sTextWindowFrameGraphics[20] =
+static const struct TilesPal sWindowFrames[WINDOW_FRAMES_COUNT] =
 {
     {gTextWindowFrame1_Gfx, gTextWindowFrame1_Pal},
     {gTextWindowFrame2_Gfx, gTextWindowFrame2_Pal},
@@ -87,7 +84,7 @@ static const struct FrameGraphics sTextWindowFrameGraphics[20] =
     {gTextWindowFrame17_Gfx, gTextWindowFrame17_Pal},
     {gTextWindowFrame18_Gfx, gTextWindowFrame18_Pal},
     {gTextWindowFrame19_Gfx, gTextWindowFrame19_Pal},
-    {gTextWindowFrame20_Gfx, gTextWindowFrame20_Pal},
+    {gTextWindowFrame20_Gfx, gTextWindowFrame20_Pal}
 };
 
 u16 TextWindow_SetBaseTileNum(u16 baseTileNum)
@@ -97,53 +94,53 @@ u16 TextWindow_SetBaseTileNum(u16 baseTileNum)
 }
 
 // Loads the tiles and palette of the window frame into VRAM using the selected frame type
-void TextWindow_LoadStdFrameGraphics(struct TextPrinterWindow *win)
+void TextWindow_LoadStdFrameGraphics(struct Window *win)
 {
-    u8 *tileData = Text_GetPrinterTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
+    u8 *tileData = Text_GetWindowTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
     LoadTextWindowTiles(gSaveBlock2.optionsWindowFrameType, tileData);
     LoadTextWindowPalette(gSaveBlock2.optionsWindowFrameType, STD_WINDOW_PALETTE_NUM);
 }
 
 // Loads the tiles and palette of the window frame into VRAM with an alternate palette
-void TextWindow_LoadStdFrameGraphicsOverridePal(struct TextPrinterWindow *win, u8 palSlot)
+void TextWindow_LoadStdFrameGraphicsOverridePal(struct Window *win, u8 palSlot)
 {
-    u8 *tileData = Text_GetPrinterTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
+    u8 *tileData = Text_GetWindowTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
     LoadTextWindowTiles(gSaveBlock2.optionsWindowFrameType, tileData);
     LoadTextWindowPalette(gSaveBlock2.optionsWindowFrameType, palSlot);
 }
 
 // Loads the tiles and palette of the window frame into VRAM with an alternate frame type
-void TextWindow_LoadStdFrameGraphicsOverrideStyle(struct TextPrinterWindow *win, u8 frameType)
+void TextWindow_LoadStdFrameGraphicsOverrideStyle(struct Window *win, u8 frameType)
 {
-    u8 *tileData = Text_GetPrinterTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
+    u8 *tileData = Text_GetWindowTileData(win) + TILE_SIZE_4BPP * sTextWindowBaseTileNum;
     LoadTextWindowTiles(frameType, tileData);
     LoadTextWindowPalette(frameType, STD_WINDOW_PALETTE_NUM);
 }
 
-void TextWindow_DrawStdFrame(struct TextPrinterWindow *win, u8 left, u8 top, u8 right, u8 bottom)
+void TextWindow_DrawStdFrame(struct Window *win, u8 left, u8 top, u8 right, u8 bottom)
 {
-    DrawStandardFrame((u16 *)Text_GetPrinterTilemap(win), sTextWindowBaseTileNum, left, top, right, bottom);
+    DrawStandardFrame((u16 *)Text_GetWindowTilemap(win), sTextWindowBaseTileNum, left, top, right, bottom);
 }
 
 // Returns the tile data and palette for the specified frame type
-const struct FrameGraphics *TextWindow_GetFrameGraphics(u8 frameType)
+const struct TilesPal *GetWindowFrameTilesPal(u8 frameType)
 {
-    if (frameType > 19)
-        return &sTextWindowFrameGraphics[0];
+    if (frameType >= WINDOW_FRAMES_COUNT)
+        return &sWindowFrames[0];
     else
-        return &sTextWindowFrameGraphics[frameType];
+        return &sWindowFrames[frameType];
 }
 
 static void LoadTextWindowTiles(u8 frameType, void *dest)
 {
-    const struct FrameGraphics *frameGraphics = TextWindow_GetFrameGraphics(frameType);
+    const struct TilesPal *frameGraphics = GetWindowFrameTilesPal(frameType);
     CpuFastCopy(frameGraphics->tiles, dest, 9 * TILE_SIZE_4BPP);
 }
 
 static void LoadTextWindowPalette(u8 frameType, u8 palSlot)
 {
-    const struct FrameGraphics *frameGraphics = TextWindow_GetFrameGraphics(frameType);
-    LoadPalette(frameGraphics->palette, 16 * palSlot, 0x20);
+    const struct TilesPal *frameGraphics = GetWindowFrameTilesPal(frameType);
+    LoadPalette(frameGraphics->pal, BG_PLTT_ID(palSlot), PLTT_SIZE_4BPP);
 }
 
 // Draws a standard window frame
@@ -195,13 +192,13 @@ u16 TextWindow_SetDlgFrameBaseTileNum(u16 baseTileNum)
     return baseTileNum + 14;
 }
 
-void TextWindow_StartDialogueText(struct TextPrinterWindow *win, u8 *text)
+void TextWindow_PrintDialogueText(struct Window *win, u8 *text)
 {
-    Text_StartMessage(win, text, sDialogueFrameBaseTileNum + 14, 4, 15);
+    Text_StartPrinter(win, text, sDialogueFrameBaseTileNum + 14, 4, 15);
 }
 
 // Loads and draws a dialogue window frame
-void TextWindow_DisplayDialogueFrame(struct TextPrinterWindow *win)
+void TextWindow_DisplayDialogueFrame(struct Window *win)
 {
     TextWindow_LoadDialogueFrameTiles(win);
     TextWindow_DrawDialogueFrame(win);
@@ -300,42 +297,42 @@ static u16 GetDialogueFrameTilemapEntry(u16 baseTilemapEntry, u8 x, u8 y, u8 wid
     return tilemapEntry;
 }
 
-static void DrawDialogueFrame(struct TextPrinterWindow *win, u8 left, u8 top, u8 width, u8 height)
+static void DrawDialogueFrame(struct Window *win, u8 left, u8 top, u8 width, u8 height)
 {
     u8 x, y;
-    u16 baseTilemapEntry = Text_GetPrinterPaletteBits(win) | sDialogueFrameBaseTileNum;
-    u16 *tilemap = (u16 *)Text_GetPrinterTilemap(win);
+    u16 baseTilemapEntry = Text_GetWindowPaletteBits(win) | sDialogueFrameBaseTileNum;
+    u16 *tilemap = (u16 *)Text_GetWindowTilemap(win);
 
     for (y = 0; y < height + 2; y++)
     {
         for (x = 0; x < width + 6; x++)
-            tilemap[(left + x) + 32 * (top + y)] = Text_GetPrinterPaletteBits(win) | GetDialogueFrameTilemapEntry(baseTilemapEntry, x, y, width, height);
+            tilemap[(left + x) + 32 * (top + y)] = Text_GetWindowPaletteBits(win) | GetDialogueFrameTilemapEntry(baseTilemapEntry, x, y, width, height);
     }
 }
 
 // Draws an alternate styled frame used for dialogue windows that appear on the overworld
-void TextWindow_DrawDialogueFrame(struct TextPrinterWindow *win)
+void TextWindow_DrawDialogueFrame(struct Window *win)
 {
     DrawDialogueFrame(win, STD_DLG_FRAME_LEFT, STD_DLG_FRAME_TOP, STD_DLG_FRAME_WIDTH, STD_DLG_FRAME_HEIGHT);
 }
 
 // Loads the dialogue window frame tiles into VRAM
-void TextWindow_LoadDialogueFrameTiles(struct TextPrinterWindow *win)
+void TextWindow_LoadDialogueFrameTiles(struct Window *win)
 {
-    u8 *tileData = Text_GetPrinterTileData(win);
-    CpuFastCopy(gDialogueFrame_Gfx, tileData + 32 * sDialogueFrameBaseTileNum, 14 * TILE_SIZE_4BPP);
+    u8 *tileData = Text_GetWindowTileData(win);
+    CpuFastCopy(gMessageBox_Gfx, tileData + TILE_SIZE_4BPP * sDialogueFrameBaseTileNum, 14 * TILE_SIZE_4BPP);
 }
 
 // Erases a dialogue window frame
-void TextWindow_EraseDialogueFrame(struct TextPrinterWindow *win)
+void TextWindow_EraseDialogueFrame(struct Window *win)
 {
     u8 i;
-    u16 *tilemap = (u16 *)(Text_GetPrinterTilemap(win) + (STD_DLG_FRAME_TOP * 32 * 2));
+    u16 *tilemap = (u16 *)(Text_GetWindowTilemap(win) + (STD_DLG_FRAME_TOP * 32 * 2));
 
     i = 0;
     do
     {
-        tilemap[i] = Text_GetPrinterPaletteBits(win);
+        tilemap[i] = Text_GetWindowPaletteBits(win);
         i++;
     } while (i <= 0xBF);
 }

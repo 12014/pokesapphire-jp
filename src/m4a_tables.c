@@ -3,7 +3,7 @@
 // Some of these functions have different signatures, so we need to make this
 // an array of void pointers or a struct. It's simpler to just make it an array
 // for now.
-void * const gMPlayJumpTableTemplate[] =
+void *const gMPlayJumpTableTemplate[] =
 {
     ply_fine,
     ply_goto,
@@ -101,18 +101,18 @@ const u32 gFreqTable[] =
 
 const u16 gPcmSamplesPerVBlankTable[] =
 {
-    96,
-    132,
-    176,
-    224,
-    264,
-    304,
-    352,
-    448,
-    528,
-    608,
-    672,
-    704,
+    [(SOUND_MODE_FREQ_05734 >> SOUND_MODE_FREQ_SHIFT) - 1] = 96,
+    [(SOUND_MODE_FREQ_07884 >> SOUND_MODE_FREQ_SHIFT) - 1] = 132,
+    [(SOUND_MODE_FREQ_10512 >> SOUND_MODE_FREQ_SHIFT) - 1] = 176,
+    [(SOUND_MODE_FREQ_13379 >> SOUND_MODE_FREQ_SHIFT) - 1] = 224,
+    [(SOUND_MODE_FREQ_15768 >> SOUND_MODE_FREQ_SHIFT) - 1] = 264,
+    [(SOUND_MODE_FREQ_18157 >> SOUND_MODE_FREQ_SHIFT) - 1] = 304,
+    [(SOUND_MODE_FREQ_21024 >> SOUND_MODE_FREQ_SHIFT) - 1] = 352,
+    [(SOUND_MODE_FREQ_26758 >> SOUND_MODE_FREQ_SHIFT) - 1] = 448,
+    [(SOUND_MODE_FREQ_31536 >> SOUND_MODE_FREQ_SHIFT) - 1] = 528,
+    [(SOUND_MODE_FREQ_36314 >> SOUND_MODE_FREQ_SHIFT) - 1] = 608,
+    [(SOUND_MODE_FREQ_40137 >> SOUND_MODE_FREQ_SHIFT) - 1] = 672,
+    [(SOUND_MODE_FREQ_42048 >> SOUND_MODE_FREQ_SHIFT) - 1] = 704,
 };
 
 const u8 gCgbScaleTable[] =
@@ -251,41 +251,42 @@ const u8 gClockTable[] =
 #define xRELE  0x07
 #define xIECV  0x08
 #define xIECL  0x09
+#define xWAIT  0x0c
+#define xOFFSET 0x0d
 
 #define EOT    0xce
 #define TIE    0xcf
 
 const struct PokemonCrySong gPokemonCrySongTemplate =
 {
-    1, // track count
-    0, // block count
-    255, // priority
-    0, // reverb
-    (struct ToneData *)&voicegroup000,
-    NULL,
-    NULL,
-    0,
-    TUNE, // part 0
-    C_V, // TUNE value
-    GOTO,
-    0, // GOTO target address
-    TUNE, // part 1
-    C_V + 16, // TUNE value
-    {VOICE, 0}, // part 0 jumps here with GOTO
-    VOL,
-    127, // volume
-    {XCMD, 0x0D},
-    0, // unk value
-    {XCMD, xRELE},
-    0, // release
-    PAN,
-    C_V, // PAN value
-    TIE,
-    60, // TIE key (default is Cn3)
-    127, // TIE velocity
-    {XCMD, 0x0C},
-    60, // unk value
-    {EOT, FINE} // end
+    .trackCount = 1,
+    .blockCount = 0,
+    .priority = 255,
+    .reverb = 0,
+    .tone = (struct ToneData *)&voicegroup_dummy,
+    .part = {NULL, NULL},
+    .gap = 0,
+    .part0 = TUNE,
+    .tuneValue = C_V,
+    .gotoCmd = GOTO,
+    .gotoTarget = 0,
+    .part1 = TUNE,
+    .tuneValue2 = C_V + 16,
+    .cont = {VOICE, 0}, // part0 jumps here with gotoCmd
+    .volCmd = VOL,
+    .volumeValue = 127,
+    .xoffsetCmd = {XCMD, xOFFSET},
+    .sampleOffset = 0,
+    .xreleCmd = {XCMD, xRELE},
+    .releaseValue = 0,
+    .panCmd = PAN,
+    .panValue = C_V,
+    .tieCmd = TIE,
+    .tieKeyValue = 60, // default is Cn3
+    .tieVelocityValue = 127,
+    .xwaitCmd = {XCMD, xWAIT},
+    .length = 60, // frames to wait
+    .end = {EOT, FINE}
 };
 
 const XcmdFunc gXcmdTable[] =
@@ -302,6 +303,6 @@ const XcmdFunc gXcmdTable[] =
     ply_xiecl,
     ply_xleng,
     ply_xswee,
-    ply_xcmd_0C,
-    ply_xcmd_0D,
+    ply_xwait,
+    ply_xoffset,
 };

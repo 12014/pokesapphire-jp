@@ -1,74 +1,70 @@
 #include "global.h"
-#include "item_menu_icons.h"
 #include "berry_tag_screen.h"
 #include "berry.h"
+#include "battle.h"
 #include "decompress.h"
 #include "event_object_movement.h"
 #include "item_menu.h"
-#include "constants/items.h"
 #include "item_use.h"
 #include "main.h"
 #include "menu.h"
+#include "text.h"
+#include "task.h"
 #include "menu_helpers.h"
 #include "palette.h"
 #include "overworld.h"
-#include "constants/songs.h"
 #include "sound.h"
 #include "sprite.h"
 #include "string_util.h"
 #include "strings.h"
-#include "task.h"
-#include "text.h"
+#include "ewram.h"
+#include "graphics.h"
+#include "item_menu_icons.h"
+#include "constants/items.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
 
-#define BERRY_TAG_ITEM_OFFSET (123)
-#define BERRY_TAG_WINDOW_TEMPLATE_ID 0x30
+#define BERRY_TAG_WINDOW_TEMPLATE_ID 48
 
-struct BerryTagSharedOverlay
+struct BerryTagScreenStruct
 {
     /*0x00*/ u8 filler_0[0x1FFFF];
-    /*0x1FFFF*/ u8 graphicsStep;
+    /*0x1FFFF*/ u8 gfxState;
 };
 
-extern struct BerryTagSharedOverlay gSharedMem;
-extern u16 gBattle_BG1_Y;
-
+// EWRAM vars
 static EWRAM_DATA u8 sBerrySpriteId = 0;
-static EWRAM_DATA s16 sFlavorSpriteIds[5] = {0};
+static EWRAM_DATA s16 sFlavorCircleIds[FLAVOR_COUNT] = {0};
 
-extern const struct CompressedSpriteSheet gBerryCheckCircleSpriteSheet;
-extern const struct CompressedSpritePalette gBerryCheckCircleSpritePalette;
-
-extern u8 gBerryCheck_Gfx[];
-extern u8 gBerryCheck_Pal[];
-extern u8 gBerryTagTilemap[];
-extern u8 gBerryTagTitleTilemap[];
-
-const u8 *const gBerryFirmnessTexts[] =
+// const rom data
+static const u8 *const sBerryFirmnessStrings[] =
 {
-    ContestStatsText_VerySoft,
-    ContestStatsText_Soft,
-    ContestStatsText_Hard,
-    ContestStatsText_VeryHard,
-    ContestStatsText_SuperHard,
+    gBerryFirmnessString_VerySoft,
+    gBerryFirmnessString_Soft,
+    gBerryFirmnessString_Hard,
+    gBerryFirmnessString_VeryHard,
+    gBerryFirmnessString_SuperHard
 };
 
-static void BerryTag_MainCallback(void);
-static void BerryTag_VBlankCallback(void);
-static bool8 BerryTag_InitSequence(void);
-static void BerryTag_SetBgRegs(void);
-static bool8 BerryTag_LoadGraphicsStep(void);
-static void BerryTag_FinishExit(u8 taskId);
-static void BerryTag_BeginExit(u8 taskId);
-static void BerryTag_InputTask(u8 taskid);
-static void BerryTag_DrawBerryInfo(void);
-static void BerryTag_CreateFlavorSprites(u8 berry);
-static void BerryTag_DestroyFlavorSprites(void);
-static void BerryTag_BeginScroll(u8 taskId, s8 direction);
-static void BerryTag_ScrollTask(u8 berry);
-static void HandleBagCursorPositionChange(s8 berry);
-static void RedrawBerryTag(void);
+// this file's functions
+static void CB2_BerryTagScreen(void);
+static void VblankCB(void);
+static void HandleInitBackgrounds(void);
+static void PrintAllBerryData(void);
+static void CreateFlavorCircleSprites(u8 berryIndex);
+static void DestroyFlavorCircleSprites(void);
+static void PrintBerryDataAndCreateSprites(void);
+static bool8 InitBerryTagScreen(void);
+static bool8 LoadBerryTagGfx(void);
+static void Task_HandleInput(u8 taskId);
+static void PrepareToCloseBerryTagScreen(u8 taskId);
+static void Task_CloseBerryTagScreen(u8 taskId);
+static void Task_DisplayAnotherBerry(u8 taskId);
+static void TryChangeDisplayedBerry(u8 taskId, s8 toMove);
+static void HandleBagCursorPositionChange(s8 toMove);
 
-static void BerryTag_MainCallback(void)
+// code
+static void CB2_BerryTagScreen(void)
 {
     AnimateSprites();
     BuildOamBuffer();
@@ -76,7 +72,7 @@ static void BerryTag_MainCallback(void)
     UpdatePaletteFade();
 }
 
-static void BerryTag_VBlankCallback(void)
+static void VblankCB(void)
 {
     REG_BG0VOFS = gBattle_BG1_Y;
     REG_BG1VOFS = gBattle_BG1_Y;
@@ -86,61 +82,61 @@ static void BerryTag_VBlankCallback(void)
     TransferPlttBuffer();
 }
 
-static bool8 BerryTag_InitSequence(void)
+static bool8 InitBerryTagScreen(void)
 {
-    u8 berry;
+    u8 berryIndex;
     u16 backup;
 
     switch (gMain.state)
     {
     case 0:
-        ClearVideoCallbacks();
-        MenuHelpers_ResetVideo();
-        BerryTag_SetBgRegs();
+        SetVBlankHBlankCallbacksToNull();
+        ResetVramOamAndBgCntRegs();
+        HandleInitBackgrounds();
         REG_BLDCNT = 0;
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 1:
         ResetPaletteFade();
-        gPaletteFade.bufferTransferDisabled = 1;
-        gMain.state += 1;
+        gPaletteFade.bufferTransferDisabled = TRUE;
+        gMain.state++;
         break;
     case 2:
         ResetSpriteData();
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 3:
         Text_LoadWindowTemplate(BERRY_TAG_WINDOW_TEMPLATE_ID);
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 4:
         MultistepInitMenuWindowBegin(BERRY_TAG_WINDOW_TEMPLATE_ID);
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 5:
         if (!MultistepInitMenuWindowContinue())
             break;
-        gSharedMem.graphicsStep = 0;
-        gMain.state += 1;
+        eBerryTagScreen.gfxState = 0;
+        gMain.state++;
         break;
     case 6:
-        if (!BerryTag_LoadGraphicsStep())
+        if (!LoadBerryTagGfx())
             break;
-        gSharedMem.graphicsStep = 0;
-        gMain.state += 1;
+        eBerryTagScreen.gfxState = 0;
+        gMain.state++;
         break;
     case 7:
-        BerryTag_DrawBerryInfo();
-        gMain.state += 1;
+        PrintAllBerryData();
+        gMain.state++;
         break;
     case 8:
-        berry = gSpecialVar_ItemId + BERRY_TAG_ITEM_OFFSET;
-        sBerrySpriteId = CreateBerrySprite(berry, 56, 64);
-        gMain.state += 1;
+        berryIndex = ITEM_TO_BERRY(gSpecialVar_ItemId) - 1;
+        sBerrySpriteId = CreateBerryTagSprite(berryIndex, 56, 64);
+        gMain.state++;
         break;
     case 9:
-        BerryTag_CreateFlavorSprites(gSpecialVar_ItemId + BERRY_TAG_ITEM_OFFSET);
-        gMain.state += 1;
+        CreateFlavorCircleSprites(ITEM_TO_BERRY(gSpecialVar_ItemId) - 1);
+        gMain.state++;
         break;
     case 10:
         backup = REG_IME;
@@ -148,38 +144,38 @@ static bool8 BerryTag_InitSequence(void)
         REG_IE |= INTR_FLAG_VBLANK;
         REG_IME = backup;
         REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
-        SetVBlankCallback(BerryTag_VBlankCallback);
+        SetVBlankCallback(VblankCB);
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_ON | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_1D_MAP;
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 11:
         if (Overworld_IsRecvQueueAtMax() == TRUE)
             break;
-        gMain.state += 1;
+        gMain.state++;
         break;
     case 12:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
-        gPaletteFade.bufferTransferDisabled = 0;
-        SetMainCallback2(BerryTag_MainCallback);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
+        gPaletteFade.bufferTransferDisabled = FALSE;
+        SetMainCallback2(CB2_BerryTagScreen);
         return TRUE;
     }
 
     return FALSE;
 }
 
-void BerryTag_InitTask(u8 taskId)
+void DoBerryTagScreen(u8 taskId)
 {
     do
     {
-        if (BerryTag_InitSequence() == TRUE)
+        if (InitBerryTagScreen() == TRUE)
         {
-            CreateTask(BerryTag_InputTask, 0);
+            CreateTask(Task_HandleInput, 0);
             return;
         }
     } while (MenuHelpers_IsLinkActive() != TRUE);
 }
 
-static void BerryTag_SetBgRegs(void)
+static void HandleInitBackgrounds(void)
 {
     REG_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(5) | BGCNT_16COLOR | BGCNT_TXT256x256;
     REG_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(6) | BGCNT_16COLOR | BGCNT_TXT256x256;
@@ -187,242 +183,249 @@ static void BerryTag_SetBgRegs(void)
     gBattle_BG1_Y = 0;
 }
 
-bool8 BerryTag_LoadGraphicsStep(void)
+#define BG_TILE 0x42
+
+static bool8 LoadBerryTagGfx(void)
 {
     u16 i;
 
-    switch (gSharedMem.graphicsStep)
+    switch (eBerryTagScreen.gfxState)
     {
     case 0:
         LZDecompressVram(gBerryCheck_Gfx, (void *)VRAM);
-        gSharedMem.graphicsStep += 1;
+        eBerryTagScreen.gfxState++;
         break;
     case 1:
-        LZDecompressVram(gBerryTagTilemap, (void *)VRAM + 0x2800);
-        gSharedMem.graphicsStep += 1;
+        LZDecompressVram(gBerryTag_Gfx, BG_SCREEN_ADDR(5));
+        eBerryTagScreen.gfxState++;
         break;
     case 2:
-        LZDecompressVram(gBerryTagTitleTilemap, (void *)VRAM + 0x3000);
-        gSharedMem.graphicsStep += 1;
+        LZDecompressVram(gBerryTag_Tilemap, BG_SCREEN_ADDR(6));
+        eBerryTagScreen.gfxState++;
         break;
     case 3:
-        for (i = 0; i < 0x400; i++)
+        // Palette of the bg tiles changes depending on the player's gender
+        for (i = 0; i < ARRAY_COUNT(gBGTilemapBuffers[2]); i++)
         {
             if (gSaveBlock2.playerGender == MALE)
-                gBGTilemapBuffers[2][i] = 0x4042;
+                gBGTilemapBuffers[2][i] = (4 << 12) | BG_TILE;
             else
-                gBGTilemapBuffers[2][i] = 0x5042;
+                gBGTilemapBuffers[2][i] = (5 << 12) | BG_TILE;
         }
-        DmaCopy16Defvars(3, gBGTilemapBuffers[2], (void *)(VRAM + 0x3800), 0x800);
-        gSharedMem.graphicsStep += 1;
+        DmaCopy16Defvars(3, gBGTilemapBuffers[2], BG_SCREEN_ADDR(7), sizeof(gBGTilemapBuffers[2]));
+        eBerryTagScreen.gfxState++;
         break;
     case 4:
-        LoadCompressedPalette(gBerryCheck_Pal, 0, 96 * 2);
-        gSharedMem.graphicsStep += 1;
+        LoadCompressedPalette(gBerryCheck_Pal, BG_PLTT_ID(0), 6 * PLTT_SIZE_4BPP);
+        eBerryTagScreen.gfxState++;
         break;
     case 5:
-        LoadCompressedObjectPic(&gBerryCheckCircleSpriteSheet);
-        gSharedMem.graphicsStep += 1;
+        LoadCompressedSpriteSheet(&gBerryCheckCircleSpriteSheet);
+        eBerryTagScreen.gfxState++;
         break;
     case 6:
-        LoadCompressedObjectPalette(&gBerryCheckCircleSpritePalette);
-        gSharedMem.graphicsStep = 0;
+        LoadCompressedSpritePalette(&gBerryCheckCirclePaletteTable);
+        eBerryTagScreen.gfxState = 0;
         return TRUE;
     }
 
     return FALSE;
 }
 
-static void BerryTag_FinishExit(u8 taskId)
+static void Task_CloseBerryTagScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        SetMainCallback2(IsValidContextMenuPos);
-        FreeSpritePaletteByTagInitialize();
+        SetMainCallback2(CB2_ReturnToBagMenuPocket);
+        FreeBerryTagSpritePalette();
         FreeAndReserveObjectSpritePalettes();
         DestroyTask(taskId);
     }
 }
 
-static void BerryTag_BeginExit(u8 taskId)
+static void PrepareToCloseBerryTagScreen(u8 taskId)
 {
     PlaySE(SE_SELECT);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskId].func = BerryTag_FinishExit;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+    gTasks[taskId].func = Task_CloseBerryTagScreen;
 }
 
-static void BerryTag_InputTask(u8 taskid)
+static void Task_HandleInput(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        if (JOY_REPT(DPAD_ANY) == DPAD_UP)
-            BerryTag_BeginScroll(taskid, -1);
-        if (JOY_REPT(DPAD_ANY) == DPAD_DOWN)
-            BerryTag_BeginScroll(taskid, 1);
+        if (JOY_REPEAT(DPAD_ANY) == DPAD_UP)
+            TryChangeDisplayedBerry(taskId, -1);
+        if (JOY_REPEAT(DPAD_ANY) == DPAD_DOWN)
+            TryChangeDisplayedBerry(taskId, 1);
         if (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
-            BerryTag_BeginExit(taskid);
+            PrepareToCloseBerryTagScreen(taskId);
     }
 }
 
-static void BerryTag_DrawBerryInfo(void)
+static void PrintAllBerryData(void)
 {
-    const struct Berry *berryInfo;
+    const struct Berry *berry = GetBerryInfo(ITEM_TO_BERRY(gSpecialVar_ItemId));
 
-    berryInfo = GetBerryInfo(gSpecialVar_ItemId + BERRY_TAG_ITEM_OFFSET + 1);
-
-    ConvertIntToDecimalStringN(gStringVar1, gSpecialVar_ItemId - FIRST_BERRY_INDEX + 1, STR_CONV_MODE_LEADING_ZEROS, 2);
+    ConvertIntToDecimalStringN(gStringVar1, ITEM_TO_BERRY(gSpecialVar_ItemId), STR_CONV_MODE_LEADING_ZEROS, 2);
     Menu_PrintText(gStringVar1, 12, 4);
 
-    Menu_PrintText(berryInfo->name, 15, 4);
+    Menu_PrintText(berry->name, 15, 4);
 
-    Menu_PrintText(berryInfo->description1, 4, 14);
-    Menu_PrintText(berryInfo->description2, 4, 16);
+    Menu_PrintText(berry->description1, 4, 14);
+    Menu_PrintText(berry->description2, 4, 16);
 
 
-    Menu_PrintText(gOtherText_Size, 11, 7);
-    if (berryInfo->size != 0)
+    Menu_PrintText(gText_BerrySizeLabel, 11, 7);
+    if (berry->size != 0)
     {
-        ConvertIntToDecimalStringN(gStringVar1, berryInfo->size / 10, STR_CONV_MODE_LEFT_ALIGN, 2);
-        ConvertIntToDecimalStringN(gStringVar2, berryInfo->size % 10, STR_CONV_MODE_LEFT_ALIGN, 2);
-        Menu_PrintText(gContestStatsText_Unknown1, 16, 7);
+        ConvertIntToDecimalStringN(gStringVar1, berry->size / 10, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertIntToDecimalStringN(gStringVar2, berry->size % 10, STR_CONV_MODE_LEFT_ALIGN, 2);
+        Menu_PrintText(gText_BerrySizeCentimeters, 16, 7);
     }
     else
     {
-        Menu_PrintText(gOtherText_ThreeQuestions2, 16, 7);
+        Menu_PrintText(gText_ThreeMarks, 16, 7);
     }
 
-    Menu_PrintText(gOtherText_Firm, 11, 9);
-    if (berryInfo->firmness != 0)
-        Menu_PrintText(gBerryFirmnessTexts[berryInfo->firmness - 1], 16, 9);
+    Menu_PrintText(gText_BerryFirmnessLabel, 11, 9);
+    if (berry->firmness != BERRY_FIRMNESS_UNKNOWN)
+        Menu_PrintText(sBerryFirmnessStrings[berry->firmness - 1], 16, 9);
     else
-        Menu_PrintText(gOtherText_ThreeQuestions2, 16, 9);
+        Menu_PrintText(gText_ThreeMarks, 16, 9);
 }
 
-static void BerryTag_CreateFlavorSprites(u8 berry)
+static void CreateFlavorCircleSprites(u8 berryIndex)
 {
-    const struct Berry *berryInfo;
+    const struct Berry *berry = GetBerryInfo(berryIndex + 1);
     u16 i;
 
-    berryInfo = GetBerryInfo(berry + 1);
-    for (i = 0; i < 5; i++)
-        sFlavorSpriteIds[i] = (u16)sFlavorSpriteIds[i] | 0xFFFF;
+    for (i = 0; i < FLAVOR_COUNT; i++)
+        sFlavorCircleIds[i] = -1;
 
     // argument is the center of the circle
-    if (berryInfo->spicy)
-        sFlavorSpriteIds[0] = GetMenuTemplate(60);
-    if (berryInfo->dry)
-        sFlavorSpriteIds[1] = GetMenuTemplate(92);
-    if (berryInfo->sweet)
-        sFlavorSpriteIds[2] = GetMenuTemplate(124);
-    if (berryInfo->bitter)
-        sFlavorSpriteIds[3] = GetMenuTemplate(156);
-    if (berryInfo->sour)
-        sFlavorSpriteIds[4] = GetMenuTemplate(188);
+    if (berry->spicy)
+        sFlavorCircleIds[FLAVOR_SPICY] = CreateBerryFlavorCircleSprite(60);
+    if (berry->dry)
+        sFlavorCircleIds[FLAVOR_DRY] = CreateBerryFlavorCircleSprite(92);
+    if (berry->sweet)
+        sFlavorCircleIds[FLAVOR_SWEET] = CreateBerryFlavorCircleSprite(124);
+    if (berry->bitter)
+        sFlavorCircleIds[FLAVOR_BITTER] = CreateBerryFlavorCircleSprite(156);
+    if (berry->sour)
+        sFlavorCircleIds[FLAVOR_SOUR] = CreateBerryFlavorCircleSprite(188);
 }
 
-static void BerryTag_DestroyFlavorSprites(void)
+static void DestroyFlavorCircleSprites(void)
 {
     u16 i;
 
-    for (i = 0; i < 5; i++)
+    for (i = 0; i < FLAVOR_COUNT; i++)
     {
-        if (sFlavorSpriteIds[i] != -1)
+        if (sFlavorCircleIds[i] != -1)
         {
-            DestroySprite(&gSprites[sFlavorSpriteIds[i]]);
-            sFlavorSpriteIds[i] = -1;
+            DestroySprite(&gSprites[sFlavorCircleIds[i]]);
+            sFlavorCircleIds[i] = -1;
         }
     }
 }
 
-static void BerryTag_BeginScroll(u8 taskId, s8 direction)
+#define DISPLAY_SPEED 16
+
+#define tScrollSpeed data[0]
+#define tCursorDelta data[1]
+
+static void TryChangeDisplayedBerry(u8 taskId, s8 toMove)
 {
-    u8 berryPocket = 3;
+    u8 berryPocket = BERRIES_POCKET;
     s16 *data = gTasks[taskId].data;
 
-    if (gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos == 0
-     && direction < 0)
+    if (gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition == 0
+     && toMove < 0)
         return;
-    if (gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos + 1 == gBagPocketScrollStates[berryPocket].numSlots
-     && direction > 0)
+    if (gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition + 1 == gBagPocketScrollStates[berryPocket].numSlots
+     && toMove > 0)
         return;
 
     PlaySE(SE_SELECT);
-    if (gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos + direction < 0)
-        data[1] = -(gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos);
-    else if (gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos + direction >= gBagPocketScrollStates[berryPocket].numSlots)
-        data[1] = gBagPocketScrollStates[berryPocket].numSlots - gBagPocketScrollStates[berryPocket].scrollTop - gBagPocketScrollStates[berryPocket].cursorPos - 1;
+    if (gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition + toMove < 0)
+        tCursorDelta = -(gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition);
+    else if (gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition + toMove >= gBagPocketScrollStates[berryPocket].numSlots)
+        tCursorDelta = gBagPocketScrollStates[berryPocket].numSlots - gBagPocketScrollStates[berryPocket].scrollPosition - gBagPocketScrollStates[berryPocket].cursorPosition - 1;
     else
-        data[1] = direction;
+        tCursorDelta = toMove;
 
-    gTasks[taskId].func = BerryTag_ScrollTask;
+    gTasks[taskId].func = Task_DisplayAnotherBerry;
 
-    if (direction < 0)
-        data[0] = -16;
+    if (toMove < 0)
+        tScrollSpeed = -DISPLAY_SPEED;
     else
-        data[0] = 16;
-
+        tScrollSpeed = DISPLAY_SPEED;
 }
 
-static void BerryTag_ScrollTask(u8 taskId)
+static void Task_DisplayAnotherBerry(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
 
-    gBattle_BG1_Y = (gBattle_BG1_Y + taskData[0]) & 0xFF;
-    if ((taskData[0] > 0 && gBattle_BG1_Y == 144)
-     || (taskData[0] < 0 && gBattle_BG1_Y == 112))
+    gBattle_BG1_Y = (gBattle_BG1_Y + tScrollSpeed) & 0xFF;
+    if ((tScrollSpeed > 0 && gBattle_BG1_Y == 144)
+     || (tScrollSpeed < 0 && gBattle_BG1_Y == 112))
     {
-        HandleBagCursorPositionChange(gTasks[taskId].data[1]);
-        RedrawBerryTag();
+        HandleBagCursorPositionChange(gTasks[taskId].tCursorDelta);
+        PrintBerryDataAndCreateSprites();
     }
     if (gBattle_BG1_Y == 0)
     {
-        gTasks[taskId].data[0] = gBattle_BG1_Y;
-        gTasks[taskId].data[1] = gBattle_BG1_Y;
-        gTasks[taskId].func = BerryTag_InputTask;
+        gTasks[taskId].tScrollSpeed = gBattle_BG1_Y;
+        gTasks[taskId].tCursorDelta = gBattle_BG1_Y;
+        gTasks[taskId].func = Task_HandleInput;
     }
 }
 
-static void HandleBagCursorPositionChange(s8 berry)
-{
-    u8 berryPocket = 3;
+#undef tScrollSpeed
+#undef tCursorDelta
 
-    if (berry > 0)
+static void HandleBagCursorPositionChange(s8 toMove)
+{
+    u8 berryPocket = BERRIES_POCKET;
+
+    if (toMove > 0)
     {
-        if (gBagPocketScrollStates[berryPocket].cursorPos + berry > 7)
+        if (gBagPocketScrollStates[berryPocket].cursorPosition + toMove > 7)
         {
-            gBagPocketScrollStates[berryPocket].scrollTop += gBagPocketScrollStates[berryPocket].cursorPos - 7 + berry;
-            gBagPocketScrollStates[berryPocket].cursorPos = 7;
+            gBagPocketScrollStates[berryPocket].scrollPosition += gBagPocketScrollStates[berryPocket].cursorPosition - 7 + toMove;
+            gBagPocketScrollStates[berryPocket].cursorPosition = 7;
         }
         else
         {
-            gBagPocketScrollStates[berryPocket].cursorPos += berry;
+            gBagPocketScrollStates[berryPocket].cursorPosition += toMove;
         }
     }
     else
     {
-        if (gBagPocketScrollStates[berryPocket].cursorPos + berry < 0)
+        if (gBagPocketScrollStates[berryPocket].cursorPosition + toMove < 0)
         {
-            gBagPocketScrollStates[berryPocket].scrollTop += gBagPocketScrollStates[berryPocket].cursorPos + berry;
-            gBagPocketScrollStates[berryPocket].cursorPos = 0;
+            gBagPocketScrollStates[berryPocket].scrollPosition += gBagPocketScrollStates[berryPocket].cursorPosition + toMove;
+            gBagPocketScrollStates[berryPocket].cursorPosition = 0;
         }
         else
         {
-            gBagPocketScrollStates[berryPocket].cursorPos += berry;
+            gBagPocketScrollStates[berryPocket].cursorPosition += toMove;
         }
     }
-    gSpecialVar_ItemId = gCurrentBagPocketItemSlots[gBagPocketScrollStates[berryPocket].scrollTop + gBagPocketScrollStates[berryPocket].cursorPos].itemId;
+    gSpecialVar_ItemId = gCurrentBagPocketItemSlots[gBagPocketScrollStates[berryPocket].scrollPosition + gBagPocketScrollStates[berryPocket].cursorPosition].itemId;
     DestroySprite(&gSprites[sBerrySpriteId]);
-    BerryTag_DestroyFlavorSprites();
-    FreeSpritePaletteByTagInitialize();
+    DestroyFlavorCircleSprites();
+    FreeBerryTagSpritePalette();
 }
 
-static void RedrawBerryTag(void)
+static void PrintBerryDataAndCreateSprites(void)
 {
     Menu_EraseWindowRect(0, 4, 29, 19);
-    BerryTag_DrawBerryInfo();
+    PrintAllBerryData();
 
     // center of berry sprite
-    sBerrySpriteId = CreateBerrySprite(gSpecialVar_ItemId + BERRY_TAG_ITEM_OFFSET, 56, 64);
+    sBerrySpriteId = CreateBerryTagSprite(ITEM_TO_BERRY(gSpecialVar_ItemId) - 1, 56, 64);
 
-    BerryTag_CreateFlavorSprites(gSpecialVar_ItemId + BERRY_TAG_ITEM_OFFSET);
+    CreateFlavorCircleSprites(ITEM_TO_BERRY(gSpecialVar_ItemId) - 1);
 }

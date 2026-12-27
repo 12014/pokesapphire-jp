@@ -1,5 +1,8 @@
 #include "global.h"
 #include "util.h"
+#include "sprite.h"
+#include "palette.h"
+#include "constants/rgb.h"
 
 const u32 gBitTable[] =
 {
@@ -37,7 +40,7 @@ const u32 gBitTable[] =
     1 << 31,
 };
 
-static const struct SpriteTemplate gInvisibleSpriteTemplate =
+static const struct SpriteTemplate sInvisibleSpriteTemplate =
 {
     .tileTag = 0,
     .paletteTag = 0,
@@ -48,34 +51,34 @@ static const struct SpriteTemplate gInvisibleSpriteTemplate =
     .callback = SpriteCallbackDummy,
 };
 
-static const u8 gSpriteDimensions[3][4][2] =
+static const u8 sSpriteDimensions[3][4][2] =
 {
-    // square
+    [ST_OAM_SQUARE] =
     {
-        {1, 1},
-        {2, 2},
-        {4, 4},
-        {8, 8},
+        [ST_OAM_SIZE_0] = {1, 1},
+        [ST_OAM_SIZE_1] = {2, 2},
+        [ST_OAM_SIZE_2] = {4, 4},
+        [ST_OAM_SIZE_3] = {8, 8},
     },
 
-    // horizontal rectangle
+    [ST_OAM_H_RECTANGLE] =
     {
-        {2, 1},
-        {4, 1},
-        {4, 2},
-        {8, 4},
+        [ST_OAM_SIZE_0] = {2, 1},
+        [ST_OAM_SIZE_1] = {4, 1},
+        [ST_OAM_SIZE_2] = {4, 2},
+        [ST_OAM_SIZE_3] = {8, 4},
     },
 
-    // vertical rectangle
+    [ST_OAM_V_RECTANGLE] =
     {
-        {1, 2},
-        {1, 4},
-        {2, 4},
-        {4, 8},
+        [ST_OAM_SIZE_0] = {1, 2},
+        [ST_OAM_SIZE_1] = {1, 4},
+        [ST_OAM_SIZE_2] = {2, 4},
+        [ST_OAM_SIZE_3] = {4, 8},
     },
 };
 
-static const u16 gCrc16Table[] =
+static const u16 sCrc16Table[] =
 {
     0x0000, 0x1189, 0x2312, 0x329B, 0x4624, 0x57AD, 0x6536, 0x74BF,
     0x8C48, 0x9DC1, 0xAF5A, 0xBED3, 0xCA6C, 0xDBE5, 0xE97E, 0xF8F7,
@@ -111,11 +114,11 @@ static const u16 gCrc16Table[] =
     0x7BC7, 0x6A4E, 0x58D5, 0x495C, 0x3DE3, 0x2C6A, 0x1EF1, 0x0F78,
 };
 
-const u8 gMiscBlank_Gfx[] = INCBIN_U8("graphics/interface/blank.4bpp");
+const u8 gMiscBlank_Gfx[] = INCGFX_U8("graphics/interface/blank.png", ".4bpp");
 
 u8 CreateInvisibleSpriteWithCallback(void (*callback)(struct Sprite *))
 {
-    u8 sprite = CreateSprite(&gInvisibleSpriteTemplate, 248, 168, 14);
+    u8 sprite = CreateSprite(&sInvisibleSpriteTemplate, DISPLAY_WIDTH + 8, DISPLAY_HEIGHT + 8, 14);
     gSprites[sprite].invisible = TRUE;
     gSprites[sprite].callback = callback;
     return sprite;
@@ -155,9 +158,9 @@ void CopySpriteTiles(u8 shape, u8 size, u8 *tiles, u16 *tilemap, u8 *output)
 {
     u8 x, y;
     s8 i, j;
-    u8 xflip[32];
-    u8 h = gSpriteDimensions[shape][size][1];
-    u8 w = gSpriteDimensions[shape][size][0];
+    u8 ALIGNED(4) xflip[TILE_SIZE_4BPP];
+    u8 h = sSpriteDimensions[shape][size][1];
+    u8 w = sSpriteDimensions[shape][size][0];
 
     for (y = 0; y < h; y++)
     {
@@ -165,51 +168,51 @@ void CopySpriteTiles(u8 shape, u8 size, u8 *tiles, u16 *tilemap, u8 *output)
 
         for (x = 0; x < w; x++)
         {
-            u16 tile = (*tilemap & 0x3ff) * 32;
-            int attr = *tilemap & 0xc00;
+            u16 tile = (*tilemap & 0x3ff) * TILE_SIZE_4BPP;
+            int attr = *tilemap & BG_TILE_H_FLIP(BG_TILE_V_FLIP(0));
 
             if (attr == 0)
             {
-                DmaCopy32Defvars(3, tiles + tile, output, 32);
+                DmaCopy32Defvars(3, tiles + tile, output, TILE_SIZE_4BPP);
             }
-            else if (attr == 0x800)  // yflip
+            else if (attr == BG_TILE_V_FLIP(0))  // yflip
             {
-                for (i = 0; i < 8; i++)
+                for (i = 0; i < TILE_HEIGHT; i++)
                 {
                     u8 requiredForMatching = 0;
 
                     ++requiredForMatching;
                     --requiredForMatching;
-                    DmaCopy32Defvars(3, tile + (7 - i) * 4 + tiles, output + i * 4, 4);
+                    DmaCopy32Defvars(3, tile + (TILE_HEIGHT - 1 - i) * (TILE_WIDTH / 2) + tiles, output + i * (TILE_WIDTH / 2), TILE_WIDTH / 2);
                 }
             }
             else  // xflip
             {
-                for (i = 0; i < 8; i++)
+                for (i = 0; i < TILE_HEIGHT; i++)
                 {
-                    for (j = 0; j < 4; j++)
+                    for (j = 0; j < TILE_WIDTH / 2; j++)
                     {
-                        u8 i2 = i * 4;
-                        xflip[i2 + (3 - j)] = (tiles[tile + i2 + j] & 0xf) << 4;
-                        xflip[i2 + (3 - j)] |= tiles[tile + i2 + j] >> 4;
+                        u8 i2 = i * (TILE_WIDTH / 2);
+                        xflip[i2 + (TILE_WIDTH / 2 - 1 - j)] = (tiles[tile + i2 + j] & 0xf) << 4;
+                        xflip[i2 + (TILE_WIDTH / 2 - 1 - j)] |= tiles[tile + i2 + j] >> 4;
                     }
                 }
-                if (*tilemap & 0x800)  // yflip
+                if (*tilemap & BG_TILE_V_FLIP(0))  // yflip
                 {
-                    for (i = 0; i < 8; i++)
+                    for (i = 0; i < TILE_HEIGHT; i++)
                     {
                         ++tile;
                         --tile;
-                        DmaCopy32Defvars(3, (7 - i) * 4 + xflip, output + i * 4, 4);
+                        DmaCopy32Defvars(3, (TILE_HEIGHT - 1 - i) * (TILE_WIDTH / 2) + xflip, output + i * (TILE_WIDTH / 2), TILE_WIDTH / 2);
                     }
                 }
                 else
                 {
-                    DmaCopy32Defvars(3, xflip, output, 32);
+                    DmaCopy32Defvars(3, xflip, output, TILE_SIZE_4BPP);
                 }
             }
             tilemap++;
-            output += 32;
+            output += TILE_SIZE_4BPP;
         }
         tilemap += filler;
     }
@@ -229,7 +232,7 @@ int CountTrailingZeroBits(u32 value)
     return 0;
 }
 
-u16 CalcCRC16(const u8 *data, int length)
+u16 CalcCRC16(const u8 *data, s32 length)
 {
     u16 i, j;
     u16 crc = 0x1121;
@@ -248,7 +251,7 @@ u16 CalcCRC16(const u8 *data, int length)
     return ~crc;
 }
 
-u16 CalcCRC16WithTable(u8 *data, int length)
+u16 CalcCRC16WithTable(const u8 *data, int length)
 {
     u16 i;
     u16 crc = 0x1121;
@@ -258,12 +261,10 @@ u16 CalcCRC16WithTable(u8 *data, int length)
     {
         byte = crc >> 8;
         crc ^= data[i];
-        crc = byte ^ gCrc16Table[(u8)crc];
+        crc = byte ^ sCrc16Table[(u8)crc];
     }
     return ~crc;
 }
-
-#include "palette.h"
 
 void BlendPalette(u16 palOffset, u16 numEntries, u8 coeff, u16 blendColor)
 {
@@ -271,13 +272,13 @@ void BlendPalette(u16 palOffset, u16 numEntries, u8 coeff, u16 blendColor)
     for (i = 0; i < numEntries; i++)
     {
         u16 index = i + palOffset;
-        struct PlttData *data1 = (struct PlttData *)&gPlttBufferUnfaded[index];
-        s8 r = data1->r;
-        s8 g = data1->g;
-        s8 b = data1->b;
-        struct PlttData *data2 = (struct PlttData *)&blendColor;
-        gPlttBufferFaded[index] = ((r + (((data2->r - r) * coeff) >> 4)) << 0)
-                                | ((g + (((data2->g - g) * coeff) >> 4)) << 5)
-                                | ((b + (((data2->b - b) * coeff) >> 4)) << 10);
+        struct PlttData *srcColor = (struct PlttData *)&gPlttBufferUnfaded[index];
+        s8 r = srcColor->r;
+        s8 g = srcColor->g;
+        s8 b = srcColor->b;
+        struct PlttData *targetColor = (struct PlttData *)&blendColor;
+        gPlttBufferFaded[index] = RGB(r + (((targetColor->r - r) * coeff) >> 4),
+                                      g + (((targetColor->g - g) * coeff) >> 4),
+                                      b + (((targetColor->b - b) * coeff) >> 4));
     }
 }

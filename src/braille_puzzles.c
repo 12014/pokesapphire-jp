@@ -1,13 +1,13 @@
 #include "global.h"
 #include "braille_puzzles.h"
 #include "event_data.h"
+#include "event_scripts.h"
 #include "field_camera.h"
 #include "field_effect.h"
-#include "fieldmap.h"
 #include "main.h"
 #include "event_object_lock.h"
 #include "menu.h"
-#include "fldeff.h"
+#include "pokemon.h"
 #include "script.h"
 #include "sound.h"
 #include "task.h"
@@ -18,11 +18,15 @@
 #include "constants/songs.h"
 #include "constants/species.h"
 #include "constants/metatile_labels.h"
+#include "fieldmap.h"
+#include "party_menu.h"
+#include "fldeff.h"
 
-extern u8 gPlayerPartyCount;
-extern u8 gLastFieldPokeMenuOpened;
-
-extern u8 S_OpenRegiceChamber[]; // regiice event script
+static void DoBrailleRegisteelEffect(void);
+void UseFlyAncientTomb_Callback(void);
+static void Task_BrailleWait(u8 taskId);
+static bool32 BrailleWait_CheckButtonPress(void);
+static void Task_SealedChamberShakingEffect(u8 taskId);
 
 bool8 ShouldDoBrailleDigEffect(void)
 {
@@ -32,9 +36,9 @@ bool8 ShouldDoBrailleDigEffect(void)
     {
         if (gSaveBlock1.pos.x == 10 && gSaveBlock1.pos.y == 3)
             return TRUE;
-        else if (gSaveBlock1.pos.x == 9 && gSaveBlock1.pos.y == 3)
+        if (gSaveBlock1.pos.x == 9 && gSaveBlock1.pos.y == 3)
             return TRUE;
-        else if (gSaveBlock1.pos.x == 11 && gSaveBlock1.pos.y == 3)
+        if (gSaveBlock1.pos.x == 11 && gSaveBlock1.pos.y == 3)
             return TRUE;
     }
 
@@ -43,12 +47,12 @@ bool8 ShouldDoBrailleDigEffect(void)
 
 void DoBrailleDigEffect(void)
 {
-    MapGridSetMetatileIdAt(16, 8, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
-    MapGridSetMetatileIdAt(17, 8, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
-    MapGridSetMetatileIdAt(18, 8, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
-    MapGridSetMetatileIdAt(16, 9, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_COLLISION_MASK);
-    MapGridSetMetatileIdAt(17, 9, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
-    MapGridSetMetatileIdAt(18, 9, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_COLLISION_MASK);
+    MapGridSetMetatileIdAt( 9 + MAP_OFFSET, 1 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
+    MapGridSetMetatileIdAt(10 + MAP_OFFSET, 1 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
+    MapGridSetMetatileIdAt(11 + MAP_OFFSET, 1 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
+    MapGridSetMetatileIdAt( 9 + MAP_OFFSET, 2 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_IMPASSABLE);
+    MapGridSetMetatileIdAt(10 + MAP_OFFSET, 2 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
+    MapGridSetMetatileIdAt(11 + MAP_OFFSET, 2 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_IMPASSABLE);
     DrawWholeMapView();
     PlaySE(SE_BANG);
     FlagSet(FLAG_SYS_BRAILLE_DIG);
@@ -57,20 +61,22 @@ void DoBrailleDigEffect(void)
 
 bool8 CheckRelicanthWailord(void)
 {
-    // First comes Relicanth.
-    if (GetMonData(&gPlayerParty, MON_DATA_SPECIES2, 0) == SPECIES_RELICANTH)
+    // First comes Relicanth
+    if (GetMonData(&gPlayerParty[0], MON_DATA_SPECIES_OR_EGG, 0) == SPECIES_RELICANTH)
     {
         CalculatePlayerPartyCount();
         // Last comes Wailord
-        if (GetMonData(&gPlayerParty[gPlayerPartyCount - 1], MON_DATA_SPECIES2, 0) == SPECIES_WAILORD)
+        if (GetMonData(&gPlayerParty[gPlayerPartyCount - 1], MON_DATA_SPECIES_OR_EGG, 0) == SPECIES_WAILORD)
             return TRUE;
     }
     return FALSE;
 }
 
-bool8 ShouldDoBrailleStrengthEffect(void)
+bool8 ShouldDoBrailleRegirockEffect(void)
 {
-    if (!FlagGet(FLAG_SYS_BRAILLE_STRENGTH) && (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_DESERT_RUINS) && gSaveBlock1.location.mapNum == MAP_NUM(MAP_DESERT_RUINS)))
+    if (!FlagGet(FLAG_SYS_REGIROCK_PUZZLE_COMPLETED)
+        && gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_DESERT_RUINS)
+        && gSaveBlock1.location.mapNum == MAP_NUM(MAP_DESERT_RUINS))
     {
         if (gSaveBlock1.pos.x == 10 && gSaveBlock1.pos.y == 23)
             return TRUE;
@@ -83,41 +89,40 @@ bool8 ShouldDoBrailleStrengthEffect(void)
     return FALSE;
 }
 
-void DoBrailleStrengthEffect(void)
+void DoBrailleRegirockEffect(void)
 {
     FieldEffectActiveListRemove(FLDEFF_USE_STRENGTH);
-    MapGridSetMetatileIdAt(14, 26, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
-    MapGridSetMetatileIdAt(15, 26, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
-    MapGridSetMetatileIdAt(16, 26, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
-    MapGridSetMetatileIdAt(14, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_COLLISION_MASK);
-    MapGridSetMetatileIdAt(15, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
-    MapGridSetMetatileIdAt(16, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_COLLISION_MASK);
+    MapGridSetMetatileIdAt(7 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
+    MapGridSetMetatileIdAt(8 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
+    MapGridSetMetatileIdAt(9 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
+    MapGridSetMetatileIdAt(7 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_IMPASSABLE);
+    MapGridSetMetatileIdAt(8 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
+    MapGridSetMetatileIdAt(9 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_IMPASSABLE);
     DrawWholeMapView();
     PlaySE(SE_BANG);
-    FlagSet(FLAG_SYS_BRAILLE_STRENGTH);
+    FlagSet(FLAG_SYS_REGIROCK_PUZZLE_COMPLETED);
     UnlockPlayerFieldControls();
 }
 
-bool8 ShouldDoBrailleFlyEffect(void)
+bool8 ShouldDoBrailleRegisteelEffect(void)
 {
-    if (!FlagGet(FLAG_SYS_BRAILLE_FLY) && (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_ANCIENT_TOMB) && gSaveBlock1.location.mapNum == MAP_NUM(MAP_ANCIENT_TOMB)))
+    if (!FlagGet(FLAG_SYS_REGISTEEL_PUZZLE_COMPLETED) && (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_ANCIENT_TOMB) && gSaveBlock1.location.mapNum == MAP_NUM(MAP_ANCIENT_TOMB)))
     {
         if (gSaveBlock1.pos.x == 8 && gSaveBlock1.pos.y == 25)
             return TRUE;
     }
-
     return FALSE;
 }
 
-void DoBrailleFlyEffect(void)
+void SetUpPuzzleEffectRegisteel(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_FLY_ANCIENT_TOMB);
 }
 
 bool8 FldEff_UseFlyAncientTomb(void)
 {
-    u8 taskId = oei_task_add();
+    u8 taskId = CreateFieldMoveTask();
 
     gTasks[taskId].data[8] = (u32)UseFlyAncientTomb_Callback >> 16;
     gTasks[taskId].data[9] = (u32)UseFlyAncientTomb_Callback;
@@ -127,83 +132,101 @@ bool8 FldEff_UseFlyAncientTomb(void)
 void UseFlyAncientTomb_Callback(void)
 {
     FieldEffectActiveListRemove(FLDEFF_USE_FLY_ANCIENT_TOMB);
-    UseFlyAncientTomb_Finish();
+    DoBrailleRegisteelEffect();
 }
 
-void UseFlyAncientTomb_Finish(void)
+static void DoBrailleRegisteelEffect(void)
 {
-    MapGridSetMetatileIdAt(14, 26, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
-    MapGridSetMetatileIdAt(15, 26, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
-    MapGridSetMetatileIdAt(16, 26, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
-    MapGridSetMetatileIdAt(14, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_COLLISION_MASK);
-    MapGridSetMetatileIdAt(15, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
-    MapGridSetMetatileIdAt(16, 27, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_COLLISION_MASK);
+    MapGridSetMetatileIdAt(7 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopLeft));
+    MapGridSetMetatileIdAt(8 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopMid));
+    MapGridSetMetatileIdAt(9 + MAP_OFFSET, 19 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_TopRight));
+    MapGridSetMetatileIdAt(7 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomLeft) | MAPGRID_IMPASSABLE);
+    MapGridSetMetatileIdAt(8 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomMid));
+    MapGridSetMetatileIdAt(9 + MAP_OFFSET, 20 + MAP_OFFSET, METATILE_ID(Cave, SealedChamberEntrance_BottomRight) | MAPGRID_IMPASSABLE);
     DrawWholeMapView();
     PlaySE(SE_BANG);
-    FlagSet(FLAG_SYS_BRAILLE_FLY);
+    FlagSet(FLAG_SYS_REGISTEEL_PUZZLE_COMPLETED);
     UnlockPlayerFieldControls();
 }
 
+#define BRAILLE_WAIT_DURATION_FRAMES 7200
+#define BRAILLE_WAIT_OPEN_DELAY_FRAMES 30
+
+enum
+{
+    TD_BRAILLE_WAIT_STATE,
+    TD_BRAILLE_WAIT_TIMER
+};
+
+enum
+{
+    BRAILLE_WAIT_STATE_INIT,
+    BRAILLE_WAIT_STATE_WAIT,
+    BRAILLE_WAIT_STATE_WAIT_AFTER_DISMISS,
+    BRAILLE_WAIT_STATE_WAIT_TO_OPEN,
+    BRAILLE_WAIT_STATE_OPEN_ENTRANCE
+};
+
 void DoBrailleWait(void)
 {
-    if (!FlagGet(FLAG_SYS_BRAILLE_WAIT))
+    if (!FlagGet(FLAG_SYS_BRAILLE_REGICE_COMPLETED))
         CreateTask(Task_BrailleWait, 0x50);
 }
 
-void Task_BrailleWait(u8 taskId)
+static void Task_BrailleWait(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (data[TD_BRAILLE_WAIT_STATE])
     {
-    case 0:
-        data[1] = 7200;
-        data[0] = 1;
+    case BRAILLE_WAIT_STATE_INIT:
+        data[TD_BRAILLE_WAIT_TIMER] = BRAILLE_WAIT_DURATION_FRAMES;
+        data[TD_BRAILLE_WAIT_STATE] = BRAILLE_WAIT_STATE_WAIT;
         break;
-    case 1:
+    case BRAILLE_WAIT_STATE_WAIT:
         if (BrailleWait_CheckButtonPress() != FALSE)
         {
             Menu_EraseScreen();
             PlaySE(SE_SELECT);
-            data[0] = 2;
+            data[TD_BRAILLE_WAIT_STATE] = BRAILLE_WAIT_STATE_WAIT_AFTER_DISMISS;
         }
         else
         {
-            data[1] = data[1] - 1;
-            if (data[1] == 0)
+            data[TD_BRAILLE_WAIT_TIMER] = data[TD_BRAILLE_WAIT_TIMER] - 1;
+            if (data[TD_BRAILLE_WAIT_TIMER] == 0)
             {
                 Menu_EraseScreen();
-                data[0] = 3;
-                data[1] = 30;
+                data[TD_BRAILLE_WAIT_STATE] = BRAILLE_WAIT_STATE_WAIT_TO_OPEN;
+                data[TD_BRAILLE_WAIT_TIMER] = BRAILLE_WAIT_OPEN_DELAY_FRAMES;
             }
         }
         break;
-    case 2:
+    case BRAILLE_WAIT_STATE_WAIT_AFTER_DISMISS:
         if (BrailleWait_CheckButtonPress() == FALSE)
         {
-            data[1] = data[1] - 1;
-            if (data[1] == 0)
-                data[0] = 4;
+            data[TD_BRAILLE_WAIT_TIMER] = data[TD_BRAILLE_WAIT_TIMER] - 1;
+            if (data[TD_BRAILLE_WAIT_TIMER] == 0)
+                data[TD_BRAILLE_WAIT_STATE] = BRAILLE_WAIT_STATE_OPEN_ENTRANCE;
             break;
         }
         ScriptUnfreezeObjectEvents();
         DestroyTask(taskId);
         UnlockPlayerFieldControls();
         break;
-    case 3:
-        data[1] = data[1] - 1;
-        if (data[1] == 0)
-            data[0] = 4;
+    case BRAILLE_WAIT_STATE_WAIT_TO_OPEN:
+        data[TD_BRAILLE_WAIT_TIMER] = data[TD_BRAILLE_WAIT_TIMER] - 1;
+        if (data[TD_BRAILLE_WAIT_TIMER] == 0)
+            data[TD_BRAILLE_WAIT_STATE] = BRAILLE_WAIT_STATE_OPEN_ENTRANCE;
         break;
-    case 4:
+    case BRAILLE_WAIT_STATE_OPEN_ENTRANCE:
         ScriptUnfreezeObjectEvents();
-        ScriptContext_SetupScript(S_OpenRegiceChamber);
+        ScriptContext_SetupScript(IslandCave_EventScript_OpenRegiEntrance);
         DestroyTask(taskId);
         break;
     }
 }
 
-bool32 BrailleWait_CheckButtonPress(void)
+static bool32 BrailleWait_CheckButtonPress(void)
 {
     u16 keyMask = A_BUTTON | B_BUTTON | START_BUTTON | SELECT_BUTTON | DPAD_ANY;
 
@@ -218,43 +241,48 @@ bool32 BrailleWait_CheckButtonPress(void)
         return FALSE;
 }
 
-void DoSealedChamberShakingEffect1(void)
-{
-    u8 taskId = CreateTask(SealedChamberShakingEffect, 0x9);
+#define tDelayCounter  data[1]
+#define tShakeCounter  data[2]
+#define tVerticalPan   data[4]
+#define tDelay         data[5]
+#define tNumShakes     data[6]
 
-    gTasks[taskId].data[1] = 0;
-    gTasks[taskId].data[2] = 0;
-    gTasks[taskId].data[4] = 2;
-    gTasks[taskId].data[5] = 5;
-    gTasks[taskId].data[6] = 50;
+void DoSealedChamberShakingEffect_Long(void)
+{
+    u8 taskId = CreateTask(Task_SealedChamberShakingEffect, 9);
+
+    gTasks[taskId].tDelayCounter = 0;
+    gTasks[taskId].tShakeCounter = 0;
+    gTasks[taskId].tVerticalPan = 2;
+    gTasks[taskId].tDelay = 5;
+    gTasks[taskId].tNumShakes = 50;
     SetCameraPanningCallback(0);
 }
 
-void DoSealedChamberShakingEffect2(void)
+void DoSealedChamberShakingEffect_Short(void)
 {
-    u8 taskId = CreateTask(SealedChamberShakingEffect, 0x9);
+    u8 taskId = CreateTask(Task_SealedChamberShakingEffect, 9);
 
-    gTasks[taskId].data[1] = 0;
-    gTasks[taskId].data[2] = 0;
-    gTasks[taskId].data[4] = 3;
-    gTasks[taskId].data[5] = 5;
-    gTasks[taskId].data[6] = 2;
+    gTasks[taskId].tDelayCounter = 0;
+    gTasks[taskId].tShakeCounter = 0;
+    gTasks[taskId].tVerticalPan = 3;
+    gTasks[taskId].tDelay = 5;
+    gTasks[taskId].tNumShakes = 2;
     SetCameraPanningCallback(0);
 }
 
-void SealedChamberShakingEffect(u8 taskId)
+static void Task_SealedChamberShakingEffect(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    task->data[1]++;
-
-    if (!(task->data[1] % task->data[5]))
+    task->tDelayCounter++;
+    if (task->tDelayCounter % task->tDelay == 0)
     {
-        task->data[1] = 0;
-        task->data[2]++;
-        task->data[4] = -task->data[4];
-        SetCameraPanning(0, task->data[4]);
-        if (task->data[2] == task->data[6])
+        task->tDelayCounter = 0;
+        task->tShakeCounter++;
+        task->tVerticalPan = -task->tVerticalPan;
+        SetCameraPanning(0, task->tVerticalPan);
+        if (task->tShakeCounter == task->tNumShakes)
         {
             DestroyTask(taskId);
             ScriptContext_Enable();
@@ -262,3 +290,9 @@ void SealedChamberShakingEffect(u8 taskId)
         }
     }
 }
+
+#undef tDelayCounter
+#undef tShakeCounter
+#undef tVerticalPan
+#undef tDelay
+#undef tNumShakes

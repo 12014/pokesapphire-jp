@@ -4,13 +4,10 @@
 #include "text.h"
 #include "palette.h"
 
-extern struct Window gWindowTemplate_Contest_MoveDescription;
-
 static void CB2_CrashIdle(void);
 
-// unused exception handler. Takes a string input describing the exception
-// and halts on a black screen. Used in German Debug Ruby.
-void Crash(u8 *text)
+// Display the exception message and wait indefinitely.
+void Crash(const u8 *text)
 {
     u16 savedIme;
 
@@ -31,16 +28,16 @@ void Crash(u8 *text)
     REG_IME = 0;
     REG_IE |= INTR_FLAG_VBLANK;
     REG_IME = savedIme;
-    REG_DISPSTAT = 8;
+    REG_DISPSTAT = DISPSTAT_VBLANK_INTR;
     ResetTasks();
     ResetSpriteData();
     SetMainCallback2(CB2_CrashIdle);
-    DmaFill32Large(3, 0, (void *)VRAM, 0x18000, 0x1000);
+    DmaFillLarge32(3, 0, (void *)VRAM, VRAM_SIZE, 0x1000);
     // The Japanese build uses window template index 28.
     Text_LoadWindowTemplate(28);
-    Text_InitWindowWithTemplate(&gWindowTemplate_Contest_MoveDescription, 28);
+    Text_InitWindowWithTemplate(&gSharedTextWindow, 28);
     LoadFontDefaultPalette(28);
-    Text_InitWindowAndPrintText(&gWindowTemplate_Contest_MoveDescription, text, 1, 9, 7);
+    Text_InitWindowAndPrintText(&gSharedTextWindow, text, 1, 9, 7);
 }
 
 static void CB2_CrashIdle(void)

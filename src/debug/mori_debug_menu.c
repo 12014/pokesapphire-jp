@@ -12,11 +12,7 @@
 #include "string_util.h"
 #include "constants/songs.h"
 
-#define SIO_MULTI_CNT ((struct SioMultiCnt *)REG_ADDR_SIOCNT)
-
-extern u8 (*gMenuCallback)(void);
-
-u8 sLinkHeldButtonsText[0x20];
+COMMON_DATA u8 sLinkHeldButtonsText[0x20] = {0};
 
 const u8 sLinkHeldButtonLabels[][3] ALIGNED(4) =
 {
@@ -37,37 +33,37 @@ const u8 sMoriDebugTextNoData[] = _("ND");
 const u8 sMoriDebugTextChildOf[] = _("の　こどもは\n");
 const u8 sMoriDebugTextSpace[] = _("　");
 const u8 sMoriDebugTestLongName[] = _("ながいなまえぽけもん"); // "long name pokemon" (used as test name)
-const u8 Text_39B262[] = _("こをサーチ　");
-const u8 Text_39B271[] = _("タマゴ　　　");
-const u8 Text_39B275[] = _("オスタマゴ　");
-const u8 Text_39B280[] = _("1000ぽ　");
-const u8 Text_39B28B[] = _("10000ぽ　");
-const u8 Text_39B297[] = _("おしえマニア　");
-const u8 Text_39B2A2[] = _("タマゴうまれ");
-const u8 Text_39B2AF[] = _("ロングネーム");
-const u8 Text_39B2B9[] = _("ポロックけす");
+const u8 gText_MoriDebugSearchChild[] = _("こをサーチ　");
+const u8 gText_MoriDebugEgg[] = _("タマゴ　　　");
+const u8 gText_MoriDebugMaleEgg[] = _("オスタマゴ　");
+const u8 gText_MoriDebug1000Steps[] = _("1000ぽ　");
+const u8 gText_MoriDebug10000Steps[] = _("10000ぽ　");
+const u8 gText_MoriDebugMoveTutor[] = _("おしえマニア　");
+const u8 gText_MoriDebugBreedEgg[] = _("タマゴうまれ");
+const u8 gText_MoriDebugLongName[] = _("ロングネーム");
+const u8 gText_MoriDebugDeletePokeblocks[] = _("ポロックけす");
 
 const struct MenuAction gMoriDebugMenuActions[] =
 {
-    {Text_39B262, (u8 (*) (void))MoriDebugMenu_SearchChild},
-    {Text_39B271, MoriDebugMenu_Egg},
-    {Text_39B275, MoriDebugMenu_MaleEgg},
-    {Text_39B280, MoriDebugMenu_1000Steps},
-    {Text_39B28B, MoriDebugMenu_10000Steps},
-    {Text_39B297, MoriDebugMenu_MoveTutor},
-    {Text_39B2A2, MoriDebugMenu_BreedEgg},
-    {Text_39B2AF, MoriDebugMenu_LongName},
-    {Text_39B2B9, MoriDebugMenu_PokeblockCase},
+    {gText_MoriDebugSearchChild, {.u8_void = (u8 (*) (void))MoriDebugMenu_SearchChild}}, // SearchChild takes three arguments, but this menu calls it without arguments.
+    {gText_MoriDebugEgg, {.u8_void = MoriDebugMenu_Egg}},
+    {gText_MoriDebugMaleEgg, {.u8_void = MoriDebugMenu_MaleEgg}},
+    {gText_MoriDebug1000Steps, {.u8_void = MoriDebugMenu_1000Steps}},
+    {gText_MoriDebug10000Steps, {.u8_void = MoriDebugMenu_10000Steps}},
+    {gText_MoriDebugMoveTutor, {.u8_void = MoriDebugMenu_MoveRelearner}},
+    {gText_MoriDebugBreedEgg, {.u8_void = MoriDebugMenu_PreparePartyEggsToHatch}},
+    {gText_MoriDebugLongName, {.u8_void = MoriDebugMenu_LongName}},
+    {gText_MoriDebugDeletePokeblocks, {.u8_void = MoriDebugMenu_ClearPokeblocks}},
 };
 
-void MoriDebugMenu_BuildHeldButtons(void)
+void MoriDebugMenu_BuildLinkPartnerKeysText(void)
 {
     int i;
-    int id = SIO_MULTI_CNT->id;
+    int localLinkPlayerId = SIO_MULTI_CNT->id;
     sLinkHeldButtonsText[0] = EOS;
     StringAppend(sLinkHeldButtonsText, sMoriDebugTextNoData);
     for (i = 0; i < 10; i++)
-        if ((sPlayerKeyInterceptData[id ^ 1] >> i) & 1)
+        if ((gLinkPartnersHeldKeys[localLinkPlayerId ^ 1] >> i) & 1)
             StringAppend(sLinkHeldButtonsText, sLinkHeldButtonLabels[i]);
 }
 
@@ -76,7 +72,7 @@ void Task_MoriDebugMenu_LinkFailed(u8 taskId)
     if (gReceivedRemoteLinkPlayers == TRUE && IsLinkPlayerDataExchangeComplete() == TRUE)
     {
         PlaySE(SE_BOO);
-        Link_SetCancelCallback();
+        StartSendingKeysToLink();
         DestroyTask(taskId);
     }
 }
@@ -86,16 +82,16 @@ void Task_MoriDebugMenu_LinkSucceeded(u8 taskId)
     if (gReceivedRemoteLinkPlayers == TRUE && IsLinkPlayerDataExchangeComplete() == TRUE)
     {
         PlaySE(SE_PIN);
-        Link_SetCancelCallback();
+        StartSendingKeysToLink();
         DestroyTask(taskId);
     }
 }
 
 void Task_MoriDebugMenu_LinkCheckPlayers(u8 taskId)
 {
-    if ((s8)Link_GetSavedPlayerCount() == (s8)GetLinkPlayerCount_2())
+    if ((s8)GetSavedPlayerCount() == (s8)GetLinkPlayerCount_2())
     {
-        Link_AdvanceStateIfMaster();
+        CheckShouldAdvanceLinkState();
         gTasks[taskId].func = Task_MoriDebugMenu_LinkSucceeded;
     }
 }
@@ -108,7 +104,7 @@ void Task_MoriDebugMenu_LinkSelectWait(u8 taskId)
         gTasks[taskId].func = Task_MoriDebugMenu_LinkFailed;
 }
 
-bool8 MoriDebugMenu_WaitButtonPress(void)
+bool8 MoriDebugMenu_WaitForSearchChildDismissal(void)
 {
     if (JOY_NEW(A_BUTTON))
     {
@@ -119,98 +115,98 @@ bool8 MoriDebugMenu_WaitButtonPress(void)
         return FALSE;
 }
 
-u8 MoriDebugMenu_SearchChild(u8 a1, u8 a2, u8 *ptr)
+u8 MoriDebugMenu_SearchChild(u8 unused1, u8 unused2, u8 *monDataBuffer)
 {
-    u8 localPtr[52];
-    u16 monData;
+    u8 text[52];
+    u16 parentSpecies;
     u16 eggSpecies;
 
-    monData = GetMonData(gPlayerParty, MON_DATA_SPECIES, ptr);
-    eggSpecies = GetEggSpecies(monData);
-    StringCopy(localPtr, gSpeciesNames[monData]);
-    StringAppend(localPtr, sMoriDebugTextChildOf);
-    StringAppend(localPtr, gSpeciesNames[eggSpecies]);
-    StringAppend(localPtr, sMoriDebugTextSpace);
+    parentSpecies = GetMonData3(gPlayerParty, MON_DATA_SPECIES, monDataBuffer);
+    eggSpecies = GetEggSpecies(parentSpecies);
+    StringCopy(text, gSpeciesNames[parentSpecies]);
+    StringAppend(text, sMoriDebugTextChildOf);
+    StringAppend(text, gSpeciesNames[eggSpecies]);
+    StringAppend(text, sMoriDebugTextSpace);
     Menu_EraseScreen();
     Menu_DrawStdWindowFrame(0, 14, 30, 19);
-    Menu_PrintText(localPtr, 1, 15);
-    gMenuCallback = MoriDebugMenu_WaitButtonPress;
-    return 0;
+    Menu_PrintText(text, 1, 15);
+    gMenuCallback = MoriDebugMenu_WaitForSearchChildDismissal;
+    return FALSE;
 }
 
 u8 MoriDebugMenu_Egg(void)
 {
-    if (CountPokemonInDaycare(&gSaveBlock1.daycare) == 2 && GetDaycareCompatibilityScoreFromSave() )
+    if (CountPokemonInDaycare(&gSaveBlock1.daycare) == DAYCARE_MON_COUNT && GetDaycareCompatibilityScoreFromSave() )
         TriggerPendingDaycareEgg();
     CloseMenu();
 
-    return 1;
+    return TRUE;
 }
 
 u8 MoriDebugMenu_MaleEgg(void)
 {
-    if (CountPokemonInDaycare(&gSaveBlock1.daycare) == 2 && GetDaycareCompatibilityScoreFromSave() )
+    if (CountPokemonInDaycare(&gSaveBlock1.daycare) == DAYCARE_MON_COUNT && GetDaycareCompatibilityScoreFromSave() )
         TriggerPendingDaycareMaleEgg();
     CloseMenu();
 
-    return 1;
+    return TRUE;
 }
 
 u8 MoriDebugMenu_1000Steps(void)
 {
     Debug_AddDaycareSteps(1000);
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
 u8 MoriDebugMenu_10000Steps(void)
 {
     Debug_AddDaycareSteps(10000);
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
-u8 MoriDebugMenu_MoveTutor(void)
+u8 MoriDebugMenu_MoveRelearner(void)
 {
-    DisplayMoveTutorMenu();
+    TeachMoveRelearnerMove();
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
-u8 MoriDebugMenu_BreedEgg(void)
+u8 MoriDebugMenu_PreparePartyEggsToHatch(void)
 {
     u8 loopCounter;
 
-    for (loopCounter = 0; loopCounter <= 5; loopCounter++)
+    for (loopCounter = 0; loopCounter < PARTY_SIZE; loopCounter++)
     {
-        //UB: Too few arguments for function 'GetMonData'
+        // UB: Without UBFIX, the two-argument GetMonData2 aliases the three-argument GetMonData3.
         if ( GetMonData(&gPlayerParty[loopCounter], MON_DATA_IS_EGG) )
         {
             u8 friendship = 0;
             SetMonData(&gPlayerParty[loopCounter], MON_DATA_FRIENDSHIP, &friendship);
         }
     }
-    gSaveBlock1.daycare.misc.countersEtc.eggCycleStepsRemaining = -3;
+    gSaveBlock1.daycare.misc.progress.stepCounter = -3;
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
 u8 MoriDebugMenu_LongName(void)
 {
     SetMonData(gPlayerParty, MON_DATA_NICKNAME, sMoriDebugTestLongName);
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
-u8 MoriDebugMenu_PokeblockCase(void)
+u8 MoriDebugMenu_ClearPokeblocks(void)
 {
     s32 loopCounter;
 
-    for (loopCounter = 0; loopCounter <= 39; loopCounter++)
-        PokeblockClearIfExists(loopCounter);
+    for (loopCounter = 0; loopCounter < POKEBLOCKS_COUNT; loopCounter++)
+        TryClearPokeblock(loopCounter);
 
     CloseMenu();
-    return 1;
+    return TRUE;
 }
 
 bool8 MoriDebugMenuProcessInput(void)
@@ -220,11 +216,11 @@ bool8 MoriDebugMenuProcessInput(void)
     switch (choice)
     {
     default:
-        gMenuCallback = gMoriDebugMenuActions[choice].func;
+        gMenuCallback = gMoriDebugMenuActions[choice].func.u8_void;
         return FALSE;
-    case -2:
+    case MENU_NOTHING_CHOSEN:
         return FALSE;
-    case -1:
+    case MENU_B_PRESSED:
         CloseMenu();
         return TRUE;
     }
@@ -234,8 +230,8 @@ s8 InitMoriDebugMenu(void)
 {
     Menu_EraseScreen();
     Menu_DrawStdWindowFrame(0, 0, 9, 19);
-    Menu_PrintItems(2, 1, 9, gMoriDebugMenuActions);
-    ((void (*)(u8, u8, u8, u8))InitMenu)(1, 1, 9, 0);
+    PrintMenuActionTextsAtPos(2, 1, ARRAY_COUNT(gMoriDebugMenuActions), gMoriDebugMenuActions);
+    InitMenu(1, 1, ARRAY_COUNT(gMoriDebugMenuActions), 0);
     gMenuCallback = MoriDebugMenuProcessInput;
-    return 0;
+    return FALSE;
 }

@@ -1,109 +1,118 @@
 #include "global.h"
-#include "easy_chat.h"
-#include "pokemon.h"
-#include "pokemon_menu.h"
-#include "party_menu.h"
-#include "palette.h"
-#include "menu.h"
-#include "mail.h"
-#include "sound.h"
-#include "main.h"
-#include "overworld.h"
-#include "menu_helpers.h"
-#include "pokemon_summary_screen.h"
-#include "data.h"
-#include "strings.h"
-#include "item_use.h"
-#include "item.h"
-#include "event_data.h"
-#include "field_player_avatar.h"
-#include "fldeff_misc.h"
 #include "braille_puzzles.h"
+#include "data.h"
+#include "easy_chat.h"
+#include "event_data.h"
+#include "ewram.h"
+#include "field_control_avatar.h"
+#include "field_effect.h"
+#include "field_player_avatar.h"
 #include "field_screen_effect.h"
 #include "field_weather.h"
-#include "field_effect.h"
-#include "field_control_avatar.h"
-#include "metatile_behavior.h"
 #include "fieldmap.h"
+#include "fldeff.h"
+#include "fldeff_misc.h"
+#include "item.h"
 #include "item_menu.h"
+#include "item_use.h"
+#include "mail.h"
+#include "main.h"
+#include "menu.h"
+#include "menu_helpers.h"
+#include "metatile_behavior.h"
+#include "new_game.h"
+#include "overworld.h"
+#include "palette.h"
+#include "party_menu.h"
 #include "player_pc.h"
-#include "ewram.h"
+#include "pokemon.h"
+#include "pokemon_summary_screen.h"
+#include "region_map.h"
 #include "script.h"
+#include "sound.h"
+#include "start_menu.h"
+#include "string_util.h"
+#include "strings.h"
+#include "constants/easy_chat.h"
 #include "constants/field_effects.h"
+#include "constants/items.h"
 #include "constants/moves.h"
+#include "constants/rgb.h"
 #include "constants/songs.h"
 
-/*
-Pokemon menu:
-    The menu that appears when you
-    click on a pokemon in
-    overworld 'pokemon' menu
-*/
+// Actions available when selecting a Pokémon in the field party menu.
+enum {
+    MENU_SUMMARY,
+    MENU_SWITCH,
+    MENU_ITEM,
+    MENU_CANCEL1,
+    MENU_GIVE,
+    MENU_TAKE_ITEM,
+    MENU_TAKE_MAIL,
+    MENU_MAIL,
+    MENU_READ,
+    MENU_CANCEL2,
+    MENU_FIELD_MOVES
+};
+
+// In CursorCb_FieldMove, field moves <= FIELD_MOVE_WATERFALL are assumed to line up with the badge flags.
+// Badge flag names are commented here for people searching for references to remove the badge requirement.
+enum {
+    FIELD_MOVE_CUT,         // FLAG_BADGE01_GET
+    FIELD_MOVE_FLASH,       // FLAG_BADGE02_GET
+    FIELD_MOVE_ROCK_SMASH,  // FLAG_BADGE03_GET
+    FIELD_MOVE_STRENGTH,    // FLAG_BADGE04_GET
+    FIELD_MOVE_SURF,        // FLAG_BADGE05_GET
+    FIELD_MOVE_FLY,         // FLAG_BADGE06_GET
+    FIELD_MOVE_DIVE,        // FLAG_BADGE07_GET
+    FIELD_MOVE_WATERFALL,   // FLAG_BADGE08_GET
+    FIELD_MOVE_TELEPORT,
+    FIELD_MOVE_DIG,
+    FIELD_MOVE_SECRET_POWER,
+    FIELD_MOVE_MILK_DRINK,
+    FIELD_MOVE_SOFT_BOILED,
+    FIELD_MOVE_SWEET_SCENT,
+    FIELD_MOVES_COUNT
+};
 
 struct PokeMenuFieldMoveFunc
 {
-    bool8 (*func)(void);
-    u8 field_1;
+    bool8 (*fieldMoveFunc)(void);
+    u8 msgId;
 };
 
-extern u8 gDebugModeEnabled;
-extern u8 gLastViewedMonIndex;
-extern u8 gPartyMenuActionState;
-extern u8 gSelectedMonPartyId;
-extern bool8 gPartyMenuMessage_IsPrinting;
-extern u8 gPokemonItemUseType;
-extern u16 gPartyMenuUnusedWork;
-extern void (*gPokemonItemUseCallback)(u8 taskID, u16 itemID, TaskFunc func);
-extern TaskFunc gSavedPokemonSummaryTaskCallback;
-
-void MainCallbackSpecialVarInitialize(void);
-void MainCallbackReturnLocationUpdate(void);
-void CB2_InitFlyRegionMap(void);
-bool8 SetUpFieldMove_Cut(void);
-bool8 SetUpFieldMove_Flash(void);
-bool8 SetUpFieldMove_RockSmash(void);
-bool8 SetUpFieldMove_Strength(void);
-bool8 SetUpFieldMove_Teleport(void);
-bool8 SetUpFieldMove_Dig(void);
-bool8 SetUpFieldMove_SecretPower(void);
-bool8 SetUpFieldMove_SoftBoiled(void);
-bool8 SetUpFieldMove_SoftBoiled(void);
-bool8 SetUpFieldMove_SweetScent(void);
-
-#define sFieldMovesTerminator 0xFF // note: should be changed to 0xFFFF, because currently it makes it impossible to add a field move with 0xFF index
-
-// this file's functions
-static void SetLastViewedMonIndex(void);
-static void MainCallbackSpecialVar(void);
-static void ProcessMenuInput_other(u8 taskID);
-static void MainCallbackLastFieldPokeMenuCleanup(u8 taskID);
-static void DisplayGiveHeldMessage(u8 taskID);
-static void PrintPartyMenuPromptTextUpdate(u8 taskID);
-static void ClosePartyPopupMenuInitialize(u8 taskID);
-static void HandleReadMailInitialize(u8 taskID);
-static void HandlePokemonMenuCancel(u8 taskID);
-static void HandlePokemonMenuCancelInitialize(u8 taskID);
-static void MainCallbackPaletteFade(u8 taskID);
-static void FieldCallback_AfterFadeInFromMenu(u8 taskID);
-static void HandleBeginNormalPaletteFadeState(u8 taskID);
-static void HandleBeginNormalPaletteFadeInitialize(u8 taskID);
-static void HandleBeginNormalPaletteFadeCallback(u8 taskID);
-static void MainCallbackPaletteFadeLastMoves(u8 taskID);
-static void HandlePokemonUseCallback(u8 taskID);
-static void HandleEasyChatStart(u8 taskID);
-static void DisplayGiveHeldMessageInitialize(u8 taskID);
-static void InitPartyMenuMessageIs(u8 taskID);
-static void PokemonMenu_Summary(u8 taskID);
-static void PokemonMenu_Switch(u8 taskID);
-static void ShowPartyPopupMenuFinish(u8 taskID);
-static void PokemonMenu_Cancel(u8 taskID);
-static void PokemonMenu_GiveItem(u8 taskID);
-static void PokemonMenu_TakeItem(u8 taskID);
-static void PokemonMenu_TakeMail(u8 taskID);
-static void PokemonMenu_Mail(u8 taskID);
-static void PokemonMenu_ReadMail(u8 taskID);
-static void PokemonMenu_CancelSubmenu(u8 taskID);
-static void PokemonMenu_FieldMove(u8 taskID);
+static void CB2_ReturnToPartyMenuFromWritingMail(void);
+static void CB2_ReturnToPartyMenuFromReadingMail(void);
+static void CB2_ReturnToPartyOrBagMenuFromWritingMail(void);
+static void Task_HandleSelectionMenuInput(u8 taskId);
+static void Task_ReturnToFieldWithOpenMenu(u8 taskId);
+static void Task_DisplayGaveMailFromPartyMessage(u8 taskId);
+static void Task_ResetFieldPartyMenu(u8 taskId);
+static void Task_HandleMailPopupInput(u8 taskId);
+static void Task_ReadHeldMail(u8 taskId);
+static void Task_ReturnToChooseMonAfterBadgeMessage(u8 taskId);
+static void Task_CancelAfterAorBPress(u8 taskId);
+static void Task_ClosePartyMenuAndSetFieldMoveCB2(u8 taskId);
+static void Task_FieldMoveWaitForFade(u8 taskId);
+static void Task_ClosePartyMenuAndReturnToBag(u8 taskId);
+static void Task_HandleBagGiveItemResult(u8 taskId);
+static void Task_FadeOutToMailbox(u8 taskId);
+static void Task_ReturnToBagMenu(u8 taskId);
+static void Task_UseItemOnAllPartyMons(u8 taskId);
+static void Task_WriteMailToGiveMonFromBag(u8 taskId);
+static void Task_DisplayGaveMailFromBagMessage(u8 taskId);
+static void Task_ClosePartyMenuAndReturnToBagAfterText(u8 taskId);
+static void CursorCb_Summary(u8 taskId);
+static void CursorCb_Switch(u8 taskId);
+static void CursorCb_Item(u8 taskId);
+static void CursorCb_Cancel1(u8 taskId);
+static void CursorCb_Give(u8 taskId);
+static void CursorCb_TakeItem(u8 taskId);
+static void CursorCb_TakeMail(u8 taskId);
+static void CursorCb_Mail(u8 taskId);
+static void CursorCb_Read(u8 taskId);
+static void CursorCb_Cancel2(u8 taskId);
+static void CursorCb_FieldMove(u8 taskId);
 static bool8 SetUpFieldMove_Waterfall(void);
 static bool8 SetUpFieldMove_Surf(void);
 static bool8 SetUpFieldMove_Fly(void);
@@ -116,167 +125,185 @@ EWRAM_DATA static u8 sPokeMenuOptionsNo = 0;
 EWRAM_DATA static u8 sPokeMenuOptionsOrder[8] = {0}; // 4 possible field moves and 4 default options
 
 // iwram common
-u8 gLastFieldPokeMenuOpened;
-void (*gPostMenuFieldCallback)(void);
+COMMON_DATA u8 gMonMenuSelection = 0;
+COMMON_DATA MainCallback gPostMenuFieldCallback = NULL;
 
 // const data
 
-const struct MenuAction2 sPokemonMenuActions[] =
+static const struct MenuAction sCursorOptions[] =
 {
-    {OtherText_Summary,             PokemonMenu_Summary},
-    {OtherText_Switch2,             PokemonMenu_Switch},
-    {OtherText_Item,                ShowPartyPopupMenuFinish},
-    {gOtherText_CancelNoTerminator, PokemonMenu_Cancel},
-    {OtherText_Give2,               PokemonMenu_GiveItem},
-    {OtherText_Take2,               PokemonMenu_TakeItem},
-    {OtherText_Take,                PokemonMenu_TakeMail},
-    {OtherText_Mail,                PokemonMenu_Mail},
-    {OtherText_Read2,               PokemonMenu_ReadMail},
-    {gOtherText_CancelNoTerminator, PokemonMenu_CancelSubmenu},
-    {gMoveNames[MOVE_CUT],          PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_FLASH],        PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_ROCK_SMASH],   PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_STRENGTH],     PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_SURF],         PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_FLY],          PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_DIVE],         PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_WATERFALL],    PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_TELEPORT],     PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_DIG],          PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_SECRET_POWER], PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_MILK_DRINK],   PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_SOFT_BOILED],  PokemonMenu_FieldMove},
-    {gMoveNames[MOVE_SWEET_SCENT],  PokemonMenu_FieldMove},
+    [MENU_SUMMARY] = {gText_Summary5, {CursorCb_Summary}},
+    [MENU_SWITCH] = {gText_Switch2, {CursorCb_Switch}},
+    [MENU_ITEM] = {gText_Item, {CursorCb_Item}},
+    [MENU_CANCEL1] = {gText_Cancel2, {CursorCb_Cancel1}},
+    [MENU_GIVE] = {gMenuText_Give, {CursorCb_Give}},
+    [MENU_TAKE_ITEM] = {gText_Take, {CursorCb_TakeItem}},
+    [MENU_TAKE_MAIL] = {gText_Take2, {CursorCb_TakeMail}},
+    [MENU_MAIL] = {gText_Mail, {CursorCb_Mail}},
+    [MENU_READ] = {gText_Read2, {CursorCb_Read}},
+    [MENU_CANCEL2] = {gText_Cancel2, {CursorCb_Cancel2}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_CUT] = {gMoveNames[MOVE_CUT], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_FLASH] = {gMoveNames[MOVE_FLASH], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_ROCK_SMASH] = {gMoveNames[MOVE_ROCK_SMASH], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_STRENGTH] = {gMoveNames[MOVE_STRENGTH], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_SURF] = {gMoveNames[MOVE_SURF], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_FLY] = {gMoveNames[MOVE_FLY], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_DIVE] = {gMoveNames[MOVE_DIVE], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_WATERFALL] = {gMoveNames[MOVE_WATERFALL], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_TELEPORT] = {gMoveNames[MOVE_TELEPORT], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_DIG] = {gMoveNames[MOVE_DIG], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_SECRET_POWER] = {gMoveNames[MOVE_SECRET_POWER], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_MILK_DRINK] = {gMoveNames[MOVE_MILK_DRINK], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_SOFT_BOILED] = {gMoveNames[MOVE_SOFT_BOILED], {CursorCb_FieldMove}},
+    [MENU_FIELD_MOVES + FIELD_MOVE_SWEET_SCENT] = {gMoveNames[MOVE_SWEET_SCENT], {CursorCb_FieldMove}},
 };
 
-const u16 sPokeMenuFieldMoves[] =
+#define FIELD_MOVES_TERMINATOR 0xFF
+
+static const u16 sFieldMoves[FIELD_MOVES_COUNT + 1] =
 {
-    MOVE_CUT, MOVE_FLASH, MOVE_ROCK_SMASH, MOVE_STRENGTH,
-    MOVE_SURF, MOVE_FLY, MOVE_DIVE, MOVE_WATERFALL,
-    MOVE_TELEPORT, MOVE_DIG, MOVE_SECRET_POWER, MOVE_MILK_DRINK,
-    MOVE_SOFT_BOILED, MOVE_SWEET_SCENT, sFieldMovesTerminator,
+    [FIELD_MOVE_CUT]          = MOVE_CUT,
+    [FIELD_MOVE_FLASH]        = MOVE_FLASH,
+    [FIELD_MOVE_ROCK_SMASH]   = MOVE_ROCK_SMASH,
+    [FIELD_MOVE_STRENGTH]     = MOVE_STRENGTH,
+    [FIELD_MOVE_SURF]         = MOVE_SURF,
+    [FIELD_MOVE_FLY]          = MOVE_FLY,
+    [FIELD_MOVE_DIVE]         = MOVE_DIVE,
+    [FIELD_MOVE_WATERFALL]    = MOVE_WATERFALL,
+    [FIELD_MOVE_TELEPORT]     = MOVE_TELEPORT,
+    [FIELD_MOVE_DIG]          = MOVE_DIG,
+    [FIELD_MOVE_SECRET_POWER] = MOVE_SECRET_POWER,
+    [FIELD_MOVE_MILK_DRINK]   = MOVE_MILK_DRINK,
+    [FIELD_MOVE_SOFT_BOILED]  = MOVE_SOFT_BOILED,
+    [FIELD_MOVE_SWEET_SCENT]  = MOVE_SWEET_SCENT,
+    // NOTE: The terminator shares its value with MOVE_SPIT_UP. To add it as a field move,
+    //       change the terminator to 0xFFFF or use the table length instead.
+    [FIELD_MOVES_COUNT]       = FIELD_MOVES_TERMINATOR,
 };
 
-static const u8 sPartyMonActionMenuChoices[] = {4, 5, 9, 0};
-const struct PartyPopupMenu sPartyMonActionMenu = {3, 6, sPartyMonActionMenuChoices};
+static const u8 sPartyMenuAction_GiveTakeItemCancel[] = {MENU_GIVE, MENU_TAKE_ITEM, MENU_CANCEL2, 0};
+static const struct PartyPopupMenu sPartyPopupMenu_HeldItem = {3, 6, sPartyMenuAction_GiveTakeItemCancel};
 
-static const u8 sPartyMonMoveMenuChoices[] = {8, 6, 9, 0};
-const struct PartyPopupMenu sPartyMonMoveMenu = {3, 9, sPartyMonMoveMenuChoices};
+static const u8 sPartyMenuAction_ReadTakeMailCancel[] = {MENU_READ, MENU_TAKE_MAIL, MENU_CANCEL2, 0};
+static const struct PartyPopupMenu sPartyPopupMenu_Mail = {3, 9, sPartyMenuAction_ReadTakeMailCancel};
 
-const struct PokeMenuFieldMoveFunc sFieldMoveFuncs[] =
+static const struct PokeMenuFieldMoveFunc sFieldMoveCursorCallbacks[FIELD_MOVES_COUNT] =
 {
-    {SetUpFieldMove_Cut,            0x6},
-    {SetUpFieldMove_Flash,          0x9},
-    {SetUpFieldMove_RockSmash,      0x9},
-    {SetUpFieldMove_Strength,       0x9},
-    {SetUpFieldMove_Surf,           0x7},
-    {SetUpFieldMove_Fly,            0x9},
-    {SetUpFieldMove_Dive,           0x9},
-    {SetUpFieldMove_Waterfall,      0x9},
-    {SetUpFieldMove_Teleport,       0x9},
-    {SetUpFieldMove_Dig,            0x9},
-    {SetUpFieldMove_SecretPower,    0x9},
-    {SetUpFieldMove_SoftBoiled,     0x10},
-    {SetUpFieldMove_SoftBoiled,     0x10},
-    {SetUpFieldMove_SweetScent,     0x9},
+    [FIELD_MOVE_CUT]          = {SetUpFieldMove_Cut,         PARTY_MSG_NOTHING_TO_CUT},
+    [FIELD_MOVE_FLASH]        = {SetUpFieldMove_Flash,       PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_ROCK_SMASH]   = {SetUpFieldMove_RockSmash,   PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_STRENGTH]     = {SetUpFieldMove_Strength,    PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_SURF]         = {SetUpFieldMove_Surf,        PARTY_MSG_CANT_SURF_HERE},
+    [FIELD_MOVE_FLY]          = {SetUpFieldMove_Fly,         PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_DIVE]         = {SetUpFieldMove_Dive,        PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_WATERFALL]    = {SetUpFieldMove_Waterfall,   PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_TELEPORT]     = {SetUpFieldMove_Teleport,    PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_DIG]          = {SetUpFieldMove_Dig,         PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_SECRET_POWER] = {SetUpFieldMove_SecretPower, PARTY_MSG_CANT_USE_HERE},
+    [FIELD_MOVE_MILK_DRINK]   = {SetUpFieldMove_SoftBoiled,  PARTY_MSG_NOT_ENOUGH_HP},
+    [FIELD_MOVE_SOFT_BOILED]  = {SetUpFieldMove_SoftBoiled,  PARTY_MSG_NOT_ENOUGH_HP},
+    [FIELD_MOVE_SWEET_SCENT]  = {SetUpFieldMove_SweetScent,  PARTY_MSG_CANT_USE_HERE},
 };
 
-void CB2_OpenPartyMenu(void)
+void CB2_PartyMenuFromStartMenu(void)
 {
-    gPaletteFade.bufferTransferDisabled = 1;
-    OpenPartyMenu(PARTY_MENU_TYPE_STANDARD, 0);
+    gPaletteFade.bufferTransferDisabled = TRUE;
+    OpenPartyMenu(PARTY_MENU_TYPE_FIELD, 0);
 }
 
-static void InitPokeMenuOptionsNo(void)
+static void SetPartyMonFieldSelectionActions(void)
 {
+    u16 i, j;
+
     sPokeMenuOptionsNo = 0;
-    // if checking pokemon is an egg, we can't give it an item and it doesn't know any move
-    if (GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_IS_EGG))
+
+    // Eggs have no field move or held item actions.
+    if (GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_IS_EGG))
     {
-        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_SUMMARY);
-        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_SWITCH);
-        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_CANCEL);
+        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_SUMMARY);
+        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_SWITCH);
+        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_CANCEL1);
     }
     else
     {
-        u16 moveID, tableID;
-        for (moveID = 0; moveID < 4; moveID++) // 4, max number of possible field moves
+        // Add field moves to action list
+        for (i = 0; i < MAX_MON_MOVES; i++)
         {
-            for (tableID = 0; sPokeMenuFieldMoves[tableID] != sFieldMovesTerminator; tableID++)
+            for (j = 0; sFieldMoves[j] != FIELD_MOVES_TERMINATOR; j++)
             {
-                if (GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_MOVE1 + moveID) == sPokeMenuFieldMoves[tableID])
+                if (GetMonData(&gPlayerParty[gMonMenuSelection], i + MON_DATA_MOVE1) == sFieldMoves[j])
                 {
-                    u8 fieldID = tableID + POKEMENU_FIRST_FIELD_MOVE_ID;
-                    AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, fieldID);
+                    u8 fieldMoveAction = j + MENU_FIELD_MOVES;
+                    AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, fieldMoveAction);
                     break;
                 }
             }
         }
-        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_SUMMARY);
+        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_SUMMARY);
 
-        // can't switch a pokemon if it's the only one in the party
-        if (GetMonData(&gPlayerParty[1], MON_DATA_SPECIES) != 0)
-            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_SWITCH);
+        // Only offer Switch if there is a second Pokémon.
+        if (GetMonData(&gPlayerParty[1], MON_DATA_SPECIES) != SPECIES_NONE)
+            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_SWITCH);
 
-        if (ItemIsMail(GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_HELD_ITEM)))
-            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_MAIL);
+        if (ItemIsMail(GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_HELD_ITEM)))
+            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_MAIL);
         else
-            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_ITEM);
+            AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_ITEM);
 
-        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, POKEMENU_CANCEL);
+        AppendToList(sPokeMenuOptionsOrder, &sPokeMenuOptionsNo, MENU_CANCEL1);
     }
 }
 
-void PokemonMenu_DrawActionWindow(u8 left, u8 top, u8 width, u8 noOfOptions, const struct MenuAction2 *menuActions, const u8 *order)
+void DrawPartyPopupMenu(u8 left, u8 top, u8 width, u8 noOfOptions, const struct MenuAction *menuActions, const u8 *order)
 {
-    PrintPartyMenuPromptText(5, 1);
+    PrintPartyMenuPromptText(PARTY_MSG_DO_WHAT_WITH_MON, 1);
     Menu_DrawStdWindowFrame(left, top, left + width, (noOfOptions * 2) + top + 1);
-    Menu_PrintItemsReordered(left + 2, top + 1, noOfOptions, menuActions, order);
+    PrintMenuActionTexts(left + 2, top + 1, noOfOptions, menuActions, order);
 }
 
-static void PokemonMenu_InitActionMenu(u8 taskId)
+static void ShowFieldPartyMenu(u8 cursorPos)
 {
-    u32 r4 = (u8)(18 - (sPokeMenuOptionsNo << 1));
+    u32 top = (u8)(18 - (sPokeMenuOptionsNo << 1));
 
-    PokemonMenu_DrawActionWindow(20, r4, 9, sPokeMenuOptionsNo, sPokemonMenuActions, sPokeMenuOptionsOrder);
-    r4 |= 1;
-    InitMenu(21, r4, sPokeMenuOptionsNo, taskId);
+    DrawPartyPopupMenu(20, top, 9, sPokeMenuOptionsNo, sCursorOptions, sPokeMenuOptionsOrder);
+    top |= 1;
+    InitMenu(21, top, sPokeMenuOptionsNo, cursorPos);
 }
 
-void HandleDefaultPartyMenu(u8 taskID)
+void HandleDefaultPartyMenu(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        switch (HandleDefaultPartyMenuInput(taskID))
+        switch (HandleDefaultPartyMenuInput(taskId))
         {
         case A_BUTTON:
             PlaySE(SE_SELECT);
-            gLastFieldPokeMenuOpened = InitLastFieldPokeMenu(taskID);
-            GetMonNickname(&gPlayerParty[gLastFieldPokeMenuOpened], gStringVar1);
-            InitPokeMenuOptionsNo();
+            gMonMenuSelection = GetCursorSelectionMonId(taskId);
+            GetMonNickname(&gPlayerParty[gMonMenuSelection], gStringVar1);
+            SetPartyMonFieldSelectionActions();
             sPokeMenuCursorPos = 0;
-            PokemonMenu_InitActionMenu(0);
-            gTasks[taskID].func = ProcessMenuInput_other;
+            ShowFieldPartyMenu(0);
+            gTasks[taskId].func = Task_HandleSelectionMenuInput;
             break;
         case B_BUTTON:
             PlaySE(SE_SELECT);
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskID].func = MainCallbackLastFieldPokeMenuCleanup;
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+            gTasks[taskId].func = Task_ReturnToFieldWithOpenMenu;
             break;
         }
     }
 }
 
-static void ProcessMenuInput_other(u8 taskID)
+static void Task_HandleSelectionMenuInput(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        if (JOY_REPT(DPAD_ANY) == DPAD_UP)
+        if (JOY_REPEAT(DPAD_ANY) == DPAD_UP)
         {
             PlaySE(SE_SELECT);
             sPokeMenuCursorPos = Menu_MoveCursor(-1);
         }
-        else if (JOY_REPT(DPAD_ANY) == DPAD_DOWN)
+        else if (JOY_REPEAT(DPAD_ANY) == DPAD_DOWN)
         {
             PlaySE(SE_SELECT);
             sPokeMenuCursorPos = Menu_MoveCursor(1);
@@ -284,87 +311,87 @@ static void ProcessMenuInput_other(u8 taskID)
         else if (JOY_NEW(A_BUTTON))
         {
             PlaySE(SE_SELECT);
-            sPokemonMenuActions[sPokeMenuOptionsOrder[sPokeMenuCursorPos]].func(taskID);
+            sCursorOptions[sPokeMenuOptionsOrder[sPokeMenuCursorPos]].func.void_u8(taskId);
         }
         else if (JOY_NEW(B_BUTTON))
         {
-            PokemonMenu_Cancel(taskID);
+            CursorCb_Cancel1(taskId);
         }
     }
 }
 
-static void MainCallbackLastFieldPokeMenuCleanup(u8 taskID)
+static void Task_ReturnToFieldWithOpenMenu(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gLastFieldPokeMenuOpened = 0;
-        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusicCompat);
-        DestroyTask(taskID);
+        gMonMenuSelection = 0;
+        SetMainCallback2(CB2_ReturnToFieldWithOpenMenu);
+        DestroyTask(taskId);
     }
 }
 
-static void HandlePokemonMenuInitAction(void)
+static void ShowFieldPartyMenuForSelectedMon(void)
 {
-    GetMonNickname(&gPlayerParty[gLastFieldPokeMenuOpened], gStringVar1);
-    InitPokeMenuOptionsNo();
+    GetMonNickname(&gPlayerParty[gMonMenuSelection], gStringVar1);
+    SetPartyMonFieldSelectionActions();
     sPokeMenuCursorPos = 0;
-    PokemonMenu_InitActionMenu(0);
+    ShowFieldPartyMenu(0);
 }
 
-static void MainCallbackLastViewedMonIndexUpdate(void)
+static void CB2_InitPartyMenuFromSummaryScreen(void)
 {
     do
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastViewedMonIndex);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gLastViewedMonIndex);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            gLastFieldPokeMenuOpened = gLastViewedMonIndex;
-            HandlePokemonMenuInitAction();
-            SetMainCallback2(CB2_PartyMenuMain);
+            gMonMenuSelection = gLastViewedMonIndex;
+            ShowFieldPartyMenuForSelectedMon();
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
     } while (MenuHelpers_IsLinkActive() != TRUE);
 }
 
-static void MainCallbackPaletteFadeCleanup(void)
+static void CB2_ReturnToPartyMenuFromSummaryScreen(void)
 {
-    gPaletteFade.bufferTransferDisabled = 1;
-    SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, ProcessMenuInput_other, 5);
-    SetMainCallback2(MainCallbackLastViewedMonIndexUpdate);
+    gPaletteFade.bufferTransferDisabled = TRUE;
+    SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, Task_HandleSelectionMenuInput, PARTY_MSG_DO_WHAT_WITH_MON);
+    SetMainCallback2(CB2_InitPartyMenuFromSummaryScreen);
 }
 
-static void ShowPokemonSummaryScreenUpdate(u8 taskID)
+static void Task_ShowPokemonSummaryScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        u8 spriteID = gSprites[gTasks[taskID].data[3] >> 8].data[0];
-        DestroyTask(taskID);
+        u8 monIndex = gSprites[gTasks[taskId].data[3] >> 8].data[0];
+        DestroyTask(taskId);
         ePartyMenu2.unk262 = 1;
-        ShowPokemonSummaryScreen(gPlayerParty, spriteID, gPlayerPartyCount - 1, MainCallbackPaletteFadeCleanup, PSS_MODE_NORMAL);
+        ShowPokemonSummaryScreen(gPlayerParty, monIndex, gPlayerPartyCount - 1, CB2_ReturnToPartyMenuFromSummaryScreen, SUMMARY_MODE_NORMAL);
     }
 }
 
-static void PokemonMenu_Summary(u8 taskID)
+static void CursorCb_Summary(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskID].func = ShowPokemonSummaryScreenUpdate;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_ShowPokemonSummaryScreen;
 }
 
-void DoPokemonMenu_Switch(u8 taskID)
+void DoPokemonMenu_Switch(u8 taskId)
 {
-    SetTaskFuncWithFollowupFunc(taskID, SetupDefaultPartyMenuSwitchPokemon, HandleDefaultPartyMenu);
+    SetTaskFuncWithFollowupFunc(taskId, SetupDefaultPartyMenuSwitchPokemon, HandleDefaultPartyMenu);
     Menu_EraseWindowRect(20, 0, 29, 19);
 }
 
-static void PokemonMenu_Switch(u8 taskID)
+static void CursorCb_Switch(u8 taskId)
 {
-    ePartyMenu.unkC = CreateHeldItemSpriteForTrade;
-    ePartyMenu.array[53553] = 1;
-    DoPokemonMenu_Switch(taskID);
+    ePartyMenu.twoMonActionCallback = SwitchSelectedMons;
+    ePartyMenu2.pmTwoMonActionPromptTextId = PARTY_MSG_MOVE_TO_WHERE;
+    DoPokemonMenu_Switch(taskId);
 }
 
-static void HandlePokemonMenuCancelSubmenu(u8 taskID)
+static void Task_HandleHeldItemPopupInput(u8 taskId)
 {
     if (gMain.newKeys == DPAD_UP && sPokeMenuCursorPos != 0)
     {
@@ -379,91 +406,91 @@ static void HandlePokemonMenuCancelSubmenu(u8 taskID)
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        PartyMenuGetPopupMenuFunc(0, &sPartyMonActionMenu, sPokemonMenuActions, sPokeMenuCursorPos)(taskID);
+        PartyMenuGetPopupMenuFunc(0, &sPartyPopupMenu_HeldItem, sCursorOptions, sPokeMenuCursorPos)(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
     {
-        ClosePartyPopupMenu(0, &sPartyMonActionMenu);
-        PokemonMenu_CancelSubmenu(taskID);
+        ClosePartyPopupMenu(0, &sPartyPopupMenu_HeldItem);
+        CursorCb_Cancel2(taskId);
     }
 }
 
-static void ShowPartyPopupMenuFinish(u8 taskID)
+static void CursorCb_Item(u8 taskId)
 {
     sPokeMenuCursorPos = 0;
     Menu_EraseWindowRect(20, 0, 29, 19);
-    ShowPartyPopupMenu(0, &sPartyMonActionMenu, (void*)(sPokemonMenuActions), 0);
-    PrintPartyMenuPromptText(0xD, 2);
-    gTasks[taskID].func = HandlePokemonMenuCancelSubmenu;
+    ShowPartyPopupMenu(0, &sPartyPopupMenu_HeldItem, (void*)(sCursorOptions), 0);
+    PrintPartyMenuPromptText(PARTY_MSG_DO_WHAT_WITH_ITEM, 2);
+    gTasks[taskId].func = Task_HandleHeldItemPopupInput;
 }
 
-static void HandleEasyChatStartInitialize(u8 taskID)
+static void Task_WriteMailToGiveMonAfterFade(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        u8 mail = GetMonData(&gPlayerParty[InitLastFieldPokeMenu(taskID)], MON_DATA_MAIL);
-        DestroyTask(taskID);
-        EasyChat_Start(4, gSaveBlock1.mail[mail].words, MainCallbackSpecialVarInitialize, 3);
+        u8 mail = GetMonData(&gPlayerParty[GetCursorSelectionMonId(taskId)], MON_DATA_MAIL);
+        DestroyTask(taskId);
+        DoEasyChatScreen(EASY_CHAT_TYPE_MAIL, gSaveBlock1.mail[mail].words, CB2_ReturnToPartyMenuFromWritingMail, EASY_CHAT_PERSON_DISPLAY_NONE);
     }
 }
 
-static void SetHeldIconVisibility(u8 taskID)
+static void Task_UpdateHeldItemSprite(u8 taskId)
 {
-    if (gPartyMenuMessage_IsPrinting != 1)
+    if (gPartyMenuMessage_IsPrinting != TRUE)
     {
-        SetHeldItemIconVisibility(taskID, InitLastFieldPokeMenu(taskID));
-        PrintPartyMenuPromptText(0, 0);
-        gTasks[taskID].func = HandleDefaultPartyMenu;
+        SetHeldItemIconVisibility(taskId, GetCursorSelectionMonId(taskId));
+        PrintPartyMenuPromptText(PARTY_MSG_CHOOSE_MON, 0);
+        gTasks[taskId].func = HandleDefaultPartyMenu;
     }
 }
 
-static void HandleIsMailInitialize(u8 taskID)
+static void Task_HandleGiveHeldItemResult(u8 taskId)
 {
-    if (ItemIsMail(gSpecialVar_ItemId) && gPartyMenuActionState != 0)
+    if (ItemIsMail(gSpecialVar_ItemId) && gPartyMenuActionResult != PARTY_MENU_RESULT_NONE)
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gTasks[taskID].func = HandleEasyChatStartInitialize;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_WriteMailToGiveMonAfterFade;
     }
     else
     {
         Menu_EraseWindowRect(0, 0, 29, 19);
-        PrintPartyMenuPromptText(0, 0);
-        gTasks[taskID].func = HandleDefaultPartyMenu;
+        PrintPartyMenuPromptText(PARTY_MSG_CHOOSE_MON, 0);
+        gTasks[taskId].func = HandleDefaultPartyMenu;
     }
 }
 
-static void HandlePartyMenuTryGive(u8 taskID)
+static void Task_GiveHeldItemFromBag(u8 taskId)
 {
     if (!gPaletteFade.active)
-        PartyMenuTryGiveMonHeldItem(taskID, gSpecialVar_ItemId, HandleIsMailInitialize);
+        PartyMenuTryGiveMonHeldItem(taskId, gSpecialVar_ItemId, Task_HandleGiveHeldItemResult);
 }
 
-static void HandleEasyChatStartUpdate(u8 taskID)
+static void Task_WriteMailToGiveMon(u8 taskId)
 {
-    u8 mail = GetMonData(&gPlayerParty[InitLastFieldPokeMenu(taskID)], MON_DATA_MAIL);
-    DestroyTask(taskID);
-    EasyChat_Start(4, gSaveBlock1.mail[mail].words, MainCallbackSpecialVarInitialize, 3);
+    u8 mail = GetMonData(&gPlayerParty[GetCursorSelectionMonId(taskId)], MON_DATA_MAIL);
+    DestroyTask(taskId);
+    DoEasyChatScreen(EASY_CHAT_TYPE_MAIL, gSaveBlock1.mail[mail].words, CB2_ReturnToPartyMenuFromWritingMail, EASY_CHAT_PERSON_DISPLAY_NONE);
 }
 
-static void HandlePartyMenuTryGiveInitialize(u8 taskID)
+static void Task_GiveMailFromFieldBag(u8 taskId)
 {
-    PartyMenuTryGiveMonHeldItem(taskID, gSpecialVar_ItemId, HandleEasyChatStartUpdate);
+    PartyMenuTryGiveMonHeldItem(taskId, gSpecialVar_ItemId, Task_WriteMailToGiveMon);
 }
 
-static void HandleRunTasksUpdate(void)
+static void CB2_RunTasksForFieldPartyMenu(void)
 {
     RunTasks();
 }
 
-static void MainCallbackLastFieldPokeMenuUpdate(void)
+static void CB2_InitPartyMenuForHeldItemFromBag(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -471,17 +498,17 @@ static void MainCallbackLastFieldPokeMenuUpdate(void)
     }
 }
 
-static void MainCallbackLastFieldPokeMenuInitialize(void)
+static void CB2_InitPartyMenuAfterCancelingBag(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
             ePartyMenu2.unk262 = 3;
-            HandlePokemonMenuInitAction();
-            SetMainCallback2(CB2_PartyMenuMain);
+            ShowFieldPartyMenuForSelectedMon();
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -489,45 +516,45 @@ static void MainCallbackLastFieldPokeMenuInitialize(void)
     }
 }
 
-void MainCallbackLastFieldPokeMenu(void)
+void CB2_GiveHoldItem(void)
 {
     if (ItemIsMail(gSpecialVar_ItemId))
     {
-        u8 taskID = CreateTask(HandlePartyMenuTryGiveInitialize, 0);
-        gPaletteFade.bufferTransferDisabled = 1;
-        CreateInvisibleSpriteWithCallbackInitialize(taskID, 0);
-        InitMenuIndex(taskID, gLastFieldPokeMenuOpened);
-        ChangePartyMenuSelection(taskID, 0);
-        if (!(bool8)(GetMonData(&gPlayerParty[InitLastFieldPokeMenu(taskID)], MON_DATA_HELD_ITEM)))
+        u8 taskId = CreateTask(Task_GiveMailFromFieldBag, 0);
+        gPaletteFade.bufferTransferDisabled = TRUE;
+        CreatePartyMenuCursor(taskId, 0);
+        SetPartyMenuCursorSelection(taskId, gMonMenuSelection);
+        ChangePartyMenuSelection(taskId, 0);
+        if (!(bool8)(GetMonData(&gPlayerParty[GetCursorSelectionMonId(taskId)], MON_DATA_HELD_ITEM)))
         {
-            SetMainCallback2(HandleRunTasksUpdate);
+            SetMainCallback2(CB2_RunTasksForFieldPartyMenu);
             return;
         }
         else
-            DestroyTask(taskID);
+            DestroyTask(taskId);
     }
-    gPaletteFade.bufferTransferDisabled = 1;
+    gPaletteFade.bufferTransferDisabled = TRUE;
     if (gSpecialVar_ItemId)
     {
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, HandlePartyMenuTryGive, 0xFF);
-        SetMainCallback2(MainCallbackLastFieldPokeMenuUpdate);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, Task_GiveHeldItemFromBag, PARTY_MSG_NONE);
+        SetMainCallback2(CB2_InitPartyMenuForHeldItemFromBag);
     }
     else
     {
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, ProcessMenuInput_other, 5);
-        SetMainCallback2(MainCallbackLastFieldPokeMenuInitialize);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, Task_HandleSelectionMenuInput, PARTY_MSG_DO_WHAT_WITH_MON);
+        SetMainCallback2(CB2_InitPartyMenuAfterCancelingBag);
     }
 }
 
-static void MainCallbackLastFieldPokeMenuFinish(void)
+static void CB2_InitPartyMenuAfterWritingMail(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -535,224 +562,224 @@ static void MainCallbackLastFieldPokeMenuFinish(void)
     }
 }
 
-void MainCallbackSpecialVarInitialize(void)
+static void CB2_ReturnToPartyMenuFromWritingMail(void)
 {
     u16 heldItem;
 
-    gPaletteFade.bufferTransferDisabled = 1;
-    if (gSpecialVar_Result == 0)
+    gPaletteFade.bufferTransferDisabled = TRUE;
+    if (gSpecialVar_Result == FALSE)
     {
-        heldItem = GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_HELD_ITEM);
+        heldItem = GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_HELD_ITEM);
         AddBagItem(heldItem, 1);
-        heldItem = 0;
-        SetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_HELD_ITEM, &heldItem);
-        TakeMailFromMon(&gPlayerParty[gLastFieldPokeMenuOpened]);
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, HandleDefaultPartyMenu, 0);
+        heldItem = ITEM_NONE;
+        SetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_HELD_ITEM, &heldItem);
+        TakeMailFromMon(&gPlayerParty[gMonMenuSelection]);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, HandleDefaultPartyMenu, PARTY_MSG_CHOOSE_MON);
     }
     else
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, DisplayGiveHeldMessage, 0xFF);
-    SetMainCallback2(MainCallbackLastFieldPokeMenuFinish);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, Task_DisplayGaveMailFromPartyMessage, PARTY_MSG_NONE);
+    SetMainCallback2(CB2_InitPartyMenuAfterWritingMail);
 }
 
-static void DisplayGiveHeldMessage(u8 taskID)
+static void Task_DisplayGaveMailFromPartyMessage(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        DisplayGiveHeldItemMessage(gLastFieldPokeMenuOpened, gSpecialVar_ItemId, 0);
-        gTasks[taskID].func = SetHeldIconVisibility;
+        DisplayGaveHeldItemMessage(gMonMenuSelection, gSpecialVar_ItemId, FALSE);
+        gTasks[taskId].func = Task_UpdateHeldItemSprite;
     }
 }
 
-static void MainCallbackPaletteFadeMain(u8 taskID)
+static void Task_SelectBagItemToGive(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        SetMainCallback2(MainCallbackReturnLocationUpdate);
-        DestroyTask(taskID);
+        SetMainCallback2(CB2_BagMenuFromParty);
+        DestroyTask(taskId);
     }
 }
 
-static void PokemonMenu_GiveItem(u8 taskID)
+static void CursorCb_Give(u8 taskId)
 {
-    gSelectedMonPartyId = InitLastFieldPokeMenu(taskID);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskID].func = MainCallbackPaletteFadeMain;
+    gSelectedMonPartyId = GetCursorSelectionMonId(taskId);
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_SelectBagItemToGive;
 }
 
-static void HandleStateTaskIDInitialize(u8 taskID)
+static void Task_ResetFieldPartyMenuAfterItemAction(u8 taskId)
 {
-    PrintPartyMenuPromptTextUpdate(taskID);
+    Task_ResetFieldPartyMenu(taskId);
 }
 
-static void PokemonMenu_TakeItem(u8 taskID)
-{
-    Menu_EraseWindowRect(20, 0, 29, 19);
-    PartyMenuEraseMsgBoxAndFrame();
-    Task_GiveMailToMon(taskID, HandleStateTaskIDInitialize);
-}
-
-static void PokemonMenu_TakeMail(u8 taskID)
+static void CursorCb_TakeItem(u8 taskId)
 {
     Menu_EraseWindowRect(20, 0, 29, 19);
     PartyMenuEraseMsgBoxAndFrame();
-    DoTakeMail(taskID, HandleStateTaskIDInitialize);
+    PartyMenuTryTakeMonHeldItem(taskId, Task_ResetFieldPartyMenuAfterItemAction);
 }
 
-static void PokemonMenu_Mail(u8 taskID)
+static void CursorCb_TakeMail(u8 taskId)
+{
+    Menu_EraseWindowRect(20, 0, 29, 19);
+    PartyMenuEraseMsgBoxAndFrame();
+    DoTakeMail(taskId, Task_ResetFieldPartyMenuAfterItemAction);
+}
+
+static void CursorCb_Mail(u8 taskId)
 {
     sPokeMenuCursorPos = 0;
     Menu_EraseWindowRect(20, 0, 29, 19);
-    ShowPartyPopupMenu(0, &sPartyMonMoveMenu, (void*) sPokemonMenuActions, 0);
-    gTasks[taskID].func = ClosePartyPopupMenuInitialize;
+    ShowPartyPopupMenu(0, &sPartyPopupMenu_Mail, (void*) sCursorOptions, 0);
+    gTasks[taskId].func = Task_HandleMailPopupInput;
 }
 
-static void ClosePartyPopupMenuInitialize(u8 taskID)
+static void Task_HandleMailPopupInput(u8 taskId)
 {
     if (gMain.newAndRepeatedKeys == DPAD_UP)
     {
         PlaySE(SE_SELECT);
         if (sPokeMenuCursorPos == 0)
-            sPokeMenuCursorPos = Menu_MoveCursor(sPartyMonMoveMenu.numChoices - 1);
+            sPokeMenuCursorPos = Menu_MoveCursor(sPartyPopupMenu_Mail.numChoices - 1);
         else
             sPokeMenuCursorPos = Menu_MoveCursor(-1);
     }
     if (gMain.newAndRepeatedKeys == DPAD_DOWN)
     {
         PlaySE(SE_SELECT);
-        if (sPokeMenuCursorPos == sPartyMonMoveMenu.numChoices - 1)
-            sPokeMenuCursorPos = Menu_MoveCursor(1 - sPartyMonMoveMenu.numChoices);
+        if (sPokeMenuCursorPos == sPartyPopupMenu_Mail.numChoices - 1)
+            sPokeMenuCursorPos = Menu_MoveCursor(1 - sPartyPopupMenu_Mail.numChoices);
         else
             sPokeMenuCursorPos = Menu_MoveCursor(1);
     }
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        PartyMenuGetPopupMenuFunc(0, &sPartyMonMoveMenu, sPokemonMenuActions, sPokeMenuCursorPos)(taskID);
+        PartyMenuGetPopupMenuFunc(0, &sPartyPopupMenu_Mail, sCursorOptions, sPokeMenuCursorPos)(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
     {
-        ClosePartyPopupMenu(0, &sPartyMonMoveMenu);
-        PokemonMenu_Cancel(taskID);
+        ClosePartyPopupMenu(0, &sPartyPopupMenu_Mail);
+        CursorCb_Cancel1(taskId);
     }
 }
 
-static void PokemonMenu_ReadMail(u8 taskID)
+static void CursorCb_Read(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskID].func = HandleReadMailInitialize;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_ReadHeldMail;
 }
 
-static void HandleReadMailInitialize(u8 taskID)
+static void Task_ReadHeldMail(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        u8 mail = GetMonData(&gPlayerParty[InitLastFieldPokeMenu(taskID)], MON_DATA_MAIL);
-        DestroyTask(taskID);
-        HandleReadMail(&gSaveBlock1.mail[mail], SetLastViewedMonIndex, 1);
+        u8 mail = GetMonData(&gPlayerParty[GetCursorSelectionMonId(taskId)], MON_DATA_MAIL);
+        DestroyTask(taskId);
+        ReadMail(&gSaveBlock1.mail[mail], CB2_ReturnToPartyMenuFromReadingMail, TRUE);
     }
 }
 
-static void SetLastViewedMonIndex(void)
+static void CB2_ReturnToPartyMenuFromReadingMail(void)
 {
-    gLastViewedMonIndex = gLastFieldPokeMenuOpened;
+    gLastViewedMonIndex = gMonMenuSelection;
     ePartyMenu2.unk262 = 4;
-    MainCallbackPaletteFadeCleanup();
+    CB2_ReturnToPartyMenuFromSummaryScreen();
 }
 
-static void PrintPartyMenuPromptTextUpdate(u8 taskID)
+static void Task_ResetFieldPartyMenu(u8 taskId)
 {
     sPokeMenuCursorPos = 0;
     Menu_EraseWindowRect(20, 0, 29, 19);
-    PrintPartyMenuPromptText(0, 0);
-    gTasks[taskID].func = HandleDefaultPartyMenu;
+    PrintPartyMenuPromptText(PARTY_MSG_CHOOSE_MON, 0);
+    gTasks[taskId].func = HandleDefaultPartyMenu;
 }
 
-static void PokemonMenu_Cancel(u8 taskID)
+static void CursorCb_Cancel1(u8 taskId)
 {
     PlaySE(SE_SELECT);
-    PrintPartyMenuPromptTextUpdate(taskID);
+    Task_ResetFieldPartyMenu(taskId);
 }
 
-static void PokemonMenu_CancelSubmenu(u8 taskID)
+static void CursorCb_Cancel2(u8 taskId)
 {
     PlaySE(SE_SELECT);
     Menu_EraseWindowRect(20, 0, 29, 19);
     PartyMenuEraseMsgBoxAndFrame();
-    PokemonMenu_InitActionMenu(sPokeMenuCursorPos);
-    gTasks[taskID].func = ProcessMenuInput_other;
+    ShowFieldPartyMenu(sPokeMenuCursorPos);
+    gTasks[taskId].func = Task_HandleSelectionMenuInput;
 }
 
-#define IS_SOFTBOILED_MILKDRINK(ID)((ID == (POKEMENU_MILK_DRINK - POKEMENU_FIRST_FIELD_MOVE_ID) || ID == (POKEMENU_SOFT_BOILED - POKEMENU_FIRST_FIELD_MOVE_ID)))
-#define IS_SURF(ID)((ID == (POKEMENU_SURF - POKEMENU_FIRST_FIELD_MOVE_ID)))
-#define IS_FLY(ID)((ID == (POKEMENU_FLY - POKEMENU_FIRST_FIELD_MOVE_ID)))
+#define IS_SOFTBOILED_MILKDRINK(ID)((ID == (FIELD_MOVE_MILK_DRINK) || ID == (FIELD_MOVE_SOFT_BOILED)))
+#define IS_SURF(ID)((ID == (FIELD_MOVE_SURF)))
+#define IS_FLY(ID)((ID == (FIELD_MOVE_FLY)))
 
 #define tFieldMoveId data[11]
 
-static void PokemonMenu_FieldMove(u8 taskID)
+static void CursorCb_FieldMove(u8 taskId)
 {
-    s16* data = gTasks[taskID].data;
+    s16 *data = gTasks[taskId].data;
 
-    tFieldMoveId = sPokeMenuOptionsOrder[sPokeMenuCursorPos] - POKEMENU_FIRST_FIELD_MOVE_ID;
+    tFieldMoveId = sPokeMenuOptionsOrder[sPokeMenuCursorPos] - MENU_FIELD_MOVES;
     if (MenuHelpers_IsLinkActive() == TRUE)
     {
         Menu_EraseWindowRect(20, 0, 29, 19);
         if (IS_SOFTBOILED_MILKDRINK(tFieldMoveId))
-            PrintPartyMenuPromptText(9, 0);
+            PrintPartyMenuPromptText(PARTY_MSG_CANT_USE_HERE, 0);
         else
-            PrintPartyMenuPromptText(sFieldMoveFuncs[tFieldMoveId].field_1, 0);
-        gTasks[taskID].func = HandlePokemonMenuCancelInitialize;
+            PrintPartyMenuPromptText(sFieldMoveCursorCallbacks[tFieldMoveId].msgId, 0);
+        gTasks[taskId].func = Task_CancelAfterAorBPress;
     }
-    else if (tFieldMoveId <= 7 && FlagGet(FLAG_BADGE01_GET + tFieldMoveId) != TRUE)
+    else if (tFieldMoveId <= FIELD_MOVE_WATERFALL && FlagGet(FLAG_BADGE01_GET + tFieldMoveId) != TRUE)
     {
-        // can't use a field HM move without a proper badge
+        // Field moves up to and including Waterfall require the corresponding Badge.
         Menu_EraseWindowRect(20, 0, 29, 19);
         PartyMenuEraseMsgBoxAndFrame();
-        DisplayPartyMenuMessage(gOtherText_CantBeUsedBadge, 1);
-        gTasks[taskID].func = HandlePokemonMenuCancel;
+        DisplayPartyMenuMessage(gText_CantUseUntilNewBadge, TRUE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterBadgeMessage;
     }
     else
     {
-        if (sFieldMoveFuncs[tFieldMoveId].func() == TRUE)
+        if (sFieldMoveCursorCallbacks[tFieldMoveId].fieldMoveFunc() == TRUE)
         {
             sPokeMenuCursorPos = 0;
             if (!IS_SOFTBOILED_MILKDRINK(tFieldMoveId))
             {
-                gTasks[taskID].func = MainCallbackPaletteFade;
-                BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+                gTasks[taskId].func = Task_ClosePartyMenuAndSetFieldMoveCB2;
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
             }
             else
-                HandleDoPokemonMenuSwitch(taskID);
+                ChooseMonForSoftboiled(taskId);
         }
         else
         {
             Menu_EraseWindowRect(20, 0, 29, 19);
-            if (IS_SURF(tFieldMoveId) && TestPlayerAvatarFlags(8))
-                PrintPartyMenuPromptText(8, 0);
+            if (IS_SURF(tFieldMoveId) && TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
+                PrintPartyMenuPromptText(PARTY_MSG_ALREADY_SURFING, 0);
             else
-                PrintPartyMenuPromptText(sFieldMoveFuncs[tFieldMoveId].field_1, 0);
-            gTasks[taskID].func = HandlePokemonMenuCancelInitialize;
+                PrintPartyMenuPromptText(sFieldMoveCursorCallbacks[tFieldMoveId].msgId, 0);
+            gTasks[taskId].func = Task_CancelAfterAorBPress;
         }
     }
 }
 
-static void HandlePokemonMenuCancel(u8 taskID)
+static void Task_ReturnToChooseMonAfterBadgeMessage(u8 taskId)
 {
-    if (gPartyMenuMessage_IsPrinting != 1 && (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON)))
+    if (gPartyMenuMessage_IsPrinting != TRUE && (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON)))
     {
         Menu_EraseWindowRect(0, 14, 29, 19);
-        PokemonMenu_Cancel(taskID);
+        CursorCb_Cancel1(taskId);
     }
 }
 
-static void MainCallbackPaletteFade(u8 taskID)
+static void Task_ClosePartyMenuAndSetFieldMoveCB2(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        if (!IS_FLY(gTasks[taskID].tFieldMoveId) || ShouldDoBrailleFlyEffect())
+        if (!IS_FLY(gTasks[taskId].tFieldMoveId) || ShouldDoBrailleRegisteelEffect())
             SetMainCallback2(CB2_ReturnToField);
         else
-            SetMainCallback2(CB2_InitFlyRegionMap);
-        DestroyTask(taskID);
+            SetMainCallback2(CB2_OpenFlyMap);
+        DestroyTask(taskId);
     }
 }
 
@@ -760,32 +787,32 @@ static void MainCallbackPaletteFade(u8 taskID)
 
 void FieldCallback_PrepareFadeInFromMenu(void)
 {
-    pal_fill_black();
-    CreateTask(FieldCallback_AfterFadeInFromMenu, 8);
+    FadeInFromBlack();
+    CreateTask(Task_FieldMoveWaitForFade, 8);
 }
 
-static void FieldCallback_AfterFadeInFromMenu(u8 taskID)
+static void Task_FieldMoveWaitForFade(u8 taskId)
 {
     if (IsWeatherNotFadingIn() == TRUE)
     {
-        gFieldEffectArguments[0] = GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_SPECIES);
+        gFieldEffectArguments[0] = GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_SPECIES);
         gPostMenuFieldCallback();
-        DestroyTask(taskID);
+        DestroyTask(taskId);
     }
 }
 
-static void HandlePokemonMenuCancelInitialize(u8 taskID)
+static void Task_CancelAfterAorBPress(u8 taskId)
 {
-    if (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
+    if ((JOY_NEW(A_BUTTON)) || (JOY_NEW(B_BUTTON)))
     {
         Menu_EraseWindowRect(1, 17, 28, 18);
-        PokemonMenu_Cancel(taskID);
+        CursorCb_Cancel1(taskId);
     }
 }
 
 static void FieldCallback_Surf(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_SURF);
 }
 
@@ -797,42 +824,41 @@ static bool8 SetUpFieldMove_Surf(void)
         gPostMenuFieldCallback = FieldCallback_Surf;
         return TRUE;
     }
-    else
-        return FALSE;
+    return FALSE;
 }
 
-static void HandleFieldEffectStartInitialize(void)
+static void FieldCallback_Fly(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_FLY);
 }
 
 static bool8 SetUpFieldMove_Fly(void)
 {
-    if (ShouldDoBrailleFlyEffect())
+    if (ShouldDoBrailleRegisteelEffect())
     {
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
-        gPostMenuFieldCallback = DoBrailleFlyEffect;
+        gPostMenuFieldCallback = SetUpPuzzleEffectRegisteel;
         return TRUE;
     }
     if (Overworld_MapTypeAllowsTeleportAndFly(gMapHeader.mapType) == TRUE)
     {
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
-        gPostMenuFieldCallback = HandleFieldEffectStartInitialize;
+        gPostMenuFieldCallback = FieldCallback_Fly;
         return TRUE;
     }
     return FALSE;
 }
 
-static void MainCallbackLastFieldPokeMenuWait(void)
+static void CB2_InitPartyMenuAfterFlyMap(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -840,40 +866,39 @@ static void MainCallbackLastFieldPokeMenuWait(void)
     }
 }
 
-void MainCallbackPaletteFadeWait(void)
+void CB2_ReturnToPartyMenuFromFlyMap(void)
 {
-    gPaletteFade.bufferTransferDisabled = 1;
-    SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0xFF, HandleDefaultPartyMenu, 0);
-    SetMainCallback2(MainCallbackLastFieldPokeMenuWait);
+    gPaletteFade.bufferTransferDisabled = TRUE;
+    SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, KEEP_BATTLE_TYPE_FLAGS, HandleDefaultPartyMenu, PARTY_MSG_CHOOSE_MON);
+    SetMainCallback2(CB2_InitPartyMenuAfterFlyMap);
 }
 
-u16 GetLastViewedMonSpecies(void)
+static u16 UNUSED GetFieldMoveMonSpecies(void)
 {
-    return GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_SPECIES);
+    return GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_SPECIES);
 }
 
 static void FieldCallback_Dive(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_DIVE);
 }
 
 static bool8 SetUpFieldMove_Dive(void)
 {
     gFieldEffectArguments[1] = TrySetDiveWarp();
-    if (gFieldEffectArguments[1])
+    if (gFieldEffectArguments[1] != 0)
     {
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_Dive;
         return TRUE;
     }
-    else
-        return FALSE;
+    return FALSE;
 }
 
 static void FieldCallback_Waterfall(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_WATERFALL);
 }
 
@@ -882,55 +907,52 @@ static bool8 SetUpFieldMove_Waterfall(void)
     s16 x, y;
 
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
-    if (MetatileBehavior_IsWaterfall(MapGridGetMetatileBehaviorAt(x, y)) == TRUE
-     && IsPlayerSurfingNorth() == TRUE)
+    if (MetatileBehavior_IsWaterfall(MapGridGetMetatileBehaviorAt(x, y)) == TRUE && IsPlayerSurfingNorth() == TRUE)
     {
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_Waterfall;
         return TRUE;
     }
-    else
-        return FALSE;
+    return FALSE;
 }
 
-
-static void CanMonLearnTMTutor(void)
+static void UpdatePartyMenuForTMHM(void)
 {
     u8 i;
-    u8 arg = gSpecialVar_ItemId - 33;
-    for (i = 0; i < 6; i++)
+    u8 tmHmIndex = gSpecialVar_ItemId - ITEM_TM_FOCUS_PUNCH;
+    for (i = 0; i < PARTY_SIZE; i++)
     {
         if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES))
         {
-            HandleTextEraseWindowRect(i);
+            ClearPartyMonDescriptorStatus(i);
             if (
-             (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) || !CanMonLearnTMHM(&gPlayerParty[i], arg)))
-                DrawMonDescriptorStatus(i, 0x9A);
-            else if (pokemon_has_move(&gPlayerParty[i], ItemIdToBattleMoveId(gSpecialVar_ItemId)))
-                DrawMonDescriptorStatus(i, 0xA8);
+             (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) || !CanMonLearnTMHM(&gPlayerParty[i], tmHmIndex)))
+                DrawMonDescriptorStatus(i, PARTYBOX_DESC_NOT_ABLE_2);
+            else if (MonKnowsMove(&gPlayerParty[i], ItemIdToBattleMoveId(gSpecialVar_ItemId)))
+                DrawMonDescriptorStatus(i, PARTYBOX_DESC_LEARNED);
             else
-                DrawMonDescriptorStatus(i, 0x8C);
+                DrawMonDescriptorStatus(i, PARTYBOX_DESC_ABLE_2);
         }
     }
 }
 
-static void DisplayPartyPokemonDataForMoveTutorOrEvolutionItem(void)
+static void UpdatePartyMenuForEvolutionItem(void)
 {
     u8 i;
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < PARTY_SIZE; i++)
     {
         if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES))
         {
-            if (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) || !GetEvolutionTargetSpecies(&gPlayerParty[i], 3, gSpecialVar_ItemId))
+            if (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) || !GetEvolutionTargetSpecies(&gPlayerParty[i], EVO_MODE_ITEM_CHECK, gSpecialVar_ItemId))
             {
-                HandleTextEraseWindowRect(i);
-                DrawMonDescriptorStatus(i, 0);
+                ClearPartyMonDescriptorStatus(i);
+                DrawMonDescriptorStatus(i, PARTYBOX_DESC_NO_USE);
             }
         }
     }
 }
 
-static void MainCallbackPokemonUseType(void)
+static void CB2_InitPartyMenuForItemUse(void)
 {
     while (1)
     {
@@ -940,19 +962,19 @@ static void MainCallbackPokemonUseType(void)
             {
                 switch (CheckIfItemIsTMHMOrEvolutionStone(gSpecialVar_ItemId))
                 {
-                case 1:
-                    CanMonLearnTMTutor();
+                case ITEM_IS_TM_HM:
+                    UpdatePartyMenuForTMHM();
                     break;
-                case 2:
-                    DisplayPartyPokemonDataForMoveTutorOrEvolutionItem();
+                case ITEM_IS_EVOLUTION_STONE:
+                    UpdatePartyMenuForEvolutionItem();
                     break;
                 }
             }
-            if (gLastFieldPokeMenuOpened > 5 || !GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_SPECIES))
-                gLastFieldPokeMenuOpened = 0;
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            if (gMonMenuSelection > (PARTY_SIZE - 1) || !GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_SPECIES))
+                gMonMenuSelection = 0;
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -960,137 +982,137 @@ static void MainCallbackPokemonUseType(void)
     }
 }
 
-void MainCallbackPokemonUseTypeInitialize(void)
+void CB2_ShowPartyMenuForItemUse(void)
 {
-    gPaletteFade.bufferTransferDisabled = 1;
+    gPaletteFade.bufferTransferDisabled = TRUE;
     switch (gPokemonItemUseType)
     {
     case ITEM_USE_SINGLE_MON:
-        if (CheckIfItemIsTMHMOrEvolutionStone(gSpecialVar_ItemId) == 1)
-            SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, HandlePartyMenuEraseMsg, 20);
+        if (CheckIfItemIsTMHMOrEvolutionStone(gSpecialVar_ItemId) == ITEM_IS_TM_HM)
+            SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_HandlePartyMenuItemUseInput, PARTY_MSG_TEACH_WHICH_MON);
         else
-            SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, HandlePartyMenuEraseMsg, 3);
+            SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_HandlePartyMenuItemUseInput, PARTY_MSG_USE_ON_WHICH_MON);
         break;
     case ITEM_USE_ALL_MONS:
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, HandlePokemonUseCallback, 0xFF);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_UseItemOnAllPartyMons, PARTY_MSG_NONE);
         break;
     case ITEM_USE_GIVE_ITEM:
     case ITEM_USE_GIVE_MAIL:
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, HandlePartyMenuEraseMsg, 4);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_HandlePartyMenuItemUseInput, PARTY_MSG_GIVE_TO_WHICH_MON);
         break;
     }
-    SetMainCallback2(MainCallbackPokemonUseType);
+    SetMainCallback2(CB2_InitPartyMenuForItemUse);
 }
 
-void HandlePartyMenuEraseMsg(u8 taskID)
+void Task_HandlePartyMenuItemUseInput(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        switch (HandleDefaultPartyMenuInput(taskID))
+        switch (HandleDefaultPartyMenuInput(taskId))
         {
         case A_BUTTON:
-            gLastFieldPokeMenuOpened = InitLastFieldPokeMenu(taskID);
-            if (GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_IS_EGG))
+            gMonMenuSelection = GetCursorSelectionMonId(taskId);
+            if (GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_IS_EGG))
                 PlaySE(SE_FAILURE);
             else
             {
                 PartyMenuEraseMsgBoxAndFrame();
                 if (gPokemonItemUseType == ITEM_USE_SINGLE_MON)
-                    gPokemonItemUseCallback(taskID, gSpecialVar_ItemId, HandleBeginNormalPaletteFadeState);
+                    gPokemonItemUseCallback(taskId, gSpecialVar_ItemId, Task_ClosePartyMenuAndReturnToBag);
                 if (gPokemonItemUseType == ITEM_USE_GIVE_ITEM)
                 {
                     PlaySE(SE_SELECT);
-                    PartyMenuTryGiveMonHeldItem(taskID, gSpecialVar_ItemId, HandleBeginNormalPaletteFadeInitialize);
+                    PartyMenuTryGiveMonHeldItem(taskId, gSpecialVar_ItemId, Task_HandleBagGiveItemResult);
                 }
                 if (gPokemonItemUseType == ITEM_USE_GIVE_MAIL)
                 {
                     PlaySE(SE_SELECT);
-                    PartyMenuTryGiveMonMail(taskID, HandleBeginNormalPaletteFadeCallback);
+                    PartyMenuTryGiveMonMail(taskId, Task_FadeOutToMailbox);
                 }
             }
             break;
         case B_BUTTON:
-            gLastFieldPokeMenuOpened = InitLastFieldPokeMenu(taskID);
+            gMonMenuSelection = GetCursorSelectionMonId(taskId);
             PlaySE(SE_SELECT);
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
             if (gPokemonItemUseType == ITEM_USE_SINGLE_MON || gPokemonItemUseType == ITEM_USE_GIVE_ITEM)
-                gTasks[taskID].func = MainCallbackPaletteFadeLastMoves;
+                gTasks[taskId].func = Task_ReturnToBagMenu;
             if (gPokemonItemUseType == ITEM_USE_GIVE_MAIL)
-                gTasks[taskID].func = HandleBeginNormalPaletteFadeCallback;
+                gTasks[taskId].func = Task_FadeOutToMailbox;
             break;
         }
     }
 }
 
-static void HandlePokemonUseCallback(u8 taskID)
+static void Task_UseItemOnAllPartyMons(u8 taskId)
 {
     if (!gPaletteFade.active)
-        gPokemonItemUseCallback(taskID, gSpecialVar_ItemId, HandleBeginNormalPaletteFadeState);
+        gPokemonItemUseCallback(taskId, gSpecialVar_ItemId, Task_ClosePartyMenuAndReturnToBag);
 }
 
-static void HandleBeginNormalPaletteFadeState(u8 taskID)
+static void Task_ClosePartyMenuAndReturnToBag(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskID].func = MainCallbackPaletteFadeLastMoves;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_ReturnToBagMenu;
 }
 
-static void MainCallbackPaletteFadeLastMoves(u8 taskID)
+static void Task_ReturnToBagMenu(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        SetMainCallback2(IsValidContextMenuPos);
-        DestroyTask(taskID);
+        SetMainCallback2(CB2_ReturnToBagMenuPocket);
+        DestroyTask(taskId);
     }
 }
 
-static void MainCallbackPaletteFadeHISTORY(u8 taskID)
+static void Task_ReturnToMailboxAfterFade(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
         SetMainCallback2(Mailbox_ReturnToMailListAfterDeposit);
-        DestroyTask(taskID);
+        DestroyTask(taskId);
     }
 }
 
-static void HandleBeginNormalPaletteFadeCallback(u8 taskID)
+static void Task_FadeOutToMailbox(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskID].func = MainCallbackPaletteFadeHISTORY;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_ReturnToMailboxAfterFade;
 }
 
-static void HandleBeginNormalPaletteFadeInitialize(u8 taskID)
+static void Task_HandleBagGiveItemResult(u8 taskId)
 {
-    if (gPartyMenuActionState == 2)
+    if (gPartyMenuActionResult == PARTY_MENU_RESULT_WRITE_MAIL)
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gTasks[taskID].func = HandleEasyChatStart;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_WriteMailToGiveMonFromBag;
     }
     else
-        HandleBeginNormalPaletteFadeState(taskID);
+        Task_ClosePartyMenuAndReturnToBag(taskId);
 }
 
-static void HandleEasyChatStart(u8 taskID)
+static void Task_WriteMailToGiveMonFromBag(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
         u8 mail;
 
-        gLastFieldPokeMenuOpened = InitLastFieldPokeMenu(taskID);
-        mail = GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_MAIL);
-        DestroyTask(taskID);
-        EasyChat_Start(4, gSaveBlock1.mail[mail].words, MainCallbackSpecialVar, 3);
+        gMonMenuSelection = GetCursorSelectionMonId(taskId);
+        mail = GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_MAIL);
+        DestroyTask(taskId);
+        DoEasyChatScreen(EASY_CHAT_TYPE_MAIL, gSaveBlock1.mail[mail].words, CB2_ReturnToPartyOrBagMenuFromWritingMail, EASY_CHAT_PERSON_DISPLAY_NONE);
     }
 }
 
-static void MainCallbackLastFieldPokeMenuPrepare(void)
+static void CB2_InitPartyMenuAfterWritingBagMail(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastFieldPokeMenuOpened);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gMonMenuSelection);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -1098,58 +1120,58 @@ static void MainCallbackLastFieldPokeMenuPrepare(void)
     }
 }
 
-static void MainCallbackSpecialVar(void)
+static void CB2_ReturnToPartyOrBagMenuFromWritingMail(void)
 {
     u16 heldItem;
 
-    gPaletteFade.bufferTransferDisabled = 1;
+    gPaletteFade.bufferTransferDisabled = TRUE;
     if (gSpecialVar_Result != 0)
     {
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, DisplayGiveHeldMessageInitialize, 0xFF);
-        SetMainCallback2(MainCallbackLastFieldPokeMenuPrepare);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_DisplayGaveMailFromBagMessage, PARTY_MSG_NONE);
+        SetMainCallback2(CB2_InitPartyMenuAfterWritingBagMail);
     }
     else
     {
-        heldItem = GetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_HELD_ITEM);
+        heldItem = GetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_HELD_ITEM);
         AddBagItem(heldItem, 1);
-        heldItem = 0;
-        SetMonData(&gPlayerParty[gLastFieldPokeMenuOpened], MON_DATA_HELD_ITEM, &heldItem);
-        TakeMailFromMon(&gPlayerParty[gLastFieldPokeMenuOpened]);
-        CreateTask(MainCallbackPaletteFadeLastMoves, 5);
-        gPaletteFade.bufferTransferDisabled = 0;
-        SetMainCallback2(CB2_PartyMenuMain);
+        heldItem = ITEM_NONE;
+        SetMonData(&gPlayerParty[gMonMenuSelection], MON_DATA_HELD_ITEM, &heldItem);
+        TakeMailFromMon(&gPlayerParty[gMonMenuSelection]);
+        CreateTask(Task_ReturnToBagMenu, 5);
+        gPaletteFade.bufferTransferDisabled = FALSE;
+        SetMainCallback2(CB2_UpdatePartyMenu);
     }
 }
 
-static void DisplayGiveHeldMessageInitialize(u8 taskID)
+static void Task_DisplayGaveMailFromBagMessage(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        DisplayGiveHeldItemMessage(gLastFieldPokeMenuOpened, gSpecialVar_ItemId, 1);
-        gTasks[taskID].func = InitPartyMenuMessageIs;
+        DisplayGaveHeldItemMessage(gMonMenuSelection, gSpecialVar_ItemId, TRUE);
+        gTasks[taskId].func = Task_ClosePartyMenuAndReturnToBagAfterText;
     }
 }
 
-static void InitPartyMenuMessageIs(u8 taskID)
+static void Task_ClosePartyMenuAndReturnToBagAfterText(u8 taskId)
 {
-    if (gPartyMenuMessage_IsPrinting != 1)
-        HandleBeginNormalPaletteFadeState(taskID);
+    if (gPartyMenuMessage_IsPrinting != TRUE)
+        Task_ClosePartyMenuAndReturnToBag(taskId);
 }
 
-void HandleStateTaskID(u8 taskID)
+void Task_ExitPartyMenuToBag(u8 taskId)
 {
-    HandleBeginNormalPaletteFadeState(taskID);
+    Task_ClosePartyMenuAndReturnToBag(taskId);
 }
 
-static void MainCallbackLastViewedMonIndexFinish(void)
+static void CB2_InitPartyMenuForMoveLearning(void)
 {
     while (1)
     {
         if (InitPartyMenu() == TRUE)
         {
-            InitMenuIndex(ePartyMenu2.menuHandlerTaskId, gLastViewedMonIndex);
+            SetPartyMenuCursorSelection(ePartyMenu2.menuHandlerTaskId, gLastViewedMonIndex);
             ChangePartyMenuSelection(ePartyMenu2.menuHandlerTaskId, 0);
-            SetMainCallback2(CB2_PartyMenuMain);
+            SetMainCallback2(CB2_UpdatePartyMenu);
             break;
         }
         if (MenuHelpers_IsLinkActive() == TRUE)
@@ -1157,13 +1179,12 @@ static void MainCallbackLastViewedMonIndexFinish(void)
     }
 }
 
-void MainCallbackPaletteFadeInitialize(void)
+void CB2_ReturnToPartyMenuWhileLearningMove(void)
 {
-    gPaletteFade.bufferTransferDisabled = 1;
-    if (GetMoveIndex() != 4)
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, TaughtMove, 0xFF);
+    gPaletteFade.bufferTransferDisabled = TRUE;
+    if (GetMoveSlotToReplace() != MAX_MON_MOVES)
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_DisplayPartyMenuForgotMoveMessage, PARTY_MSG_NONE);
     else
-        SetPartyMenuSettings(PARTY_MENU_TYPE_STANDARD, 0, Task_HandleTMMoveLearnResult, 0xFF);
-    SetMainCallback2(MainCallbackLastViewedMonIndexFinish);
+        SetPartyMenuSettings(PARTY_MENU_TYPE_FIELD, 0, Task_ReturnToPartyMenuAndStopLearningMove, PARTY_MSG_NONE);
+    SetMainCallback2(CB2_InitPartyMenuForMoveLearning);
 }
-

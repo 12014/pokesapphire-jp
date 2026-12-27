@@ -1,12 +1,6 @@
 #include "global.h"
-#include "constants/characters.h"
 #include "play_time.h"
-
-const struct ContestWinner sEmptyMuseumPortrait =
-{
-    .nickname = {EOS},
-    .trainerName = {EOS},
-};
+#include "siirtc.h"
 
 enum
 {
@@ -17,7 +11,7 @@ enum
 
 static u8 sPlayTimeCounterState;
 
-void PlayTimeCounter_Reset()
+void PlayTimeCounter_Reset(void)
 {
     sPlayTimeCounterState = STOPPED;
 
@@ -27,7 +21,7 @@ void PlayTimeCounter_Reset()
     gSaveBlock2.playTimeVBlanks = 0;
 }
 
-void PlayTimeCounter_Start()
+void PlayTimeCounter_Start(void)
 {
     sPlayTimeCounterState = RUNNING;
 
@@ -35,46 +29,46 @@ void PlayTimeCounter_Start()
         PlayTimeCounter_SetToMax();
 }
 
-void PlayTimeCounter_Stop()
+void PlayTimeCounter_Stop(void)
 {
     sPlayTimeCounterState = STOPPED;
 }
 
-void PlayTimeCounter_Update()
+void PlayTimeCounter_Update(void)
 {
-    if (sPlayTimeCounterState == RUNNING)
-    {
-        gSaveBlock2.playTimeVBlanks++;
+    if (sPlayTimeCounterState != RUNNING)
+        return;
 
-        if (gSaveBlock2.playTimeVBlanks > 59)
-        {
-            gSaveBlock2.playTimeVBlanks = 0;
-            gSaveBlock2.playTimeSeconds++;
+    gSaveBlock2.playTimeVBlanks++;
 
-            if (gSaveBlock2.playTimeSeconds > 59)
-            {
-                gSaveBlock2.playTimeSeconds = 0;
-                gSaveBlock2.playTimeMinutes++;
+    if (gSaveBlock2.playTimeVBlanks < 60)
+        return;
 
-                if (gSaveBlock2.playTimeMinutes > 59)
-                {
-                    gSaveBlock2.playTimeMinutes = 0;
-                    gSaveBlock2.playTimeHours++;
+    gSaveBlock2.playTimeVBlanks = 0;
+    gSaveBlock2.playTimeSeconds++;
 
-                    if (gSaveBlock2.playTimeHours > 999)
-                        PlayTimeCounter_SetToMax();
-                }
-            }
-        }
-    }
+    if (gSaveBlock2.playTimeSeconds < SECONDS_PER_MINUTE)
+        return;
+
+    gSaveBlock2.playTimeSeconds = 0;
+    gSaveBlock2.playTimeMinutes++;
+
+    if (gSaveBlock2.playTimeMinutes < MINUTES_PER_HOUR)
+        return;
+
+    gSaveBlock2.playTimeMinutes = 0;
+    gSaveBlock2.playTimeHours++;
+
+    if (gSaveBlock2.playTimeHours > 999)
+        PlayTimeCounter_SetToMax();
 }
 
-void PlayTimeCounter_SetToMax()
+void PlayTimeCounter_SetToMax(void)
 {
     sPlayTimeCounterState = MAXED_OUT;
 
     gSaveBlock2.playTimeHours = 999;
-    gSaveBlock2.playTimeMinutes = 59;
-    gSaveBlock2.playTimeSeconds = 59;
+    gSaveBlock2.playTimeMinutes = MINUTES_PER_HOUR - 1;
+    gSaveBlock2.playTimeSeconds = SECONDS_PER_MINUTE - 1;
     gSaveBlock2.playTimeVBlanks = 59;
 }

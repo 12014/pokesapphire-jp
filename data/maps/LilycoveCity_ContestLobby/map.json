@@ -12,6 +12,7 @@
   "connections": null,
   "object_events": [
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_RECEPTIONIST",
       "graphics_id": "OBJ_EVENT_GFX_TEALA",
       "x": 6,
       "y": 2,
@@ -25,6 +26,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_LINK_RECEPTIONIST",
       "graphics_id": "OBJ_EVENT_GFX_TEALA",
       "x": 7,
       "y": 2,
@@ -38,7 +40,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_OLD_MAN_1",
+      "local_id": "LOCALID_CONTEST_LOBBY_BLENDER_3_LEADER",
+      "graphics_id": "OBJ_EVENT_GFX_EXPERT_M",
       "x": 17,
       "y": 9,
       "elevation": 3,
@@ -47,10 +50,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "BerryBlender_EventScript_Blender2OldMan",
+      "script": "BerryBlender_EventScript_Blender3ExpertM",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_ARTIST",
       "graphics_id": "OBJ_EVENT_GFX_ARTIST",
       "x": 1,
       "y": 1,
@@ -60,8 +64,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_LILYCOVE_CONTEST_ATTENDENT_1"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_LILYCOVE_CONTEST_HALL_CONTEST_ATTENDANT_1"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_BLACK_BELT",
@@ -116,6 +120,7 @@
       "flag": "FLAG_HIDE_LILYCOVE_CONTEST_HALL_REPORTER"
     },
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_BLENDER_3_PARTICIPANT_1",
       "graphics_id": "OBJ_EVENT_GFX_BOY_1",
       "x": 18,
       "y": 8,
@@ -125,10 +130,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "LilycoveCity_ContestLobby_EventScript_Blender2Boy",
+      "script": "LilycoveCity_ContestLobby_EventScript_Blender3Boy",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_BLENDER_3_PARTICIPANT_2",
       "graphics_id": "OBJ_EVENT_GFX_GIRL_1",
       "x": 19,
       "y": 9,
@@ -138,10 +144,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "LilycoveCity_ContestLobby_EventScript_Blender2Girl",
+      "script": "LilycoveCity_ContestLobby_EventScript_Blender3Girl",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_CONTEST_LOBBY_LINK_ARTIST",
       "graphics_id": "OBJ_EVENT_GFX_ARTIST",
       "x": 13,
       "y": 1,
@@ -151,8 +158,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_ARTIST_LILCOVE_CONTEST"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_LILYCOVE_CONTEST_HALL_CONTEST_ATTENDANT_2"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_FISHERMAN",
@@ -181,7 +188,7 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_LITTLE_BOY_1",
+      "graphics_id": "OBJ_EVENT_GFX_NINJA_BOY",
       "x": 7,
       "y": 7,
       "elevation": 3,
@@ -232,7 +239,7 @@
       "y": 5,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "BerryBlender_EventScript_BerryBlender1"
+      "script": "LilycoveCity_ContestLobby_EventScript_BerryBlenderLink"
     },
     {
       "type": "sign",
@@ -240,7 +247,7 @@
       "y": 9,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "BerryBlender_EventScript_BerryBlender2"
+      "script": "BerryBlender_EventScript_BerryBlender3"
     },
     {
       "type": "sign",
@@ -272,7 +279,7 @@
       "y": 1,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "LilycoveCity_ContestLobby_EventScript_ContestWinner4"
+      "script": "LilycoveCity_ContestLobby_EventScript_BerryBlenderSpeedRecords"
     }
   ]
 }

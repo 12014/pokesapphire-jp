@@ -8,4 +8,3 @@ VerdanturfTown_PokemonCenter_1F_Text_AllContestsOriginateHere::
 	.string "ずばり　ポケモン　コンテストじゃろ？\p"
 	.string "コンテストへの　ちょうせんは\n"
 	.string "ここから　はじまるからのう‥‥$"
-

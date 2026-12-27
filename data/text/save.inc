@@ -1,22 +1,23 @@
-	@ Generated through charmap.txt. Do not edit string bodies by hand.
-
-	@ reference ROM offset 0x197879, 31 bytes
-gSaveText_WouldYouLikeToSave::
+gText_ConfirmSave::
 	.string "ここまでの　かつやくを\n"
 	.string "ポケモンレポートに　かきこみますか？$"
 
-	@ reference ROM offset 0x197898, 32 bytes
-gSaveText_ThereIsAlreadyAFile::
+gText_AlreadySavedFile::
 	.string "まえに　かかれた　レポートに\n"
 	.string "うえから　かいても　いいですか？$"
 
-	@ reference ROM offset 0x1978B8, 36 bytes
-gSaveText_DontTurnOff::
+gText_SavingDontTurnOff::
 	.string "ポケモンレポートに　かきこんでいます\n"
 	.string "でんげんを　きらないで　ください$"
 
-	@ reference ROM offset 0x1978DC, 24 bytes
-gSaveText_PlayerSavedTheGame::
+gText_PlayerSavedGame::
 	.string "{PLAYER}　は\n"
 	.string "レポートに　しっかり　かきのこした！$"
 
+Text_SaveErrorShort:
+	.string "セーブに　しっぱい　しました‥$"
+
+gText_DifferentSaveFile::
+	.string "べつの　ぼうけんの\n"
+	.string "レポートが　かかれています！\p"
+	.string "うえから　かいても　いいですか？$"

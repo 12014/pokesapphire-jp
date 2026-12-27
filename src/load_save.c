@@ -1,29 +1,31 @@
 #include "global.h"
-#include "gba/flash_internal.h"
 #include "load_save.h"
 #include "main.h"
-#include "pokemon.h"
 #include "overworld.h"
-
-extern u8 gPlayerPartyCount;
-
-bool32 gFlashMemoryPresent;
+#include "pokemon.h"
+#include "gba/flash_internal.h"
+#include "agb_flash.h"
 
 struct LoadedSaveData
 {
-    struct ItemSlot items[20];
-    struct ItemSlot keyItems[20];
-    struct ItemSlot pokeBalls[16];
-    struct ItemSlot TMsHMs[64];
-    struct ItemSlot berries[46];
-    struct MailStruct mail[16];
+ /*0x0000*/ struct ItemSlot items[BAG_ITEMS_COUNT];
+ /*0x0050*/ struct ItemSlot keyItems[BAG_KEYITEMS_COUNT];
+ /*0x00A0*/ struct ItemSlot pokeBalls[BAG_POKEBALLS_COUNT];
+ /*0x00E0*/ struct ItemSlot TMsHMs[BAG_TMHM_COUNT];
+ /*0x01E0*/ struct ItemSlot berries[BAG_BERRIES_COUNT];
+ /*0x0298*/ struct Mail mail[MAIL_COUNT];
 };
 
+// EWRAM DATA
 EWRAM_DATA struct SaveBlock2 gSaveBlock2 = {0};
 EWRAM_DATA struct SaveBlock1 gSaveBlock1 = {0};
 
-static EWRAM_DATA struct LoadedSaveData gLoadedSaveData = {0};
+EWRAM_DATA struct LoadedSaveData gLoadedSaveData = {0};
 
+// IWRAM common
+COMMON_DATA bool32 gFlashMemoryPresent = 0;
+
+// code
 void CheckForFlashMemory(void)
 {
     if (!IdentifyFlash())
@@ -32,33 +34,37 @@ void CheckForFlashMemory(void)
         InitFlashTimer();
     }
     else
+    {
         gFlashMemoryPresent = FALSE;
+    }
 }
 
-bool32 GetSecretBase2Field_9(void)
+bool32 UseContinueGameWarp(void)
 {
     return gSaveBlock2.specialSaveWarp;
 }
 
-void ClearSecretBase2Field_9(void)
+void ClearContinueGameWarpStatus(void)
 {
-    gSaveBlock2.specialSaveWarp = 0;
+    gSaveBlock2.specialSaveWarp = FALSE;
 }
 
-void SetSecretBase2Field_9(void)
+void SetContinueGameWarpStatus(void)
 {
-    gSaveBlock2.specialSaveWarp = 1;
+    gSaveBlock2.specialSaveWarp = TRUE;
 }
 
-void SetSecretBase2Field_9_AndHideBG(void) // note: no other function sets specialSaveWarp to values other than 0 or 1, hence clear and set distinctions.
+// Ruby and Sapphire use specialSaveWarp as a boolean.
+void SetContinueGameWarpStatusToDynamicWarp(void)
 {
-    gpu_sync_bg_hide(0); // the function doesn't use the parameter passed to it, but this is necessary to match.
-    gSaveBlock2.specialSaveWarp = 1;
+    SetContinueGameWarpToDynamicWarp(0); // the function doesn't use the parameter passed to it, but this is necessary to match.
+    gSaveBlock2.specialSaveWarp = TRUE;
 }
 
-void ClearSecretBase2Field_9_2(void) // duplicate function
+// Same as ClearContinueGameWarpStatus.
+void ClearContinueGameWarpStatus2(void)
 {
-    gSaveBlock2.specialSaveWarp = 0;
+    gSaveBlock2.specialSaveWarp = FALSE;
 }
 
 void SavePlayerParty(void)
@@ -81,7 +87,7 @@ void LoadPlayerParty(void)
         gPlayerParty[i] = gSaveBlock1.playerParty[i];
 }
 
-static void SaveObjectEvents(void)
+void SaveObjectEvents(void)
 {
     int i;
 
@@ -89,7 +95,7 @@ static void SaveObjectEvents(void)
         gSaveBlock1.objectEvents[i] = gObjectEvents[i];
 }
 
-static void LoadObjectEvents(void)
+void LoadObjectEvents(void)
 {
     int i;
 
@@ -97,13 +103,13 @@ static void LoadObjectEvents(void)
         gObjectEvents[i] = gSaveBlock1.objectEvents[i];
 }
 
-void SaveSerializedGame(void)
+void CopyPartyAndObjectsToSave(void)
 {
     SavePlayerParty();
     SaveObjectEvents();
 }
 
-void LoadSerializedGame(void)
+void CopyPartyAndObjectsFromSave(void)
 {
     LoadPlayerParty();
     LoadObjectEvents();

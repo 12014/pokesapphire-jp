@@ -35,4 +35,3 @@ RivalsHouse_1F_Text_ShouldGoHomeEverySoOften::
 	.string "こころの　なかでは　きっと\n"
 	.string "{PLAYER}{KUN}の　こと\l"
 	.string "しんぱい　してる　はずだから‥‥$"
-

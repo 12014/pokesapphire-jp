@@ -12,6 +12,7 @@
   "connections": null,
   "object_events": [
     {
+      "local_id": "LOCALID_STEVENS_HOUSE_STEVEN",
       "graphics_id": "OBJ_EVENT_GFX_STEVEN",
       "x": 9,
       "y": 6,
@@ -22,9 +23,10 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "MossdeepCity_StevensHouse_EventScript_Steven",
-      "flag": "FLAG_HIDE_STEVEN_STEVENS_HOUSE"
+      "flag": "FLAG_HIDE_MOSSDEEP_CITY_STEVENS_HOUSE_STEVEN"
     },
     {
+      "local_id": "LOCALID_STEVENS_HOUSE_BALL",
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
       "x": 4,
       "y": 3,
@@ -35,7 +37,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "MossdeepCity_StevensHouse_EventScript_BeldumPokeball",
-      "flag": "FLAG_HIDE_BELDUM_BALL_STEVENS_HOUSE"
+      "flag": "FLAG_HIDE_MOSSDEEP_CITY_STEVENS_HOUSE_BELDUM_POKEBALL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -51,7 +53,7 @@
       "flag": "FLAG_ITEM_MOSSDEEP_STEVENS_HOUSE_HM08"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_LITTLE_BOY_1",
+      "graphics_id": "OBJ_EVENT_GFX_NINJA_BOY",
       "x": 6,
       "y": 4,
       "elevation": 3,
@@ -61,7 +63,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "MossdeepCity_StevensHouse_EventScript_Letter",
-      "flag": "FLAG_HIDE_STEVENS_LETTER"
+      "flag": "FLAG_HIDE_MOSSDEEP_CITY_STEVENS_HOUSE_LETTER"
     }
   ],
   "warp_events": [

@@ -1,4 +1,4 @@
-Route114_LanettesHouse_Text_192A0D::
+Route114_LanettesHouse_Text_EverythingClutteredKeepThis:
 	.string "マユミ『あっ！　{PLAYER}{KUN}\p"
 	.string "ちらかっていて　ごめんなさい‥‥\n"
 	.string "けんきゅうに　むちゅうに　なると\l"
@@ -6,14 +6,14 @@ Route114_LanettesHouse_Text_192A0D::
 	.string "はずかしいから　ヒミツに　してくださいね\n"
 	.string "これ　あげますから‥‥$"
 
-Route114_LanettesHouse_Text_192ACC::
+Route114_LanettesHouse_Text_OrganizeYourBoxes:
 	.string "あずかりシステムを　つくった\n"
 	.string "あたしからの　アドバイス　です\p"
 	.string "どの　ボックスに　どの　ポケモンを\n"
 	.string "あずけたか　わかるように\l"
 	.string "きちんと　せいり　したほうが　いいですよ！$"
 
-Route114_LanettesHouse_Text_192B4A::
+Route114_LanettesHouse_Text_ResearchNotesPage1:
 	.string "けんきゅう　ようの　ノートだ\n"
 	.string "ボックスに　ついて　かかれている！\p"
 	.string "ボックス1つに　30ぴきの\n"
@@ -22,7 +22,7 @@ Route114_LanettesHouse_Text_192B4A::
 	.string "ポケモンを　あずけられる　ようにする\p"
 	.string "つづきを　よみますか？$"
 
-Route114_LanettesHouse_Text_192C01::
+Route114_LanettesHouse_Text_ResearchNotesPage2:
 	.string "ポケモンを　マーキングすると　ボックスが\n"
 	.string "せいり　しやすくなる　ようにする\p"
 	.string "ボックスの　なまえ　かべがみを\n"
@@ -30,7 +30,7 @@ Route114_LanettesHouse_Text_192C01::
 	.string "ポケモンが　よろこぶ　ようにする\p"
 	.string "つづきを　よみますか？$"
 
-Route114_LanettesHouse_Text_192CB4::
+Route114_LanettesHouse_Text_ResearchNotesPage3:
 	.string "ポケモンが　てんそう　される　ボックスは\n"
 	.string "さいごに　みた　ボックスにする\p"
 	.string "その　ボックスが　いっぱいの　ときは\n"
@@ -39,10 +39,10 @@ Route114_LanettesHouse_Text_192CB4::
 	.string "ポケモンを　てんそう　したい　ボックスに\l"
 	.string "きりかえられる　ようにする$"
 
-Route114_LanettesHouse_Text_192DA9::
+Route114_LanettesHouse_Text_ClosedTheNotebook:
 	.string "{PLAYER}は　ノートを　とじた$"
 
-Route114_LanettesHouse_Text_192DC1::
+Route114_LanettesHouse_Text_EmailFromBill:
 	.string "パソコンを　みると\n"
 	.string "なんと　でんしメールが　きていた！\p"
 	.string "「‥‥　‥‥　‥‥\p"

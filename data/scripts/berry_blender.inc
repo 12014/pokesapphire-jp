@@ -1,0 +1,303 @@
+.set NUM_OPPONENTS, VAR_0x8009
+
+	.include "data/text/berry_blender.inc"
+
+BerryBlender_EventScript_BerryBlender1::
+	setvar VAR_0x8008, LOCALID_FALLARBOR_CONTEST_LOBBY_BLENDER_1_LEADER
+	setvar NUM_OPPONENTS, 1
+	applywaitmovement VAR_0x8008, BerryBlender_Movement_BlendLeaderWalkInPlace
+	goto BerryBlender_EventScript_AskToBlendWithNPCs
+	end
+
+BerryBlender_EventScript_BerryBlender2::
+	setvar VAR_0x8008, LOCALID_CONTEST_LOBBY_BLENDER_2_LEADER
+	setvar NUM_OPPONENTS, 2
+	applymovement LOCALID_CONTEST_LOBBY_BLENDER_2_PARTICIPANT, Common_Movement_FaceOriginalDirection
+	applymovement VAR_0x8008, BerryBlender_Movement_BlendLeaderWalkInPlace
+	waitmovement LOCALID_NONE
+	goto SlateportCity_ContestLobby_EventScript_AskToBlendWithNPCs
+	end
+
+VerdanturfTown_ContestLobby_EventScript_BerryBlender1::
+	setvar VAR_0x8008, LOCALID_VERDANTURF_CONTEST_LOBBY_BLENDER_1_LEADER
+	setvar NUM_OPPONENTS, 1
+	applywaitmovement VAR_0x8008, BerryBlender_Movement_BlendLeaderWalkInPlace
+	goto VerdanturfTown_ContestLobby_EventScript_AskToBlendWithNPCs
+	end
+
+BerryBlender_EventScript_BerryBlender3::
+	setvar VAR_0x8008, LOCALID_CONTEST_LOBBY_BLENDER_3_LEADER
+	setvar NUM_OPPONENTS, 3
+	applymovement LOCALID_CONTEST_LOBBY_BLENDER_3_PARTICIPANT_1, Common_Movement_FaceOriginalDirection
+	applymovement LOCALID_CONTEST_LOBBY_BLENDER_3_PARTICIPANT_2, Common_Movement_FaceOriginalDirection
+	applymovement VAR_0x8008, BerryBlender_Movement_BlendLeaderWalkInPlace
+	waitmovement LOCALID_NONE
+	goto LilycoveCity_ContestLobby_EventScript_AskToBlendWithNPCs
+	end
+
+BerryBlender_EventScript_AskToBlendWithNPCs::
+LilycoveCity_ContestLobby_EventScript_AskToBlendWithNPCs::
+SlateportCity_ContestLobby_EventScript_AskToBlendWithNPCs::
+VerdanturfTown_ContestLobby_EventScript_AskToBlendWithNPCs::
+	lockall
+	msgbox BerryBlender_Text_WantToMakePokeblocks, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, BerryBlender_EventScript_TryUseBerryBlender
+	goto_if_eq VAR_RESULT, NO, BerryBlender_EventScript_DeclineBlender
+	end
+
+BerryBlender_EventScript_TryUseBerryBlender::
+	checkitem ITEM_POKEBLOCK_CASE, 1
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_BlenderNoCase
+	specialvar VAR_RESULT, PlayerHasBerries
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_BlenderNoBerries
+	msgbox BerryBlender_Text_Excellent, MSGBOX_DEFAULT
+	specialvar VAR_RESULT, GetFirstFreePokeblockSlot
+	goto_if_ne VAR_RESULT, -1, BerryBlender_EventScript_UseBerryBlender
+	goto_if_eq VAR_RESULT, -1, BerryBlender_EventScript_BlenderCaseFull
+	end
+
+BerryBlender_EventScript_DeclineBlender::
+	msgbox BerryBlender_Text_MadeOldTimerSad, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_UseBerryBlender::
+	msgbox BerryBlender_Text_KnowHowToMakePokeblocks, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, BerryBlender_EventScript_StartBlender
+	goto_if_eq VAR_RESULT, NO, BerryBlender_EventScript_ExplainBlending
+	end
+
+BerryBlender_EventScript_BlenderNoBerries::
+	msgbox BerryBlender_Text_DontHaveAnyBerries, MSGBOX_DEFAULT
+	dotimebasedevents
+	goto_if_set FLAG_DAILY_CONTEST_LOBBY_RECEIVED_BERRY, BerryBlender_EventScript_BlenderNoSpareBerries
+	goto BerryBlender_EventScript_BlenderGiveSpareBerry
+	end
+
+BerryBlender_EventScript_ExplainBlending::
+	msgbox BerryBlender_Text_ExplainBerryBlending, MSGBOX_DEFAULT
+	goto BerryBlender_EventScript_StartBlender
+	end
+
+BerryBlender_EventScript_StartBlender::
+	msgbox BerryBlender_Text_LetsBerryBlender, MSGBOX_DEFAULT
+	goto BerryBlender_EventScript_DoBerryBlending
+	end
+
+BerryBlender_EventScript_DoBerryBlending:
+	copyvar VAR_0x8004, NUM_OPPONENTS
+	fadescreen FADE_TO_BLACK
+	special DoBerryBlending
+	releaseall
+	end
+
+BerryBlender_EventScript_BlenderNoSpareBerries::
+	msgbox BerryBlender_Text_DontHaveAnyBerriesToSpare, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_BlenderGiveSpareBerry::
+	msgbox BerryBlender_Text_CanHaveOneOfMyBerries, MSGBOX_DEFAULT
+	giveitem ITEM_PECHA_BERRY
+	setflag FLAG_DAILY_CONTEST_LOBBY_RECEIVED_BERRY
+	goto BerryBlender_EventScript_UseBerryBlender
+	end
+
+BerryBlender_EventScript_BlenderCaseFull::
+	msgbox BerryBlender_Text_PokeblockCaseIsFull, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_BlenderNoCase::
+	msgbox BerryBlender_Text_DontHavePokeblockCase, MSGBOX_DEFAULT
+	releaseall
+	end
+
+FallarborTown_ContestLobby_EventScript_Blender1ExpertM::
+	setvar VAR_0x8008, LOCALID_FALLARBOR_CONTEST_LOBBY_BLENDER_1_LEADER
+	goto BerryBlender_EventScript_ExpertMCheckGiveBerry
+	end
+
+SlateportCity_ContestLobby_EventScript_Blender2ExpertM::
+	setvar VAR_0x8008, LOCALID_CONTEST_LOBBY_BLENDER_2_LEADER
+	goto BerryBlender_EventScript_ExpertMCheckGiveBerry
+	end
+
+VerdanturfTown_ContestLobby_EventScript_Blender1ExpertM::
+	setvar VAR_0x8008, LOCALID_VERDANTURF_CONTEST_LOBBY_BLENDER_1_LEADER
+	goto BerryBlender_EventScript_ExpertMCheckGiveBerry
+	end
+
+BerryBlender_EventScript_Blender3ExpertM::
+	setvar VAR_0x8008, LOCALID_CONTEST_LOBBY_BLENDER_3_LEADER
+	goto BerryBlender_EventScript_ExpertMCheckGiveBerry
+	end
+
+BerryBlender_EventScript_ExpertMCheckGiveBerry:
+	lock
+	faceplayer
+	msgbox BerryBlender_Text_LoveMakingPokeblocks, MSGBOX_DEFAULT
+	specialvar VAR_RESULT, PlayerHasBerries
+	goto_if_eq VAR_RESULT, TRUE, BerryBlender_EventScript_ExpertMPlayerHasBerries
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_ExpertMNoBerries
+	end
+
+BerryBlender_EventScript_ExpertMPlayerHasBerries:
+	msgbox BerryBlender_Text_MakePokeblocksUsingBerryBlender, MSGBOX_DEFAULT
+	release
+	end
+
+BerryBlender_EventScript_ExpertMNoBerries:
+	dotimebasedevents
+	goto_if_set FLAG_DAILY_CONTEST_LOBBY_RECEIVED_BERRY, BerryBlender_EventScript_ExpertMNoSpareBerries
+	goto BerryBlender_EventScript_ExpertMGiveBerry
+	end
+
+BerryBlender_EventScript_ExpertMNoSpareBerries:
+	msgbox BerryBlender_Text_DontHaveAnyBerriesNoneToSpare, MSGBOX_DEFAULT
+	release
+	end
+
+BerryBlender_EventScript_ExpertMGiveBerry:
+	msgbox BerryBlender_Text_DontHaveAnyBerriesHaveOne, MSGBOX_DEFAULT
+	giveitem ITEM_PECHA_BERRY
+	setflag FLAG_DAILY_CONTEST_LOBBY_RECEIVED_BERRY
+	msgbox BerryBlender_Text_UseItToMakePokeblocksTogether, MSGBOX_DEFAULT
+	release
+	end
+
+BerryBlender_Movement_BlendLeaderWalkInPlace:
+	walk_in_place_faster_right
+	step_end
+
+FallarborTown_ContestLobby_EventScript_BerryBlenderLink::
+	goto BerryBlender_EventScript_BerryBlenderLink
+	end
+
+SlateportCity_ContestLobby_EventScript_BerryBlenderLink::
+	goto BerryBlender_EventScript_BerryBlenderLink
+	end
+
+VerdanturfTown_ContestLobby_EventScript_BerryBlenderLink::
+	goto BerryBlender_EventScript_BerryBlenderLink
+	end
+
+LilycoveCity_ContestLobby_EventScript_BerryBlenderLink::
+	goto BerryBlender_EventScript_BerryBlenderLink
+	end
+
+BerryBlender_EventScript_BerryBlenderLink::
+	lockall
+	specialvar VAR_RESULT, PlayerHasBerries
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_LinkBlenderNoBerries
+	checkitem ITEM_POKEBLOCK_CASE, 1
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_LinkBlenderNoCase
+	specialvar VAR_RESULT, GetFirstFreePokeblockSlot
+	goto_if_ne VAR_RESULT, -1, BerryBlender_EventScript_LinkBlenderSaveGame
+	goto_if_eq VAR_RESULT, -1, BerryBlender_EventScript_LinkBlenderCaseFull
+	end
+
+BerryBlender_EventScript_LinkBlenderSaveGame:
+	msgbox BerryBlender_Text_SaveGameBeforeBerryBlenderLink, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, BerryBlender_EventScript_TryDoLinkBlender
+	goto_if_eq VAR_RESULT, NO, BerryBlender_EventScript_CancelLinkBlender
+	end
+
+BerryBlender_EventScript_LinkBlenderNoBerries:
+	msgbox BerryBlender_Text_NoBerriesLink, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_TryDoLinkBlender:
+	call Common_EventScript_SaveGame
+	goto_if_eq VAR_RESULT, FALSE, BerryBlender_EventScript_CancelLinkBlender
+	message BerryBlender_Text_SearchingForFriends
+	waitmessage
+	special TryBerryBlenderLinkup
+	goto_if_eq VAR_RESULT, LINKUP_SUCCESS, BerryBlender_EventScript_SpawnLinkPartners
+	goto_if_eq VAR_RESULT, LINKUP_SOMEONE_NOT_READY, BerryBlender_EventScript_CloseLinkNotReady
+	goto_if_eq VAR_RESULT, LINKUP_DIFF_SELECTIONS, BerryBlender_EventScript_CloseLinkDifferentSelections
+	goto_if_eq VAR_RESULT, LINKUP_FAILED, BerryBlender_EventScript_CloseLink
+	goto_if_eq VAR_RESULT, LINKUP_CONNECTION_ERROR, BerryBlender_EventScript_LinkError
+	end
+
+BerryBlender_EventScript_TwoPlayerLink:
+	msgbox BerryBlender_Text_Player1Arrived, MSGBOX_DEFAULT
+	goto BerryBlender_EventScript_DoLinkBerryBlending
+	end
+
+BerryBlender_EventScript_ThreePlayerLink:
+	msgbox BerryBlender_Text_Player1And2Arrived, MSGBOX_DEFAULT
+	goto BerryBlender_EventScript_DoLinkBerryBlending
+	end
+
+BerryBlender_EventScript_FourPlayerLink:
+	msgbox BerryBlender_Text_AllPlayersArrived, MSGBOX_DEFAULT
+	goto BerryBlender_EventScript_DoLinkBerryBlending
+	end
+
+BerryBlender_EventScript_DoLinkBerryBlending:
+	setvar VAR_0x8004, 0  @ number of opponents, 0 indicates Link
+	fadescreen FADE_TO_BLACK
+	removeobject LOCALID_BERRY_BLENDER_PLAYER_END
+	removeobject LOCALID_BERRY_BLENDER_PLAYER_END - 1
+	removeobject LOCALID_BERRY_BLENDER_PLAYER_END - 2
+	removeobject LOCALID_BERRY_BLENDER_PLAYER_END - 3
+	special DoBerryBlending
+	releaseall
+	end
+
+BerryBlender_EventScript_CancelLinkBlender:
+	releaseall
+	end
+
+BerryBlender_EventScript_LinkBlenderCaseFull:
+	msgbox BerryBlender_Text_PokeblockCaseIsFullLink, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_LinkBlenderNoCase:
+	msgbox BerryBlender_Text_DontHavePokeblockCaseLink, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_CloseLinkNotReady:
+	special CloseLink
+	msgbox Text_SomeoneIsNotReadyToLink, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_CloseLinkDifferentSelections:
+	special CloseLink
+	msgbox Text_PlayersMadeDifferentSelections, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_CloseLink:
+	special CloseLink
+	msgbox gText_PokeblockLinkCanceled, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_LinkError:
+	special CloseLink
+	msgbox Text_LinkErrorPleaseReset, MSGBOX_DEFAULT
+	releaseall
+	end
+
+BerryBlender_EventScript_SpawnLinkPartners:
+	fadescreen FADE_TO_BLACK
+	specialvar VAR_RESULT, GetLinkPartnerNames
+	copyvar VAR_0x8008, VAR_RESULT
+	copyvar VAR_0x8004, VAR_0x8008
+	special SpawnLinkPartnerObjectEvent
+	goto BerryBlender_EventScript_LinkPlayersArrived
+	end
+
+BerryBlender_EventScript_LinkPlayersArrived:
+	fadescreen FADE_FROM_BLACK
+	switch VAR_0x8008
+	case 2, BerryBlender_EventScript_TwoPlayerLink
+	case 3, BerryBlender_EventScript_ThreePlayerLink
+	case 4, BerryBlender_EventScript_FourPlayerLink
+	end

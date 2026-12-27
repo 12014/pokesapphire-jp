@@ -1,8 +1,8 @@
-SlateportCity_OceanicMuseum_1F_MapScripts:: @ 8155ACA
-	map_script MAP_SCRIPT_ON_TRANSITION, SlateportCity_OceanicMuseum_1F_MapScript1_OnTransition
+SlateportCity_OceanicMuseum_1F_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, SlateportCity_OceanicMuseum_1F_OnTransition
 	.byte 0
 
-SlateportCity_OceanicMuseum_1F_MapScript1_OnTransition:: @ 8155AD0
+SlateportCity_OceanicMuseum_1F_OnTransition::
 	.ifdef SAPPHIRE
 	setvar VAR_OBJ_GFX_ID_0, OBJ_EVENT_GFX_AQUA_MEMBER_F
 	setvar VAR_OBJ_GFX_ID_1, OBJ_EVENT_GFX_AQUA_MEMBER_M
@@ -12,193 +12,178 @@ SlateportCity_OceanicMuseum_1F_MapScript1_OnTransition:: @ 8155AD0
 	.endif
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant:: @ 8155ADB
+SlateportCity_OceanicMuseum_1F_EventScript_EntranceAttendant::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_PleaseEnjoyYourself, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFeeLeft:: @ 8155AE4
+SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFeeLeft::
 	lockall
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterLeft
 	goto SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFee
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFeeRight:: @ 8155AF5
+SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFeeRight::
 	lockall
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
 	goto SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFee
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFee:: @ 8155B06
+SlateportCity_OceanicMuseum_1F_EventScript_PayEntranceFee::
 	showmoneybox 0, 0
-	nop
 	msgbox SlateportCity_OceanicMuseum_1F_Text_WouldYouLikeToEnter, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_CheckMoneyForFee
+	goto_if_eq VAR_RESULT, YES, SlateportCity_OceanicMuseum_1F_EventScript_CheckMoneyForFee
 	closemessage
 	hidemoneybox 0, 0
-	applymovement LOCALID_PLAYER, SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter
 	releaseall
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_CheckMoneyForFee:: @ 8155B2D
-	checkmoney 50, 0
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_NotEnoughMoney
-	removemoney 50, 0
+SlateportCity_OceanicMuseum_1F_EventScript_CheckMoneyForFee::
+	checkmoney 50
+	goto_if_eq VAR_RESULT, FALSE, SlateportCity_OceanicMuseum_1F_EventScript_NotEnoughMoney
+	removemoney 50
 	updatemoneybox 0, 0
-	nop
 	msgbox SlateportCity_OceanicMuseum_1F_Text_PleaseEnjoyYourself, MSGBOX_DEFAULT
 	setvar VAR_SLATEPORT_MUSEUM_1F_STATE, 1
 	hidemoneybox 0, 0
 	releaseall
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_NotEnoughMoney:: @ 8155B5A
+SlateportCity_OceanicMuseum_1F_EventScript_NotEnoughMoney::
 	goto_if_unset FLAG_DELIVERED_DEVON_GOODS, SlateportCity_OceanicMuseum_1F_EventScript_AllowEntranceAnyway
 	msgbox SlateportCity_OceanicMuseum_1F_Text_NotEnoughMoney, MSGBOX_DEFAULT
 	closemessage
 	hidemoneybox 0, 0
-	applymovement LOCALID_PLAYER, SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter
 	releaseall
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_AllowEntranceAnyway:: @ 8155B7B
+SlateportCity_OceanicMuseum_1F_EventScript_AllowEntranceAnyway::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_CatchUpWithYourGroup, MSGBOX_DEFAULT
 	setvar VAR_SLATEPORT_MUSEUM_1F_STATE, 1
 	hidemoneybox 0, 0
 	releaseall
 	end
 
-SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter:: @ 8155B8D
+SlateportCity_OceanicMuseum_1F_Movement_PushPlayerBackFromCounter:
 	walk_down
 	step_end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt1:: @ 8155B8F
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt1::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_EvilTeamExistForGoodOfAll, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt2:: @ 8155B98
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt2::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_OurBossIsntHere, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt3:: @ 8155BA1
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt3::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_WouldStuffHereMakeMeRich, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt4:: @ 8155BAA
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt4::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_CanLearnForNefariousDeeds, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt5:: @ 8155BB3
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt5::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_RustboroBungled, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt6:: @ 8155BBC
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumGrunt6::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_DidntHaveMoney, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_WhirlpoolExperiment:: @ 8155BC5
+SlateportCity_OceanicMuseum_1F_EventScript_WhirlpoolExperiment::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_WhirlpoolExperiment, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_WaterfallExperiment:: @ 8155BCE
+SlateportCity_OceanicMuseum_1F_EventScript_WaterfallExperiment::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_WaterfallExperiment, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_OceanSoilDisplay:: @ 8155BD7
+SlateportCity_OceanicMuseum_1F_EventScript_OceanSoilDisplay::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_OceanSoilDisplay, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_BeachSandDisplay:: @ 8155BE0
+SlateportCity_OceanicMuseum_1F_EventScript_BeachSandDisplay::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_BeachSandDisplay, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact1:: @ 8155BE9
+SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact1::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_OceanicMinifact1, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact2:: @ 8155BF2
+SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact2::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_OceanicMinifact2, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact3:: @ 8155BFB
+SlateportCity_OceanicMuseum_1F_EventScript_OceanicMinifact3::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_OceanicMinifact3, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_FossilDisplay:: @ 8155C04
+SlateportCity_OceanicMuseum_1F_EventScript_FossilDisplay::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_FossilDisplay, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_DepthMeasuringMachine:: @ 8155C0D
+SlateportCity_OceanicMuseum_1F_EventScript_DepthMeasuringMachine::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_DepthMeasuringMachine, MSGBOX_SIGN
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron1:: @ 8155C16
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron1::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_LearnAboutSeaForBattling, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron2:: @ 8155C1F
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron2::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_SternIsRoleModel, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron3:: @ 8155C28
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron3::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_MustBePokemonWeDontKnow, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron4:: @ 8155C31
+SlateportCity_OceanicMuseum_1F_EventScript_MuseumPatron4::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_WantSeaPokemon, MSGBOX_NPC
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGrunt:: @ 8155C3A
+SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGrunt::
 	lock
 	faceplayer
 	delay 8
 	playse SE_PIN
-	applymovement 13, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 13, Common_Movement_Delay48
-	waitmovement 0
+	applywaitmovement LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT, Common_Movement_Delay48
 	msgbox SlateportCity_OceanicMuseum_1F_Text_RememberMeTakeThis, MSGBOX_DEFAULT
-	giveitem ITEM_TM46_THIEF
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_NoRoomForThief
-	setflag FLAG_RECEIVED_TM46
+	giveitem ITEM_TM_THIEF
+	goto_if_eq VAR_RESULT, FALSE, SlateportCity_OceanicMuseum_1F_EventScript_NoRoomForThief
+	setflag FLAG_RECEIVED_TM_THIEF
 	msgbox SlateportCity_OceanicMuseum_1F_Text_YouScrewedUpOurPlans, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_FACING, 2
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitNorth
-	compare VAR_FACING, 2
-	goto_if_ne SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitSouth
+	goto_if_eq VAR_FACING, DIR_NORTH, SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitNorth
+	goto_if_ne VAR_FACING, DIR_NORTH, SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitSouth
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitNorth:: @ 8155C98
-	applymovement 13, SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExitNorth
-	waitmovement 0
-	setflag FLAG_HIDE_SCARED_GRUNT_OCEANIC_MUSEUM
+SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitNorth::
+	applywaitmovement LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT, SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExitNorth
+	setflag FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_FAMILIAR_GRUNT
 	playse SE_EXIT
-	removeobject 13
+	removeobject LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT
 	release
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitSouth:: @ 8155CAD
-	applymovement 13, SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExit
-	waitmovement 0
-	setflag FLAG_HIDE_SCARED_GRUNT_OCEANIC_MUSEUM
+SlateportCity_OceanicMuseum_1F_EventScript_FamiliarGruntExitSouth::
+	applywaitmovement LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT, SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExit
+	setflag FLAG_HIDE_SLATEPORT_CITY_OCEANIC_MUSEUM_FAMILIAR_GRUNT
 	playse SE_EXIT
-	removeobject 13
+	removeobject LOCALID_OCEANIC_MUSEUM_FAMILIAR_GRUNT
 	release
 	end
 
-SlateportCity_OceanicMuseum_1F_EventScript_NoRoomForThief:: @ 8155CC2
+SlateportCity_OceanicMuseum_1F_EventScript_NoRoomForThief::
 	msgbox SlateportCity_OceanicMuseum_1F_Text_YouHaveToTakeThis, MSGBOX_DEFAULT
 	release
 	end
 
-SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExit:: @ 8155CCC
+SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExit:
 	face_down
 	walk_fast_down
 	walk_fast_down
@@ -207,7 +192,7 @@ SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExit:: @ 8155CCC
 	delay_8
 	step_end
 
-SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExitNorth:: @ 8155CD3
+SlateportCity_OceanicMuseum_1F_Movement_FamiliarGruntExitNorth:
 	walk_fast_right
 	walk_fast_down
 	walk_fast_down

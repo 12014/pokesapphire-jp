@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/rgb.h"
 #include "sprite.h"
 #include "palette.h"
 #include "task.h"
@@ -34,7 +35,8 @@ enum
     CRY_TEST_RELEASE,
     CRY_TEST_PROGRESS,
     CRY_TEST_CHORUS,
-    CRY_TEST_PRIORITY
+    CRY_TEST_PRIORITY,
+    CRY_TEST_COUNT
 };
 
 // minmax range enums
@@ -45,41 +47,38 @@ enum
 };
 
 extern struct ToneData gCryTable[];
-extern struct ToneData gCryTable2[];
+extern struct ToneData gCryTable_Reverse[];
 
-static EWRAM_DATA u8 sSoundCheckActive = 0;
-static EWRAM_DATA u8 sCryPlaying = 0;
-static EWRAM_DATA u8 sLastCryPlaying = 0;
+static EWRAM_DATA u8 sSoundCheckExtraSoundUpdates = 0;
+static EWRAM_DATA u8 sDriverTestIsCryPlaying = 0;
+static EWRAM_DATA u8 sDriverTestWasCryPlaying = 0;
 static EWRAM_DATA s8 sDriverTestSelection = 0;
-static EWRAM_DATA int sSoundTestParams[9] = {0};
-static EWRAM_DATA u8 sUseAlternateCryTable = 0;
-static EWRAM_DATA u8 sCryStereoEnabled = 0;
+static EWRAM_DATA int sSoundTestParams[CRY_TEST_COUNT] = {0};
+static EWRAM_DATA u8 sDriverTestReverseCry = 0;
+static EWRAM_DATA u8 sDriverTestStereo = 0;
 
-u16 gSoundTestCryNum;
-extern u8 gDexCryScreenState;
+COMMON_DATA struct MusicPlayerInfo *gSoundCheckCryPlayer = NULL;
 
-struct MusicPlayerInfo *sCurrentCryPlayer;
+COMMON_DATA u16 gSoundTestCryNum = 0;
 
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-
-void Task_InitSoundCheckMenu(u8);
-void HandleStatePlayInfoBGM(u8);
-void HandleTaskProcessSoundCheck(u8);
-void MainCallbackPaletteFadeCallback(u8);
-void HighlightSelectedWindow(u8);
-void PrintSoundNumber(u16, u16, u16);
-void HandleStateSoundIndex(const u8 *const, u16, u16);
-void Task_DrawDriverTestMenu(u8);
-void Task_ProcessDriverTestInput(u8);
-void AdjustSelectedDriverParam(s8);
+void Task_InitSoundCheckMenu(u8 taskId);
+void Task_DrawSoundCheckMenuValues(u8 taskId);
+void Task_ProcessSoundCheckInputAndScheduleRedraw(u8 taskId);
+void Task_ExitSoundCheckToTitleScreen(u8 taskId);
+void HighlightSelectedWindow(u8 windowType);
+void PrintSoundNumber(u16 soundIndex, u16 x, u16 y);
+void PrintSoundCheckName(const u8 *const string, u16 x, u16 y);
+void Task_DrawDriverTestMenu(u8 taskId);
+void Task_ProcessDriverTestInput(u8 taskId);
+void AdjustSelectedDriverParam(s8 delta);
 void PrintDriverTestMenuText(void);
-void HandleARR(u8, u8);
-void PrintSignedNumber(int, u16, u16, u8);
-void HandleRANGE(u8);
-void HandleSoundTestParams(u8);
-void PrintSignedNumberInitialize(void);
-void Task_InitCryTest(u8);
-void Task_ProcessCryTestInput(u8);
+void UpdateDriverTestCursor(u8 previousSelection, u8 newSelection);
+void PrintSignedNumber(int number, u16 x, u16 y, u8 digits);
+void Task_DrawSoundCheckPanTest(u8 taskId);
+void Task_ProcessSoundCheckPanTestInput(u8 taskId);
+void PrintSoundCheckPanTestValues(void);
+void Task_InitCryTest(u8 taskId);
+void Task_ProcessCryTestInput(u8 taskId);
 void PrintCryNumber(void);
 
 void CB2_SoundCheckMenu(void)
@@ -96,7 +95,7 @@ void VBlankCB_SoundCheckMenu(void)
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
 
-    if (sSoundCheckActive != 0)
+    if (sSoundCheckExtraSoundUpdates != 0)
     {
         m4aSoundMain();
         m4aSoundMain();
@@ -104,7 +103,11 @@ void VBlankCB_SoundCheckMenu(void)
     }
 }
 
-// unused
+#define tStartedBgmIndex data[3]
+#define tStartedSeIndex data[4]
+#define SOUND_CHECK_LAST_BGM_INDEX (MUS_VS_AQUA_MAGMA_LEADER - MUS_STOP)
+#define SOUND_CHECK_LAST_SE_INDEX SE_M_HYPER_BEAM2
+
 void CB2_StartSoundCheckMenu(void)
 {
     u8 taskId;
@@ -128,29 +131,29 @@ void CB2_StartSoundCheckMenu(void)
     ResetSpriteData();
     Text_LoadWindowTemplate(0);
     InitMenuWindow(6);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
     REG_WIN0H = WIN_RANGE(0, 0);
     REG_WIN0V = WIN_RANGE(0, 0);
     REG_WIN1H = WIN_RANGE(0, 0);
     REG_WIN1V = WIN_RANGE(0, 0);
-    REG_WININ = 0x1111;
-    REG_WINOUT = 0x31;
-    REG_BLDCNT = 0xE1;
+    REG_WININ = WININ_WIN0_BG0 | WININ_WIN0_OBJ | WININ_WIN1_BG0 | WININ_WIN1_OBJ;
+    REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR;
+    REG_BLDCNT = BLDCNT_TGT1_BG0 | BLDCNT_TGT1_BD | BLDCNT_EFFECT_DARKEN;
     REG_BLDALPHA = 0;
     REG_BLDY = 7;
-    REG_IE = 1; // could be a typo of REG_IME
-    REG_IE |= 1;
-    REG_DISPSTAT |= 8;
+    REG_IE = INTR_FLAG_VBLANK; // could be a typo of REG_IME
+    REG_IE |= INTR_FLAG_VBLANK;
+    REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
     SetVBlankCallback(VBlankCB_SoundCheckMenu);
     SetMainCallback2(CB2_SoundCheckMenu);
-    REG_DISPCNT = 0x7140;
+    REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
     taskId = CreateTask(Task_InitSoundCheckMenu, 0);
     gTasks[taskId].tWindowSelected = MUS_WINDOW;
     gTasks[taskId].tBgmIndex = 0;
     gTasks[taskId].tSeIndex = 0;
-    gTasks[taskId].data[3] = 0;
-    sSoundCheckActive = 0;
-    gTasks[taskId].data[3] = 0; // why?
+    gTasks[taskId].tStartedBgmIndex = 0;
+    sSoundCheckExtraSoundUpdates = FALSE;
+    gTasks[taskId].tStartedBgmIndex = 0; // Redundant reset. Was this meant for tStartedSeIndex?
     m4aSoundInit();
 }
 
@@ -175,26 +178,26 @@ void Task_InitSoundCheckMenu(u8 taskId)
         Menu_PrintText(seStr, 4, 13);
         Menu_PrintText(upDownStr, 14, 13);
         Menu_PrintText(driverStr, 14, 18);
-        gTasks[taskId].func = HandleStatePlayInfoBGM;
+        gTasks[taskId].func = Task_DrawSoundCheckMenuValues;
         REG_WIN0H = WIN_RANGE(17, 223);
         REG_WIN0V = WIN_RANGE(1, 31);
     }
 }
 
 // ideally this should be a multi Coords8 struct, but it wont match when its treated like a struct.
-static const u8 sSoundTestLabelPositions[] = { 1, 1, 1, 3, 1, 5, 1, 7, 1, 9, 1, 11, 1, 13, 1, 15, 1, 17 };
+static const u8 sDriverTestCursorCoords[] = { 1, 1, 1, 3, 1, 5, 1, 7, 1, 9, 1, 11, 1, 13, 1, 15, 1, 17 };
 
-static const u8 *const gBGMNames[];
-static const u8 *const gSENames[];
+static const u8 *const sBGMNames[];
+static const u8 *const sSENames[];
 
-void HandleStatePlayInfoBGM(u8 taskId) // Task_HandleDrawingSoundCheckMenuText
+void Task_DrawSoundCheckMenuValues(u8 taskId)
 {
     HighlightSelectedWindow(gTasks[taskId].tWindowSelected);
     PrintSoundNumber(gTasks[taskId].tBgmIndex + MUS_STOP, 7, 8); // print by BGM index
-    HandleStateSoundIndex(gBGMNames[gTasks[taskId].tBgmIndex], 11, 8);
+    PrintSoundCheckName(sBGMNames[gTasks[taskId].tBgmIndex], 11, 8);
     PrintSoundNumber(gTasks[taskId].tSeIndex, 7, 15);
-    HandleStateSoundIndex(gSENames[gTasks[taskId].tSeIndex], 11, 15);
-    gTasks[taskId].func = HandleTaskProcessSoundCheck;
+    PrintSoundCheckName(sSENames[gTasks[taskId].tSeIndex], 11, 15);
+    gTasks[taskId].func = Task_ProcessSoundCheckInputAndScheduleRedraw;
 }
 
 bool8 Task_ProcessSoundCheckMenuInput(u8 taskId)
@@ -205,7 +208,7 @@ bool8 Task_ProcessSoundCheckMenuInput(u8 taskId)
     }
     else if (JOY_NEW(L_BUTTON))
     {
-        gTasks[taskId].func = HandleRANGE;
+        gTasks[taskId].func = Task_DrawSoundCheckPanTest;
     }
     else if (JOY_NEW(START_BUTTON))
     {
@@ -213,97 +216,97 @@ bool8 Task_ProcessSoundCheckMenuInput(u8 taskId)
     }
     else if (JOY_NEW(A_BUTTON))
     {
-        if (gTasks[taskId].tWindowSelected != 0) // is playing?
+        if (gTasks[taskId].tWindowSelected != MUS_WINDOW) // Sound effect selected
         {
-            if (gTasks[taskId].data[4] != 0)
+            if (gTasks[taskId].tStartedSeIndex != 0)
             {
                 if (gTasks[taskId].tSeIndex != 0)
                 {
-                    m4aSongNumStop(gTasks[taskId].data[4]);
+                    m4aSongNumStop(gTasks[taskId].tStartedSeIndex);
                     m4aSongNumStart(gTasks[taskId].tSeIndex);
-                    gTasks[taskId].data[4] = gTasks[taskId].tSeIndex;
+                    gTasks[taskId].tStartedSeIndex = gTasks[taskId].tSeIndex;
                 }
                 else
                 {
-                    m4aSongNumStop(gTasks[taskId].data[4]);
-                    gTasks[taskId].data[4] = 0;
+                    m4aSongNumStop(gTasks[taskId].tStartedSeIndex);
+                    gTasks[taskId].tStartedSeIndex = 0;
                 }
             }
             else if (gTasks[taskId].tSeIndex != 0)
             {
                 m4aSongNumStart(gTasks[taskId].tSeIndex);
-                gTasks[taskId].data[4] = gTasks[taskId].tSeIndex;
+                gTasks[taskId].tStartedSeIndex = gTasks[taskId].tSeIndex;
             }
         }
         else
         {
-            if (gTasks[taskId].data[3] != 0)
+            if (gTasks[taskId].tStartedBgmIndex != 0)
             {
                 if (gTasks[taskId].tBgmIndex != 0)
                 {
-                    m4aSongNumStop(gTasks[taskId].data[3] + MUS_STOP);
+                    m4aSongNumStop(gTasks[taskId].tStartedBgmIndex + MUS_STOP);
                     m4aSongNumStart(gTasks[taskId].tBgmIndex + MUS_STOP);
-                    gTasks[taskId].data[3] = gTasks[taskId].tBgmIndex;
+                    gTasks[taskId].tStartedBgmIndex = gTasks[taskId].tBgmIndex;
                 }
                 else
                 {
-                    m4aSongNumStop(gTasks[taskId].data[3] + MUS_STOP);
-                    gTasks[taskId].data[3] = 0;
+                    m4aSongNumStop(gTasks[taskId].tStartedBgmIndex + MUS_STOP);
+                    gTasks[taskId].tStartedBgmIndex = 0;
                 }
             }
             else if (gTasks[taskId].tBgmIndex != 0)
             {
                 m4aSongNumStart(gTasks[taskId].tBgmIndex + MUS_STOP);
-                gTasks[taskId].data[3] = gTasks[taskId].tBgmIndex;
+                gTasks[taskId].tStartedBgmIndex = gTasks[taskId].tBgmIndex;
             }
         }
     }
     else if (JOY_NEW(B_BUTTON))
     {
         m4aSongNumStart(SE_SELECT);
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gTasks[taskId].func = MainCallbackPaletteFadeCallback;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_ExitSoundCheckToTitleScreen;
     }
-    else if (JOY_REPT(DPAD_UP))
+    else if (JOY_REPEAT(DPAD_UP))
     {
         gTasks[taskId].tWindowSelected ^= 1;
         return TRUE;
     }
-    else if (JOY_REPT(DPAD_DOWN))
+    else if (JOY_REPEAT(DPAD_DOWN))
     {
         gTasks[taskId].tWindowSelected ^= 1;
         return TRUE;
     }
-    else if (JOY_REPT(DPAD_RIGHT))
+    else if (JOY_REPEAT(DPAD_RIGHT))
     {
-        if (gTasks[taskId].tWindowSelected != 0)
+        if (gTasks[taskId].tWindowSelected != MUS_WINDOW)
         {
             if (gTasks[taskId].tSeIndex > 0)
                 gTasks[taskId].tSeIndex--;
             else
-                gTasks[taskId].tSeIndex = 247;
+                gTasks[taskId].tSeIndex = SOUND_CHECK_LAST_SE_INDEX;
         }
         else
         {
             if (gTasks[taskId].tBgmIndex > 0)
                 gTasks[taskId].tBgmIndex--;
             else
-                gTasks[taskId].tBgmIndex = 117;
+                gTasks[taskId].tBgmIndex = SOUND_CHECK_LAST_BGM_INDEX;
         }
         return TRUE;
     }
-    else if (JOY_REPT(DPAD_LEFT))
+    else if (JOY_REPEAT(DPAD_LEFT))
     {
-        if (gTasks[taskId].tWindowSelected != 0)
+        if (gTasks[taskId].tWindowSelected != MUS_WINDOW)
         {
-            if (gTasks[taskId].tSeIndex < 247)
+            if (gTasks[taskId].tSeIndex < SOUND_CHECK_LAST_SE_INDEX)
                 gTasks[taskId].tSeIndex++;
             else
                 gTasks[taskId].tSeIndex = 0;
         }
         else
         {
-            if (gTasks[taskId].tBgmIndex < 117)
+            if (gTasks[taskId].tBgmIndex < SOUND_CHECK_LAST_BGM_INDEX)
                 gTasks[taskId].tBgmIndex++;
             else
                 gTasks[taskId].tBgmIndex = 0;
@@ -312,22 +315,26 @@ bool8 Task_ProcessSoundCheckMenuInput(u8 taskId)
     }
     else if (JOY_HELD(SELECT_BUTTON))
     {
-        sSoundCheckActive = 1;
+        sSoundCheckExtraSoundUpdates = TRUE;
     }
     else
     {
-        sSoundCheckActive = 0;
+        sSoundCheckExtraSoundUpdates = FALSE;
     }
     return FALSE;
 }
 
-void HandleTaskProcessSoundCheck(u8 taskId)
+void Task_ProcessSoundCheckInputAndScheduleRedraw(u8 taskId)
 {
     if (Task_ProcessSoundCheckMenuInput(taskId) != FALSE)
-        gTasks[taskId].func = HandleStatePlayInfoBGM;
+        gTasks[taskId].func = Task_DrawSoundCheckMenuValues;
 }
 
-void MainCallbackPaletteFadeCallback(u8 taskId)
+#undef tStartedBgmIndex
+#undef tStartedSeIndex
+#undef SOUND_CHECK_LAST_BGM_INDEX
+
+void Task_ExitSoundCheckToTitleScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
@@ -352,42 +359,42 @@ void HighlightSelectedWindow(u8 windowType)
     }
 }
 
-void PrintSoundNumber(u16 soundIndex, u16 x, u16 y) // PrintSoundNumber ?
+void PrintSoundNumber(u16 soundIndex, u16 x, u16 y)
 {
     u8 i;
     u8 str[5];
-    bool8 someBool;
-    u8 divisorValue;
+    bool8 printedHundredsDigit;
+    u8 digitValue;
 
     for (i = 0; i < 3; i++)
-        str[i] = 0; // initialize array
+        str[i] = CHAR_SPACE; // initialize array
 
     str[3] = CHAR_ELLIPSIS;
     str[4] = EOS;
-    someBool = FALSE;
+    printedHundredsDigit = FALSE;
 
-    divisorValue = soundIndex / 100;
-    if (divisorValue)
+    digitValue = soundIndex / 100;
+    if (digitValue)
     {
-        str[0] = divisorValue + CHAR_0;
-        someBool = TRUE;
+        str[0] = digitValue + CHAR_0;
+        printedHundredsDigit = TRUE;
     }
 
-    divisorValue = (soundIndex % 100) / 10;
-    if (divisorValue || someBool)
-        str[1] = divisorValue + CHAR_0;
+    digitValue = (soundIndex % 100) / 10;
+    if (digitValue || printedHundredsDigit)
+        str[1] = digitValue + CHAR_0;
 
     str[2] = ((soundIndex % 100) % 10) + CHAR_0;
     Menu_PrintText(str, x, y);
 }
 
-void HandleStateSoundIndex(const u8 *const string, u16 x, u16 y)
+void PrintSoundCheckName(const u8 *const string, u16 x, u16 y)
 {
     u8 i;
     u8 str[11];
 
     for (i = 0; i <= 10; i++)
-        str[i] = 0; // format string.
+        str[i] = CHAR_SPACE; // format string.
 
     str[10] = EOS; // the above for loop formats the last element of the array unnecessarily.
 
@@ -397,7 +404,7 @@ void HandleStateSoundIndex(const u8 *const string, u16 x, u16 y)
     Menu_PrintText(str, x, y);
 }
 
-void Task_DrawDriverTestMenu(u8 taskId) // Task_DrawDriverTestMenu
+void Task_DrawDriverTestMenu(u8 taskId)
 {
     u8 bbackStr[] = _("Bぼたんで　もどる");
     u8 aplayStr[] = _("Aぼたんで　さいせい");
@@ -410,11 +417,11 @@ void Task_DrawDriverTestMenu(u8 taskId) // Task_DrawDriverTestMenu
     u8 progressStr[] = _("PROGRESS…");
     u8 chorusStr[] = _("CHORUS………");
     u8 priorityStr[] = _("PRIORITY…");
-u8 playingStr[] = _("さいせいちゆう…"); // Now playing.
-u8 reverseStr[] = _("はんてん…………"); // Reverse.
+    u8 playingStr[] = _("さいせいちゆう…"); // 再生中 (playing)
+    u8 reverseStr[] = _("はんてん…………"); // 反転 (reverse)
     u8 stereoStr[] = _("すてれお…………"); // stereo
 
-    REG_DISPCNT = 0x3140;
+    REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON;
     Menu_DrawStdWindowFrame(0, 0, 29, 19);
     Menu_PrintText(bbackStr, 19, 4);
     Menu_PrintText(aplayStr, 19, 2);
@@ -433,11 +440,11 @@ u8 reverseStr[] = _("はんてん…………"); // Reverse.
     REG_WIN0H = WIN_RANGE(0, DISPLAY_WIDTH);
     REG_WIN0V = WIN_RANGE(0, DISPLAY_HEIGHT);
     sDriverTestSelection = 0;
-    sCryPlaying = 0;
-    sLastCryPlaying = 0;
-    sCurrentCryPlayer = NULL;
-    sUseAlternateCryTable = 0;
-    sCryStereoEnabled = 1;
+    sDriverTestIsCryPlaying = FALSE;
+    sDriverTestWasCryPlaying = FALSE;
+    gSoundCheckCryPlayer = NULL;
+    sDriverTestReverseCry = FALSE;
+    sDriverTestStereo = TRUE;
     sSoundTestParams[CRY_TEST_VOICE] = 0;
     sSoundTestParams[CRY_TEST_VOLUME] = 120;
     sSoundTestParams[CRY_TEST_PANPOT] = 0;
@@ -448,7 +455,7 @@ u8 reverseStr[] = _("はんてん…………"); // Reverse.
     sSoundTestParams[CRY_TEST_CHORUS] = 0;
     sSoundTestParams[CRY_TEST_PRIORITY] = 2;
     PrintDriverTestMenuText();
-    HandleARR(0, 0);
+    UpdateDriverTestCursor(0, 0);
     gTasks[taskId].func = Task_ProcessDriverTestInput;
 }
 
@@ -456,71 +463,71 @@ void Task_ProcessDriverTestInput(u8 taskId)
 {
     if (JOY_NEW(B_BUTTON))
     {
-        REG_DISPCNT = 0x7140;
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         REG_WIN0H = WIN_RANGE(17, 223);
         REG_WIN0V = WIN_RANGE(1, 31);
         Menu_EraseWindowRect(0, 0, 29, 19);
         gTasks[taskId].func = Task_InitSoundCheckMenu;
         return;
     }
-    if (JOY_REPT(DPAD_UP)) // sSoundCheckMenuData001
+    if (JOY_REPEAT(DPAD_UP))
     {
-        u8 old = sDriverTestSelection;
+        u8 previousSelection = sDriverTestSelection;
 
         if(--sDriverTestSelection < 0)
-            sDriverTestSelection = 8;
-        HandleARR(old, sDriverTestSelection);
+            sDriverTestSelection = CRY_TEST_COUNT - 1;
+        UpdateDriverTestCursor(previousSelection, sDriverTestSelection);
         return;
     }
-    if (JOY_REPT(DPAD_DOWN)) // sSoundCheckMenuData002
+    if (JOY_REPEAT(DPAD_DOWN))
     {
-        u8 old = sDriverTestSelection;
+        u8 previousSelection = sDriverTestSelection;
 
-        if(++sDriverTestSelection > 8)
+        if(++sDriverTestSelection >= CRY_TEST_COUNT)
             sDriverTestSelection = 0;
-        HandleARR(old, sDriverTestSelection);
+        UpdateDriverTestCursor(previousSelection, sDriverTestSelection);
         return;
     }
-    if (JOY_NEW(START_BUTTON)) // sSoundCheckMenuData003
+    if (JOY_NEW(START_BUTTON))
     {
-        sUseAlternateCryTable ^= 1;
+        sDriverTestReverseCry ^= 1;
         PrintDriverTestMenuText();
         return;
     }
-    if (JOY_NEW(SELECT_BUTTON)) // sSoundCheckMenuData004
+    if (JOY_NEW(SELECT_BUTTON))
     {
-        sCryStereoEnabled ^= 1;
+        sDriverTestStereo ^= 1;
         PrintDriverTestMenuText();
-        SetPokemonCryStereo(sCryStereoEnabled);
+        SetPokemonCryStereo(sDriverTestStereo);
         return;
     }
-    if (JOY_REPT(R_BUTTON)) // sSoundCheckMenuData005
+    if (JOY_REPEAT(R_BUTTON))
     {
         AdjustSelectedDriverParam(10);
         PrintDriverTestMenuText();
         return;
     }
-    if (JOY_REPT(L_BUTTON)) // sSoundCheckMenuData006
+    if (JOY_REPEAT(L_BUTTON))
     {
         AdjustSelectedDriverParam(-10);
         PrintDriverTestMenuText();
         return;
     }
-    if (JOY_REPT(DPAD_LEFT)) // sSoundCheckMenuData007
+    if (JOY_REPEAT(DPAD_LEFT))
     {
         AdjustSelectedDriverParam(-1);
         PrintDriverTestMenuText();
         return;
     }
-    if (JOY_REPT(DPAD_RIGHT)) // sSoundCheckMenuData008
+    if (JOY_REPEAT(DPAD_RIGHT))
     {
         AdjustSelectedDriverParam(1);
         PrintDriverTestMenuText();
         return;
     }
-    if (JOY_NEW(A_BUTTON)) // sSoundCheckMenuData009
+    if (JOY_NEW(A_BUTTON))
     {
-        u8 divide, remaining;
+        u8 voiceBank, voiceIndex;
 
         SetPokemonCryVolume(sSoundTestParams[CRY_TEST_VOLUME]);
         SetPokemonCryPanpot(sSoundTestParams[CRY_TEST_PANPOT]);
@@ -531,47 +538,46 @@ void Task_ProcessDriverTestInput(u8 taskId)
         SetPokemonCryChorus(sSoundTestParams[CRY_TEST_CHORUS]);
         SetPokemonCryPriority(sSoundTestParams[CRY_TEST_PRIORITY]);
 
-        remaining = sSoundTestParams[CRY_TEST_VOICE] % 128;
-        divide = sSoundTestParams[CRY_TEST_VOICE] / 128;
+        voiceIndex = sSoundTestParams[CRY_TEST_VOICE] % 128;
+        voiceBank = sSoundTestParams[CRY_TEST_VOICE] / 128;
 
-        switch (divide)
+        switch (voiceBank)
         {
         case 0:
-            if (sUseAlternateCryTable)
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable2[(128 * 0) + remaining]);
+            if (sDriverTestReverseCry)
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable_Reverse[(128 * 0) + voiceIndex]);
             else
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 0) + remaining]);
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 0) + voiceIndex]);
             break;
         case 1:
-            if (sUseAlternateCryTable)
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable2[(128 * 1) + remaining]);
+            if (sDriverTestReverseCry)
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable_Reverse[(128 * 1) + voiceIndex]);
             else
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 1) + remaining]);
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 1) + voiceIndex]);
             break;
         case 2:
-            if (sUseAlternateCryTable)
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable2[(128 * 2) + remaining]);
+            if (sDriverTestReverseCry)
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable_Reverse[(128 * 2) + voiceIndex]);
             else
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 2) + remaining]);
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 2) + voiceIndex]);
             break;
         case 3:
-            if (sUseAlternateCryTable)
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable2[(128 * 3) + remaining]);
+            if (sDriverTestReverseCry)
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable_Reverse[(128 * 3) + voiceIndex]);
             else
-                sCurrentCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 3) + remaining]);
+                gSoundCheckCryPlayer = SetPokemonCryTone(&gCryTable[(128 * 3) + voiceIndex]);
             break;
         }
     }
 
-    // sSoundCheckMenuData010
-    if (sCurrentCryPlayer != NULL)
+    if (gSoundCheckCryPlayer != NULL)
     {
-        sCryPlaying = IsPokemonCryPlaying(sCurrentCryPlayer);
+        sDriverTestIsCryPlaying = IsPokemonCryPlaying(gSoundCheckCryPlayer);
 
-        if (sCryPlaying != sLastCryPlaying)
+        if (sDriverTestIsCryPlaying != sDriverTestWasCryPlaying)
             PrintDriverTestMenuText();
 
-        sLastCryPlaying = sCryPlaying;
+        sDriverTestWasCryPlaying = sDriverTestIsCryPlaying;
     }
 }
 
@@ -588,9 +594,9 @@ void AdjustSelectedDriverParam(s8 delta)
         0, 255,         // Release
         0, 65535,       // Progress
         -64, 63         // Chorus
-                        // Priority??? Why is it missing?
     };
 
+    // BUG: Priority is selectable, but its missing range makes the checks below read past paramRanges.
     sSoundTestParams[sDriverTestSelection] += delta;
 
     if (sSoundTestParams[sDriverTestSelection] > paramRanges[MULTI_DIM_ARR(sDriverTestSelection, B_16, MAX)])
@@ -611,21 +617,21 @@ void PrintDriverTestMenuText(void)
     PrintSignedNumber(sSoundTestParams[CRY_TEST_PROGRESS], 11, 13, 5);
     PrintSignedNumber(sSoundTestParams[CRY_TEST_CHORUS], 11, 15, 5);
     PrintSignedNumber(sSoundTestParams[CRY_TEST_PRIORITY], 11, 17, 5);
-    PrintSignedNumber(sCryPlaying, 27, 16, 1);
-    PrintSignedNumber(sUseAlternateCryTable, 27, 14, 1);
-    PrintSignedNumber(sCryStereoEnabled, 27, 12, 1);
+    PrintSignedNumber(sDriverTestIsCryPlaying, 27, 16, 1);
+    PrintSignedNumber(sDriverTestReverseCry, 27, 14, 1);
+    PrintSignedNumber(sDriverTestStereo, 27, 12, 1);
 }
 
-void HandleARR(u8 var1, u8 var2)
+void UpdateDriverTestCursor(u8 previousSelection, u8 newSelection)
 {
-    u8 str1[] = _("▶");
-    u8 str2[] = _("　");
+    u8 cursorText[] = _("▶");
+    u8 blankText[] = _("　");
 
-    Menu_PrintText(str2, sSoundTestLabelPositions[MULTI_DIM_ARR(var1, B_16, 0)], sSoundTestLabelPositions[MULTI_DIM_ARR(var1, B_16, 1)]);
-    Menu_PrintText(str1, sSoundTestLabelPositions[MULTI_DIM_ARR(var2, B_16, 0)], sSoundTestLabelPositions[MULTI_DIM_ARR(var2, B_16, 1)]);
+    Menu_PrintText(blankText, sDriverTestCursorCoords[MULTI_DIM_ARR(previousSelection, B_16, 0)], sDriverTestCursorCoords[MULTI_DIM_ARR(previousSelection, B_16, 1)]);
+    Menu_PrintText(cursorText, sDriverTestCursorCoords[MULTI_DIM_ARR(newSelection, B_16, 0)], sDriverTestCursorCoords[MULTI_DIM_ARR(newSelection, B_16, 1)]);
 }
 
-void PrintSignedNumber(int n, u16 x, u16 y, u8 digits)
+void PrintSignedNumber(int number, u16 x, u16 y, u8 digits)
 {
     int powersOfTen[6] =
     {
@@ -639,178 +645,193 @@ void PrintSignedNumber(int n, u16 x, u16 y, u8 digits)
     u8 str[8];
     s8 i;
     s8 negative;
-    s8 someVar2;
+    s8 printRemainingDigits;
 
     for (i = 0; i <= digits; i++)
         str[i] = CHAR_SPACE;
     str[digits + 1] = EOS;
 
     negative = FALSE;
-    if (n < 0)
+    if (number < 0)
     {
-        n = -n;
+        number = -number;
         negative = TRUE;
     }
 
     if (digits == 1)
-        someVar2 = TRUE;
+        printRemainingDigits = TRUE;
     else
-        someVar2 = FALSE;
+        printRemainingDigits = FALSE;
 
     for (i = digits - 1; i >= 0; i--)
     {
-        s8 d = n / powersOfTen[i];
+        s8 digit = number / powersOfTen[i];
 
-        if (d != 0 || someVar2 || i == 0)
+        if (digit != 0 || printRemainingDigits || i == 0)
         {
-            if (negative && !someVar2)
+            if (negative && !printRemainingDigits)
                 str[digits - i - 1] = CHAR_HYPHEN;
-            str[digits - i] = CHAR_0 + d;
-            someVar2 = TRUE;
+            str[digits - i] = CHAR_0 + digit;
+            printRemainingDigits = TRUE;
         }
-        n %= powersOfTen[i];
+        number %= powersOfTen[i];
     }
 
     Menu_PrintText(str, x, y);
 }
 
-static const s8 sSoundTestPanpotValues[5] = { 0x3F, 0x00, 0xC0, 0x7F, 0x80 };
+#define PAN_TEST_SOUND_INDEX CRY_TEST_VOICE
+#define PAN_TEST_PAN_OPTION CRY_TEST_PANPOT
+#define PAN_TEST_CURRENT_PAN CRY_TEST_CHORUS
+#define PAN_TEST_SWEEP_ENABLED CRY_TEST_PROGRESS
+#define PAN_TEST_SWEEP_DELAY CRY_TEST_RELEASE
+#define PAN_TEST_SWEEP_LR 127
+#define PAN_TEST_SWEEP_RL (-128)
 
-void HandleRANGE(u8 taskId)
+static const s8 sPanTestPanpotOptions[] = { 0x3F, 0x00, 0xC0, PAN_TEST_SWEEP_LR, PAN_TEST_SWEEP_RL };
+
+void Task_DrawSoundCheckPanTest(u8 taskId)
 {
     u8 seStr[] = _("SE");
     u8 panStr[] = _("PAN");
     u8 playingStr[] = _("さいせいちゆう…");
 
-    REG_DISPCNT = 0x3140;
+    REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON;
     Menu_DrawStdWindowFrame(0, 0, 29, 19);
     Menu_PrintText(seStr, 3, 2);
     Menu_PrintText(panStr, 3, 4);
     Menu_PrintText(playingStr, 3, 8);
     REG_WIN0H = WIN_RANGE(0, DISPLAY_WIDTH);
     REG_WIN0V = WIN_RANGE(0, DISPLAY_HEIGHT);
-    sSoundTestParams[CRY_TEST_VOICE] = 1;
-    sSoundTestParams[CRY_TEST_PANPOT] = 0;
-    sSoundTestParams[CRY_TEST_CHORUS] = 0;
-    sSoundTestParams[CRY_TEST_PROGRESS] = 0;
-    sSoundTestParams[CRY_TEST_RELEASE] = 0;
-    PrintSignedNumberInitialize();
-    gTasks[taskId].func = HandleSoundTestParams;
+    sSoundTestParams[PAN_TEST_SOUND_INDEX] = 1;
+    sSoundTestParams[PAN_TEST_PAN_OPTION] = 0;
+    sSoundTestParams[PAN_TEST_CURRENT_PAN] = 0;
+    sSoundTestParams[PAN_TEST_SWEEP_ENABLED] = 0;
+    sSoundTestParams[PAN_TEST_SWEEP_DELAY] = 0;
+    PrintSoundCheckPanTestValues();
+    gTasks[taskId].func = Task_ProcessSoundCheckPanTestInput;
 }
 
-void HandleSoundTestParams(u8 taskId)
+void Task_ProcessSoundCheckPanTestInput(u8 taskId)
 {
-    PrintSignedNumberInitialize();
-    if (sSoundTestParams[CRY_TEST_PROGRESS])
+    PrintSoundCheckPanTestValues();
+    if (sSoundTestParams[PAN_TEST_SWEEP_ENABLED])
     {
-        if (sSoundTestParams[CRY_TEST_RELEASE])
+        if (sSoundTestParams[PAN_TEST_SWEEP_DELAY])
         {
-            sSoundTestParams[CRY_TEST_RELEASE]--;
+            sSoundTestParams[PAN_TEST_SWEEP_DELAY]--;
         }
-        else // sSoundCheckMenuData011
+        else
         {
-            s8 panpot = sSoundTestPanpotValues[sSoundTestParams[CRY_TEST_PANPOT]];
-            if (panpot != -128)
+            s8 panpot = sPanTestPanpotOptions[sSoundTestParams[PAN_TEST_PAN_OPTION]];
+            if (panpot != PAN_TEST_SWEEP_RL)
             {
-                if (panpot == 127)
+                if (panpot == PAN_TEST_SWEEP_LR)
                 {
-                    sSoundTestParams[CRY_TEST_CHORUS] += 2;
-                    if (sSoundTestParams[CRY_TEST_CHORUS] < 63)
-                        SE12PanpotControl(sSoundTestParams[CRY_TEST_CHORUS]);
+                    sSoundTestParams[PAN_TEST_CURRENT_PAN] += 2;
+                    if (sSoundTestParams[PAN_TEST_CURRENT_PAN] < 63)
+                        SE12PanpotControl(sSoundTestParams[PAN_TEST_CURRENT_PAN]);
                 }
             }
-            else // sSoundCheckMenuData012
+            else
             {
-                sSoundTestParams[CRY_TEST_CHORUS] -= 2;
-                if (sSoundTestParams[CRY_TEST_CHORUS] > -64)
-                    SE12PanpotControl(sSoundTestParams[CRY_TEST_CHORUS]);
+                sSoundTestParams[PAN_TEST_CURRENT_PAN] -= 2;
+                if (sSoundTestParams[PAN_TEST_CURRENT_PAN] > -64)
+                    SE12PanpotControl(sSoundTestParams[PAN_TEST_CURRENT_PAN]);
             }
         }
     }
-     // sSoundCheckMenuData013
     if (JOY_NEW(B_BUTTON))
     {
-        REG_DISPCNT = 0x7140;
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         REG_WIN0H = WIN_RANGE(17, 223);
         REG_WIN0V = WIN_RANGE(1, 31);
         Menu_EraseWindowRect(0, 0, 29, 19);
         gTasks[taskId].func = Task_InitSoundCheckMenu;
         return;
     }
-    if (JOY_NEW(A_BUTTON)) // sSoundCheckMenuData014
+    if (JOY_NEW(A_BUTTON))
     {
-        s8 panpot = sSoundTestPanpotValues[sSoundTestParams[CRY_TEST_PANPOT]];
-        if (panpot != -128)
+        s8 panpot = sPanTestPanpotOptions[sSoundTestParams[PAN_TEST_PAN_OPTION]];
+        if (panpot != PAN_TEST_SWEEP_RL)
         {
-            if (panpot == 127)
+            if (panpot == PAN_TEST_SWEEP_LR)
             {
-                PlaySE12WithPanning(sSoundTestParams[CRY_TEST_VOICE], -64);
-                sSoundTestParams[CRY_TEST_CHORUS] = -64;
-                sSoundTestParams[CRY_TEST_PROGRESS] = 1;
-                sSoundTestParams[CRY_TEST_RELEASE] = 30;
+                PlaySE12WithPanning(sSoundTestParams[PAN_TEST_SOUND_INDEX], -64);
+                sSoundTestParams[PAN_TEST_CURRENT_PAN] = -64;
+                sSoundTestParams[PAN_TEST_SWEEP_ENABLED] = 1;
+                sSoundTestParams[PAN_TEST_SWEEP_DELAY] = 30;
                 return;
             }
         }
-        else // sSoundCheckMenuData015
+        else
         {
-            PlaySE12WithPanning(sSoundTestParams[CRY_TEST_VOICE], 63);
-            sSoundTestParams[CRY_TEST_CHORUS] = 63;
-            sSoundTestParams[CRY_TEST_PROGRESS] = 1;
-            sSoundTestParams[CRY_TEST_RELEASE] = 30;
+            PlaySE12WithPanning(sSoundTestParams[PAN_TEST_SOUND_INDEX], 63);
+            sSoundTestParams[PAN_TEST_CURRENT_PAN] = 63;
+            sSoundTestParams[PAN_TEST_SWEEP_ENABLED] = 1;
+            sSoundTestParams[PAN_TEST_SWEEP_DELAY] = 30;
             return;
         }
-        // sSoundCheckMenuData016
-        PlaySE12WithPanning(sSoundTestParams[CRY_TEST_VOICE], panpot);
-        sSoundTestParams[CRY_TEST_PROGRESS] = 0;
+        PlaySE12WithPanning(sSoundTestParams[PAN_TEST_SOUND_INDEX], panpot);
+        sSoundTestParams[PAN_TEST_SWEEP_ENABLED] = 0;
         return;
     }
-    if (JOY_NEW(L_BUTTON)) // sSoundCheckMenuData017
+    if (JOY_NEW(L_BUTTON))
     {
-        sSoundTestParams[CRY_TEST_PANPOT]++;
-        if (sSoundTestParams[CRY_TEST_PANPOT] > 4)
-            sSoundTestParams[CRY_TEST_PANPOT] = 0;
+        sSoundTestParams[PAN_TEST_PAN_OPTION]++;
+        if (sSoundTestParams[PAN_TEST_PAN_OPTION] >= (int)ARRAY_COUNT(sPanTestPanpotOptions))
+            sSoundTestParams[PAN_TEST_PAN_OPTION] = 0;
     }
-    if (JOY_NEW(R_BUTTON)) // sSoundCheckMenuData018
+    if (JOY_NEW(R_BUTTON))
     {
-        sSoundTestParams[CRY_TEST_PANPOT]--;
-        if (sSoundTestParams[CRY_TEST_PANPOT] < 0)
-            sSoundTestParams[CRY_TEST_PANPOT] = 4;
+        sSoundTestParams[PAN_TEST_PAN_OPTION]--;
+        if (sSoundTestParams[PAN_TEST_PAN_OPTION] < 0)
+            sSoundTestParams[PAN_TEST_PAN_OPTION] = ARRAY_COUNT(sPanTestPanpotOptions) - 1;
     }
-    if (JOY_REPT(DPAD_RIGHT)) // sSoundCheckMenuData019
+    if (JOY_REPEAT(DPAD_RIGHT))
     {
-        sSoundTestParams[CRY_TEST_VOICE]++;
-        if (sSoundTestParams[CRY_TEST_VOICE] > 247)
-            sSoundTestParams[CRY_TEST_VOICE] = 0;
+        sSoundTestParams[PAN_TEST_SOUND_INDEX]++;
+        if (sSoundTestParams[PAN_TEST_SOUND_INDEX] > SOUND_CHECK_LAST_SE_INDEX)
+            sSoundTestParams[PAN_TEST_SOUND_INDEX] = 0;
     }
-    else if (JOY_REPT(DPAD_LEFT)) // sSoundCheckMenuData020
+    else if (JOY_REPEAT(DPAD_LEFT))
     {
-        sSoundTestParams[CRY_TEST_VOICE]--;
-        if (sSoundTestParams[CRY_TEST_VOICE] < 0)
-            sSoundTestParams[CRY_TEST_VOICE] = 247;
+        sSoundTestParams[PAN_TEST_SOUND_INDEX]--;
+        if (sSoundTestParams[PAN_TEST_SOUND_INDEX] < 0)
+            sSoundTestParams[PAN_TEST_SOUND_INDEX] = SOUND_CHECK_LAST_SE_INDEX;
     }
 }
 
-void PrintSignedNumberInitialize(void)
+void PrintSoundCheckPanTestValues(void)
 {
     u8 lrStr[] = _("　　LR");
     u8 rlStr[] = _("　　RL");
 
-    PrintSignedNumber(sSoundTestParams[CRY_TEST_VOICE], 7, 2, 3);
+    PrintSignedNumber(sSoundTestParams[PAN_TEST_SOUND_INDEX], 7, 2, 3);
 
-    switch (sSoundTestPanpotValues[sSoundTestParams[CRY_TEST_PANPOT]])
+    switch (sPanTestPanpotOptions[sSoundTestParams[PAN_TEST_PAN_OPTION]])
     {
-    case 127:
+    case PAN_TEST_SWEEP_LR:
         Menu_PrintText(lrStr, 7, 4);
         break;
-    case -128:
+    case PAN_TEST_SWEEP_RL:
         Menu_PrintText(rlStr, 7, 4);
         break;
     default:
-        PrintSignedNumber(sSoundTestPanpotValues[sSoundTestParams[CRY_TEST_PANPOT]], 7, 4, 3);
+        PrintSignedNumber(sPanTestPanpotOptions[sSoundTestParams[PAN_TEST_PAN_OPTION]], 7, 4, 3);
         break;
     }
     PrintSignedNumber(IsSEPlaying(), 12, 8, 1);
 }
+
+#undef SOUND_CHECK_LAST_SE_INDEX
+#undef PAN_TEST_SOUND_INDEX
+#undef PAN_TEST_PAN_OPTION
+#undef PAN_TEST_CURRENT_PAN
+#undef PAN_TEST_SWEEP_ENABLED
+#undef PAN_TEST_SWEEP_DELAY
+#undef PAN_TEST_SWEEP_LR
+#undef PAN_TEST_SWEEP_RL
 
 #define SOUND_LIST_BGM \
 	X(MUS_STOP, "STOP") \
@@ -848,7 +869,7 @@ void PrintSignedNumberInitialize(void)
 	X(MUS_ABANDONED_SHIP, "DAN02") \
 	X(MUS_FORTREE, "MACHIーS3") \
 	X(MUS_BIRCH_LAB, "ODAMAKI") \
-	X(MUS_B_TOWER, "BーTOWER") \
+	X(MUS_B_TOWER_RS, "BーTOWER") \
 	X(MUS_ENCOUNTER_SWIMMER, "SWIMEYE") \
 	X(MUS_CAVE_OF_ORIGIN, "DAN03") \
 	X(MUS_OBTAIN_BERRY, "MEーKINOMI") \
@@ -873,7 +894,7 @@ void PrintSignedNumberInitialize(void)
 	X(MUS_MT_CHIMNEY, "TOZAN") \
 	X(MUS_ENCOUNTER_FEMALE, "GIRLEYE") \
 	X(MUS_LILYCOVE, "MINAMO") \
-	X(MUS_ROUTE111, "ASHROAD") \
+	X(MUS_DESERT, "ASHROAD") \
 	X(MUS_HELP, "EVENT0") \
 	X(MUS_UNDERWATER, "DEEPDEEP") \
 	X(MUS_VICTORY_TRAINER, "KACHI1") \
@@ -1188,7 +1209,7 @@ SOUND_LIST_BGM
 #undef X
 
 #define X(songId, name) sBGMName_##songId,
-static const u8 *const gBGMNames[] =
+static const u8 *const sBGMNames[] =
 {
 SOUND_LIST_BGM
 };
@@ -1200,7 +1221,7 @@ SOUND_LIST_SE
 #undef X
 
 #define X(songId, name) sSEName_##songId,
-static const u8 *const gSENames[] =
+static const u8 *const sSENames[] =
 {
 SOUND_LIST_SE
 };
@@ -1208,7 +1229,7 @@ SOUND_LIST_SE
 
 void Task_InitCryTest(u8 taskId)
 {
-    struct CryScreenWindow cryStruct, cryStruct2;
+    struct CryScreenWindow waveformWindow, meterWindow;
     u8 zero;
 
     Text_LoadWindowTemplate(0);
@@ -1217,41 +1238,43 @@ void Task_InitCryTest(u8 taskId)
     ResetSpriteData();
     FreeAllSpritePalettes();
 
-    cryStruct.charBase = 0x2000;
-    cryStruct.screenBase = 29;
-    cryStruct.paletteNo = 12;
-    cryStruct.yPos = 30;
-    cryStruct.xPos = 4;
+    waveformWindow.charBase = TILE_OFFSET_4BPP(0x100);
+    waveformWindow.screenBase = 29;
+    waveformWindow.paletteNo = 12;
+    waveformWindow.yPos = 30;
+    waveformWindow.xPos = 4;
 
-    zero = 0; // wtf?
+    zero = 0;
     gDexCryScreenState = 0;
 
-    while (LoadCryWaveformWindow(&cryStruct, 3) == FALSE)
+    while (LoadCryWaveformWindow(&waveformWindow, 3) == FALSE)
         ;
 
-    cryStruct2.charBase = 0;
-    cryStruct2.screenBase = 15;
-    cryStruct2.paletteNo = 13;
-    cryStruct2.xPos = 12;
-    cryStruct2.yPos = 12;
+    meterWindow.charBase = 0;
+    meterWindow.screenBase = 15;
+    meterWindow.paletteNo = 13;
+    meterWindow.xPos = 12;
+    meterWindow.yPos = 12;
 
-    zero = 0; // wtf?
+    zero = 0;
     gDexCryScreenState = 0;
 
-    while (ShowPokedexCryScreen(&cryStruct2, 2) == FALSE)
+    while (LoadCryMeter(&meterWindow, 2) == FALSE)
         ;
 
     Menu_DrawStdWindowFrame(0, 16, 5, 19);
     PrintCryNumber();
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
-    REG_BG2CNT = 0xF01;
-    REG_BG3CNT = 0x1D03;
-    REG_DISPCNT = 0x1d40;
+    REG_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(15);
+    REG_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(29);
+    REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     m4aMPlayFadeOutTemporarily(&gMPlayInfo_BGM, 2);
     gTasks[taskId].func = Task_ProcessCryTestInput;
 }
+
+#define SOUND_CHECK_MAX_CRY_NUMBER 384
 
 void Task_ProcessCryTestInput(u8 taskId)
 {
@@ -1265,21 +1288,21 @@ void Task_ProcessCryTestInput(u8 taskId)
     {
         StopCryAndClearCrySongs();
     }
-    if (JOY_REPT(DPAD_UP))
+    if (JOY_REPEAT(DPAD_UP))
     {
         if(--gSoundTestCryNum == 0)
-            gSoundTestCryNum = 384; // total species
+            gSoundTestCryNum = SOUND_CHECK_MAX_CRY_NUMBER; // Upper limit of the original sound check.
         PrintCryNumber();
     }
-    if (JOY_REPT(DPAD_DOWN))
+    if (JOY_REPEAT(DPAD_DOWN))
     {
-        if(++gSoundTestCryNum > 384)
+        if(++gSoundTestCryNum > SOUND_CHECK_MAX_CRY_NUMBER)
             gSoundTestCryNum = 1;
         PrintCryNumber();
     }
     if (JOY_NEW(B_BUTTON))
     {
-        REG_DISPCNT = 0x7140;
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         REG_WIN0H = WIN_RANGE(17, 223);
         REG_WIN0V = WIN_RANGE(1, 31);
         Menu_EraseWindowRect(0, 0, 29, 19);
@@ -1292,3 +1315,5 @@ void PrintCryNumber(void)
 {
     PrintSignedNumber(gSoundTestCryNum, 1, 17, 3);
 }
+
+#undef SOUND_CHECK_MAX_CRY_NUMBER

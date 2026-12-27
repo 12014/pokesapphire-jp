@@ -9,211 +9,233 @@
 #include "constants/opponents.h"
 #include "constants/region_map_sections.h"
 #include "text.h"
+#include "constants/characters.h"
 #include "string_util.h"
 
-void HandleDecompressPicFromTable(u8);
+struct TrainerEyesLeagueTrainer
+{
+    u16 opponentId;
+    mapsec_u16_t regionMapSectionId;
+};
 
-void HandleHasTrainerAlreadyBeen(void)
+static const struct TrainerEyesLeagueTrainer sTrainerEyesLeagueTrainers[TRAINER_EYES_LEAGUE_COUNT] = {
+    [TRAINER_EYES_ROXANNE]       = {TRAINER_ROXANNE,       MAPSEC_RUSTBORO_CITY},
+    [TRAINER_EYES_BRAWLY]        = {TRAINER_BRAWLY,        MAPSEC_DEWFORD_TOWN},
+    [TRAINER_EYES_WATTSON]       = {TRAINER_WATTSON,       MAPSEC_MAUVILLE_CITY},
+    [TRAINER_EYES_FLANNERY]      = {TRAINER_FLANNERY,      MAPSEC_LAVARIDGE_TOWN},
+    [TRAINER_EYES_NORMAN]        = {TRAINER_NORMAN,        MAPSEC_PETALBURG_CITY},
+    [TRAINER_EYES_WINONA]        = {TRAINER_WINONA,        MAPSEC_FORTREE_CITY},
+    [TRAINER_EYES_TATE_AND_LIZA] = {TRAINER_TATE_AND_LIZA, MAPSEC_MOSSDEEP_CITY},
+    [TRAINER_EYES_WALLACE]       = {TRAINER_WALLACE,       MAPSEC_SOOTOPOLIS_CITY},
+    [TRAINER_EYES_SIDNEY]        = {TRAINER_SIDNEY,        MAPSEC_EVER_GRANDE_CITY},
+    [TRAINER_EYES_PHOEBE]        = {TRAINER_PHOEBE,        MAPSEC_EVER_GRANDE_CITY},
+    [TRAINER_EYES_GLACIA]        = {TRAINER_GLACIA,        MAPSEC_EVER_GRANDE_CITY},
+    [TRAINER_EYES_DRAKE]         = {TRAINER_DRAKE,         MAPSEC_EVER_GRANDE_CITY},
+    [TRAINER_EYES_STEVEN]        = {TRAINER_STEVEN,        MAPSEC_EVER_GRANDE_CITY}
+};
+
+static void LoadTrainerEyesPortraitGfx(u8 loadId);
+
+void BuildTrainerEyesList(void)
 {
     u16 i;
 
-    gPokenavStructPtr->unkD158 = 0;
+    gPokenavState->numRegistered = 0;
 
-    for (i = 0; i < 56; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        if (HasTrainerAlreadyBeenFought(gTrainerEyeTrainers[i].opponentIDs[0]))
+        if (HasTrainerBeenFought(gRematchTable[i].trainerIds[0]))
         {
-            gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].opponentId = gTrainerEyeTrainers[i].opponentIDs[0];
-            gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].rematchTableIdx = i;
-            gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].rematchNo = gSaveBlock1.trainerRematches[i];
-            gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].regionMapSectionId = Overworld_GetMapHeaderByGroupAndId(gTrainerEyeTrainers[i].mapGroup, gTrainerEyeTrainers[i].mapNum)->regionMapSectionId;
-            gPokenavStructPtr->unkD158++;
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].opponentId = gRematchTable[i].trainerIds[0];
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].rematchTableIdx = i;
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].rematchNo = gSaveBlock1.trainerRematches[i];
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].regionMapSectionId = Overworld_GetMapHeaderByGroupAndId(gRematchTable[i].mapGroup, gRematchTable[i].mapNum)->regionMapSectionId;
+            gPokenavState->numRegistered++;
         }
     }
 
-    for (i = 0; i < 13; i++)
+    for (i = 0; i < ARRAY_COUNT(sTrainerEyesLeagueTrainers); i++)
     {
+        if (HasTrainerBeenFought(sTrainerEyesLeagueTrainers[i].opponentId))
         {
-            if (HasTrainerAlreadyBeenFought(sGymLeaderTrainersEye[i].opponentId))
-            {
-                gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].opponentId = sGymLeaderTrainersEye[i].opponentId;
-                gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].regionMapSectionId = sGymLeaderTrainersEye[i].regionMapSectionId;
-                gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].rematchNo = 0;
-                gPokenavStructPtr->trainersEye[gPokenavStructPtr->unkD158].rematchTableIdx = i + 0x38;
-                gPokenavStructPtr->unkD158++;
-            }
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].opponentId = sTrainerEyesLeagueTrainers[i].opponentId;
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].regionMapSectionId = sTrainerEyesLeagueTrainers[i].regionMapSectionId;
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].rematchNo = 0;
+            gPokenavState->trainerEyesEntries[gPokenavState->numRegistered].rematchTableIdx = i + REMATCH_TABLE_ENTRIES;
+            gPokenavState->numRegistered++;
         }
     }
 
-    gPokenavScroll->unk876C = 0;
-    gPokenavScroll->unk8770 = 0;
-    gPokenavScroll->unk876E = 0;
-    gPokenavScroll->unk8772 = gPokenavStructPtr->unkD158 <= 8 ? gPokenavStructPtr->unkD158 - 1 : 7;
-    gPokenavScroll->unk8774 = gPokenavStructPtr->unkD158 - 1;
-    gPokenavScroll->unk87C9 = gPokenavScroll->unk8774 < 8 ? 0 : 1;
+    gPokenavState->selectedIndexOffset = 0;
+    gPokenavState->windowTopIndex = 0;
+    gPokenavState->listSelectedIndex = 0;
+    gPokenavState->lastVisibleListIndex = gPokenavState->numRegistered <= POKENAV_LIST_ROWS ? gPokenavState->numRegistered - 1 : POKENAV_LIST_ROWS - 1;
+    gPokenavState->lastListIndex = gPokenavState->numRegistered - 1;
+    gPokenavState->hasListScrollArrows = gPokenavState->lastListIndex >= POKENAV_LIST_ROWS;
 }
 
-void HandlePokenavStateFunc122(void)
+void InitTrainerEyesPortrait(void)
 {
-    s32 r1 = 0;
-    gPokenavScroll->unk8fe9 = r1;
-    HandleDecompressPicFromTable(0);
-    gPokenavStructPtr->unkD15A = -72;
-    Pokenav_StateFunc122(0);
-    gPokenavScroll->unk87DC = gPokenavScroll->unk876E;
+    s32 initialLoadId = 0;
+    gPokenavState->loadId = initialLoadId;
+    LoadTrainerEyesPortraitGfx(0);
+    gPokenavState->trainerEyesPortraitXOffset = -72;
+    CreateOrUpdateTrainerEyesPortrait(0);
+    gPokenavState->currIndex = gPokenavState->listSelectedIndex;
 }
 
-void HandleDecompressPicFromTable(u8 a0)
+static void LoadTrainerEyesPortraitGfx(u8 loadId)
 {
-    u16 r1 = gPokenavStructPtr->trainersEye[gPokenavScroll->unk876E].opponentId;
-    u8 r6 = gTrainers[r1].trainerPic;
-    DecompressPicFromTable_2(&gTrainerFrontPicTable[r6], gTrainerFrontPicCoords[r6].coords, 1, gPokenavStructPtr->unk131E4, gPokenavStructPtr->unkD1E4[a0], r6);
-    LZ77UnCompWram(gTrainerFrontPicPaletteTable[r6].data, gPokenavStructPtr->unk0[a0]);
+    u16 trainerId = gPokenavState->trainerEyesEntries[gPokenavState->listSelectedIndex].opponentId;
+    u8 trainerPic = gTrainers[trainerId].trainerPic;
+    DecompressPicFromTable_2(&gTrainerFrontPicTable[trainerPic], gTrainerFrontPicCoords[trainerPic].size, 1, gPokenavState->spriteGfxScratchBuffer, gPokenavState->spriteGfxBuffers[loadId], trainerPic);
+    LZ77UnCompWram(gTrainerFrontPicPaletteTable[trainerPic].data, gPokenavState->portraitPaletteBuffers[loadId]);
 }
 
-bool8 IsPokenavStructPtr(void)
+bool8 SlideTrainerEyesPortraitIn(void)
 {
-    if (gPokenavStructPtr->unkD15A == 0)
+    if (gPokenavState->trainerEyesPortraitXOffset == 0)
     {
         return FALSE;
     }
-    if ((gPokenavStructPtr->unkD15A += 8) >= 0)
+    if ((gPokenavState->trainerEyesPortraitXOffset += 8) >= 0)
     {
-        gPokenavStructPtr->unkD15A = 0;
+        gPokenavState->trainerEyesPortraitXOffset = 0;
         return FALSE;
     }
     return TRUE;
 }
 
-bool8 IsPokenavStructPtrInitialize(void)
+bool8 SlideTrainerEyesPortraitOut(void)
 {
-    if (gPokenavStructPtr->unkD15A == -72)
+    if (gPokenavState->trainerEyesPortraitXOffset == -72)
     {
         return FALSE;
     }
-    if ((gPokenavStructPtr->unkD15A -= 8) <= -72)
+    if ((gPokenavState->trainerEyesPortraitXOffset -= 8) <= -72)
     {
-        gPokenavStructPtr->unkD15A = -72;
+        gPokenavState->trainerEyesPortraitXOffset = -72;
         return FALSE;
     }
     return TRUE;
 }
 
-void VBlankCB_WhiteBarsFade_Blend(void)
+void InitTrainerEyesRematchIconFlash(void)
 {
-    gPokenavStructPtr->unkD15E = 0;
-    gPokenavStructPtr->unkD15F = 0;
+    gPokenavState->rematchIconFlashFrameCounter = 0;
+    gPokenavState->rematchIconFlashPhase = 0;
     REG_BLDCNT = BLDCNT_TGT1_BG3 | BLDCNT_EFFECT_DARKEN;
     REG_BLDY = 0;
-    REG_WININ = 0x3F3F;
-    REG_WINOUT = 0x1F1F;
-    HandleStateStateInitialize(0);
+    REG_WININ = WININ_WIN0_ALL | WININ_WIN1_ALL;
+    REG_WINOUT = WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ;
+    SetTrainerEyesRematchIconWindow(FALSE);
 }
 
-void SetPokenavStructPtr(void)
+void UpdateTrainerEyesRematchIconFlash(void)
 {
-    if (++gPokenavStructPtr->unkD15E > 8)
+    if (++gPokenavState->rematchIconFlashFrameCounter > 8)
     {
-        gPokenavStructPtr->unkD15E = 0;
-        ++gPokenavStructPtr->unkD15F;
-        if (gPokenavStructPtr->unkD15F & 1)
+        gPokenavState->rematchIconFlashFrameCounter = 0;
+        ++gPokenavState->rematchIconFlashPhase;
+        if (gPokenavState->rematchIconFlashPhase & 1)
             REG_BLDY = 6;
         else
             REG_BLDY = 0;
     }
 }
 
-void HandleStateStateInitialize(bool8 a0)
+void SetTrainerEyesRematchIconWindow(bool8 singleRow)
 {
-    if (!a0)
+    if (!singleRow)
     {
-        REG_WIN0H = -0x1710;
-        REG_WIN0V = 0x888;
+        REG_WIN0H = WIN_RANGE(232, DISPLAY_WIDTH);
+        REG_WIN0V = WIN_RANGE(8, 136);
     }
     else
     {
-        REG_WIN0H = -0x1710;
-        REG_WIN0V = 0x818;
+        REG_WIN0H = WIN_RANGE(232, DISPLAY_WIDTH);
+        REG_WIN0V = WIN_RANGE(8, 24);
     }
 }
 
-void HandleStateStateUpdate(void)
+void StopTrainerEyesRematchIconFlash(void)
 {
-    REG_BLDCNT = 0;
+    REG_BLDCNT = BLDCNT_EFFECT_NONE;
     REG_BLDY = 0;
 }
 
-void HandleStringFillInitialize(u8 *arg0, u16 arg1)
+void BufferTrainerEyesListRowText(u8 *str, u16 index)
 {
-    const struct Trainer *trainer = &gTrainers[gPokenavStructPtr->trainersEye[arg1].opponentId];
+    const struct Trainer *trainer = &gTrainers[gPokenavState->trainerEyesEntries[index].opponentId];
 
-    if (arg1 < gPokenavStructPtr->unkD158)
+    if (index < gPokenavState->numRegistered)
     {
-        arg0[0] = 0;
-        arg0 = StringCopyPadded(arg0 + 1, gTrainerClassNames[trainer->trainerClass], 0, 10);
-        StringCopyPadded(arg0, trainer->trainerName, 0, 5);
+        str[0] = CHAR_SPACE;
+        str = StringCopyPadded(str + 1, gTrainerClassNames[trainer->trainerClass], CHAR_SPACE, 10);
+        StringCopyPadded(str, trainer->trainerName, CHAR_SPACE, 5);
     }
     else
     {
-        StringFill(&gPokenavScroll->unk8788[0], 0, 17);
+        StringFill(gPokenavState->pokenavTextBuffer, CHAR_SPACE, 17);
     }
 }
 
-void SetPokenavScroll(s8 a0)
+void ChangeTrainerEyesDetailSelection(s8 delta)
 {
-    gPokenavScroll->unk876E += a0;
-    if (gPokenavScroll->unk876E < 0)
+    gPokenavState->listSelectedIndex += delta;
+    if (gPokenavState->listSelectedIndex < 0)
     {
-        gPokenavScroll->unk876E = gPokenavScroll->unk8774;
+        gPokenavState->listSelectedIndex = gPokenavState->lastListIndex;
     }
-    if (gPokenavScroll->unk876E > gPokenavScroll->unk8774)
+    if (gPokenavState->listSelectedIndex > gPokenavState->lastListIndex)
     {
-        gPokenavScroll->unk876E = 0;
+        gPokenavState->listSelectedIndex = 0;
     }
-    gPokenavScroll->unkBC94 = a0;
-    gPokenavScroll->unk87DC = gPokenavScroll->unk876E;
-    gPokenavScroll->unk87DE = 0;
+    gPokenavState->detailSelectionDelta = delta;
+    gPokenavState->currIndex = gPokenavState->listSelectedIndex;
+    gPokenavState->helperState = 0;
 }
 
-bool8 IsPokenavScroll(void)
+bool8 UpdateTrainerEyesDetailSelection(void)
 {
-    switch (gPokenavScroll->unk87DE)
+    switch (gPokenavState->helperState)
     {
     case 0:
-        if (!IsPokenavStructPtrInitialize())
-            gPokenavScroll->unk87DE++;
+        if (!SlideTrainerEyesPortraitOut())
+            gPokenavState->helperState++;
         break;
     case 1:
-        HandleDecompressPicFromTable(0);
-        gPokenavScroll->unk87DE++;
+        LoadTrainerEyesPortraitGfx(0);
+        gPokenavState->helperState++;
         break;
     case 2:
-        Pokenav_StateFunc122(0);
-        gPokenavScroll->unk87DE++;
+        CreateOrUpdateTrainerEyesPortrait(0);
+        gPokenavState->helperState++;
         break;
     case 3:
-        HandleStringFillInitialize(gPokenavScroll->unk8788, gPokenavScroll->unk876E);
-        Pokenav_StateFunc172(gPokenavScroll->unk8788);
-        Pokenav_StateFunc065();
-        Pokenav_StateFunc045(gPokenavScroll->unk876E);
-        gPokenavScroll->unk87DE++;
+        BufferTrainerEyesListRowText(gPokenavState->pokenavTextBuffer, gPokenavState->listSelectedIndex);
+        UpdateTrainerEyesNameSprites(gPokenavState->pokenavTextBuffer);
+        RedrawSelectedTrainerEyesListRow();
+        PrintTrainerEyesLocation(gPokenavState->listSelectedIndex);
+        gPokenavState->helperState++;
         break;
     case 4:
         LoadTrainerEyesDescriptionLines();
-        gPokenavScroll->unkBC95 = 0;
-        gPokenavScroll->unk87DE++;
+        gPokenavState->trainerEyesDetailDrawCount = 0;
+        gPokenavState->helperState++;
         // fallthrough
     case 5:
-        if (gPokenavScroll->unkBC95 < 2){
-            Pokenav_StateFunc059();
-            gPokenavScroll->unkBC95++;
+        if (gPokenavState->trainerEyesDetailDrawCount < 2)
+        {
+            PrintTrainerEyesDescriptionStep();
+            gPokenavState->trainerEyesDetailDrawCount++;
             break;
         }
-        gPokenavScroll->unk87DE++;
+        gPokenavState->helperState++;
         // fallthrough
     case 6:
-        if (!IsPokenavStructPtr() && !Pokenav_StateFunc059())
-            gPokenavScroll->unk87DE++;
+        if (!SlideTrainerEyesPortraitIn() && !PrintTrainerEyesDescriptionStep())
+            gPokenavState->helperState++;
         break;
     default:
         return FALSE;
@@ -222,8 +244,10 @@ bool8 IsPokenavScroll(void)
     return TRUE;
 }
 
-void GetTrainersEyePokenavScroll(u8 a0)
+// All Pokémon start with 1 sparkle (added by CreateConditionSparkleSprites), so the number here +1
+// is the total number of sparkles that appear
+void CalculateNumAdditionalSparkles(u8 monIndex)
 {
-    u8 sheen = GetMonData(&gPlayerParty[a0], MON_DATA_SHEEN);
-    gPokenavScroll->unk8931[gPokenavScroll->unk8fe9] = sheen != 255 ? sheen / 29 : 9;
+    u8 sheen = GetMonData(&gPlayerParty[monIndex], MON_DATA_SHEEN);
+    gPokenavState->numSparkles[gPokenavState->loadId] = GET_NUM_CONDITION_SPARKLES(sheen);
 }

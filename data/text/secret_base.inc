@@ -1,39 +1,39 @@
-SecretBase_Text_AllDecorationsWillBeReturned: @ 81A38FB
+SecretBase_Text_AllDecorationsWillBeReturned:
 	.string "ひみつきちの　グッズは　すべて\n"
 	.string "パソコンに　もどります\p"
 	.string "それでも　よろしいですか？$"
 
-SecretBase_Text_WantToRegisterSecretBase: @ 81A3958
+SecretBase_Text_WantToRegisterSecretBase:
 	.string "{STR_VAR_1}の　ひみつきちを\n"
 	.string "とうろく　しますか？$"
 
-SecretBase_Text_AlreadyRegisteredDelete: @ 81A3982
+SecretBase_Text_AlreadyRegisteredDelete:
 	.string "すでに　とうろくされています\n"
 	.string "とうろくを　かいじょ　しますか？$"
 
-SecretBase_Text_TooManyBasesDeleteSome: @ 81A39C0
+SecretBase_Text_TooManyBasesDeleteSome:
 	.string "とうろく　できる　かずは\n"
 	.string "10かしょ　まで　です\p"
 	.string "どれか　かいじょ　すれば\n"
 	.string "とうろく　できます$"
 
-SecretBase_Text_RegistrationCompleted: @ 81A3A22
+SecretBase_Text_RegistrationCompleted:
 	.string "とうろく　しました！$"
 
-SecretBase_Text_DataUnregistered: @ 81A3A3A
+SecretBase_Text_DataUnregistered:
 	.string "とうろくを　かいじょ　しました！$"
 
-sSecretBaseData011: @ 81A3A56
+SecretBase_Text_ThereAreNoDecorations:
 	.string "もようがえグッズが　ありません‥$"
 
-SecretBase_Text_BootUpPC: @ 81A3A72
+SecretBase_Text_BootUpPC:
 	.string "{PLAYER}は\n"
 	.string "パソコンの　スイッチを　いれた！$"
 
-SecretBase_Text_WhatWouldYouLikeToDo: @ 81A3A87
+SecretBase_Text_WhatWouldYouLikeToDo:
 	.string "なにを　しますか？$"
 
-SecretBase_Text_RegistryInfo: @ 81A3AA2
+SecretBase_Text_RegistryInfo:
 	.string "とうろくした　ひみつきちは\n"
 	.string "あいてが　ひっこしを　しないかぎり\l"
 	.string "なくなる　ことは　ありません\p"
@@ -42,27 +42,27 @@ SecretBase_Text_RegistryInfo: @ 81A3AA2
 	.string "かわることが　あります\p"
 	.string "とうろくは　10かしょ　まで　できます{PAUSE_UNTIL_PRESS}$"
 
-SecretBase_Text_BattleTowerShield: @ 81A3B5B
+SecretBase_Text_BattleTowerShield:
 	.string "バトルタワーで　{STR_VAR_1}にん　かちぬいた\n"
 	.string "きねんの　{STR_VAR_2}の　たて$"
 
-SecretBase_Text_ToyTV: @ 81A3BA4
+SecretBase_Text_ToyTV:
 	.string "ほんもの　そっくりの　オモチャのテレビ\n"
 	.string "しらない　ひとが　みたら　まちがうかも！？$"
 
-SecretBase_Text_SeedotTV: @ 81A3BE8
+SecretBase_Text_SeedotTV:
 	.string "タネボー　みたいな　オモチャのテレビ\n"
 	.string "なんだか　ころがりだしそう！？$"
 
-SecretBase_Text_SkittyTV: @ 81A3C31
+SecretBase_Text_SkittyTV:
 	.string "エネコ　みたいな　オモチャのテレビ\n"
 	.string "なんだか　あるきだしそう！？$"
 
-sSecretBaseData012: @ 81A3C71
+SecretBase_Text_WouldYouLikeToMoveBases:
 	.string "ひみつきちは　ひとつしか　つくれません！\p"
 	.string "{STR_VAR_1}　にある\n"
 	.string "ひみつきちを　ひっこし　しますか？$"
 
-sSecretBaseData013: @ 81A3CC9
+SecretBase_Text_MovingCompletedUseSecretPower:
 	.string "ひっこし　かんりょう！\p"
 	.string "ひみつのちからを　つかいますか？$"

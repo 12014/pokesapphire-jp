@@ -1,6 +1,7 @@
 #include "global.h"
 #include "bard_music.h"
 #include "m4a.h"
+#include "constants/songs.h"
 
 enum
 {
@@ -11,123 +12,104 @@ enum
     BARD_SKIP_PITCH_UPDATE,
 };
 
-static const s16 sMusicPlayerSong00[] = { -768, 6144 };
-static const s16 sMusicPlayerSong01[] = { 2304, 6144 };
-static const s16 sMusicPlayerSong02[] = { 256, 6144 };
-static const s16 sMusicPlayerSong03[] = { 1024, 6144 };
-static const s16 sMusicPlayerSong04[] = { 2816, 6144 };
-static const s16 sMusicPlayerSong05[] = { -768, -256, 6144 };
-static const s16 sMusicPlayerSong06[] = { -768, 512, 6144 };
-static const s16 sMusicPlayerSong07[] = { 512, 1024, 6144 };
-static const s16 sMusicPlayerSong08[] = { 1536, 2048, 6144 };
-static const s16 sMusicPlayerSong09[] = { 2304, 2048, 6144 };
-static const s16 sMusicPlayerSong10[] = { -768, -256, -768, 6144 };
-static const s16 sMusicPlayerSong11[] = { 1024, -768, 1024, 6144 };
-static const s16 sMusicPlayerSong12[] = { 2304, 2048, 1536, 6144 };
-static const s16 sMusicPlayerSong13[] = { 256, 512, 1024, 6144 };
-static const s16 sMusicPlayerSong14[] = { 1536, 4096, 3328, 6144 };
-static const s16 sMusicPlayerSong15[] = { 1024, 2304, 1024, 2304, 6144 };
-static const s16 sMusicPlayerSong16[] = { 2304, 1024, 3328, 1024, 6144 };
-static const s16 sMusicPlayerSong17[] = { 256, 512, 1024, 1536, 6144 };
-static const s16 sMusicPlayerSong18[] = { 2048, 1536, 1024, 512, 6144 };
-static const s16 sMusicPlayerSong19[] = { 3840, 3328, 2816, 2560, 6144 };
-static const s16 sMusicPlayerSong20[] = { -768, -256, 256, 512, 1024, 6144 };
-static const s16 sMusicPlayerSong21[] = { 2304, 2048, 1536, 1024, 512, 6144 };
-static const s16 sMusicPlayerSong22[] = { 256, 1024, 2304, 1024, 256, 6144 };
-static const s16 sMusicPlayerSong23[] = { 2304, 1024, 2304, 1024, -768, 6144 };
-static const s16 sMusicPlayerSong24[] = { 2816, 2048, 1024, 1024, 1536, 6144 };
-static const s16 sMusicPlayerSong25[] = { -768, -256, 256, 512, 1024, 1536, 6144 };
-static const s16 sMusicPlayerSong26[] = { 2048, 1536, 1024, 512, 256, -256, 6144 };
-static const s16 sMusicPlayerSong27[] = { 256, 512, 1024, 256, 512, 4096, 6144 };
-static const s16 sMusicPlayerSong28[] = { 1024, -768, 2304, 1024, 2304, 1024, 6144 };
-static const s16 sMusicPlayerSong29[] = { 2048, 2304, 2048, 2304, 2048, 2304, 6144 };
-static const s16 sMusicPlayerSong30[] = { 512, 256, 512, 256, 512, 1024, 512, 6144 };
-static const s16 sMusicPlayerSong31[] = { 256, 256, -256, -256, -768, 1024, -768, 6144 };
-static const s16 sMusicPlayerSong32[] = { 2048, 2304, 2816, 3328, 3584, 3328, 2816, 6144 };
-static const s16 sMusicPlayerSong33[] = { 2048, 1536, 1024, 512, 3328, 2816, 2304, 6144 };
-static const s16 sMusicPlayerSong34[] = { 768, 1024, 1536, 2048, 1792, 2048, 1024, 6144 };
+#define PITCH_END 0x1800
 
-const s16 *const gBardSoundPitchTables[] =
-{
-    sMusicPlayerSong00,
-    sMusicPlayerSong01,
-    sMusicPlayerSong02,
-    sMusicPlayerSong03,
-    sMusicPlayerSong04,
-    sMusicPlayerSong05,
-    sMusicPlayerSong06,
-    sMusicPlayerSong07,
-    sMusicPlayerSong08,
-    sMusicPlayerSong09,
-    sMusicPlayerSong10,
-    sMusicPlayerSong11,
-    sMusicPlayerSong12,
-    sMusicPlayerSong13,
-    sMusicPlayerSong14,
-    sMusicPlayerSong15,
-    sMusicPlayerSong16,
-    sMusicPlayerSong17,
-    sMusicPlayerSong18,
-    sMusicPlayerSong19,
-    sMusicPlayerSong20,
-    sMusicPlayerSong21,
-    sMusicPlayerSong22,
-    sMusicPlayerSong23,
-    sMusicPlayerSong24,
-    sMusicPlayerSong25,
-    sMusicPlayerSong26,
-    sMusicPlayerSong27,
-    sMusicPlayerSong28,
-    sMusicPlayerSong29,
-    sMusicPlayerSong30,
-    sMusicPlayerSong31,
-    sMusicPlayerSong32,
-    sMusicPlayerSong33,
-    sMusicPlayerSong34,
+static const s16 sPitch1_0[] = { -0x300, PITCH_END };
+static const s16 sPitch1_1[] = { 0x0900, PITCH_END };
+static const s16 sPitch1_2[] = { 0x0100, PITCH_END };
+static const s16 sPitch1_3[] = { 0x0400, PITCH_END };
+static const s16 sPitch1_4[] = { 0x0b00, PITCH_END };
+
+static const s16 sPitch2_0[] = { -0x300, -0x100, PITCH_END };
+static const s16 sPitch2_1[] = { -0x300, 0x0200, PITCH_END };
+static const s16 sPitch2_2[] = { 0x0200, 0x0400, PITCH_END };
+static const s16 sPitch2_3[] = { 0x0600, 0x0800, PITCH_END };
+static const s16 sPitch2_4[] = { 0x0900, 0x0800, PITCH_END };
+
+static const s16 sPitch3_0[] = { -0x300, -0x100, -0x300, PITCH_END };
+static const s16 sPitch3_1[] = { 0x0400, -0x300, 0x0400, PITCH_END };
+static const s16 sPitch3_2[] = { 0x0900, 0x0800, 0x0600, PITCH_END };
+static const s16 sPitch3_3[] = { 0x0100, 0x0200, 0x0400, PITCH_END };
+static const s16 sPitch3_4[] = { 0x0600, 0x1000, 0x0d00, PITCH_END };
+
+static const s16 sPitch4_0[] = { 0x0400, 0x0900, 0x0400, 0x0900, PITCH_END };
+static const s16 sPitch4_1[] = { 0x0900, 0x0400, 0x0d00, 0x0400, PITCH_END };
+static const s16 sPitch4_2[] = { 0x0100, 0x0200, 0x0400, 0x0600, PITCH_END };
+static const s16 sPitch4_3[] = { 0x0800, 0x0600, 0x0400, 0x0200, PITCH_END };
+static const s16 sPitch4_4[] = { 0x0f00, 0x0d00, 0x0b00, 0x0a00, PITCH_END };
+
+static const s16 sPitch5_0[] = { -0x300, -0x100, 0x0100, 0x0200, 0x0400, PITCH_END };
+static const s16 sPitch5_1[] = { 0x0900, 0x0800, 0x0600, 0x0400, 0x0200, PITCH_END };
+static const s16 sPitch5_2[] = { 0x0100, 0x0400, 0x0900, 0x0400, 0x0100, PITCH_END };
+static const s16 sPitch5_3[] = { 0x0900, 0x0400, 0x0900, 0x0400, -0x300, PITCH_END };
+static const s16 sPitch5_4[] = { 0x0b00, 0x0800, 0x0400, 0x0400, 0x0600, PITCH_END };
+
+static const s16 sPitch6_0[] = { -0x300, -0x100, 0x0100, 0x0200, 0x0400, 0x0600, PITCH_END };
+static const s16 sPitch6_1[] = { 0x0800, 0x0600, 0x0400, 0x0200, 0x0100, -0x100, PITCH_END };
+static const s16 sPitch6_2[] = { 0x0100, 0x0200, 0x0400, 0x0100, 0x0200, 0x1000, PITCH_END };
+static const s16 sPitch6_3[] = { 0x0400, -0x300, 0x0900, 0x0400, 0x0900, 0x0400, PITCH_END };
+static const s16 sPitch6_4[] = { 0x0800, 0x0900, 0x0800, 0x0900, 0x0800, 0x0900, PITCH_END };
+
+static const s16 sPitch7_0[] = { 0x0200, 0x0100, 0x0200, 0x0100, 0x0200, 0x0400, 0x0200, PITCH_END };
+static const s16 sPitch7_1[] = { 0x0100, 0x0100, -0x100, -0x100, -0x300, 0x0400, -0x300, PITCH_END };
+static const s16 sPitch7_2[] = { 0x0800, 0x0900, 0x0b00, 0x0d00, 0x0e00, 0x0d00, 0x0b00, PITCH_END };
+static const s16 sPitch7_3[] = { 0x0800, 0x0600, 0x0400, 0x0200, 0x0d00, 0x0b00, 0x0900, PITCH_END };
+static const s16 sPitch7_4[] = { 0x0300, 0x0400, 0x0600, 0x0800, 0x0700, 0x0800, 0x0400, PITCH_END };
+
+// In practice only sPitch7_# below are used below.
+// BASE_PITCH_TABLE_INDEX is 30 by default, and this table is always indexed with (x + 30), where x is some value 0 - 4
+static const s16 *const sPitchTables[NUM_BARD_PITCH_TABLES_PER_SIZE * 7] = {
+    sPitch1_0, sPitch1_1, sPitch1_2, sPitch1_3, sPitch1_4,
+    sPitch2_0, sPitch2_1, sPitch2_2, sPitch2_3, sPitch2_4,
+    sPitch3_0, sPitch3_1, sPitch3_2, sPitch3_3, sPitch3_4,
+    sPitch4_0, sPitch4_1, sPitch4_2, sPitch4_3, sPitch4_4,
+    sPitch5_0, sPitch5_1, sPitch5_2, sPitch5_3, sPitch5_4,
+    sPitch6_0, sPitch6_1, sPitch6_2, sPitch6_3, sPitch6_4,
+    sPitch7_0, sPitch7_1, sPitch7_2, sPitch7_3, sPitch7_4
 };
 
 const s16 gBardSoundsByChar[480] =
 {
-    -2, 256, 25, 256, 26, 256, 27, 256, 28, 256, 29, 256,
-    25, 256, 26, 256, 27, 256, 28, 256, 29, 256, 25, 256,
-    26, 256, 27, 256, 28, 256, 29, 256, 25, 256, 26, 256,
-    27, 256, 28, 256, 29, 256, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, 25, 256, 26, 256, 27, 256, 28, 256,
-    29, 256, 25, 256, 26, 256, 27, 256, 28, 256, 29, 256,
-    25, 256, 27, 256, 29, 256, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, 25, 256, 29, 256, 30, 256, 25, 192,
-    26, 192, 27, 192, 28, 192, 29, 192, 25, 192, 27, 192,
-    29, 192, 25, 256, 26, 256, 27, 256, 28, 256, 29, 256,
-    25, 256, 26, 256, 27, 256, 28, 256, 29, 256, 25, 256,
-    26, 256, 27, 256, 28, 256, 29, 256, 25, 256, 26, 256,
-    27, 256, 28, 256, 29, 256, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, -2, 256, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, 25, 256, 26, 256, 27, 256, 28, 256,
-    29, 256, 25, 256, 26, 256, 27, 256, 28, 256, 29, 256,
-    25, 256, 26, 256, 27, 256, 28, 256, 29, 256, 25, 256,
-    26, 256, 27, 256, 28, 256, 29, 256, 25, 256, 26, 256,
-    27, 256, 28, 256, 29, 256, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, 25, 256, 27, 256, 29, 256, 25, 256,
-    26, 256, 27, 256, 28, 256, 29, 256, 25, 256, 29, 256,
-    30, 256, 25, 192, 26, 192, 27, 192, 28, 192, 29, 192,
-    25, 192, 27, 192, 29, 192, 25, 256, 26, 256, 27, 256,
-    28, 256, 29, 256, 25, 256, 26, 256, 27, 256, 28, 256,
-    29, 256, 25, 256, 26, 256, 27, 256, 28, 256, 29, 256,
-    25, 256, 26, 256, 27, 256, 28, 256, 29, 256, 25, 256,
-    26, 256, 27, 256, 28, 256, 29, 256, -2, 256, 28, 256,
-    26, 256, 26, 256, 25, 256, 26, 256, 29, 256, 29, 256,
-    25, 256, 25, 256, 27, 256, -2, 256, -2, 256, -2, 256,
+    -2, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256,
+    SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256,
+    SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256,
+    SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256,
+    SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256,
+    SE_A, 256, SE_U, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, SE_A, 256, SE_O, 256, SE_N, 256, SE_A, 192,
+    SE_I, 192, SE_U, 192, SE_E, 192, SE_O, 192, SE_A, 192, SE_U, 192,
+    SE_O, 192, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256,
+    SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256,
+    SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256,
+    SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, -2, 256, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256,
+    SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256,
+    SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256,
+    SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256,
+    SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, SE_A, 256, SE_U, 256, SE_O, 256, SE_A, 256,
+    SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256, SE_O, 256,
+    SE_N, 256, SE_A, 192, SE_I, 192, SE_U, 192, SE_E, 192, SE_O, 192,
+    SE_A, 192, SE_U, 192, SE_O, 192, SE_A, 256, SE_I, 256, SE_U, 256,
+    SE_E, 256, SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256,
+    SE_O, 256, SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256,
+    SE_A, 256, SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, SE_A, 256,
+    SE_I, 256, SE_U, 256, SE_E, 256, SE_O, 256, -2, 256, SE_E, 256,
+    SE_I, 256, SE_I, 256, SE_A, 256, SE_I, 256, SE_O, 256, SE_O, 256,
+    SE_A, 256, SE_A, 256, SE_U, 256, -2, 256, -2, 256, -2, 256,
     -1, 256, -2, 256, 0, 256, -2, 256, -2, 256, -2, 256,
-    -2, 256, -2, 256, -2, 256, 25, 256, -2, 256, -2, 256,
-    -2, 256, 28, 256, 26, 256, 26, 256, 26, 256, 26, 256,
-    28, 256, 26, 256, 28, 256, 25, 256, 28, 256, 28, 256,
-    28, 256, 28, 256, 28, 256, 29, 256, 26, 256, 27, 256,
-    25, 256, 28, 256, 26, 256, 27, 256, 27, 256, 25, 256,
-    28, 256, 25, 256, 28, 256, 28, 256, 26, 256, 26, 256,
-    26, 256, 26, 256, 28, 256, 26, 256, 28, 256, 25, 256,
-    28, 256, 28, 256, 28, 256, 28, 256, 28, 256, 29, 256,
-    26, 256, 27, 256, 25, 256, 28, 256, 26, 256, 27, 256,
-    27, 256, 25, 256, 28, 256, 25, 256, 28, 256, -2, 256,
+    -2, 256, -2, 256, -2, 256, SE_A, 256, -2, 256, -2, 256,
+    -2, 256, SE_E, 256, SE_I, 256, SE_I, 256, SE_I, 256, SE_I, 256,
+    SE_E, 256, SE_I, 256, SE_E, 256, SE_A, 256, SE_E, 256, SE_E, 256,
+    SE_E, 256, SE_E, 256, SE_E, 256, SE_O, 256, SE_I, 256, SE_U, 256,
+    SE_A, 256, SE_E, 256, SE_I, 256, SE_U, 256, SE_U, 256, SE_A, 256,
+    SE_E, 256, SE_A, 256, SE_E, 256, SE_E, 256, SE_I, 256, SE_I, 256,
+    SE_I, 256, SE_I, 256, SE_E, 256, SE_I, 256, SE_E, 256, SE_A, 256,
+    SE_E, 256, SE_E, 256, SE_E, 256, SE_E, 256, SE_E, 256, SE_O, 256,
+    SE_I, 256, SE_U, 256, SE_A, 256, SE_E, 256, SE_I, 256, SE_U, 256,
+    SE_U, 256, SE_A, 256, SE_E, 256, SE_A, 256, SE_E, 256, -2, 256,
 };
 
 void InitMusicPlayerWork(s16 *taskData, u16 phraseLength, u16 pitchTableIndex)
@@ -171,9 +153,9 @@ void UpdateMusicPlayerPitch(s16 *taskData)
     }
     else
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_SE1, 0xFFFF, (u16)taskData[BARD_SOUND_VOLUME]);
-        song = (s16 *)gBardSoundPitchTables[taskData[BARD_WORD_LENGTH_INDEX] * 5 + taskData[BARD_PITCH_TABLE_INDEX]];
-        m4aMPlayPitchControl(&gMPlayInfo_SE1, 0xFFFF, song[taskData[BARD_PITCH_STEP]]);
+        m4aMPlayVolumeControl(&gMPlayInfo_SE1, TRACKS_ALL, (u16)taskData[BARD_SOUND_VOLUME]);
+        song = (s16 *)sPitchTables[taskData[BARD_WORD_LENGTH_INDEX] * NUM_BARD_PITCH_TABLES_PER_SIZE + taskData[BARD_PITCH_TABLE_INDEX]];
+        m4aMPlayPitchControl(&gMPlayInfo_SE1, TRACKS_ALL, song[taskData[BARD_PITCH_STEP]]);
     }
     taskData[BARD_PITCH_STEP]++;
 }

@@ -1,446 +1,244 @@
-#ifndef GUARD_DATA_CONTEST_TEXT_TABLES_H
-#define GUARD_DATA_CONTEST_TEXT_TABLES_H
+#include "text/contest/effect_descriptions.h"
 
-#include "strings.h"
-
-const u8 ContestString_DescHighlyAppealing[] = _("たくさん　アピール　できる");
-const u8 ContestString_DescStartled1[] = _("この　アピールの　あと\nびっくり　しやすく　なってしまう");
-const u8 ContestString_DescGreatLock[] = _("すごいアピールに　なるが　このあと\nさいごまで　なにも　できなくなる");
-const u8 ContestString_DescRepeatable[] = _("つづけて　だしても　しんさいんに\nあきられずに　アピール　できる");
-const u8 ContestString_DescStartled2[] = _("ほかの　ポケモンに　おどかされても\n1ど　くらいは　がまんできる");
-const u8 ContestString_DescStartled3[] = _("ほかの　ポケモンに　おどかされても\nがまんできる");
-const u8 ContestString_DescStartled4[] = _("ほかの　ポケモンに　おどかされても\nすこし　くらいなら　がまんできる");
-const u8 ContestString_DescStartled5[] = _("この　わざを　だした　あとは\nあまり　びっくり　しなくなる");
-const u8 ContestString_DescStartled6[] = _("じぶんの　まえに　アピールした\nポケモンを　ちょっと　おどろかす");
-const u8 ContestString_DescStartled7[] = _("アピールが　おわっている　ポケモン\nみんなを　ちょっと　おどろかす");
-const u8 ContestString_DescStartled8[] = _("じぶんの　まえに　アピールした\nポケモンを　おどろかす");
-const u8 ContestString_DescStartled9[] = _("アピールが　おわっている　ポケモン\nみんなを　おどろかす");
-const u8 ContestString_DescStartled10[] = _("じぶんの　まえに　アピールした\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescStartled11[] = _("アピールが　おわっている　ポケモン\nみんなを　かなり　おどろかす");
-const u8 ContestString_DescStartled12[] = _("じぶんの　まえに　アピールした\nポケモンを　おどろかす");
-const u8 ContestString_DescStartled13[] = _("アピールが　おわっている　ポケモン\nみんなを　おどろかす");
-const u8 ContestString_DescAttentionShift[] = _("しんさいんの　ほかの　ポケモンへの\nちゅうもくを　そらすことが　できる");
-const u8 ContestString_DescStartled14[] = _("しんさいんに　ちゅうもく　されている\nポケモンを　とくに　おどろかす");
-const u8 ContestString_DescJamOthersMissTurn[] = _("みんなの　じゃまを　しまくって\nつぎの　アピールは　さんか　しない");
-const u8 ContestString_DescStartled15[] = _("おなじ　タイプの　アピールを　した\nポケモンを　とくに　おどろかす");
-const u8 ContestString_DescStartled16[] = _("かっこいい　アピールを　した\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescStartled17[] = _("うつくしい　アピールを　した\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescStartled18[] = _("かわいい　アピールを　した\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescStartled19[] = _("かしこい　アピールを　した\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescStartled20[] = _("たくましい　アピールを　した\nポケモンを　かなり　おどろかす");
-const u8 ContestString_DescNervousOne[] = _("このあと　アピールする　ポケモン\n1ひきを　きんちょう　させる");
-const u8 ContestString_DescNervousAllAfter[] = _("このあと　アピールする　ポケモン\nみんなを　きんちょう　させる");
-const u8 ContestString_DescConditionWorseBefore[] = _("アピールが　おわった　ポケモンの\nちょうしを　さげる");
-const u8 ContestString_DescStartled21[] = _("ちょうしの　いい　ポケモン\nみんなを　かなり　おどろかす");
-const u8 ContestString_DescGreatWhenFirst[] = _("1ばん　はじめに　アピールすると\nアピールが　すごく　うまくいく");
-const u8 ContestString_DescGreatWhenLast[] = _("1ばん　さいごに　アピールすると\nアピールが　すごく　うまくいく");
-const u8 ContestString_DescAppealGoodBeforeAll[] = _("それまでの　ポケモンの　アピールと\nおなじくらいの　アピールに　みせる");
-const u8 ContestString_DescAppealGoodBeforeOne[] = _("1つまえの　ポケモンの　アピールと\nおなじくらい　うまく　できる");
-const u8 ContestString_DescBetterWhenLater[] = _("みんなの　あとで　アピールするほど\nすごい　アピールに　みせられる");
-const u8 ContestString_DescAffectedByTiming[] = _("だすときに　よって　アピールの\nできぐあいが　いろいろと　かわる");
-const u8 ContestString_DescBetterWhenSameType[] = _("1つまえの　ポケモンの　アピールと\nタイプが　おなじなら　きにいられる");
-const u8 ContestString_DescBetterWhenDiffType[] = _("1つまえの　ポケモンの　アピールと\nタイプが　ちがうなら　きにいられる");
-const u8 ContestString_DescAffectedByFront[] = _("1つまえの　ポケモンの　アピールの\nうまさに　えいきょう　される");
-const u8 ContestString_DescConditionUp[] = _("アピールの　ちょうしが　あがる\nきんちょうも　しにくくなる");
-const u8 ContestString_DescAffectedByCondition[] = _("ちょうしが　いいときに　だすと\nアピールが　とても　うまくいく");
-const u8 ContestString_DescAppealEarlier[] = _("このつぎの　アピールを\nはじめの　ほうに　だすことが　できる");
-const u8 ContestString_DescAppealLater[] = _("このつぎの　アピールを\nおわりの　ほうに　だすことが　できる");
-const u8 ContestString_DescRandomOrderEasier[] = _("このつぎの　アピールの\nじゅんばんが　かわりやすく　なる");
-const u8 ContestString_DescRandomOrder[] = _("このつぎの　アピールの\nじゅんばんを　めちゃくちゃに　する");
-const u8 ContestString_DescAnyExcitement[] = _("どの　コンテストで　みせても\nかならず　もりあがる　アピール　");
-const u8 ContestString_DescStartled22[] = _("アピールが　うまくいった　ポケモン\nみんなを　かなり　おどろかす");
-const u8 ContestString_DescScaleWithExcitement[] = _("かいじょうが　もりあがっている　ほど\nアピールが　きにいられる");
-const u8 ContestString_DescStopExcitement[] = _("このアピールのあと　かいじょうが\nしばらく　もりあがらなく　なる");
-
-const u8 *const gContestEffectStrings[] = {
-    ContestString_DescHighlyAppealing,
-    ContestString_DescStartled1,
-    ContestString_DescGreatLock,
-    ContestString_DescRepeatable,
-    ContestString_DescStartled2,
-    ContestString_DescStartled3,
-    ContestString_DescStartled4,
-    ContestString_DescStartled5,
-    ContestString_DescStartled6,
-    ContestString_DescStartled7,
-    ContestString_DescStartled8,
-    ContestString_DescStartled9,
-    ContestString_DescStartled10,
-    ContestString_DescStartled11,
-    ContestString_DescStartled12,
-    ContestString_DescStartled13,
-    ContestString_DescAttentionShift,
-    ContestString_DescStartled14,
-    ContestString_DescJamOthersMissTurn,
-    ContestString_DescStartled15,
-    ContestString_DescStartled16,
-    ContestString_DescStartled17,
-    ContestString_DescStartled18,
-    ContestString_DescStartled19,
-    ContestString_DescStartled20,
-    ContestString_DescNervousOne,
-    ContestString_DescNervousAllAfter,
-    ContestString_DescConditionWorseBefore,
-    ContestString_DescStartled21,
-    ContestString_DescGreatWhenFirst,
-    ContestString_DescGreatWhenLast,
-    ContestString_DescAppealGoodBeforeAll,
-    ContestString_DescAppealGoodBeforeOne,
-    ContestString_DescBetterWhenLater,
-    ContestString_DescAffectedByTiming,
-    ContestString_DescBetterWhenSameType,
-    ContestString_DescBetterWhenDiffType,
-    ContestString_DescAffectedByFront,
-    ContestString_DescConditionUp,
-    ContestString_DescAffectedByCondition,
-    ContestString_DescAppealEarlier,
-    ContestString_DescAppealLater,
-    ContestString_DescRandomOrderEasier,
-    ContestString_DescRandomOrder,
-    ContestString_DescAnyExcitement,
-    ContestString_DescStartled22,
-    ContestString_DescScaleWithExcitement,
-    ContestString_DescStopExcitement,
-};
-
-const u8 ContestString_MoveRainDance[] = _("あまごい");
-const u8 ContestString_MoveRage[] = _("いかり");
-const u8 ContestString_MoveFocusEnergy[] = _("きあいだめ");
-const u8 ContestString_MoveHypnosis[] = _("さいみんじゅつ");
-const u8 ContestString_MoveSoftboiled[] = _("タマゴうみ");
-const u8 ContestString_MoveHornAttack[] = _("つのでつく");
-const u8 ContestString_MoveSwordsDance[] = _("つるぎのまい");
-const u8 ContestString_MoveConversion[] = _("テクスチャー");
-const u8 ContestString_MoveSunnyDay[] = _("にほんばれ");
-const u8 ContestString_MoveRest[] = _("ねむる");
-const u8 ContestString_MoveVicegrip[] = _("はさむ");
-const u8 ContestString_MoveDefenseCurl[] = _("まるくなる");
-const u8 ContestString_MoveLockOn[] = _("ロックオン");
-
-const u8 *const gContestStrings_UnreferencedTable1[] = {
-    ContestString_MoveRainDance,
-    ContestString_MoveRainDance,
-    ContestString_MoveRage,
-    ContestString_MoveFocusEnergy,
-    ContestString_MoveHypnosis,
-    ContestString_MoveSoftboiled,
-    ContestString_MoveHornAttack,
-    ContestString_MoveSwordsDance,
-    ContestString_MoveConversion,
-    ContestString_MoveSunnyDay,
-    ContestString_MoveRest,
-    ContestString_MoveVicegrip,
-    ContestString_MoveDefenseCurl,
-    ContestString_MoveLockOn,
-};
-
-const u8 ContestString_Cool[] = _("かっこいい");
-const u8 ContestString_Beauty[] = _("うつくしい");
-const u8 ContestString_Cute[] = _("かわいい");
-const u8 ContestString_Smart[] = _("かしこい");
-const u8 ContestString_Tough[] = _("たくましい");
-
-const u8 *const gContestCategoryNames[] =
+const u8 *const gContestEffectDescriptionPointers[] =
 {
-    ContestString_Cool,
-    ContestString_Beauty,
-    ContestString_Cute,
-    ContestString_Smart,
-    ContestString_Tough,
+    [CONTEST_EFFECT_HIGHLY_APPEALING]                      = gText_HighlyAppealingMove,
+    [CONTEST_EFFECT_USER_MORE_EASILY_STARTLED]             = gText_UserMoreEasilyStartled,
+    [CONTEST_EFFECT_GREAT_APPEAL_BUT_NO_MORE_MOVES]        = gText_GreatAppealButNoMoreToEnd,
+    [CONTEST_EFFECT_REPETITION_NOT_BORING]                 = gText_UsedRepeatedlyWithoutBoringJudge,
+    [CONTEST_EFFECT_AVOID_STARTLE_ONCE]                    = gText_AvoidStartledByOthersOnce,
+    [CONTEST_EFFECT_AVOID_STARTLE]                         = gText_AvoidStartledByOthers,
+    [CONTEST_EFFECT_AVOID_STARTLE_SLIGHTLY]                = gText_AvoidStartledByOthersLittle,
+    [CONTEST_EFFECT_USER_LESS_EASILY_STARTLED]             = gText_UserLessLikelyStartled,
+    [CONTEST_EFFECT_STARTLE_FRONT_MON]                     = gText_SlightlyStartleFrontMon,
+    [CONTEST_EFFECT_SLIGHTLY_STARTLE_PREV_MONS]            = gText_SlightlyStartleAppealed,
+    [CONTEST_EFFECT_STARTLE_PREV_MON]                      = gText_StartleAppealedBeforeUser,
+    [CONTEST_EFFECT_STARTLE_PREV_MONS]                     = gText_StartleAllAppealed,
+    [CONTEST_EFFECT_BADLY_STARTLE_FRONT_MON]               = gText_BadlyStartleFrontMon,
+    [CONTEST_EFFECT_BADLY_STARTLE_PREV_MONS]               = gText_BadlyStartleAppealed,
+    [CONTEST_EFFECT_STARTLE_PREV_MON_2]                    = gText_StartleAppealedBeforeUser2,
+    [CONTEST_EFFECT_STARTLE_PREV_MONS_2]                   = gText_StartleAllAppealed2,
+    [CONTEST_EFFECT_SHIFT_JUDGE_ATTENTION]                 = gText_ShiftJudgesAttentionFromOthers,
+    [CONTEST_EFFECT_STARTLE_MON_WITH_JUDGES_ATTENTION]     = gText_StartleMonHasJudgesAttention,
+    [CONTEST_EFFECT_JAMS_OTHERS_BUT_MISS_ONE_TURN]         = gText_JamOthersMissesTurn,
+    [CONTEST_EFFECT_STARTLE_MONS_SAME_TYPE_APPEAL]         = gText_StartleMonsMadeSameTypeAppeal,
+    [CONTEST_EFFECT_STARTLE_MONS_COOL_APPEAL]              = gText_BadlyStartleCoolAppeals,
+    [CONTEST_EFFECT_STARTLE_MONS_BEAUTY_APPEAL]            = gText_BadlyStartleBeautyAppeals,
+    [CONTEST_EFFECT_STARTLE_MONS_CUTE_APPEAL]              = gText_BadlyStartleCuteAppeals,
+    [CONTEST_EFFECT_STARTLE_MONS_SMART_APPEAL]             = gText_BadlyStartleSmartAppeals,
+    [CONTEST_EFFECT_STARTLE_MONS_TOUGH_APPEAL]             = gText_BadlyStartleToughAppeals,
+    [CONTEST_EFFECT_MAKE_FOLLOWING_MON_NERVOUS]            = gText_MakeMonAfterUserNervous,
+    [CONTEST_EFFECT_MAKE_FOLLOWING_MONS_NERVOUS]           = gText_MakeAllMonsAfterUserNervous,
+    [CONTEST_EFFECT_WORSEN_CONDITION_OF_PREV_MONS]         = gText_WorsenConditionOfThoseMadeAppeals,
+    [CONTEST_EFFECT_BADLY_STARTLES_MONS_IN_GOOD_CONDITION] = gText_BadlyStartleMonsGoodCondition,
+    [CONTEST_EFFECT_BETTER_IF_FIRST]                       = gText_AppealGreatIfPerformedFirst,
+    [CONTEST_EFFECT_BETTER_IF_LAST]                        = gText_AppealGreatIfPerformedLast,
+    [CONTEST_EFFECT_APPEAL_AS_GOOD_AS_PREV_ONES]           = gText_AppealAsGoodAsThoseBeforeIt,
+    [CONTEST_EFFECT_APPEAL_AS_GOOD_AS_PREV_ONE]            = gText_AppealAsGoodAsOneBeforeIt,
+    [CONTEST_EFFECT_BETTER_WHEN_LATER]                     = gText_AppealBetterLaterItsPerformed,
+    [CONTEST_EFFECT_QUALITY_DEPENDS_ON_TIMING]             = gText_AppealVariesDependingOnTiming,
+    [CONTEST_EFFECT_BETTER_IF_SAME_TYPE]                   = gText_WorksWellIfSameTypeAsBefore,
+    [CONTEST_EFFECT_BETTER_IF_DIFF_TYPE]                   = gText_WorksWellIfDifferentTypeAsBefore,
+    [CONTEST_EFFECT_AFFECTED_BY_PREV_APPEAL]               = gText_AffectedByAppealInFront,
+    [CONTEST_EFFECT_IMPROVE_CONDITION_PREVENT_NERVOUSNESS] = gText_UpsConditionHelpsPreventNervousness,
+    [CONTEST_EFFECT_BETTER_WITH_GOOD_CONDITION]            = gText_AppealWorksWellIfConditionGood,
+    [CONTEST_EFFECT_NEXT_APPEAL_EARLIER]                   = gText_NextAppealMadeEarlier,
+    [CONTEST_EFFECT_NEXT_APPEAL_LATER]                     = gText_NextAppealMadeLater,
+    [CONTEST_EFFECT_MAKE_SCRAMBLING_TURN_ORDER_EASIER]     = gText_TurnOrderMoreEasilyScrambled,
+    [CONTEST_EFFECT_SCRAMBLE_NEXT_TURN_ORDER]              = gText_ScrambleOrderOfNextAppeals,
+    [CONTEST_EFFECT_EXCITE_AUDIENCE_IN_ANY_CONTEST]        = gText_AppealExcitesAudienceInAnyContest,
+    [CONTEST_EFFECT_BADLY_STARTLE_MONS_WITH_GOOD_APPEALS]  = gText_BadlyStartlesMonsGoodAppeals,
+    [CONTEST_EFFECT_BETTER_WHEN_AUDIENCE_EXCITED]          = gText_AppealBestMoreCrowdExcited,
+    [CONTEST_EFFECT_DONT_EXCITE_AUDIENCE]                  = gText_TemporarilyStopCrowdExcited
 };
 
-extern const u8 ContestString_Cool[];
-extern const u8 ContestString_Beauty[];
-extern const u8 ContestString_Cute[];
-extern const u8 ContestString_Smart[];
-extern const u8 ContestString_Tough[];
-const u8 gText_Contest_WhichMoveWillBePlayed[] = _("かいめの　アピール！\nどの　わざを　だす？");
-const u8 gText_Contest_ButItCantParticipate[] = _("かいめの　アピール！\nしかし　さんか　できない！");
-const u8 gText_MonAppealedWithMove[] = _("{STR_VAR_1}は\n{STR_VAR_2}で　アピール！");
-const u8 gText_OtherPokemonMadeMoves[] = _("ほかの　ポケモンは\nわざを　つかった！{PAUSE 60}");
-const u8 gText_MonWasWatchingOthers[] = _("{STR_VAR_1}は\nみんなを　みていた！{PAUSE 60}");
-const u8 gText_AllOutOfAppealTime[] = _("アピールタイム　しゅうりょう！{PAUSE 60}");
-const u8 gText_Strvar1sStrvar3Move[] = _("{STR_VAR_1}の　{STR_VAR_2}！\n{STR_VAR_3}　こうか！{PAUSE 60}");
-const u8 gText_TRICK[] = _("トリック");
-const u8 gText_SPECIAL[] = _("スペシャル");
-const u8 ContestString_AppealJammed[] = _("しかし　じゃまを　された！");
-const u8 ContestString_FollowLead[] = _("ほかの　ポケモンに　つられた！");
-const u8 ContestString_MessedUp[] = _("しかし　しっぱいして\nしまった！");
-const u8 ContestString_BetterUsual[] = _("いつもより　うまく　いった！");
-const u8 ContestString_JudgeLookAway[] = _("しんさいんが　なぜか\nめを　そらした！");
-const u8 ContestString_WorkHard[] = _("これまでの　しっぱいを\nいかして　がんばってみた！");
-const u8 ContestString_NoMoreMoves[] = _("これいじょう　わざを\nだせなくなった！");
-const u8 ContestString_WorkReallyWell[] = _("こわいくらい　うまく　いった！");
-const u8 ContestString_WorkHardStandout[] = _("めだっている　ポケモンと\nおなじくらい　がんばった！");
-const u8 ContestString_JudgeExpectantly[] = _("しんさいんが　きたいを\nこめた　めで　みつめた！");
-const u8 ContestString_WorkRatherWell[] = _("かなり　うまく　いった！");
-const u8 ContestString_WorkBetter[] = _("ふつうより　ちょっと\nうまく　いった！");
+#include "text/contest/combo_move_names.h"
 
-const u8 *const gContestStrings_UnreferencedTable2[] = {
-    ContestString_AppealJammed,
-    ContestString_FollowLead,
-    ContestString_MessedUp,
-    ContestString_BetterUsual,
-    ContestString_BetterUsual,
-    ContestString_JudgeLookAway,
-    ContestString_WorkHard,
-    ContestString_NoMoreMoves,
-    ContestString_WorkReallyWell,
-    ContestString_WorkHardStandout,
-    ContestString_JudgeExpectantly,
-    ContestString_WorkRatherWell,
-    ContestString_WorkBetter,
+// Unreferenced array of pointers to move names.
+// All of the moves except Conversion are combo starters, so this may have
+// been an early list of combo starters.
+static const u8 *const sUnusedComboMoveNameTexts[] =
+{
+    gText_RainDance,
+    gText_RainDance,
+    gText_Rage,
+    gText_FocusEnergy,
+    gText_Hypnosis,
+    gText_Softboiled,
+    gText_HornAttack,
+    gText_SwordsDance,
+    gText_Conversion,
+    gText_SunnyDay,
+    gText_Rest2,
+    gText_Vicegrip,
+    gText_DefenseCurl,
+    gText_LockOn
 };
 
-const u8 ContestString_StandOutNone[] = _("{STR_VAR_1}は\nぜんぜん　めだたなかった…{PAUSE_UNTIL_PRESS}");
-const u8 ContestString_StandOutNotMuch[] = _("{STR_VAR_1}は\nあんまり　めだたなかった…{PAUSE_UNTIL_PRESS}");
-const u8 ContestString_StandOutLittle[] = _("{STR_VAR_1}は\nまあまあ　めだった！{PAUSE_UNTIL_PRESS}");
-const u8 ContestString_StandOutLot[] = _("{STR_VAR_1}は\nかなり　めだった！{PAUSE_UNTIL_PRESS}");
-const u8 ContestString_StandOutTotal[] = _("{STR_VAR_1}は\nものすごく　めだった！{PAUSE_UNTIL_PRESS}");
-const u8 ContestString_StandOutDidnt[] = _("{STR_VAR_1}は\nアピール　していない！{PAUSE_UNTIL_PRESS}");
+#include "text/contest/move_types.h"
 
-const u8 *const gContestStandOutStrings[] = {
-    ContestString_StandOutNone,
-    ContestString_StandOutNotMuch,
-    ContestString_StandOutLittle,
-    ContestString_StandOutLot,
-    ContestString_StandOutTotal,
-    ContestString_StandOutDidnt,
+const u8 *const gContestMoveTypeTextPointers[] =
+{
+    [CONTEST_CATEGORY_COOL]   = gContestMoveTypeCoolText,
+    [CONTEST_CATEGORY_BEAUTY] = gContestMoveTypeBeautyText,
+    [CONTEST_CATEGORY_CUTE]   = gContestMoveTypeCuteText,
+    [CONTEST_CATEGORY_SMART]  = gContestMoveTypeSmartText,
+    [CONTEST_CATEGORY_TOUGH]  = gContestMoveTypeToughText
 };
 
-const u8 ContestString_AppealAnticipation[] = _("つぎの　{STR_VAR_1}の　アピールに\nきたいが　たかまった！");
-const u8 ContestString_JudgesSatisfied[] = _("しんさいんは\nとっても　まんぞくした！");
-const u8 ContestString_Terminator[] = _("");
-const u8 ContestString_JudgeHeldFirm[] = _("しんさいんの　{STR_VAR_1}への\nいんしょうは　かわらない！");
-const u8 ContestString_ChangedPerceptions[] = _("{STR_VAR_1}の　{STR_VAR_3}は\nいんしょうを　はねかえした！");
-const u8 ContestString_AppealWoreOff[] = _("{STR_VAR_1}の\nアピールこうかが　なくなった！");
-const u8 ContestString_AppealWoreOff2[] = _("スペシャル　アピールの　\nこうかが　なくなった！");
-const u8 ContestString_AppealLookSame[] = _("ぜんいんの　アピールを\nおなじくらいに　みせた！");
-const u8 ContestString_AppealCheapened[] = _("{STR_VAR_2}の　\nアピールを　ひくくみせた！");
-const u8 ContestString_AppealCheapened2[] = _("{STR_VAR_1}より　めだつ　\nアピールを　ひくくみせた！");
-const u8 ContestString_AppealAttentionStolen[] = _("{STR_VAR_2}の\nちゅうもくを　うばった！");
-const u8 ContestString_AppealCheapened3[] = _("{STR_VAR_2}の\nアピールを　ひくくみせた！");
-const u8 ContestString_AppealCheapened4[] = _("みんなの　アピールを　\nおおはばに　ひくくみせた！");
-const u8 ContestString_AppealRaisesExpectation[] = _("つぎの　{STR_VAR_1}の　アピールに\nきたいが　たかまった！");
-const u8 ContestString_AppealCheapened5[] = _("{STR_VAR_1}より　めだっている\nアピールを　ひくくみせた！");
-const u8 ContestString_AppealCheapened6[] = _("しんさいんの　すきなアピールを\nいつもより　ひくくみせた！");
-const u8 ContestString_AppealCheapened7[] = _("じぶんいがいの　アピールを\nはんぶんの　できにみせた！");
-const u8 ContestString_JammedStoodOut[] = _("いままで　じゃまされた\nうっぷんを　はらして　めだった！");
-const u8 ContestString_AppealNoMore[] = _("もう　アピールに　\nさんか　できなくなった！");
-const u8 ContestString_AppealTouched[] = _("しんさいんの　こころに　うったえ\nすごい　アピールになった！");
-const u8 ContestString_AppealAnticipation2[] = _("つぎからの　アピールに　\nすこし　きたいが　たかまった！");
-const u8 ContestString_AppealStoodOut2[] = _("スペシャル　アピールがある\nかずだけ　めだった！");
-const u8 ContestString_AppealStoodOut3[] = _("{STR_VAR_1}と\nおなじくらい　めだった！");
-const u8 ContestString_JammedAppealsNotice[] = _("じゃまされた　アピールを\nさらに　めだたなくした！");
-const u8 ContestString_AppealSame[] = _("ぜんいんの　アピールと\nおなじくらいに　みせた！");
-const u8 ContestString_SameMoveLoweredImpression[] = _("{STR_VAR_1}は　いっぱいで\nいんしょうが　さがった！");
+#include "text/contest/appeal_messages.h"
 
-const u8 *const gContestString_UnreferencedPtrTable3[] = {
-    ContestString_JudgeHeldFirm,
-    ContestString_ChangedPerceptions,
-    ContestString_Terminator,
-    ContestString_AppealWoreOff,
-    ContestString_AppealWoreOff2,
-    ContestString_AppealLookSame,
-    ContestString_AppealCheapened,
-    ContestString_AppealCheapened2,
-    ContestString_AppealAttentionStolen,
-    ContestString_AppealCheapened3,
-    ContestString_AppealCheapened4,
-    ContestString_AppealRaisesExpectation,
-    ContestString_AppealCheapened5,
-    ContestString_AppealCheapened6,
-    ContestString_AppealCheapened7,
-    ContestString_JammedStoodOut,
-    ContestString_AppealNoMore,
-    ContestString_AppealTouched,
-    ContestString_AppealAnticipation2,
-    ContestString_AppealStoodOut2,
-    ContestString_AppealStoodOut3,
-    ContestString_Terminator,
-    ContestString_Terminator,
-    ContestString_Terminator,
-    ContestString_JammedAppealsNotice,
-    ContestString_AppealSame,
+static const u8 *const sUnusedAppealResultTexts[] =
+{
+    gText_ButAppealWasJammed,
+    gText_FollowedAnotherMonsLead,
+    gText_ButItMessedUp,
+    gText_WentBetterThanUsual,
+    gText_WentBetterThanUsual,
+    gText_JudgeLookedAwayForSomeReason,
+    gText_WorkedHardToBuildOnPastMistakes,
+    gText_CantMakeAnyMoreMoves,
+    gText_WorkedFrighteninglyWell,
+    gText_WorkedHardAsStandoutMon,
+    gText_JudgedLookedOnExpectantly,
+    gText_WorkedRatherWell,
+    gText_WorkedLittleBetterThanUsual
 };
 
-const u8 ContestString_MoreConscious[] = _("ほかの　ポケモンが　いつもより\nきに　なって　きた！{PAUSE 60}");
-const u8 ContestString_NoAppeal[] = _("{STR_VAR_1}は　このあと\nアピール　できなく　なった！{PAUSE 60}");
-const u8 ContestString_SettleDown[] = _("ちょっと　だけ\nきもちが　おちついた！{PAUSE 60}");
-const u8 ContestString_ObliviousToOthers[] = _("ほかの　ポケモンが　ぜんぜん\nきに　ならなく　なった！{PAUSE 60}");
-const u8 ContestString_LessAware[] = _("ほかの　ポケモンが　あまり\nきに　ならなく　なった！{PAUSE 60}");
-const u8 ContestString_StoppedCaring[] = _("ほかの　ポケモンを　あまり\nきに　しないように　なった！{PAUSE 60}");
-const u8 ContestString_StartleAttempt[] = _("ほかの　ポケモンを\nびっくり　させようと　した！{PAUSE 60}");
-const u8 ContestString_DazzleAttempt[] = _("みんなの　めを\nくらませようと　した！{PAUSE 60}");
-const u8 ContestString_JudgeLookAway2[] = _("しんさいんは　{STR_VAR_1}から\nめを　そらして　しまった！{PAUSE 60}");
-const u8 ContestString_UnnerveAttempt[] = _("つぎに　まっている　ポケモンを\nきんちょう　させようと　した！{PAUSE 60}");
-const u8 ContestString_Nervous[] = _("{STR_VAR_1}は\nきんちょう　してしまった！{PAUSE 60}");
-const u8 ContestString_UnnerveWaiting[] = _("アピールが　まだの　ポケモンを\nきんちょう　させようと　した！{PAUSE 60}");
-const u8 ContestString_TauntWell[] = _("ちょうしが　いい　ポケモンを\nからかってみた！{PAUSE 60}");
-const u8 ContestString_RegainedForm[] = _("{STR_VAR_1}の　ちょうしが\nもとに　もどって　しまった！{PAUSE 60}");
-const u8 ContestString_JamWell[] = _("ちょうしが　いい　ポケモンの\nじゃまを　しようと　した！{PAUSE 60}");
-const u8 ContestString_HustleStandout[] = _("めだっている　{STR_VAR_1}は\nさらに　はりきった！{PAUSE 60}");
-const u8 ContestString_WorkHardUnnoticed[] = _("めだっていない　{STR_VAR_1}は\nがんばりまくった！{PAUSE 60}");
-const u8 ContestString_WorkBefore[] = _("まえの　ポケモンたちに\nまけないくらい　はりきった！{PAUSE 60}");
-const u8 ContestString_AppealNotWell[] = _("{STR_VAR_1}は　アピールを\nうまく　みせられなかった！{PAUSE 60}");
-const u8 ContestString_WorkPreceding[] = _("まえの　ポケモンと\nおなじくらい　はりきった！{PAUSE 60}");
-const u8 ContestString_AppealNotWell2[] = _("{STR_VAR_1}の　アピールは\nうまく　みせられなかった！{PAUSE 60}");
-const u8 ContestString_AppealNotShownWell[] = _("{STR_VAR_1}の　アピールは\nうまく　みせられなかった！{PAUSE 60}");
-const u8 ContestString_AppealSlightlyWell[] = _("{STR_VAR_1}の　アピールは\nすこし　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealPrettyWell[] = _("{STR_VAR_1}の　アピールは\nまあまあ　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealExcellently[] = _("{STR_VAR_1}の　アピールは\nとても　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealDud[] = _("{STR_VAR_1}の　アピールは\nしっぱい　して　しまった！{PAUSE 60}");
-const u8 ContestString_AppealNotVeryWell[] = _("{STR_VAR_1}の　アピールは\nあまり　うまく　いかなかった！{PAUSE 60}");
-const u8 ContestString_AppealSlightlyWell2[] = _("{STR_VAR_1}の　アピールは\nすこし　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealPrettyWell2[] = _("{STR_VAR_1}の　アピールは\nまあまあ　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealVeryWell[] = _("{STR_VAR_1}の　アピールは\nかなり　うまく　いった！{PAUSE 60}");
-const u8 ContestString_AppealExcellently2[] = _("{STR_VAR_1}の　アピールは\nとても　うまく　いった！{PAUSE 60}");
-const u8 ContestString_SameTypeGood[] = _("まえの　ポケモンと\nおなじタイプで　きにいられた！{PAUSE 60}");
-const u8 ContestString_DiffTypeGood[] = _("まえの　ポケモンと\nちがうタイプで　きにいられた！{PAUSE 60}");
-const u8 ContestString_StoodOutAsMuch[] = _("まえの　ポケモンより\nだいぶ　めだった！{PAUSE 60}");
-const u8 ContestString_NotAsWell[] = _("まえの　ポケモンより\nうまく　できなかった！{PAUSE 60}");
-const u8 ContestString_ConditionRose[] = _("{STR_VAR_1}の　ちょうしが\nいつもより　あがった！{PAUSE 60}");
-const u8 ContestString_HotStatus[] = _("{STR_VAR_1}は　ちょうしが　よくて\nぜっこうの　アピールに　なった！{PAUSE 60}");
-const u8 ContestString_MoveUpLine[] = _("つぎの　アピールを　はやく\nしようと　まえに　でた！{PAUSE 60}");
-const u8 ContestString_MoveBackLine[] = _("つぎの　アピールを　おそく\nしようと　1ぽ　さがった！{PAUSE 60}");
-const u8 ContestString_ScrambleOrder[] = _("つぎの　ターンの　じゅんばんを\nおかしく　した！{PAUSE 60}");
-const u8 ContestString_JudgeExpectantly2[] = _("しんさいんが　きたいして\n{STR_VAR_1}を　みつめた！{PAUSE 60}");
-const u8 ContestString_WentOverWell[] = _("アピールの　くみあわせが\nきに　いって　もらえた！{PAUSE 60}");
-const u8 ContestString_WentOverVeryWell[] = _("アピールの　くみあわせが\nかなり　きに　いられた！{PAUSE 60}");
-const u8 ContestString_AppealComboExcellently[] = _("アピールの　くみあわせが\nものすごく　きに　いられた！{PAUSE 60}");
-const u8 ContestString_AvertGaze[] = _("{STR_VAR_1}は　なんとか\nめを　そらした！{PAUSE 60}");
-const u8 ContestString_AvoidSeeing[] = _("{STR_VAR_1}は\nそっちを　みずに　すんだ！{PAUSE 60}");
-const u8 ContestString_NotFazed[] = _("{STR_VAR_1}は\nこのくらいは　へいきだった！{PAUSE 60}");
-const u8 ContestString_LittleDistracted[] = _("{STR_VAR_1}は　ちょっと\nきを　とられて　しまった！{PAUSE 60}");
-const u8 ContestString_AttemptStartle[] = _("ほかの　ポケモンを\nびっくり　させようと　した！{PAUSE 60}");
-const u8 ContestString_LookedDown[] = _("{STR_VAR_1}は　きを　とられて\nしたを　むいて　しまった！{PAUSE 60}");
-const u8 ContestString_TurnedBack[] = _("{STR_VAR_1}は　きを　とられて\nふりかえって　しまった！{PAUSE 60}");
-const u8 ContestString_UtterCry[] = _("{STR_VAR_1}は　おもわず\nこえを　あげて　しまった！{PAUSE 60}");
-const u8 ContestString_LeaptUp[] = _("{STR_VAR_1}は　おもわず\nとびあがって　しまった！{PAUSE 60}");
-const u8 ContestString_TrippedOver[] = _("{STR_VAR_1}は　きを　とられて\nひっくり　かえって　しまった！{PAUSE 60}");
-const u8 ContestString_TooNervous[] = _("{STR_VAR_1}は　きんちょうして\nアピールが　できなかった！{PAUSE 60}");
-const u8 ContestString_MessedUp2[] = _("でも　しっぱい　してしまった！{PAUSE 60}");
-const u8 ContestString_FailedTargetNervous[] = _("でも　きんちょう\nさせられなかった！{PAUSE 60}");
-const u8 ContestString_FailedAnyoneNervous[] = _("でも　だれも\nきんちょう　しなかった！{PAUSE 60}");
-const u8 ContestString_Ignored[] = _("でも　むし　されて　しまった…{PAUSE 60}");
-const u8 ContestString_NoConditionImprove[] = _("でも　ちょうしは\nあがらなかった…{PAUSE 60}");
-const u8 ContestString_BadConditionWeakAppeal[] = _("ちょうしが　よく　なくて\nあまり　うまく　できなかった…{PAUSE 60}");
-const u8 ContestString_Unaffected[] = _("{STR_VAR_1}は\nへいき　だった！{PAUSE 60}");
-const u8 ContestString_DissapointedRepeat[] = _("{STR_VAR_1}は　おなじアピールを\nつづけて　がっかり　された！{PAUSE 60}");
-const u8 ContestString_WentOverGreat[] = _("{STR_VAR_1}の　{STR_VAR_3}が\nまわりに　とても　うけた！{PAUSE 60}");
-const u8 ContestString_DidntGoWell[] = _("{STR_VAR_1}の　{STR_VAR_3}は\nここでは　うけなかった…{PAUSE 60}");
-const u8 ContestString_GotCrowdGoing[] = _("{STR_VAR_1}の　{STR_VAR_3}に\nまわりが　もりあがった！{PAUSE 60}");
-const u8 ContestString_CantAppealNextTurn[] = _("{STR_VAR_1}は　つぎの　アピールに\nさんか　できなくなった！{PAUSE 60}");
-const u8 ContestString_AttractedAttention[] = _("かんきゃくの\nちゅうもくを　あつめた！{PAUSE 60}");
-const u8 ContestString_CrowdWatches[] = _("かんきゃくは\n{STR_VAR_3}を　みつづけている！{PAUSE 60}");
-const u8 ContestString_Ignored2[] = _("{STR_VAR_1}の　{STR_VAR_2}は\nめを　むけられなかった…{PAUSE 60}");
+#include "text/contest/round_results.h"
 
-const u8 *const gContestAppealResultStrings[] = {
-    ContestString_MoreConscious,
-    ContestString_NoAppeal,
-    ContestString_SettleDown,
-    ContestString_ObliviousToOthers,
-    ContestString_LessAware,
-    ContestString_StoppedCaring,
-    ContestString_StartleAttempt,
-    ContestString_DazzleAttempt,
-    ContestString_JudgeLookAway2,
-    ContestString_UnnerveAttempt,
-    ContestString_Nervous,
-    ContestString_UnnerveWaiting,
-    ContestString_TauntWell,
-    ContestString_RegainedForm,
-    ContestString_JamWell,
-    ContestString_HustleStandout,
-    ContestString_WorkHardUnnoticed,
-    ContestString_WorkBefore,
-    ContestString_AppealNotWell,
-    ContestString_WorkPreceding,
-    ContestString_AppealNotWell2,
-    ContestString_AppealNotShownWell,
-    ContestString_AppealSlightlyWell,
-    ContestString_AppealPrettyWell,
-    ContestString_AppealExcellently,
-    ContestString_AppealDud,
-    ContestString_AppealNotVeryWell,
-    ContestString_AppealSlightlyWell2,
-    ContestString_AppealPrettyWell2,
-    ContestString_AppealVeryWell,
-    ContestString_AppealExcellently2,
-    ContestString_SameTypeGood,
-    ContestString_DiffTypeGood,
-    ContestString_StoodOutAsMuch,
-    ContestString_NotAsWell,
-    ContestString_ConditionRose,
-    ContestString_HotStatus,
-    ContestString_MoveUpLine,
-    ContestString_MoveBackLine,
-    ContestString_ScrambleOrder,
-    ContestString_JudgeExpectantly2,
-    ContestString_WentOverWell,
-    ContestString_WentOverVeryWell,
-    ContestString_AppealComboExcellently,
-    ContestString_AvertGaze,
-    ContestString_AvoidSeeing,
-    ContestString_NotFazed,
-    ContestString_LittleDistracted,
-    ContestString_AttemptStartle,
-    ContestString_LookedDown,
-    ContestString_TurnedBack,
-    ContestString_UtterCry,
-    ContestString_LeaptUp,
-    ContestString_TrippedOver,
-    ContestString_MessedUp2,
-    ContestString_FailedTargetNervous,
-    ContestString_FailedAnyoneNervous,
-    ContestString_Ignored,
-    ContestString_NoConditionImprove,
-    ContestString_BadConditionWeakAppeal,
-    ContestString_Unaffected,
-    ContestString_AttractedAttention,
+// Takes the .attentionLevel of a contestant as an index. Only 0-5 are used
+static const u8 *const sRoundResultTexts[] =
+{
+    gText_MonFailedToStandOutAtAll,
+    gText_MonDidntStandOutVeryMuch,
+    gText_MonCaughtALittleAttention,
+    gText_MonAttractedALotOfAttention,
+    gText_MonCommandedTotalAttention,
+    gText_MonHasntMadeItsAppeal,
 };
 
-const u8 gText_Contest_Shyness[] = _("モジモジ");
-const u8 gText_Contest_Anxiety[] = _("ドキドキ");
-const u8 gText_Contest_Laziness[] = _("デレデレ");
-const u8 gText_Contest_Hesitancy[] = _("オロオロ");
-const u8 gText_Contest_Fear[] = _("ビクビク");
-const u8 ContestString_Coolness[] = _("かっこよさ");
-const u8 ContestString_CategoryBeauty[] = _("うつくしさ");
-const u8 ContestString_CategoryCute[] = _("かわいさ");
-const u8 ContestString_CategorySmart[] = _("かしこさ");
-const u8 ContestString_CategoryTough[] = _("たくましさ");
+#include "text/contest/round_messages.h"
 
-const u8 *const gContestCategoryStrings[] = {
-    ContestString_Coolness,
-    ContestString_CategoryBeauty,
-    ContestString_CategoryCute,
-    ContestString_CategorySmart,
-    ContestString_CategoryTough,
+static const u8 *const sUnusedRoundResultTexts[] =
+{
+    gText_JudgesViewsOnMonHeldFirm,
+    gText_MonsXChangedPerceptions,
+    gText_EmptyContestString,
+    gText_MonsAppealEffectWoreOff,
+    gText_SpecialAppealsEffectWoreOff,
+    gText_EveryonesAppealsMadeToLookSame,
+    gText_CheapenedMonsAppeal,
+    gText_CheapenedAppealOfThoseAhead,
+    gText_StoleAttentionAwayFromMon,
+    gText_CheapenedMonsAppeal2,
+    gText_SeverelyCheapenedOtherAppeals,
+    gText_AnticipationSwelledForMonsAppealNext,
+    gText_CheapenedAppealOfThoseAhead2,
+    gText_CheapenedJudgesFavoriteAppeal,
+    gText_AppealsOfOthersCheapenedByHalf,
+    gText_StoodOutToMakeUpForBeingJammed,
+    gText_CantParticipateInAppealsAnyMore,
+    gText_TouchedJudgeForFantasticAppeal,
+    gText_AnticipationRoseForUpcomingAppeals,
+    gText_StoodOutAsMuchAsSpecialAppeals,
+    gText_StoodOutAsMuchAsMon,
+    gText_EmptyContestString,
+    gText_EmptyContestString,
+    gText_EmptyContestString,
+    gText_JammedAppealsMadeEvenLessNoticeable,
+    gText_EveryonesAppealsMadeSame
 };
 
-const u8 ContestText_Tension[] = _("テンション：");
-const u8 ContestString_CoolMove[] = _("かっこいい　わざ");
-const u8 ContestString_BeautyMove[] = _("うつくしい　わざ");
-const u8 ContestString_CuteMove[] = _("かわいい　わざ");
-const u8 ContestString_SmartMove[] = _("かしこい　わざ");
-const u8 ContestString_ToughMove[] = _("たくましい　わざ");
-const u8 ContestString_UnknownMoveType[] = _("？？？");
+#include "text/contest/appeal_results.h"
 
-const u8 *const sInvalidContestMoveNames[] = {
-    ContestString_CoolMove,
-    ContestString_BeautyMove,
-    ContestString_CuteMove,
-    ContestString_SmartMove,
-    ContestString_ToughMove,
-    ContestString_UnknownMoveType,
+static const u8 *const sAppealResultTexts[] =
+{
+    [CONTEST_STRING_MORE_CONSCIOUS]            = gText_BecameMoreConsciousOfOtherMons,
+    [CONTEST_STRING_NO_APPEAL]                 = gText_MonCantMakeAnAppealAfterThis,
+    [CONTEST_STRING_SETTLE_DOWN]               = gText_SettledDownJustLittleBit,
+    [CONTEST_STRING_OBLIVIOUS_TO_OTHERS]       = gText_BecameObliviousToOtherMons,
+    [CONTEST_STRING_LESS_AWARE]                = gText_BecameLessAwareOfOtherMons,
+    [CONTEST_STRING_STOPPED_CARING]            = gText_StoppedCaringAboutOtherMons,
+    [CONTEST_STRING_STARTLE_ATTEMPT]           = gText_TriedToStartleOtherMons,
+    [CONTEST_STRING_DAZZLE_ATTEMPT]            = gText_TriedToDazzleOthers,
+    [CONTEST_STRING_JUDGE_LOOK_AWAY2]          = gText_JudgeLookedAwayFromMon,
+    [CONTEST_STRING_UNNERVE_ATTEMPT]           = gText_TriedToUnnerveNextMon,
+    [CONTEST_STRING_NERVOUS]                   = gText_MonBecameNervous,
+    [CONTEST_STRING_UNNERVE_WAITING]           = gText_AppealTriedToUnnerveWaitingMons,
+    [CONTEST_STRING_TAUNT_WELL]                = gText_TauntedMonsDoingWell,
+    [CONTEST_STRING_REGAINED_FORM]             = gText_MonRegainedItsForm,
+    [CONTEST_STRING_JAM_WELL]                  = gText_TriedToJamMonDoingWell,
+    [CONTEST_STRING_HUSTLE_STANDOUT]           = gText_StandoutMonHustledEvenMore,
+    [CONTEST_STRING_WORK_HARD_UNNOTICED]       = gText_LargelyUnnoticedMonWorkedHard,
+    [CONTEST_STRING_WORK_BEFORE]               = gText_WorkedAsMuchAsMonBefore,
+    [CONTEST_STRING_APPEAL_NOT_WELL]           = gText_MonsAppealDidNotGoWell,
+    [CONTEST_STRING_WORK_PRECEDING]            = gText_WorkedAsMuchAsPrecedingMon,
+    [CONTEST_STRING_APPEAL_NOT_WELL2]          = gText_MonsAppealDidNotGoWell2,
+    [CONTEST_STRING_APPEAL_NOT_SHOWN_WELL]     = gText_MonsAppealDidNotGoWell3,
+    [CONTEST_STRING_APPEAL_SLIGHTLY_WELL]      = gText_MonsAppealWentSlightlyWell,
+    [CONTEST_STRING_APPEAL_PRETTY_WELL]        = gText_MonsAppealWentPrettyWell,
+    [CONTEST_STRING_APPEAL_EXCELLENTLY]        = gText_MonsAppealWentExcellently,
+    [CONTEST_STRING_APPEAL_DUD]                = gText_MonsAppealWasDud,
+    [CONTEST_STRING_APPEAL_NOT_VERY_WELL]      = gText_MonsAppealDidNotWorkVeryWell,
+    [CONTEST_STRING_APPEAL_SLIGHTLY_WELL2]     = gText_MonsAppealWentSlightlyWell2,
+    [CONTEST_STRING_APPEAL_PRETTY_WELL2]       = gText_MonsAppealWentPrettyWell2,
+    [CONTEST_STRING_APPEAL_VERY_WELL]          = gText_MonsAppealWentVeryWell,
+    [CONTEST_STRING_APPEAL_EXCELLENTLY2]       = gText_MonsAppealWentExcellently2,
+    [CONTEST_STRING_SAME_TYPE_GOOD]            = gText_SameTypeAsOneBeforeGood,
+    [CONTEST_STRING_DIFF_TYPE_GOOD]            = gText_NotSameTypeAsOneBeforeGood,
+    [CONTEST_STRING_STOOD_OUT_AS_MUCH]         = gText_StoodOutMuchMoreThanMonBefore,
+    [CONTEST_STRING_NOT_AS_WELL]               = gText_DidntDoAsWellAsMonBefore,
+    [CONTEST_STRING_CONDITION_ROSE]            = gText_MonsConditionRoseAboveUsual,
+    [CONTEST_STRING_HOT_STATUS]                = gText_MonsHotStatusMadeGreatAppeal,
+    [CONTEST_STRING_MOVE_UP_LINE]              = gText_MovedUpInLineForNextAppeal,
+    [CONTEST_STRING_MOVE_BACK_LINE]            = gText_MovedBackInLineForNextAppeal,
+    [CONTEST_STRING_SCRAMBLE_ORDER]            = gText_ScrambledUpOrderForNextTurn,
+    [CONTEST_STRING_JUDGE_EXPECTANTLY2]        = gText_JudgeLookedAtMonExpectantly,
+    [CONTEST_STRING_WENT_OVER_WELL]            = gText_AppealComboWentOverWell,
+    [CONTEST_STRING_WENT_OVER_VERY_WELL]       = gText_AppealComboWentOverVeryWell,
+    [CONTEST_STRING_APPEAL_COMBO_EXCELLENTLY]  = gText_AppealComboWentOverExcellently,
+    [CONTEST_STRING_AVERT_GAZE]                = gText_MonManagedToAvertGaze,
+    [CONTEST_STRING_AVOID_SEEING]              = gText_MonManagedToAvoidSeeingIt,
+    [CONTEST_STRING_NOT_FAZED]                 = gText_MonIsntFazedByThatSortOfThing,
+    [CONTEST_STRING_LITTLE_DISTRACTED]         = gText_MonBecameALittleDistracted,
+    [CONTEST_STRING_ATTEMPT_STARTLE]           = gText_TriedToStartleOtherPokemon,
+    [CONTEST_STRING_LOOKED_DOWN]               = gText_MonLookedDownOutOfDistraction,
+    [CONTEST_STRING_TURNED_BACK]               = gText_MonTurnedBackOutOfDistraction,
+    [CONTEST_STRING_UTTER_CRY]                 = gText_MonCouldntHelpUtteringCry,
+    [CONTEST_STRING_LEAPT_UP]                  = gText_MonCouldntHelpLeapingUp,
+    [CONTEST_STRING_TRIPPED_OVER]              = gText_MonTrippedOutOfDistraction,
+    [CONTEST_STRING_MESSED_UP2]                = gText_ButItMessedUp2,
+    [CONTEST_STRING_FAILED_TARGET_NERVOUS]     = gText_ButItFailedToMakeTargetNervous,
+    [CONTEST_STRING_FAILED_ANYONE_NERVOUS]     = gText_ButItFailedToMakeAnyoneNervous,
+    [CONTEST_STRING_IGNORED]                   = gText_ButItWasIgnored,
+    [CONTEST_STRING_NO_CONDITION_IMPROVE]      = gText_CouldntImproveItsCondition,
+    [CONTEST_STRING_BAD_CONDITION_WEAK_APPEAL] = gText_BadConditionResultedInWeakAppeal,
+    [CONTEST_STRING_UNAFFECTED]                = gText_MonWasUnaffected,
+    [CONTEST_STRING_ATTRACTED_ATTENTION]       = gText_AttractedCrowdsAttention
 };
 
-const u8 ContestString_Rank[] = _("じゅんい");
-const u8 ContestString_HighlightTransparent_ColorMagenta[] = _("{HIGHLIGHT TRANSPARENT}{COLOR MAGENTA}　");
-const u8 ContestText_MissedTurn[] = _("やすみ");
-const u8 ContestText_LinkStandby[] = _("つうしん　たいきちゅう！");
-const u8 ContestText_ColorWhite2[] = _("{COLOR WHITE2}");
-const u8 ContestText_LinkWinner[] = _("ゆうしょうは　{STR_VAR_1}の　{STR_VAR_2}！\nおめでとう！");
+#include "text/contest/conditions.h"
 
-#endif // GUARD_DATA_CONTEST_TEXT_TABLES_H
+static const u8 *const sContestConditions[] =
+{
+    [CONTEST_CATEGORY_COOL]   = gText_Contest_Coolness,
+    [CONTEST_CATEGORY_BEAUTY] = gText_Contest_Beauty,
+    [CONTEST_CATEGORY_CUTE]   = gText_Contest_Cuteness,
+    [CONTEST_CATEGORY_SMART]  = gText_Contest_Smartness,
+    [CONTEST_CATEGORY_TOUGH]  = gText_Contest_Toughness
+};
+
+#include "text/contest/invalid_moves.h"
+
+static const u8 *const sInvalidContestMoveNames[] =
+{
+    [CONTEST_CATEGORY_COOL]    = gText_CoolMove,
+    [CONTEST_CATEGORY_BEAUTY]  = gText_BeautyMove,
+    [CONTEST_CATEGORY_CUTE]    = gText_CuteMove,
+    [CONTEST_CATEGORY_SMART]   = gText_SmartMove,
+    [CONTEST_CATEGORY_TOUGH]   = gText_ToughMove,
+    [CONTEST_CATEGORIES_COUNT] = gText_3QuestionMarks
+};
+
+#include "text/contest/results.h"

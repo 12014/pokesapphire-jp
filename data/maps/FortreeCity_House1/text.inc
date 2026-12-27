@@ -25,11 +25,11 @@ FortreeCity_House1_Text_PromiseToTakeGoodCareOfMon::
 	.string "すごく　ほしかった　ポケモンだから\l"
 	.string "たいせつに　そだてるわ！$"
 
-FortreeCity_House1_Text_TradingMemoriesWithOthers::
+FortreeCity_House1_Text_TradingMemoriesWithOthers:
 	.string "ひとと　ポケモンを　こうかん　する‥‥\p"
 	.string "つまりは　それぞれの\n"
 	.string "おもいでを　こうかん　しているのじゃな$"
 
-FortreeCity_House1_Text_Zigzagoon::
+FortreeCity_House1_Text_Zigzagoon:
 	.string "ジグザグマ『グモモォ？$"
 

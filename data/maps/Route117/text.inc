@@ -1,27 +1,26 @@
-Route117_Text_170C26::
+Route117_Text_DayCarePokemonHadNewMove:
 	.string "そだてやに　ポケモン　あずけていたの\p"
 	.string "そしたら　あたしの　ポケモン\n"
 	.string "いつのまにか　しらない　わざ　おぼえていて\l"
 	.string "わたしが　とまどっちゃった！$"
 
-Route117_Text_170CA7::
+Route117_Text_ArentTheseFlowersPretty:
 	.string "どお？\n"
 	.string "きれいに　ならんだ　この　はな！\p"
 	.string "ぜーんぶ　わたしが　うえたのよ！$"
 
-Route117_Text_170CEB::
+Route117_Text_AirIsTastyHere:
 	.string "くうきが　うまーい！$"
 
-Route117_Text_170D02::
+Route117_Text_RouteSignVerdanturf:
 	.string "ここは　117ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F9}　シダケタウン$"
+	.string "{LEFT_ARROW}　シダケタウン$"
 
-Route117_Text_170D1E::
+Route117_Text_RouteSignMauville:
 	.string "ここは　117ばん　どうろ\n"
-	.string "{ESCAPE}\l"
-	.string "　キンセツシティ$"
+	.string "{RIGHT_ARROW}　キンセツシティ$"
 
-Route117_Text_170D38::
+Route117_Text_DayCareSign:
 	.string "「ポケモン　そだてや」\n"
 	.string "あなたの　ポケモン　そだてます$"
 

@@ -1,288 +1,1359 @@
-// Japanese item descriptions generated from reference text data.
-#ifndef GUARD_DATA_TEXT_ITEM_DESCRIPTIONS_H
-#define GUARD_DATA_TEXT_ITEM_DESCRIPTIONS_H
+// Pokeballs
+static const u8 sMasterBallDesc[] = _(
+    "ポケモンを　かならず\n"
+    "つかまえることが　できる\n"
+    "さいこうの　ボール");
 
-static const u8 gItemDescription_MasterBall[] = _("ポケモンを　かならず\nつかまえることが　できる\nさいこうの　ボール");
-static const u8 gItemDescription_UltraBall[] = _("スーパーボール　より\nつかまえ　やすくなった\nとても　すごい　ボール");
-static const u8 gItemDescription_GreatBall[] = _("モンスターボール　より\nつかまえ　やすくなった\nこうせいのうの　ボール");
-static const u8 gItemDescription_PokeBall[] = _("やせい　ポケモンを\nつかまえるための　どうぐ");
-static const u8 gItemDescription_SafariBall[] = _("サファリゾーンで　のみ\nつかうことが　できる\nとくしゅな　ボール");
-static const u8 gItemDescription_NetBall[] = _("みずと　むしタイプの\nポケモンが　つかまえ\nやすくなる　ボール");
-static const u8 gItemDescription_DiveBall[] = _("かいていに　いる\nポケモンが　つかまえ\nやすくなる　ボール");
-static const u8 gItemDescription_NestBall[] = _("つかまえる　ポケモンが\nよわいほど　つかまえ\nやすくなる　ボール");
-static const u8 gItemDescription_RepeatBall[] = _("つかまえた　ことが　ある\nポケモンが　つかまえ\nやすくなる　ボール");
-static const u8 gItemDescription_TimerBall[] = _("ターンすうが　かかれば\nかかるほど　つかまえ\nやすくなる　ボール");
-static const u8 gItemDescription_LuxuryBall[] = _("つかまえた　ポケモンが\nなつき　やすくなる\nいごこちの　いい　ボール");
-static const u8 gItemDescription_PremierBall[] = _("なにかの　きねんに\nつくられた　めずらしい\nモンスターボール");
-static const u8 gItemDescription_Potion[] = _("ポケモンの　たいりょくを\n20　かいふくする");
-static const u8 gItemDescription_Antidote[] = _("どく　じょうたいを\nかいふくする");
-static const u8 gItemDescription_BurnHeal[] = _("やけど　じょうたいを\nかいふくする");
-static const u8 gItemDescription_IceHeal[] = _("こおり　じょうたいを\nかいふくする");
-static const u8 gItemDescription_Awakening[] = _("ねむり　じょうたいを\nかいふくする");
-static const u8 gItemDescription_ParalyzeHeal[] = _("まひ　じょうたいを\nかいふくする");
-static const u8 gItemDescription_FullRestore[] = _("ポケモンの　たいりょくと\nじょうたい　いじょうを\nぜんかいふくする");
-static const u8 gItemDescription_MaxPotion[] = _("ポケモンの　たいりょくを\nぜんかいふくする");
-static const u8 gItemDescription_HyperPotion[] = _("ポケモンの　たいりょくを\n200　かいふくする");
-static const u8 gItemDescription_SuperPotion[] = _("ポケモンの　たいりょくを\n50　かいふくする");
-static const u8 gItemDescription_FullHeal[] = _("じょうたい　いじょうを\nすべて　かいふくする");
-static const u8 gItemDescription_Revive[] = _("ひんし　じょうたいから\nたいりょく　はんぶんまで\nかいふくする");
-static const u8 gItemDescription_MaxRevive[] = _("ひんし　じょうたいから\nたいりょくを\nぜんかいふくする");
-static const u8 gItemDescription_FreshWater[] = _("ミネラルたっぷりの　みず\nポケモンの　たいりょくを\n50　かいふくする");
-static const u8 gItemDescription_SodaPop[] = _("ジュワーっと　そうかい\nポケモンの　たいりょくを\n60　かいふくする");
-static const u8 gItemDescription_Lemonade[] = _("とっても　あまーい\nポケモンの　たいりょくを\n80　かいふくする");
-static const u8 gItemDescription_MoomooMilk[] = _("えいよう　まんてん\nポケモンの　たいりょくを\n100　かいふくする");
-static const u8 gItemDescription_EnergyPowder[] = _("とても　にがい　こな\nポケモンの　たいりょくを\n50　かいふくする");
-static const u8 gItemDescription_EnergyRoot[] = _("とても　にがい　ねっこ\nポケモンの　たいりょくを\n200　かいふくする");
-static const u8 gItemDescription_HealPowder[] = _("すごく　にがい　こな\nじょうたい　いじょうを\nすべて　かいふくする");
-static const u8 gItemDescription_RevivalHerb[] = _("とても　にがい　くさ\nひんし　じょうたいから\nふっかつする");
-static const u8 gItemDescription_Ether[] = _("1つの　わざの\nわざポイントを\n10　かいふくする");
-static const u8 gItemDescription_MaxEther[] = _("1つの　わざの\nわざポイントを\nぜんかいふくする");
-static const u8 gItemDescription_Elixir[] = _("すべての　わざの\nわざポイントを\n10　かいふくする");
-static const u8 gItemDescription_MaxElixir[] = _("ポケモン　1ぴきの\nすべての　わざポイントを\nぜんかいふくする");
-static const u8 gItemDescription_LavaCookie[] = _("フエンの　めいぶつ\nじょうたい　いじょうを\nすべて　かいふくする");
-static const u8 gItemDescription_BlueFlute[] = _("ガラスで　できた　ふえ\nねむり　じょうたいを\nかいふくする");
-static const u8 gItemDescription_YellowFlute[] = _("ガラスで　できた　ふえ\nこんらん　じょうたいを\nかいふくする");
-static const u8 gItemDescription_RedFlute[] = _("ガラスで　できた　ふえ\nメロメロ　じょうたいを\nかいふくする");
-static const u8 gItemDescription_BlackFlute[] = _("ガラスで　できた　ふえ\nやせい　ポケモンと\nそうぐう　しにくくなる");
-static const u8 gItemDescription_WhiteFlute[] = _("ガラスで　できた　ふえ\nやせい　ポケモンと\nそうぐう　しやすくなる");
-static const u8 gItemDescription_BerryJuice[] = _("きのみ　100パーセント\nポケモンの　たいりょくを\n20　かいふくする");
-static const u8 gItemDescription_SacredAsh[] = _("ひんししている　ポケモン\nすべてを　せいじょうな\nじょうたいに　する");
-static const u8 gItemDescription_ShoalSalt[] = _("あさせのほらあなで\nみつけた　しお");
-static const u8 gItemDescription_ShoalShell[] = _("あさせのほらあなで\nみつけた　かいがら");
-static const u8 gItemDescription_RedShard[] = _("むかしに　つくられた\nどうぐの　かけら　らしい\nやすく　うれる");
-static const u8 gItemDescription_BlueShard[] = _("むかしに　つくられた\nどうぐの　かけら　らしい\nやすく　うれる");
-static const u8 gItemDescription_YellowShard[] = _("むかしに　つくられた\nどうぐの　かけら　らしい\nやすく　うれる");
-static const u8 gItemDescription_GreenShard[] = _("むかしに　つくられた\nどうぐの　かけら　らしい\nやすく　うれる");
-static const u8 gItemDescription_HpUp[] = _("たいりょくの\nきそポイントを　あげる");
-static const u8 gItemDescription_Protein[] = _("こうげきの\nきそポイントを　あげる");
-static const u8 gItemDescription_Iron[] = _("ぼうぎょの\nきそポイントを　あげる");
-static const u8 gItemDescription_Carbos[] = _("すばやさの\nきそポイントを　あげる");
-static const u8 gItemDescription_Calcium[] = _("とくこうの\nきそポイントを　あげる");
-static const u8 gItemDescription_RareCandy[] = _("ポケモンの　レベルを\n1　あげる");
-static const u8 gItemDescription_PpUp[] = _("わざポイントの\nさいだいちが　あがる");
-static const u8 gItemDescription_Zinc[] = _("とくぼうの\nきそポイントを　あげる");
-static const u8 gItemDescription_PpMax[] = _("わざポイントを\nさいだいちまで　あげる");
-static const u8 gItemDescription_GuardSpec[] = _("せんとうで　つかうと\nみかたの　のうりょくを\nさげられなくする");
-static const u8 gItemDescription_DireHit[] = _("つかった　せんとうちゅう\nあいての　きゅうしょに\nあたりやすくなる");
-static const u8 gItemDescription_XAttack[] = _("つかった　せんとうちゅう\nこうげきりょくが　あがる");
-static const u8 gItemDescription_XDefend[] = _("つかった　せんとうちゅう\nぼうぎょりょくが　あがる");
-static const u8 gItemDescription_XSpeed[] = _("つかった　せんとうちゅう\nすばやさが　あがる");
-static const u8 gItemDescription_XAccuracy[] = _("つかった　せんとうちゅう\nわざが　あたりやすくなる");
-static const u8 gItemDescription_XSpecial[] = _("つかった　せんとうちゅう\nとくこうの　いりょくが\nあがる");
-static const u8 gItemDescription_PokeDoll[] = _("そうぐうした　やせいの\nポケモンから　かならず\nにげることが　できる");
-static const u8 gItemDescription_FluffyTail[] = _("そうぐうした　やせいの\nポケモンから　かならず\nにげることが　できる");
-static const u8 gItemDescription_SuperRepel[] = _("200ぽ　すすむ　あいだ\nよわい　ポケモンと\nそうぐう　しなくなる");
-static const u8 gItemDescription_MaxRepel[] = _("250ぽ　すすむ　あいだ\nよわい　ポケモンと\nそうぐう　しなくなる");
-static const u8 gItemDescription_EscapeRope[] = _("どうくつや　ダンジョンを\nぬけだせる");
-static const u8 gItemDescription_Repel[] = _("100ぽ　すすむ　あいだ\nよわい　ポケモンと\nそうぐう　しなくなる");
-static const u8 gItemDescription_SunStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_MoonStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_FireStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_ThunderStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_WaterStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_LeafStone[] = _("とくていの　ポケモンを\nしんかさせる");
-static const u8 gItemDescription_TinyMushroom[] = _("ふつうの　キノコ\nやすく　うれる");
-static const u8 gItemDescription_BigMushroom[] = _("めずらしい　キノコ\nたかく　うれる");
-static const u8 gItemDescription_Pearl[] = _("きれいな　しんじゅ\nやすく　うれる");
-static const u8 gItemDescription_BigPearl[] = _("とても　きれいな\nおおつぶの　しんじゅ\nたかく　うれる");
-static const u8 gItemDescription_Stardust[] = _("あかくて　きれいな　すな\nたかく　うれる");
-static const u8 gItemDescription_StarPiece[] = _("あかくて　きれいな\nほうせきの　かけら\nとても　たかく　うれる");
-static const u8 gItemDescription_Nugget[] = _("じゅんきん　せい\nたかく　うれる");
-static const u8 gItemDescription_HeartScale[] = _("きれいな　ウロコ\nマニアの　あいだで\nにんきが　たかい");
-static const u8 gItemDescription_OrangeMail[] = _("ジグザグマの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_HarborMail[] = _("キャモメの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_GlitterMail[] = _("ピカチュウの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_MechMail[] = _("コイルの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_WoodMail[] = _("ナマケロの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_WaveMail[] = _("ホエルコの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_BeadMail[] = _("もたせた　ポケモンの\nにがおえがでる　びんせん");
-static const u8 gItemDescription_ShadowMail[] = _("ヨマワルの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_TropicMail[] = _("キレイハナの　すがたが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_DreamMail[] = _("もたせた　ポケモンの\nにがおえがでる　びんせん");
-static const u8 gItemDescription_FabMail[] = _("ごうかな　もようが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_RetroMail[] = _("3ひきの　ポケモンが\nプリントされた　びんせん\nポケモンに　もたせる");
-static const u8 gItemDescription_CheriBerry[] = _("もたせると　じぶんで\nまひ　じょうたいを\nかいふくする");
-static const u8 gItemDescription_ChestoBerry[] = _("もたせると　じぶんで\nねむり　じょうたいを\nかいふくする");
-static const u8 gItemDescription_PechaBerry[] = _("もたせると　じぶんで\nどく　じょうたいを\nかいふくする");
-static const u8 gItemDescription_RawstBerry[] = _("もたせると　じぶんで\nやけど　じょうたいを\nかいふくする");
-static const u8 gItemDescription_AspearBerry[] = _("もたせると　じぶんで\nこおり　じょうたいを\nかいふくする");
-static const u8 gItemDescription_LeppaBerry[] = _("もたせると　じぶんで\nわざポイントを\n10　かいふくする");
-static const u8 gItemDescription_OranBerry[] = _("もたせると　じぶんで\nたいりょくを\n10　かいふくする");
-static const u8 gItemDescription_PersimBerry[] = _("もたせると　じぶんで\nこんらん　じょうたいを\nかいふくする");
-static const u8 gItemDescription_LumBerry[] = _("もたせると　じぶんで\nじょうたい　いじょうを\nかいふくする");
-static const u8 gItemDescription_SitrusBerry[] = _("もたせると　じぶんで\nたいりょくを\n30　かいふくする");
-static const u8 gItemDescription_FigyBerry[] = _("もたせると　たいりょくを\nかいふく　できるが\nこんらんする　ことがある");
-static const u8 gItemDescription_WikiBerry[] = _("もたせると　たいりょくを\nかいふく　できるが\nこんらんする　ことがある");
-static const u8 gItemDescription_MagoBerry[] = _("もたせると　たいりょくを\nかいふく　できるが\nこんらんする　ことがある");
-static const u8 gItemDescription_AguavBerry[] = _("もたせると　たいりょくを\nかいふく　できるが\nこんらんする　ことがある");
-static const u8 gItemDescription_IapapaBerry[] = _("もたせると　たいりょくを\nかいふく　できるが\nこんらんする　ことがある");
-static const u8 gItemDescription_RazzBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nズリが　そだつ");
-static const u8 gItemDescription_BlukBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nブリーが　そだつ");
-static const u8 gItemDescription_NanabBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nナナが　そだつ");
-static const u8 gItemDescription_WepearBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nセシナが　そだつ");
-static const u8 gItemDescription_PinapBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nパイルが　そだつ");
-static const u8 gItemDescription_PomegBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nザロクが　そだつ");
-static const u8 gItemDescription_KelpsyBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nネコブが　そだつ");
-static const u8 gItemDescription_QualotBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nタポルが　そだつ");
-static const u8 gItemDescription_HondewBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nロメが　そだつ");
-static const u8 gItemDescription_GrepaBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nウブが　そだつ");
-static const u8 gItemDescription_TamatoBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nマトマが　そだつ");
-static const u8 gItemDescription_CornnBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nモコシが　そだつ");
-static const u8 gItemDescription_MagostBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nゴスが　そだつ");
-static const u8 gItemDescription_RabutaBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nラブタが　そだつ");
-static const u8 gItemDescription_NomelBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nノメルが　そだつ");
-static const u8 gItemDescription_SpelonBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nノワキが　そだつ");
-static const u8 gItemDescription_PamtreBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nシーヤが　そだつ");
-static const u8 gItemDescription_WatmelBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nカイスが　そだつ");
-static const u8 gItemDescription_DurinBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nドリが　そだつ");
-static const u8 gItemDescription_BelueBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nベリブが　そだつ");
-static const u8 gItemDescription_LiechiBerry[] = _("もたせると　ピンチのとき\nこうげきりょくが　あがる");
-static const u8 gItemDescription_GanlonBerry[] = _("もたせると　ピンチのとき\nぼうぎょりょくが　あがる");
-static const u8 gItemDescription_SalacBerry[] = _("もたせると　ピンチのとき\nすばやさが　あがる");
-static const u8 gItemDescription_PetayaBerry[] = _("もたせると　ピンチのとき\nとくこうが　あがる");
-static const u8 gItemDescription_ApicotBerry[] = _("もたせると　ピンチのとき\nとくぼうが　あがる");
-static const u8 gItemDescription_LansatBerry[] = _("もたせると　ピンチのとき\nてきの　きゅうしょに\nあたり　やすくなる");
-static const u8 gItemDescription_StarfBerry[] = _("もたせると　ピンチのとき\nのうりょくの　どれか\n1つが　ぐーんと　あがる");
-static const u8 gItemDescription_EnigmaBerry[] = _("ポロックの　ざいりょう\nつちのなかに　うめると\nなぞな　みが　そだつ");
-static const u8 gItemDescription_BrightPowder[] = _("もたせると　ひかりが\nあいてを　まどわして\nめいちゅうりつを　さげる");
-static const u8 gItemDescription_WhiteHerb[] = _("ポケモンに　もたせると\nさがった　のうりょくを\nもとにもどす");
-static const u8 gItemDescription_MachoBrace[] = _("ポケモンに　もたせると\nすばやさが　さがるが　\nつよく　そだつ");
-static const u8 gItemDescription_ExpShare[] = _("もたせた　ポケモンが\nけいけんちを\nわけて　もらえる");
-static const u8 gItemDescription_QuickClaw[] = _("ポケモンに　もたせると\nせんせい　こうげきが\nたまに　できる");
-static const u8 gItemDescription_SootheBell[] = _("もたせると　ポケモンが\nとっても　やすらいで　\nなつき　やすくなる");
-static const u8 gItemDescription_MentalHerb[] = _("もたせた　ポケモンが\nメロメロに　なったとき\nなおして　くれる");
-static const u8 gItemDescription_ChoiceBand[] = _("こうげきの　いりょくが\nあがるが　おなじ\nわざしか　だせなくなる");
-static const u8 gItemDescription_KingsRock[] = _("ポケモンに　もたせると\nダメージを　うけた\nあいてが　たまに　ひるむ");
-static const u8 gItemDescription_SilverPowder[] = _("ポケモンに　もたせると\nむしタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_AmuletCoin[] = _("もたせた　ポケモンが\nせんとうに　でると\nおかねが　2ばいもらえる");
-static const u8 gItemDescription_CleanseTag[] = _("ポケモンに　もたせると\nやせいの　ポケモンに\nそうぐう　しにくく　なる");
-static const u8 gItemDescription_SoulDew[] = _("ラティオス　ラティアスに\nもたせると　とくこうと\nとくぼうが　あがる");
-static const u8 gItemDescription_DeepSeaTooth[] = _("するどく　ひかる　キバ\nパールルに　もたせると\nとくこうが　あがる");
-static const u8 gItemDescription_DeepSeaScale[] = _("にぶく　ひかる　ウロコ\nパールルに　もたせると\nとくぼうが　あがる");
-static const u8 gItemDescription_SmokeBall[] = _("そうぐうした　やせいの\nポケモンから　かならず\nにげられる");
-static const u8 gItemDescription_Everstone[] = _("もたせた　ポケモンが\nしんか　しなくなる\nふしぎな　いし");
-static const u8 gItemDescription_FocusBand[] = _("ポケモンに　もたせると\nたまに　きぜつを\nふせぐことが　できる");
-static const u8 gItemDescription_LuckyEgg[] = _("もたせた　ポケモンの\nけいけんちが　いつもより\nおおめに　もらえる");
-static const u8 gItemDescription_ScopeLens[] = _("ポケモンに　もたせると\nきゅうしょに\nあたり　やすくなる");
-static const u8 gItemDescription_MetalCoat[] = _("ポケモンに　もたせると\nはがねタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_Leftovers[] = _("もたせると　たいりょくが\nせんとうの　あいだ\nすこしずつ　かいふくする");
-static const u8 gItemDescription_DragonScale[] = _("ドラゴンタイプの\nポケモンが　もっている\nふしぎな　ウロコ");
-static const u8 gItemDescription_LightBall[] = _("ビリビリしている　たま\nピカチュウに　もたせると\nとくこうが　あがる");
-static const u8 gItemDescription_SoftSand[] = _("ポケモンに　もたせると\nじめんタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_HardStone[] = _("ポケモンに　もたせると\nいわタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_MiracleSeed[] = _("ポケモンに　もたせると\nくさタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_BlackGlasses[] = _("ポケモンに　もたせると\nあくタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_BlackBelt[] = _("ポケモンに　もたせると\nかくとうタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_Magnet[] = _("ポケモンに　もたせると\nでんきタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_MysticWater[] = _("ポケモンに　もたせると\nみずタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_SharpBeak[] = _("ポケモンに　もたせると\nひこうタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_PoisonBarb[] = _("ポケモンに　もたせると\nどくタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_NeverMeltIce[] = _("ポケモンに　もたせると\nこおりタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_SpellTag[] = _("ポケモンに　もたせると\nゴーストタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_TwistedSpoon[] = _("ポケモンに　もたせると\nエスパータイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_Charcoal[] = _("ポケモンに　もたせると\nほのおタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_DragonFang[] = _("ポケモンに　もたせると\nドラゴンタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_SilkScarf[] = _("ポケモンに　もたせると\nノーマルタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_UpGrade[] = _("ふしぎな　はこ\nシルフ　カンパニーせい");
-static const u8 gItemDescription_ShellBell[] = _("もたせると　てきに\nダメージを　あたえたとき\nたいりょくが　かいふく");
-static const u8 gItemDescription_SeaIncense[] = _("ポケモンに　もたせると\nすこしだけ　みずタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_LaxIncense[] = _("ポケモンに　もたせると\nてきの　めいちゅうりつを\nすこしだけ　さげる");
-static const u8 gItemDescription_LuckyPunch[] = _("ラッキーに　もたせると\nあいての　きゅうしょに\nあたりやすくなる");
-static const u8 gItemDescription_MetalPowder[] = _("メタモンに　もたせると\nぼうぎょりょくが　あがる");
-static const u8 gItemDescription_ThickClub[] = _("なにかの　ホネ\nやすく　うれる");
-static const u8 gItemDescription_Stick[] = _("ふつうの　ながねぎ\nやすく　うれる");
-static const u8 gItemDescription_RedScarf[] = _("もたせて　コンテストに\nさんかすると　いつもより\nかっこよく　みられる");
-static const u8 gItemDescription_BlueScarf[] = _("もたせて　コンテストに\nさんかすると　いつもより\nうつくしく　みられる");
-static const u8 gItemDescription_PinkScarf[] = _("もたせて　コンテストに\nさんかすると　いつもより\nかわいく　みられる");
-static const u8 gItemDescription_GreenScarf[] = _("もたせて　コンテストに\nさんかすると　いつもより\nかしこく　みられる");
-static const u8 gItemDescription_YellowScarf[] = _("もたせて　コンテストに\nさんかすると　いつもより\nたくましく　みられる");
-static const u8 gItemDescription_MachBike[] = _("2ばい　いじょうの\nはやさで　いどう　できる\nおりたたみの　じてんしゃ");
-static const u8 gItemDescription_CoinCase[] = _("てにいれた　コインを\n9999まい　まで\nもつことが　できる");
-static const u8 gItemDescription_Itemfinder[] = _("みえない　どうぐに\nはんのうして\nおとで　おしえて　くれる");
-static const u8 gItemDescription_OldRod[] = _("ポケモンを　つるどうぐ\nみずべで　つかうと\nポケモンが　つれる");
-static const u8 gItemDescription_GoodRod[] = _("ポケモンを　つるどうぐ\nなかなかの　つりざおと\nいわれている");
-static const u8 gItemDescription_SuperRod[] = _("ポケモンを　つるどうぐ\nさいこうの　つりざおと\nいわれている");
-static const u8 gItemDescription_SsTicket[] = _("れんらくせんに\nのるとき　ひつよう");
-static const u8 gItemDescription_ContestPass[] = _("ポケモンコンテストに\nさんかする　ことができる");
-static const u8 gItemDescription_WailmerPail[] = _("みずを　かける　どうぐ\nつちに　うめた　きのみを\nすくすく　そだてる");
-static const u8 gItemDescription_DevonGoods[] = _("デボンで　つくられた\nなにかの　パーツが\nはいっている　にもつ");
-static const u8 gItemDescription_SootSack[] = _("つもった　かざんばいを\nあつめるための　ふくろ");
-static const u8 gItemDescription_BasementKey[] = _("キンセツの　ちかにある\nニューキンセツに\nはいる　ための　カギ");
-static const u8 gItemDescription_AcroBike[] = _("ジャンプや　ウイリーの\nアクションが　できる\nおりたたみの　じてんしゃ");
-static const u8 gItemDescription_PokeblockCase[] = _("きのみブレンダーで\nつくった　ポロックを\nほぞんする　いれもの");
-static const u8 gItemDescription_Letter[] = _("デボンしゃちょう　から\nあずかった　てがみ");
-static const u8 gItemDescription_EonTicket[] = _("みなみのことうへ　いく\nふねの　チケット");
-static const u8 gItemDescription_RedOrb[] = _("おおむかしの　ちからが\nこめられている　という\nあかく　かがやく　たま");
-static const u8 gItemDescription_BlueOrb[] = _("おおむかしの　ちからが\nこめられている　という\nあおく　かがやく　たま");
-static const u8 gItemDescription_Scanner[] = _("すてられぶねの　なかで\nみつけた　どうぐ");
-static const u8 gItemDescription_GoGoggles[] = _("さばくの　すなあらしから\nめを　まもってくれる\nすてきな　ゴーグル");
-static const u8 gItemDescription_Meteorite[] = _("りゅうせいのたきに\nおちていた　いんせき");
-static const u8 gItemDescription_Room1Key[] = _("すてられぶねの　へやに\nはいる　ための　カギ");
-static const u8 gItemDescription_Room2Key[] = _("すてられぶねの　へやに\nはいる　ための　カギ");
-static const u8 gItemDescription_Room4Key[] = _("すてられぶねの　へやに\nはいる　ための　カギ");
-static const u8 gItemDescription_Room6Key[] = _("すてられぶねの　へやに\nはいる　ための　カギ");
-static const u8 gItemDescription_StorageKey[] = _("すてられぶねの　そうこに\nはいる　ための　カギ");
-static const u8 gItemDescription_RootFossil[] = _("おおむかし　かいていで\nくらしていた　ポケモンの\nカセキと　いわれている");
-static const u8 gItemDescription_ClawFossil[] = _("おおむかし　かいていで\nくらしていた　ポケモンの\nカセキと　いわれている");
-static const u8 gItemDescription_DevonScope[] = _("みえない　ポケモンに\nはんのうして　おとをだす\nデボンの　とくせいひん");
-static const u8 gItemDescription_Tm01FocusPunch[] = _("てきに　だいダメージを\nあたえるが　こうげきを\nうけると　ひるんでしまう");
-static const u8 gItemDescription_Tm02DragonClaw[] = _("ながく　するどい　ツメで\nてきを　ひっかけて\nこうげきする");
-static const u8 gItemDescription_Tm03WaterPulse[] = _("ちょうおんぱ　こうげきで\nてきを　こんらんさせる\nことがある");
-static const u8 gItemDescription_Tm04CalmMind[] = _("せいしんを　しゅうちゅう\nさせて　とくこうと\nとくぼうを　あげる");
-static const u8 gItemDescription_Tm05Roar[] = _("ほえて　てきを　にがす\nてきが　にげると\nせんとうは　おわる");
-static const u8 gItemDescription_Tm06Toxic[] = _("じょじょに　ダメージが\nふえる　もうどくを\nてきに　あたえる");
-static const u8 gItemDescription_Tm07Hail[] = _("あられを　ふらして\nこおりタイプ　いがいに\nダメージを　あたえる");
-static const u8 gItemDescription_Tm08BulkUp[] = _("からだを　きたえて\nこうげきと　ぼうぎょの\nちからを　あげる");
-static const u8 gItemDescription_Tm09BulletSeed[] = _("タネを　2ー5かい\nれんぞくで　はっしゃして\nてきを　こうげきする");
-static const u8 gItemDescription_Tm10HiddenPower[] = _("ポケモンによって　てきに\nあたえる　ダメージの\nりょうが　へんかする");
-static const u8 gItemDescription_Tm11SunnyDay[] = _("5ターンの　あいだ\nほのおタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_Tm12Taunt[] = _("あいてを　おこらせて\nこうげきわざ　しか\nだせない　ように　する");
-static const u8 gItemDescription_Tm13IceBeam[] = _("れいきを　はっしゃして\nてきを　こうげきする\nこおらせる　ことがある");
-static const u8 gItemDescription_Tm14Blizzard[] = _("ゆきを　つよいかぜに\nのせて　こうげきする\nこおらせる　ことがある");
-static const u8 gItemDescription_Tm15HyperBeam[] = _("ダメージは　おおきいが\nつかうと　つぎのターン\nうごけなく　なってしまう");
-static const u8 gItemDescription_Tm16LightScreen[] = _("ひかりのかべを　つくり\nとくこうの　ダメージを\nよわめる");
-static const u8 gItemDescription_Tm17Protect[] = _("そのターンの　こうげきを\nうけないが　れんぞくして\nだすと　しっぱいしやすい");
-static const u8 gItemDescription_Tm18RainDance[] = _("5ターンの　あいだ\nみずタイプの\nわざのいりょくが　あがる");
-static const u8 gItemDescription_Tm19GigaDrain[] = _("あたえた　ダメージの\nはんぶんの　たいりょくを\nかいふく　できる");
-static const u8 gItemDescription_Tm20Safeguard[] = _("ふしぎな　ちからに\nまもられて　とくしゅ\nじょうたいに　ならない");
-static const u8 gItemDescription_Tm21Frustration[] = _("ポケモンが　なついて\nいないほど　あたえる\nダメージが　あがる");
-static const u8 gItemDescription_Tm22Solarbeam[] = _("1ターンめで　ひかりを\nきゅうしゅうして　つぎの\nターンに　こうげきする");
-static const u8 gItemDescription_Tm23IronTail[] = _("かたいシッポで　こうげき\nてきの　ぼうぎょを\nさげる　ことがある");
-static const u8 gItemDescription_Tm24Thunderbolt[] = _("でんげきを　あびせる\nあたった　てきを\nまひさせる　ことがある");
-static const u8 gItemDescription_Tm25Thunder[] = _("かみなりを　おとす\nあたった　てきを\nまひさせる　ことがある");
-static const u8 gItemDescription_Tm26Earthquake[] = _("じめんを　つよく　ゆらす\nとんでいる　てきいがいに\nだいダメージを　あたえる");
-static const u8 gItemDescription_Tm27Return[] = _("ポケモンが　なついて\nいるほど　あたえる\nダメージが　あがる");
-static const u8 gItemDescription_Tm28Dig[] = _("1ターンめで　じめんに\nもぐり　つぎのターンに\nてきを　こうげきする");
-static const u8 gItemDescription_Tm29Psychic[] = _("つよい　ねんりきを　だす\nてきの　とくぼうを\nさげる　ことがある");
-static const u8 gItemDescription_Tm30ShadowBall[] = _("くろいかたまりを　なげる\nてきの　とくぼうを\nさげる　ことがある");
-static const u8 gItemDescription_Tm31BrickBreak[] = _("ひかりのかべ　などを\nこわして　てきに　　\nダメージを　あたえられる");
-static const u8 gItemDescription_Tm32DoubleTeam[] = _("ぶんしんを　つくって\nてきを　まどわせて\nかいひりつを　あげる");
-static const u8 gItemDescription_Tm33Reflect[] = _("ひかりのかべを　つくり\nぶつり　こうげきの\nダメージを　よわめる");
-static const u8 gItemDescription_Tm34ShockWave[] = _("ぜったいに　よけられない\nすばやさで　てきに\nでんげきを　あびせる");
-static const u8 gItemDescription_Tm35Flamethrower[] = _("ほのおを　まきちらす\nあたった　てきを\nやけどさせる　ことがある");
-static const u8 gItemDescription_Tm36SludgeBomb[] = _("ヘドロを　なげつける\nあたった　てきに　どくを\nあたえることが　ある");
-static const u8 gItemDescription_Tm37Sandstorm[] = _("すなあらしを　おこして\nまいターン　てきに\nダメージを　あたえる");
-static const u8 gItemDescription_Tm38FireBlast[] = _("だいの　もじで　すべてを\nやきつくす　こうげき\nやけどさせる　ことがある");
-static const u8 gItemDescription_Tm39RockTomb[] = _("いわで　てきの　うごきを\nふうじて　こうげき\nすばやさを　さげられる");
-static const u8 gItemDescription_Tm40AerialAce[] = _("すばやい　うごきで　\nぜったいに　よけられない\nこうげきを　する");
-static const u8 gItemDescription_Tm41Torment[] = _("てきが　おなじわざを\nれんぞくで　だせない\nようにする");
-static const u8 gItemDescription_Tm42Facade[] = _("どく　まひ　やけどのとき\nこうげきの　ちからを\nあげる　ことが　できる");
-static const u8 gItemDescription_Tm43SecretPower[] = _("たたかう　ばしょに　より\nてきに　あたえる\nついか　こうかが　かわる");
-static const u8 gItemDescription_Tm44Rest[] = _("2ターンねむり　からだの\nいじょうと　たいりょくを\nぜんかいふく　する");
-static const u8 gItemDescription_Tm45Attract[] = _("オスなら　メスに\nメスなら　オスに\nわざが　だしにくくなる");
-static const u8 gItemDescription_Tm46Thief[] = _("こうげきちゅうに　すきを\nみて　てきが　もっている\nどうぐを　ぬすむ");
-static const u8 gItemDescription_Tm47SteelWing[] = _("かたいつばさを　おおきく\nひろげて　そのまま\nてきに　たいあたりする");
-static const u8 gItemDescription_Tm48SkillSwap[] = _("わざを　だした　ターンに\nじぶんと　てきの\nとくせいを　いれかえる");
-static const u8 gItemDescription_Tm49Snatch[] = _("てきが　つかおうとした\nわざを　うばって\nじぶんに　つかう");
-static const u8 gItemDescription_Tm50Overheat[] = _("フルパワーで　こうげき\nできるが　とくこうが\nガクッと　さがってしまう");
-static const u8 gItemDescription_Hm01Cut[] = _("カマや　ツメなどの\nするどいもので　てきを\nきりつけて　こうげきする");
-static const u8 gItemDescription_Hm02Fly[] = _("1ターンめで　そらへとび\nつぎの　ターンに　てきを\nこうげきする");
-static const u8 gItemDescription_Hm03Surf[] = _("みずに　なみを　おこし\nそれを　ものすごい\nちからで　たたきつける");
-static const u8 gItemDescription_Hm04Strength[] = _("ぜんしんに　ものすごい\nちからを　ためこみ\nてきを　こうげきする");
-static const u8 gItemDescription_Hm05Flash[] = _("つよい　ひかりで　めを\nくらませて　てきの\nめいちゅうりつを　さげる");
-static const u8 gItemDescription_Hm06RockSmash[] = _("いわをもくだく　ちからで\nてきの　ぼうぎょを\nさげる　ことがある");
-static const u8 gItemDescription_Hm07Waterfall[] = _("たきを　さかのぼるような\nいきおいで　てきに\nとっしんする");
-static const u8 gItemDescription_Hm08Dive[] = _("1ターンめで　みずに　\nもぐり　つぎのターンで\nてきを　こうげきする");
-static const u8 gItemDescription_None[] = _("？？？？？");
+static const u8 sUltraBallDesc[] = _(
+    "スーパーボール　より\n"
+    "つかまえ　やすくなった\n"
+    "とても　すごい　ボール");
 
-#endif
+static const u8 sGreatBallDesc[] = _(
+    "モンスターボール　より\n"
+    "つかまえ　やすくなった\n"
+    "こうせいのうの　ボール");
+
+static const u8 sPokeBallDesc[] = _(
+    "やせい　ポケモンを\n"
+    "つかまえるための　どうぐ");
+
+static const u8 sSafariBallDesc[] = _(
+    "サファリゾーンで　のみ\n"
+    "つかうことが　できる\n"
+    "とくしゅな　ボール");
+
+static const u8 sNetBallDesc[] = _(
+    "みずと　むしタイプの\n"
+    "ポケモンが　つかまえ\n"
+    "やすくなる　ボール");
+
+static const u8 sDiveBallDesc[] = _(
+    "かいていに　いる\n"
+    "ポケモンが　つかまえ\n"
+    "やすくなる　ボール");
+
+static const u8 sNestBallDesc[] = _(
+    "つかまえる　ポケモンが\n"
+    "よわいほど　つかまえ\n"
+    "やすくなる　ボール");
+
+static const u8 sRepeatBallDesc[] = _(
+    "つかまえた　ことが　ある\n"
+    "ポケモンが　つかまえ\n"
+    "やすくなる　ボール");
+
+static const u8 sTimerBallDesc[] = _(
+    "ターンすうが　かかれば\n"
+    "かかるほど　つかまえ\n"
+    "やすくなる　ボール");
+
+static const u8 sLuxuryBallDesc[] = _(
+    "つかまえた　ポケモンが\n"
+    "なつき　やすくなる\n"
+    "いごこちの　いい　ボール");
+
+static const u8 sPremierBallDesc[] = _(
+    "なにかの　きねんに\n"
+    "つくられた　めずらしい\n"
+    "モンスターボール");
+
+// Medicine
+static const u8 sPotionDesc[] = _(
+    "ポケモンの　たいりょくを\n"
+    "20　かいふくする");
+
+static const u8 sAntidoteDesc[] = _(
+    "どく　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sBurnHealDesc[] = _(
+    "やけど　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sIceHealDesc[] = _(
+    "こおり　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sAwakeningDesc[] = _(
+    "ねむり　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sParalyzeHealDesc[] = _(
+    "まひ　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sFullRestoreDesc[] = _(
+    "ポケモンの　たいりょくと\n"
+    "じょうたい　いじょうを\n"
+    "ぜんかいふくする");
+
+static const u8 sMaxPotionDesc[] = _(
+    "ポケモンの　たいりょくを\n"
+    "ぜんかいふくする");
+
+static const u8 sHyperPotionDesc[] = _(
+    "ポケモンの　たいりょくを\n"
+    "200　かいふくする");
+
+static const u8 sSuperPotionDesc[] = _(
+    "ポケモンの　たいりょくを\n"
+    "50　かいふくする");
+
+static const u8 sFullHealDesc[] = _(
+    "じょうたい　いじょうを\n"
+    "すべて　かいふくする");
+
+static const u8 sReviveDesc[] = _(
+    "ひんし　じょうたいから\n"
+    "たいりょく　はんぶんまで\n"
+    "かいふくする");
+
+static const u8 sMaxReviveDesc[] = _(
+    "ひんし　じょうたいから\n"
+    "たいりょくを\n"
+    "ぜんかいふくする");
+
+static const u8 sFreshWaterDesc[] = _(
+    "ミネラルたっぷりの　みず\n"
+    "ポケモンの　たいりょくを\n"
+    "50　かいふくする");
+
+static const u8 sSodaPopDesc[] = _(
+    "ジュワーっと　そうかい\n"
+    "ポケモンの　たいりょくを\n"
+    "60　かいふくする");
+
+static const u8 sLemonadeDesc[] = _(
+    "とっても　あまーい\n"
+    "ポケモンの　たいりょくを\n"
+    "80　かいふくする");
+
+static const u8 sMoomooMilkDesc[] = _(
+    "えいよう　まんてん\n"
+    "ポケモンの　たいりょくを\n"
+    "100　かいふくする");
+
+static const u8 sEnergyPowderDesc[] = _(
+    "とても　にがい　こな\n"
+    "ポケモンの　たいりょくを\n"
+    "50　かいふくする");
+
+static const u8 sEnergyRootDesc[] = _(
+    "とても　にがい　ねっこ\n"
+    "ポケモンの　たいりょくを\n"
+    "200　かいふくする");
+
+static const u8 sHealPowderDesc[] = _(
+    "すごく　にがい　こな\n"
+    "じょうたい　いじょうを\n"
+    "すべて　かいふくする");
+
+static const u8 sRevivalHerbDesc[] = _(
+    "とても　にがい　くさ\n"
+    "ひんし　じょうたいから\n"
+    "ふっかつする");
+
+static const u8 sEtherDesc[] = _(
+    "1つの　わざの\n"
+    "わざポイントを\n"
+    "10　かいふくする");
+
+static const u8 sMaxEtherDesc[] = _(
+    "1つの　わざの\n"
+    "わざポイントを\n"
+    "ぜんかいふくする");
+
+static const u8 sElixirDesc[] = _(
+    "すべての　わざの\n"
+    "わざポイントを\n"
+    "10　かいふくする");
+
+static const u8 sMaxElixirDesc[] = _(
+    "ポケモン　1ぴきの\n"
+    "すべての　わざポイントを\n"
+    "ぜんかいふくする");
+
+static const u8 sLavaCookieDesc[] = _(
+    "フエンの　めいぶつ\n"
+    "じょうたい　いじょうを\n"
+    "すべて　かいふくする");
+
+static const u8 sBlueFluteDesc[] = _(
+    "ガラスで　できた　ふえ\n"
+    "ねむり　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sYellowFluteDesc[] = _(
+    "ガラスで　できた　ふえ\n"
+    "こんらん　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sRedFluteDesc[] = _(
+    "ガラスで　できた　ふえ\n"
+    "メロメロ　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sBlackFluteDesc[] = _(
+    "ガラスで　できた　ふえ\n"
+    "やせい　ポケモンと\n"
+    "そうぐう　しにくくなる");
+
+static const u8 sWhiteFluteDesc[] = _(
+    "ガラスで　できた　ふえ\n"
+    "やせい　ポケモンと\n"
+    "そうぐう　しやすくなる");
+
+static const u8 sBerryJuiceDesc[] = _(
+    "きのみ　100パーセント\n"
+    "ポケモンの　たいりょくを\n"
+    "20　かいふくする");
+
+static const u8 sSacredAshDesc[] = _(
+    "ひんししている　ポケモン\n"
+    "すべてを　せいじょうな\n"
+    "じょうたいに　する");
+
+// Collectibles
+static const u8 sShoalSaltDesc[] = _(
+    "あさせのほらあなで\n"
+    "みつけた　しお");
+
+static const u8 sShoalShellDesc[] = _(
+    "あさせのほらあなで\n"
+    "みつけた　かいがら");
+
+static const u8 sRedShardDesc[] = _(
+    "むかしに　つくられた\n"
+    "どうぐの　かけら　らしい\n"
+    "やすく　うれる");
+
+static const u8 sBlueShardDesc[] = _(
+    "むかしに　つくられた\n"
+    "どうぐの　かけら　らしい\n"
+    "やすく　うれる");
+
+static const u8 sYellowShardDesc[] = _(
+    "むかしに　つくられた\n"
+    "どうぐの　かけら　らしい\n"
+    "やすく　うれる");
+
+static const u8 sGreenShardDesc[] = _(
+    "むかしに　つくられた\n"
+    "どうぐの　かけら　らしい\n"
+    "やすく　うれる");
+
+// Vitamins
+static const u8 sHPUpDesc[] = _(
+    "たいりょくの\n"
+    "きそポイントを　あげる");
+
+static const u8 sProteinDesc[] = _(
+    "こうげきの\n"
+    "きそポイントを　あげる");
+
+static const u8 sIronDesc[] = _(
+    "ぼうぎょの\n"
+    "きそポイントを　あげる");
+
+static const u8 sCarbosDesc[] = _(
+    "すばやさの\n"
+    "きそポイントを　あげる");
+
+static const u8 sCalciumDesc[] = _(
+    "とくこうの\n"
+    "きそポイントを　あげる");
+
+static const u8 sRareCandyDesc[] = _(
+    "ポケモンの　レベルを\n"
+    "1　あげる");
+
+static const u8 sPPUpDesc[] = _(
+    "わざポイントの\n"
+    "さいだいちが　あがる");
+
+static const u8 sZincDesc[] = _(
+    "とくぼうの\n"
+    "きそポイントを　あげる");
+
+static const u8 sPPMaxDesc[] = _(
+    "わざポイントを\n"
+    "さいだいちまで　あげる");
+
+// Battle items
+static const u8 sGuardSpecDesc[] = _(
+    "せんとうで　つかうと\n"
+    "みかたの　のうりょくを\n"
+    "さげられなくする");
+
+static const u8 sDireHitDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "あいての　きゅうしょに\n"
+    "あたりやすくなる");
+
+static const u8 sXAttackDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "こうげきりょくが　あがる");
+
+static const u8 sXDefendDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "ぼうぎょりょくが　あがる");
+
+static const u8 sXSpeedDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "すばやさが　あがる");
+
+static const u8 sXAccuracyDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "わざが　あたりやすくなる");
+
+static const u8 sXSpecialDesc[] = _(
+    "つかった　せんとうちゅう\n"
+    "とくこうの　いりょくが\n"
+    "あがる");
+
+static const u8 sPokeDollDesc[] = _(
+    "そうぐうした　やせいの\n"
+    "ポケモンから　かならず\n"
+    "にげることが　できる");
+
+static const u8 sFluffyTailDesc[] = _(
+    "そうぐうした　やせいの\n"
+    "ポケモンから　かならず\n"
+    "にげることが　できる");
+
+// Field items
+static const u8 sSuperRepelDesc[] = _(
+    "200ぽ　すすむ　あいだ\n"
+    "よわい　ポケモンと\n"
+    "そうぐう　しなくなる");
+
+static const u8 sMaxRepelDesc[] = _(
+    "250ぽ　すすむ　あいだ\n"
+    "よわい　ポケモンと\n"
+    "そうぐう　しなくなる");
+
+static const u8 sEscapeRopeDesc[] = _(
+    "どうくつや　ダンジョンを\n"
+    "ぬけだせる");
+
+static const u8 sRepelDesc[] = _(
+    "100ぽ　すすむ　あいだ\n"
+    "よわい　ポケモンと\n"
+    "そうぐう　しなくなる");
+
+// Evolution stones
+static const u8 sSunStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+static const u8 sMoonStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+static const u8 sFireStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+static const u8 sThunderStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+static const u8 sWaterStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+static const u8 sLeafStoneDesc[] = _(
+    "とくていの　ポケモンを\n"
+    "しんかさせる");
+
+// Valuable items
+static const u8 sTinyMushroomDesc[] = _(
+    "ふつうの　キノコ\n"
+    "やすく　うれる");
+
+static const u8 sBigMushroomDesc[] = _(
+    "めずらしい　キノコ\n"
+    "たかく　うれる");
+
+static const u8 sPearlDesc[] = _(
+    "きれいな　しんじゅ\n"
+    "やすく　うれる");
+
+static const u8 sBigPearlDesc[] = _(
+    "とても　きれいな\n"
+    "おおつぶの　しんじゅ\n"
+    "たかく　うれる");
+
+static const u8 sStardustDesc[] = _(
+    "あかくて　きれいな　すな\n"
+    "たかく　うれる");
+
+static const u8 sStarPieceDesc[] = _(
+    "あかくて　きれいな\n"
+    "ほうせきの　かけら\n"
+    "とても　たかく　うれる");
+
+static const u8 sNuggetDesc[] = _(
+    "じゅんきん　せい\n"
+    "たかく　うれる");
+
+static const u8 sHeartScaleDesc[] = _(
+    "きれいな　ウロコ\n"
+    "マニアの　あいだで\n"
+    "にんきが　たかい");
+
+// Mail
+static const u8 sOrangeMailDesc[] = _(
+    "ジグザグマの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sHarborMailDesc[] = _(
+    "キャモメの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sGlitterMailDesc[] = _(
+    "ピカチュウの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sMechMailDesc[] = _(
+    "コイルの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sWoodMailDesc[] = _(
+    "ナマケロの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sWaveMailDesc[] = _(
+    "ホエルコの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sBeadMailDesc[] = _(
+    "もたせた　ポケモンの\n"
+    "にがおえがでる　びんせん");
+
+static const u8 sShadowMailDesc[] = _(
+    "ヨマワルの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sTropicMailDesc[] = _(
+    "キレイハナの　すがたが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sDreamMailDesc[] = _(
+    "もたせた　ポケモンの\n"
+    "にがおえがでる　びんせん");
+
+static const u8 sFabMailDesc[] = _(
+    "ごうかな　もようが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+static const u8 sRetroMailDesc[] = _(
+    "3ひきの　ポケモンが\n"
+    "プリントされた　びんせん\n"
+    "ポケモンに　もたせる");
+
+// Berries
+static const u8 sCheriBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "まひ　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sChestoBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "ねむり　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sPechaBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "どく　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sRawstBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "やけど　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sAspearBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "こおり　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sLeppaBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "わざポイントを\n"
+    "10　かいふくする");
+
+static const u8 sOranBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "たいりょくを\n"
+    "10　かいふくする");
+
+static const u8 sPersimBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "こんらん　じょうたいを\n"
+    "かいふくする");
+
+static const u8 sLumBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "じょうたい　いじょうを\n"
+    "かいふくする");
+
+static const u8 sSitrusBerryDesc[] = _(
+    "もたせると　じぶんで\n"
+    "たいりょくを\n"
+    "30　かいふくする");
+
+static const u8 sFigyBerryDesc[] = _(
+    "もたせると　たいりょくを\n"
+    "かいふく　できるが\n"
+    "こんらんする　ことがある");
+
+static const u8 sWikiBerryDesc[] = _(
+    "もたせると　たいりょくを\n"
+    "かいふく　できるが\n"
+    "こんらんする　ことがある");
+
+static const u8 sMagoBerryDesc[] = _(
+    "もたせると　たいりょくを\n"
+    "かいふく　できるが\n"
+    "こんらんする　ことがある");
+
+static const u8 sAguavBerryDesc[] = _(
+    "もたせると　たいりょくを\n"
+    "かいふく　できるが\n"
+    "こんらんする　ことがある");
+
+static const u8 sIapapaBerryDesc[] = _(
+    "もたせると　たいりょくを\n"
+    "かいふく　できるが\n"
+    "こんらんする　ことがある");
+
+static const u8 sRazzBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ズリが　そだつ");
+
+static const u8 sBlukBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ブリーが　そだつ");
+
+static const u8 sNanabBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ナナが　そだつ");
+
+static const u8 sWepearBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "セシナが　そだつ");
+
+static const u8 sPinapBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "パイルが　そだつ");
+
+static const u8 sPomegBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ザロクが　そだつ");
+
+static const u8 sKelpsyBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ネコブが　そだつ");
+
+static const u8 sQualotBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "タポルが　そだつ");
+
+static const u8 sHondewBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ロメが　そだつ");
+
+static const u8 sGrepaBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ウブが　そだつ");
+
+static const u8 sTamatoBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "マトマが　そだつ");
+
+static const u8 sCornnBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "モコシが　そだつ");
+
+static const u8 sMagostBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ゴスが　そだつ");
+
+static const u8 sRabutaBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ラブタが　そだつ");
+
+static const u8 sNomelBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ノメルが　そだつ");
+
+static const u8 sSpelonBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ノワキが　そだつ");
+
+static const u8 sPamtreBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "シーヤが　そだつ");
+
+static const u8 sWatmelBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "カイスが　そだつ");
+
+static const u8 sDurinBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ドリが　そだつ");
+
+static const u8 sBelueBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "ベリブが　そだつ");
+
+static const u8 sLiechiBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "こうげきりょくが　あがる");
+
+static const u8 sGanlonBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "ぼうぎょりょくが　あがる");
+
+static const u8 sSalacBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "すばやさが　あがる");
+
+static const u8 sPetayaBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "とくこうが　あがる");
+
+static const u8 sApicotBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "とくぼうが　あがる");
+
+static const u8 sLansatBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "てきの　きゅうしょに\n"
+    "あたり　やすくなる");
+
+static const u8 sStarfBerryDesc[] = _(
+    "もたせると　ピンチのとき\n"
+    "のうりょくの　どれか\n"
+    "1つが　ぐーんと　あがる");
+
+static const u8 sEnigmaBerryDesc[] = _(
+    "ポロックの　ざいりょう\n"
+    "つちのなかに　うめると\n"
+    "なぞな　みが　そだつ");
+
+// Hold items
+static const u8 sBrightPowderDesc[] = _(
+    "もたせると　ひかりが\n"
+    "あいてを　まどわして\n"
+    "めいちゅうりつを　さげる");
+
+static const u8 sWhiteHerbDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "さがった　のうりょくを\n"
+    "もとにもどす");
+
+static const u8 sMachoBraceDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "すばやさが　さがるが　\n"
+    "つよく　そだつ");
+
+static const u8 sExpShareDesc[] = _(
+    "もたせた　ポケモンが\n"
+    "けいけんちを\n"
+    "わけて　もらえる");
+
+static const u8 sQuickClawDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "せんせい　こうげきが\n"
+    "たまに　できる");
+
+static const u8 sSootheBellDesc[] = _(
+    "もたせると　ポケモンが\n"
+    "とっても　やすらいで　\n"
+    "なつき　やすくなる");
+
+static const u8 sMentalHerbDesc[] = _(
+    "もたせた　ポケモンが\n"
+    "メロメロに　なったとき\n"
+    "なおして　くれる");
+
+static const u8 sChoiceBandDesc[] = _(
+    "こうげきの　いりょくが\n"
+    "あがるが　おなじ\n"
+    "わざしか　だせなくなる");
+
+static const u8 sKingsRockDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ダメージを　うけた\n"
+    "あいてが　たまに　ひるむ");
+
+static const u8 sSilverPowderDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "むしタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sAmuletCoinDesc[] = _(
+    "もたせた　ポケモンが\n"
+    "せんとうに　でると\n"
+    "おかねが　2ばいもらえる");
+
+static const u8 sCleanseTagDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "やせいの　ポケモンに\n"
+    "そうぐう　しにくく　なる");
+
+static const u8 sSoulDewDesc[] = _(
+    "ラティオス　ラティアスに\n"
+    "もたせると　とくこうと\n"
+    "とくぼうが　あがる");
+
+static const u8 sDeepSeaToothDesc[] = _(
+    "するどく　ひかる　キバ\n"
+    "パールルに　もたせると\n"
+    "とくこうが　あがる");
+
+static const u8 sDeepSeaScaleDesc[] = _(
+    "にぶく　ひかる　ウロコ\n"
+    "パールルに　もたせると\n"
+    "とくぼうが　あがる");
+
+static const u8 sSmokeBallDesc[] = _(
+    "そうぐうした　やせいの\n"
+    "ポケモンから　かならず\n"
+    "にげられる");
+
+static const u8 sEverstoneDesc[] = _(
+    "もたせた　ポケモンが\n"
+    "しんか　しなくなる\n"
+    "ふしぎな　いし");
+
+static const u8 sFocusBandDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "たまに　きぜつを\n"
+    "ふせぐことが　できる");
+
+static const u8 sLuckyEggDesc[] = _(
+    "もたせた　ポケモンの\n"
+    "けいけんちが　いつもより\n"
+    "おおめに　もらえる");
+
+static const u8 sScopeLensDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "きゅうしょに\n"
+    "あたり　やすくなる");
+
+static const u8 sMetalCoatDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "はがねタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sLeftoversDesc[] = _(
+    "もたせると　たいりょくが\n"
+    "せんとうの　あいだ\n"
+    "すこしずつ　かいふくする");
+
+static const u8 sDragonScaleDesc[] = _(
+    "ドラゴンタイプの\n"
+    "ポケモンが　もっている\n"
+    "ふしぎな　ウロコ");
+
+static const u8 sLightBallDesc[] = _(
+    "ビリビリしている　たま\n"
+    "ピカチュウに　もたせると\n"
+    "とくこうが　あがる");
+
+static const u8 sSoftSandDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "じめんタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sHardStoneDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "いわタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sMiracleSeedDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "くさタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sBlackGlassesDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "あくタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sBlackBeltDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "かくとうタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sMagnetDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "でんきタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sMysticWaterDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "みずタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sSharpBeakDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ひこうタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sPoisonBarbDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "どくタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sNeverMeltIceDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "こおりタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sSpellTagDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ゴーストタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sTwistedSpoonDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "エスパータイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sCharcoalDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ほのおタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sDragonFangDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ドラゴンタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sSilkScarfDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "ノーマルタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sUpGradeDesc[] = _(
+    "ふしぎな　はこ\n"
+    "シルフ　カンパニーせい");
+
+static const u8 sShellBellDesc[] = _(
+    "もたせると　てきに\n"
+    "ダメージを　あたえたとき\n"
+    "たいりょくが　かいふく");
+
+static const u8 sSeaIncenseDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "すこしだけ　みずタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sLaxIncenseDesc[] = _(
+    "ポケモンに　もたせると\n"
+    "てきの　めいちゅうりつを\n"
+    "すこしだけ　さげる");
+
+static const u8 sLuckyPunchDesc[] = _(
+    "ラッキーに　もたせると\n"
+    "あいての　きゅうしょに\n"
+    "あたりやすくなる");
+
+static const u8 sMetalPowderDesc[] = _(
+    "メタモンに　もたせると\n"
+    "ぼうぎょりょくが　あがる");
+
+static const u8 sThickClubDesc[] = _(
+    "なにかの　ホネ\n"
+    "やすく　うれる");
+
+static const u8 sStickDesc[] = _(
+    "ふつうの　ながねぎ\n"
+    "やすく　うれる");
+
+static const u8 sRedScarfDesc[] = _(
+    "もたせて　コンテストに\n"
+    "さんかすると　いつもより\n"
+    "かっこよく　みられる");
+
+static const u8 sBlueScarfDesc[] = _(
+    "もたせて　コンテストに\n"
+    "さんかすると　いつもより\n"
+    "うつくしく　みられる");
+
+static const u8 sPinkScarfDesc[] = _(
+    "もたせて　コンテストに\n"
+    "さんかすると　いつもより\n"
+    "かわいく　みられる");
+
+static const u8 sGreenScarfDesc[] = _(
+    "もたせて　コンテストに\n"
+    "さんかすると　いつもより\n"
+    "かしこく　みられる");
+
+static const u8 sYellowScarfDesc[] = _(
+    "もたせて　コンテストに\n"
+    "さんかすると　いつもより\n"
+    "たくましく　みられる");
+
+// Key items
+static const u8 sMachBikeDesc[] = _(
+    "2ばい　いじょうの\n"
+    "はやさで　いどう　できる\n"
+    "おりたたみの　じてんしゃ");
+
+static const u8 sCoinCaseDesc[] = _(
+    "てにいれた　コインを\n"
+    "9999まい　まで\n"
+    "もつことが　できる");
+
+static const u8 sItemfinderDesc[] = _(
+    "みえない　どうぐに\n"
+    "はんのうして\n"
+    "おとで　おしえて　くれる");
+
+static const u8 sOldRodDesc[] = _(
+    "ポケモンを　つるどうぐ\n"
+    "みずべで　つかうと\n"
+    "ポケモンが　つれる");
+
+static const u8 sGoodRodDesc[] = _(
+    "ポケモンを　つるどうぐ\n"
+    "なかなかの　つりざおと\n"
+    "いわれている");
+
+static const u8 sSuperRodDesc[] = _(
+    "ポケモンを　つるどうぐ\n"
+    "さいこうの　つりざおと\n"
+    "いわれている");
+
+static const u8 sSSTicketDesc[] = _(
+    "れんらくせんに\n"
+    "のるとき　ひつよう");
+
+static const u8 sContestPassDesc[] = _(
+    "ポケモンコンテストに\n"
+    "さんかする　ことができる");
+
+static const u8 sWailmerPailDesc[] = _(
+    "みずを　かける　どうぐ\n"
+    "つちに　うめた　きのみを\n"
+    "すくすく　そだてる");
+
+static const u8 sDevonGoodsDesc[] = _(
+    "デボンで　つくられた\n"
+    "なにかの　パーツが\n"
+    "はいっている　にもつ");
+
+static const u8 sSootSackDesc[] = _(
+    "つもった　かざんばいを\n"
+    "あつめるための　ふくろ");
+
+static const u8 sBasementKeyDesc[] = _(
+    "キンセツの　ちかにある\n"
+    "ニューキンセツに\n"
+    "はいる　ための　カギ");
+
+static const u8 sAcroBikeDesc[] = _(
+    "ジャンプや　ウイリーの\n"
+    "アクションが　できる\n"
+    "おりたたみの　じてんしゃ");
+
+static const u8 sPokeblockCaseDesc[] = _(
+    "きのみブレンダーで\n"
+    "つくった　ポロックを\n"
+    "ほぞんする　いれもの");
+
+static const u8 sLetterDesc[] = _(
+    "デボンしゃちょう　から\n"
+    "あずかった　てがみ");
+
+static const u8 sEonTicketDesc[] = _(
+    "みなみのことうへ　いく\n"
+    "ふねの　チケット");
+
+static const u8 sRedOrbDesc[] = _(
+    "おおむかしの　ちからが\n"
+    "こめられている　という\n"
+    "あかく　かがやく　たま");
+
+static const u8 sBlueOrbDesc[] = _(
+    "おおむかしの　ちからが\n"
+    "こめられている　という\n"
+    "あおく　かがやく　たま");
+
+static const u8 sScannerDesc[] = _(
+    "すてられぶねの　なかで\n"
+    "みつけた　どうぐ");
+
+static const u8 sGoGogglesDesc[] = _(
+    "さばくの　すなあらしから\n"
+    "めを　まもってくれる\n"
+    "すてきな　ゴーグル");
+
+static const u8 sMeteoriteDesc[] = _(
+    "りゅうせいのたきに\n"
+    "おちていた　いんせき");
+
+static const u8 sRoom1KeyDesc[] = _(
+    "すてられぶねの　へやに\n"
+    "はいる　ための　カギ");
+
+static const u8 sRoom2KeyDesc[] = _(
+    "すてられぶねの　へやに\n"
+    "はいる　ための　カギ");
+
+static const u8 sRoom4KeyDesc[] = _(
+    "すてられぶねの　へやに\n"
+    "はいる　ための　カギ");
+
+static const u8 sRoom6KeyDesc[] = _(
+    "すてられぶねの　へやに\n"
+    "はいる　ための　カギ");
+
+static const u8 sStorageKeyDesc[] = _(
+    "すてられぶねの　そうこに\n"
+    "はいる　ための　カギ");
+
+static const u8 sRootFossilDesc[] = _(
+    "おおむかし　かいていで\n"
+    "くらしていた　ポケモンの\n"
+    "カセキと　いわれている");
+
+static const u8 sClawFossilDesc[] = _(
+    "おおむかし　かいていで\n"
+    "くらしていた　ポケモンの\n"
+    "カセキと　いわれている");
+
+static const u8 sDevonScopeDesc[] = _(
+    "みえない　ポケモンに\n"
+    "はんのうして　おとをだす\n"
+    "デボンの　とくせいひん");
+
+// TMs/HMs
+static const u8 sTM01Desc[] = _(
+    "てきに　だいダメージを\n"
+    "あたえるが　こうげきを\n"
+    "うけると　ひるんでしまう");
+
+static const u8 sTM02Desc[] = _(
+    "ながく　するどい　ツメで\n"
+    "てきを　ひっかけて\n"
+    "こうげきする");
+
+static const u8 sTM03Desc[] = _(
+    "ちょうおんぱ　こうげきで\n"
+    "てきを　こんらんさせる\n"
+    "ことがある");
+
+static const u8 sTM04Desc[] = _(
+    "せいしんを　しゅうちゅう\n"
+    "させて　とくこうと\n"
+    "とくぼうを　あげる");
+
+static const u8 sTM05Desc[] = _(
+    "ほえて　てきを　にがす\n"
+    "てきが　にげると\n"
+    "せんとうは　おわる");
+
+static const u8 sTM06Desc[] = _(
+    "じょじょに　ダメージが\n"
+    "ふえる　もうどくを\n"
+    "てきに　あたえる");
+
+static const u8 sTM07Desc[] = _(
+    "あられを　ふらして\n"
+    "こおりタイプ　いがいに\n"
+    "ダメージを　あたえる");
+
+static const u8 sTM08Desc[] = _(
+    "からだを　きたえて\n"
+    "こうげきと　ぼうぎょの\n"
+    "ちからを　あげる");
+
+static const u8 sTM09Desc[] = _(
+    "タネを　2ー5かい\n"
+    "れんぞくで　はっしゃして\n"
+    "てきを　こうげきする");
+
+static const u8 sTM10Desc[] = _(
+    "ポケモンによって　てきに\n"
+    "あたえる　ダメージの\n"
+    "りょうが　へんかする");
+
+static const u8 sTM11Desc[] = _(
+    "5ターンの　あいだ\n"
+    "ほのおタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sTM12Desc[] = _(
+    "あいてを　おこらせて\n"
+    "こうげきわざ　しか\n"
+    "だせない　ように　する");
+
+static const u8 sTM13Desc[] = _(
+    "れいきを　はっしゃして\n"
+    "てきを　こうげきする\n"
+    "こおらせる　ことがある");
+
+static const u8 sTM14Desc[] = _(
+    "ゆきを　つよいかぜに\n"
+    "のせて　こうげきする\n"
+    "こおらせる　ことがある");
+
+static const u8 sTM15Desc[] = _(
+    "ダメージは　おおきいが\n"
+    "つかうと　つぎのターン\n"
+    "うごけなく　なってしまう");
+
+static const u8 sTM16Desc[] = _(
+    "ひかりのかべを　つくり\n"
+    "とくこうの　ダメージを\n"
+    "よわめる");
+
+static const u8 sTM17Desc[] = _(
+    "そのターンの　こうげきを\n"
+    "うけないが　れんぞくして\n"
+    "だすと　しっぱいしやすい");
+
+static const u8 sTM18Desc[] = _(
+    "5ターンの　あいだ\n"
+    "みずタイプの\n"
+    "わざのいりょくが　あがる");
+
+static const u8 sTM19Desc[] = _(
+    "あたえた　ダメージの\n"
+    "はんぶんの　たいりょくを\n"
+    "かいふく　できる");
+
+static const u8 sTM20Desc[] = _(
+    "ふしぎな　ちからに\n"
+    "まもられて　とくしゅ\n"
+    "じょうたいに　ならない");
+
+static const u8 sTM21Desc[] = _(
+    "ポケモンが　なついて\n"
+    "いないほど　あたえる\n"
+    "ダメージが　あがる");
+
+static const u8 sTM22Desc[] = _(
+    "1ターンめで　ひかりを\n"
+    "きゅうしゅうして　つぎの\n"
+    "ターンに　こうげきする");
+
+static const u8 sTM23Desc[] = _(
+    "かたいシッポで　こうげき\n"
+    "てきの　ぼうぎょを\n"
+    "さげる　ことがある");
+
+static const u8 sTM24Desc[] = _(
+    "でんげきを　あびせる\n"
+    "あたった　てきを\n"
+    "まひさせる　ことがある");
+
+static const u8 sTM25Desc[] = _(
+    "かみなりを　おとす\n"
+    "あたった　てきを\n"
+    "まひさせる　ことがある");
+
+static const u8 sTM26Desc[] = _(
+    "じめんを　つよく　ゆらす\n"
+    "とんでいる　てきいがいに\n"
+    "だいダメージを　あたえる");
+
+static const u8 sTM27Desc[] = _(
+    "ポケモンが　なついて\n"
+    "いるほど　あたえる\n"
+    "ダメージが　あがる");
+
+static const u8 sTM28Desc[] = _(
+    "1ターンめで　じめんに\n"
+    "もぐり　つぎのターンに\n"
+    "てきを　こうげきする");
+
+static const u8 sTM29Desc[] = _(
+    "つよい　ねんりきを　だす\n"
+    "てきの　とくぼうを\n"
+    "さげる　ことがある");
+
+static const u8 sTM30Desc[] = _(
+    "くろいかたまりを　なげる\n"
+    "てきの　とくぼうを\n"
+    "さげる　ことがある");
+
+static const u8 sTM31Desc[] = _(
+    "ひかりのかべ　などを\n"
+    "こわして　てきに　　\n"
+    "ダメージを　あたえられる");
+
+static const u8 sTM32Desc[] = _(
+    "ぶんしんを　つくって\n"
+    "てきを　まどわせて\n"
+    "かいひりつを　あげる");
+
+static const u8 sTM33Desc[] = _(
+    "ひかりのかべを　つくり\n"
+    "ぶつり　こうげきの\n"
+    "ダメージを　よわめる");
+
+static const u8 sTM34Desc[] = _(
+    "ぜったいに　よけられない\n"
+    "すばやさで　てきに\n"
+    "でんげきを　あびせる");
+
+static const u8 sTM35Desc[] = _(
+    "ほのおを　まきちらす\n"
+    "あたった　てきを\n"
+    "やけどさせる　ことがある");
+
+static const u8 sTM36Desc[] = _(
+    "ヘドロを　なげつける\n"
+    "あたった　てきに　どくを\n"
+    "あたえることが　ある");
+
+static const u8 sTM37Desc[] = _(
+    "すなあらしを　おこして\n"
+    "まいターン　てきに\n"
+    "ダメージを　あたえる");
+
+static const u8 sTM38Desc[] = _(
+    "だいの　もじで　すべてを\n"
+    "やきつくす　こうげき\n"
+    "やけどさせる　ことがある");
+
+static const u8 sTM39Desc[] = _(
+    "いわで　てきの　うごきを\n"
+    "ふうじて　こうげき\n"
+    "すばやさを　さげられる");
+
+static const u8 sTM40Desc[] = _(
+    "すばやい　うごきで　\n"
+    "ぜったいに　よけられない\n"
+    "こうげきを　する");
+
+static const u8 sTM41Desc[] = _(
+    "てきが　おなじわざを\n"
+    "れんぞくで　だせない\n"
+    "ようにする");
+
+static const u8 sTM42Desc[] = _(
+    "どく　まひ　やけどのとき\n"
+    "こうげきの　ちからを\n"
+    "あげる　ことが　できる");
+
+static const u8 sTM43Desc[] = _(
+    "たたかう　ばしょに　より\n"
+    "てきに　あたえる\n"
+    "ついか　こうかが　かわる");
+
+static const u8 sTM44Desc[] = _(
+    "2ターンねむり　からだの\n"
+    "いじょうと　たいりょくを\n"
+    "ぜんかいふく　する");
+
+static const u8 sTM45Desc[] = _(
+    "オスなら　メスに\n"
+    "メスなら　オスに\n"
+    "わざが　だしにくくなる");
+
+static const u8 sTM46Desc[] = _(
+    "こうげきちゅうに　すきを\n"
+    "みて　てきが　もっている\n"
+    "どうぐを　ぬすむ");
+
+static const u8 sTM47Desc[] = _(
+    "かたいつばさを　おおきく\n"
+    "ひろげて　そのまま\n"
+    "てきに　たいあたりする");
+
+static const u8 sTM48Desc[] = _(
+    "わざを　だした　ターンに\n"
+    "じぶんと　てきの\n"
+    "とくせいを　いれかえる");
+
+static const u8 sTM49Desc[] = _(
+    "てきが　つかおうとした\n"
+    "わざを　うばって\n"
+    "じぶんに　つかう");
+
+static const u8 sTM50Desc[] = _(
+    "フルパワーで　こうげき\n"
+    "できるが　とくこうが\n"
+    "ガクッと　さがってしまう");
+
+
+static const u8 sHM01Desc[] = _(
+    "カマや　ツメなどの\n"
+    "するどいもので　てきを\n"
+    "きりつけて　こうげきする");
+
+static const u8 sHM02Desc[] = _(
+    "1ターンめで　そらへとび\n"
+    "つぎの　ターンに　てきを\n"
+    "こうげきする");
+
+static const u8 sHM03Desc[] = _(
+    "みずに　なみを　おこし\n"
+    "それを　ものすごい\n"
+    "ちからで　たたきつける");
+
+static const u8 sHM04Desc[] = _(
+    "ぜんしんに　ものすごい\n"
+    "ちからを　ためこみ\n"
+    "てきを　こうげきする");
+
+static const u8 sHM05Desc[] = _(
+    "つよい　ひかりで　めを\n"
+    "くらませて　てきの\n"
+    "めいちゅうりつを　さげる");
+
+static const u8 sHM06Desc[] = _(
+    "いわをもくだく　ちからで\n"
+    "てきの　ぼうぎょを\n"
+    "さげる　ことがある");
+
+static const u8 sHM07Desc[] = _(
+    "たきを　さかのぼるような\n"
+    "いきおいで　てきに\n"
+    "とっしんする");
+
+static const u8 sHM08Desc[] = _(
+    "1ターンめで　みずに　\n"
+    "もぐり　つぎのターンで\n"
+    "てきを　こうげきする");
+
+static const u8 sDummyDesc[] = _("？？？？？");

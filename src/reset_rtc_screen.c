@@ -1,4 +1,5 @@
 #include "global.h"
+#include "reset_rtc_screen.h"
 #include "event_data.h"
 #include "main.h"
 #include "menu.h"
@@ -14,300 +15,345 @@
 #include "task.h"
 #include "text.h"
 #include "scanline_effect.h"
+#include "constants/rgb.h"
 
-struct ResetRtcStruct
+#define PALTAG_ARROW 0x1000
+
+// Task data for the Task_ResetRtc_* series of tasks, when setting the time on the clock
+// Data from these tasks is also used by the cursors and the main task (Task_ResetRtcScreen)
+enum {
+    DATAIDX_DAYS = 3,
+    DATAIDX_HOURS,
+    DATAIDX_MINS,
+    DATAIDX_SECS,
+    DATAIDX_CONFIRM,
+};
+#define tFinished  data[0]
+#define tSetTime   data[1]
+#define tSelection data[2]
+#define tDays      data[DATAIDX_DAYS]
+#define tHours     data[DATAIDX_HOURS]
+#define tMinutes   data[DATAIDX_MINS]
+#define tSeconds   data[DATAIDX_SECS]
+#define tConfirm   data[DATAIDX_CONFIRM]
+
+enum {
+    SELECTION_DAYS = 1,
+    SELECTION_HOURS,
+    SELECTION_MINS,
+    SELECTION_SECS,
+    SELECTION_CONFIRM,
+    SELECTION_NONE
+};
+
+struct ResetRtcInputMap
 {
     /*0x0*/ u8 dataIndex;
     /*0x2*/ u16 minVal;
     /*0x4*/ u16 maxVal;
     /*0x6*/ u8 left;
     /*0x7*/ u8 right;
-    /*0x8*/ u8 unk8;
+    /*0x8*/ u8 unk; // never read
 };
 
-extern u16 gSaveFileStatus;
+static void CB2_ResetRtcScreen(void);
+static void VBlankCB_ResetRtcScreen(void);
+static void Task_ResetRtcScreen(u8 taskId);
 
-void CB2_ResetRtcScreen(void);
-void VBlankCB_ResetRtcScreen(void);
-void Task_ResetRtcScreen(u8);
+const u8 gText_Colon3[] = _("：");
 
-const u8 gOtherText_Day[] = _("にち");
-const u8 sText_Colon[] = _("：");
-const u8 gOtherText_OK[] = _("けってい");
-
-static const struct ResetRtcStruct sInputMap[5] =
+static const struct ResetRtcInputMap sInputMap[] =
 {
-    {
-        .dataIndex = 3,
+    [SELECTION_DAYS - 1] = {
+        .dataIndex = DATAIDX_DAYS,
         .minVal = 1,
         .maxVal = 9999,
         .left = 0,
-        .right = 2,
-        .unk8 = 0,
+        .right = SELECTION_HOURS,
+        .unk = 0,
     },
-    {
-        .dataIndex = 4,
+    [SELECTION_HOURS - 1] = {
+        .dataIndex = DATAIDX_HOURS,
         .minVal = 0,
-        .maxVal = 23,
-        .left = 1,
-        .right = 3,
-        .unk8 = 0,
+        .maxVal = HOURS_PER_DAY - 1,
+        .left = SELECTION_DAYS,
+        .right = SELECTION_MINS,
+        .unk = 0,
     },
-    {
-        .dataIndex = 5,
+    [SELECTION_MINS - 1] = {
+        .dataIndex = DATAIDX_MINS,
         .minVal = 0,
-        .maxVal = 59,
-        .left = 2,
-        .right = 4,
-        .unk8 = 0,
+        .maxVal = MINUTES_PER_HOUR - 1,
+        .left = SELECTION_HOURS,
+        .right = SELECTION_SECS,
+        .unk = 0,
     },
-    {
-        .dataIndex = 6,
+    [SELECTION_SECS - 1] = {
+        .dataIndex = DATAIDX_SECS,
         .minVal = 0,
-        .maxVal = 59,
-        .left = 3,
-        .right = 5,
-        .unk8 = 0,
+        .maxVal = SECONDS_PER_MINUTE - 1,
+        .left = SELECTION_MINS,
+        .right = SELECTION_CONFIRM,
+        .unk = 0,
     },
-    {
-        .dataIndex = 7,
+    [SELECTION_CONFIRM - 1] = {
+        .dataIndex = DATAIDX_CONFIRM,
         .minVal = 0,
         .maxVal = 0,
-        .left = 4,
+        .left = SELECTION_SECS,
         .right = 0,
-        .unk8 = 6,
+        .unk = 6,
     },
 };
 
-const struct OamData gOamData_AffineOff_ObjNormal_8x8_2 =
+static const struct OamData sOamData_Arrow =
 {
     .y = 0,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(8x8),
     .x = 0,
     .matrixNum = 0,
-    .size = 0,
+    .size = SPRITE_SIZE(8x8),
     .tileNum = 0,
     .priority = 0,
     .paletteNum = 0,
     .affineParam = 0,
 };
 
-const u8 sArrowDown_Gfx[] = INCBIN_U8("graphics/unknown_sprites/83764AC/0.4bpp");
-const u8 sArrowRight_Gfx[] = INCBIN_U8("graphics/unknown_sprites/83764AC/1.4bpp");
+static const u8 sArrowDown_Gfx[] = INCGFX_U8("graphics/reset_rtc_screen/arrow_down.png", ".4bpp");
+static const u8 sArrowRight_Gfx[] = INCGFX_U8("graphics/reset_rtc_screen/arrow_right.png", ".4bpp");
+static const u16 sArrow_Pal[] = INCGFX_U16("graphics/reset_rtc_screen/arrow.pal", ".gbapal");
 
-const u16 Palette_3764A4[] = INCBIN_U16("graphics/unknown/83764A4.gbapal");
-
-const struct SpriteFrameImage gResetRtcScreenSpriteImageTable001[] =
+static const struct SpriteFrameImage sPicTable_Arrow[] =
 {
-    { sArrowDown_Gfx, 0x20 },
-    { sArrowRight_Gfx, 0x20 },
+    obj_frame_tiles(sArrowDown_Gfx),
+    obj_frame_tiles(sArrowRight_Gfx)
 };
 
-const struct SpritePalette gResetRtcCursorSpritePalette =
+static const struct SpritePalette sSpritePalette_Arrow =
 {
-    .data = Palette_3764A4,
-    .tag = 0x1000,
+    .data = sArrow_Pal,
+    .tag = PALTAG_ARROW,
 };
 
-const union AnimCmd gResetRtcScreenSpriteAnim001[] =
+static const union AnimCmd sAnim_Arrow_Down[] =
 {
     ANIMCMD_FRAME(0, 30),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd gResetRtcScreenSpriteAnim002[] =
+static const union AnimCmd sAnim_Arrow_Up[] =
 {
     ANIMCMD_FRAME(0, 30, .vFlip = TRUE),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd gResetRtcScreenSpriteAnim003[] =
+static const union AnimCmd sAnim_Arrow_Right[] =
 {
     ANIMCMD_FRAME(1, 30),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const sResetRtcCursorAnimTable[] =
-{
-    gResetRtcScreenSpriteAnim001,
-    gResetRtcScreenSpriteAnim002,
-    gResetRtcScreenSpriteAnim003,
+enum {
+    ARROW_DOWN,
+    ARROW_UP,
+    ARROW_RIGHT,
 };
 
-const struct SpriteTemplate sResetRtcCursorSpriteTemplate =
+static const union AnimCmd *const sAnims_Arrow[] =
 {
-    .tileTag = 0xFFFF,
-    .paletteTag = 0x1000,
-    .oam = &gOamData_AffineOff_ObjNormal_8x8_2,
-    .anims = sResetRtcCursorAnimTable,
-    .images = gResetRtcScreenSpriteImageTable001,
+    [ARROW_DOWN]  = sAnim_Arrow_Down,
+    [ARROW_UP]    = sAnim_Arrow_Up,
+    [ARROW_RIGHT] = sAnim_Arrow_Right,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_Arrow =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = PALTAG_ARROW,
+    .oam = &sOamData_Arrow,
+    .anims = sAnims_Arrow,
+    .images = sPicTable_Arrow,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCallbackDummy,
 };
 
-void SpriteCB_ResetRtcCusor0(struct Sprite *sprite)
+#define sTaskId data[0]
+#define sState  data[1]
+
+#define RTC_WINDOW_RIGHT 25
+#define RTC_CONFIRM_LEFT 20
+
+#define RTC_DAYS_X 64
+#define RTC_HOURS_X 96
+#define RTC_MINUTES_X 120
+#define RTC_SECONDS_X 144
+#define RTC_CONFIRM_X 155
+
+static void SpriteCB_Cursor_UpOrRight(struct Sprite *sprite)
 {
-    int state = gTasks[sprite->data[0]].data[2];
-    if (state != sprite->data[1])
+    int state = gTasks[sprite->sTaskId].tSelection;
+    if (state != sprite->sState)
     {
-        sprite->data[1] = state;
+        sprite->sState = state;
         switch (state)
         {
-        case 1:
+        case SELECTION_DAYS:
             sprite->invisible = FALSE;
-            sprite->animNum = 1;
+            sprite->animNum = ARROW_UP;
             sprite->animDelayCounter = 0;
-            sprite->x = 64;
+            sprite->x = RTC_DAYS_X;
             sprite->y = 68;
             break;
-        case 2:
+        case SELECTION_HOURS:
             sprite->invisible = FALSE;
-            sprite->animNum = 1;
+            sprite->animNum = ARROW_UP;
             sprite->animDelayCounter = 0;
-            sprite->x = 96;
+            sprite->x = RTC_HOURS_X;
             sprite->y = 68;
             break;
-        case 3:
+        case SELECTION_MINS:
             sprite->invisible = FALSE;
-            sprite->animNum = 1;
+            sprite->animNum = ARROW_UP;
             sprite->animDelayCounter = 0;
-            sprite->x = 120;
+            sprite->x = RTC_MINUTES_X;
             sprite->y = 68;
             break;
-        case 4:
+        case SELECTION_SECS:
             sprite->invisible = FALSE;
-            sprite->animNum = 1;
+            sprite->animNum = ARROW_UP;
             sprite->animDelayCounter = 0;
-            sprite->x = 144;
+            sprite->x = RTC_SECONDS_X;
             sprite->y = 68;
             break;
-        case 5:
+        case SELECTION_CONFIRM:
             sprite->invisible = FALSE;
-            sprite->animNum = 2;
+            sprite->animNum = ARROW_RIGHT;
             sprite->animDelayCounter = 0;
-            sprite->x = 155;
+            sprite->x = RTC_CONFIRM_X;
             sprite->y = 80;
             break;
-        case 6:
+        case SELECTION_NONE:
             DestroySprite(sprite);
             break;
         }
     }
 }
 
-void SpriteCB_ResetRtcCusor1(struct Sprite *sprite)
+static void SpriteCB_Cursor_Down(struct Sprite *sprite)
 {
-    int state = gTasks[sprite->data[0]].data[2];
-    if (state != sprite->data[1])
+    int state = gTasks[sprite->sTaskId].tSelection;
+    if (state != sprite->sState)
     {
-        sprite->data[1] = state;
+        sprite->sState = state;
         switch (state)
         {
-        case 1:
+        case SELECTION_DAYS:
             sprite->invisible = FALSE;
-            sprite->animNum = 0;
+            sprite->animNum = ARROW_DOWN;
             sprite->animDelayCounter = 0;
-            sprite->x = 64;
+            sprite->x = RTC_DAYS_X;
             sprite->y = 92;
             break;
-        case 2:
+        case SELECTION_HOURS:
             sprite->invisible = FALSE;
-            sprite->animNum = 0;
+            sprite->animNum = ARROW_DOWN;
             sprite->animDelayCounter = 0;
-            sprite->x = 96;
+            sprite->x = RTC_HOURS_X;
             sprite->y = 92;
             break;
-        case 3:
+        case SELECTION_MINS:
             sprite->invisible = FALSE;
-            sprite->animNum = 0;
+            sprite->animNum = ARROW_DOWN;
             sprite->animDelayCounter = 0;
-            sprite->x = 120;
+            sprite->x = RTC_MINUTES_X;
             sprite->y = 92;
             break;
-        case 4:
+        case SELECTION_SECS:
             sprite->invisible = FALSE;
-            sprite->animNum = 0;
+            sprite->animNum = ARROW_DOWN;
             sprite->animDelayCounter = 0;
-            sprite->x = 144;
+            sprite->x = RTC_SECONDS_X;
             sprite->y = 92;
             break;
-        case 5:
+        case SELECTION_CONFIRM:
+            // The up arrow is used as a right arrow when Confirm is selected
+            // Hide the down arrow
             sprite->invisible = TRUE;
             break;
-        case 6:
+        case SELECTION_NONE:
             DestroySprite(sprite);
             break;
         }
     }
 }
 
-void ResetRtcScreen_CreateCursor(u8 taskId)
+static void ResetRtcScreen_CreateCursor(u8 taskId)
 {
-    int spriteId;
+    u32 spriteId;
 
-    LoadSpritePalette(&gResetRtcCursorSpritePalette);
+    LoadSpritePalette(&sSpritePalette_Arrow);
 
-    spriteId = CreateSpriteAtEnd(&sResetRtcCursorSpriteTemplate, 64, 68, 0);
-    gSprites[spriteId].callback = SpriteCB_ResetRtcCusor0;
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = -1;
+    spriteId = CreateSpriteAtEnd(&sSpriteTemplate_Arrow, RTC_DAYS_X, 68, 0);
+    gSprites[spriteId].callback = SpriteCB_Cursor_UpOrRight;
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sState = -1;
 
-    spriteId = CreateSpriteAtEnd(&sResetRtcCursorSpriteTemplate, 64, 68, 0);
-    gSprites[spriteId].callback = SpriteCB_ResetRtcCusor1;
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = -1;
+    spriteId = CreateSpriteAtEnd(&sSpriteTemplate_Arrow, RTC_DAYS_X, 68, 0);
+    gSprites[spriteId].callback = SpriteCB_Cursor_Down;
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sState = -1;
 }
 
-void ResetRtcScreen_FreeCursorPalette(void)
+static void ResetRtcScreen_FreeCursorPalette(void)
 {
-    FreeSpritePaletteByTag(gResetRtcCursorSpritePalette.tag);
+    FreeSpritePaletteByTag(sSpritePalette_Arrow.tag);
 }
 
-void ResetRtcScreen_HideChooseTimeWindow(void)
+static void ResetRtcScreen_HideChooseTimeWindow(void)
 {
-    Menu_EraseWindowRect(3, 8, 25, 11);
+    Menu_EraseWindowRect(3, 8, RTC_WINDOW_RIGHT, 11);
 }
 
-void ResetRtcScreen_PrintTime(u8 x, u8 y, u16 days, u8 hours, u8 minutes, u8 seconds)
+static void ResetRtcScreen_PrintTime(u8 x, u8 y, u16 days, u8 hours, u8 minutes, u8 seconds)
 {
     u8 *dest = gStringVar4;
 
-    ConvertIntToDecimalStringN(gStringVar1, days, 1, 4);
+    ConvertIntToDecimalStringN(gStringVar1, days, STR_CONV_MODE_RIGHT_ALIGN, 4);
     dest = StringCopy(dest, gStringVar1);
-    dest = StringCopy(dest, gOtherText_Day);
-    ConvertIntToDecimalStringN(gStringVar1, hours, 1, 3);
+    dest = StringCopy(dest, gText_Day);
+    ConvertIntToDecimalStringN(gStringVar1, hours, STR_CONV_MODE_RIGHT_ALIGN, 3);
     dest = StringCopy(dest, gStringVar1);
-    dest = StringCopy(dest, sText_Colon);
+    dest = StringCopy(dest, gText_Colon3);
     ConvertIntToDecimalStringN(gStringVar1, minutes, STR_CONV_MODE_LEADING_ZEROS, 2);
     dest = StringCopy(dest, gStringVar1);
-    dest = StringCopy(dest, sText_Colon);
+    dest = StringCopy(dest, gText_Colon3);
     ConvertIntToDecimalStringN(gStringVar1, seconds, STR_CONV_MODE_LEADING_ZEROS, 2);
     StringCopy(dest, gStringVar1);
     Menu_PrintText(gStringVar4, x, y);
 }
 
-void ResetRtcScreen_ShowChooseTimeWindow(u16 days, u8 hours, u8 minutes, u8 seconds)
+static void ResetRtcScreen_ShowChooseTimeWindow(u16 days, u8 hours, u8 minutes, u8 seconds)
 {
-    Menu_DrawStdWindowFrame(3, 8, 25, 11);
-    Menu_PrintText(gOtherText_OK, 20, 9);
+    Menu_DrawStdWindowFrame(3, 8, RTC_WINDOW_RIGHT, 11);
+    Menu_PrintText(gText_Confirm2, RTC_CONFIRM_LEFT, 9);
     ResetRtcScreen_PrintTime(4, 9, days, hours, minutes, seconds);
 }
 
-bool32 ResetRtcScreen_MoveTimeUpDown(s16 *val, int minVal, int maxVal, u16 keys)
+static bool32 ResetRtcScreen_MoveTimeUpDown(s16 *val, int minVal, int maxVal, u16 keys)
 {
     if (keys & DPAD_DOWN)
     {
-        (*val)--;
+        *val -= 1;
         if (*val < minVal)
             *val = maxVal;
     }
     else if (keys & DPAD_UP)
     {
-        (*val)++;
+        *val += 1;
         if (*val > maxVal)
             *val = minVal;
     }
@@ -331,29 +377,29 @@ bool32 ResetRtcScreen_MoveTimeUpDown(s16 *val, int minVal, int maxVal, u16 keys)
     return TRUE;
 }
 
-void Task_ResetRtc_3(u8 taskId)
+static void Task_ResetRtc_SetFinished(u8 taskId)
 {
-    gTasks[taskId].data[0] = 1;
+    gTasks[taskId].tFinished = TRUE;
 }
 
-void Task_ResetRtc_2(u8 taskId)
+static void Task_ResetRtc_Exit(u8 taskId)
 {
     ResetRtcScreen_HideChooseTimeWindow();
     ResetRtcScreen_FreeCursorPalette();
-    gTasks[taskId].func = Task_ResetRtc_3;
+    gTasks[taskId].func = Task_ResetRtc_SetFinished;
 }
 
-void Task_ResetRtc_1(u8 taskId)
+static void Task_ResetRtc_HandleInput(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
-    u8 selection = data[2];
-    const struct ResetRtcStruct *selectionInfo = &sInputMap[selection - 1];
+    u8 selection = tSelection;
+    const struct ResetRtcInputMap *selectionInfo = &sInputMap[selection - 1];
 
     if (JOY_NEW(B_BUTTON))
     {
-        gTasks[taskId].func = Task_ResetRtc_2;
-        data[1] = 0;
-        data[2] = 6;
+        gTasks[taskId].func = Task_ResetRtc_Exit;
+        tSetTime = FALSE;
+        tSelection = SELECTION_NONE;
         PlaySE(SE_SELECT);
         return;
     }
@@ -362,7 +408,7 @@ void Task_ResetRtc_1(u8 taskId)
     {
         if (selectionInfo->right)
         {
-            data[2] = selectionInfo->right;
+            tSelection = selectionInfo->right;
             PlaySE(SE_SELECT);
             return;
         }
@@ -372,45 +418,45 @@ void Task_ResetRtc_1(u8 taskId)
     {
         if (selectionInfo->left)
         {
-            data[2] = selectionInfo->left;
+            tSelection = selectionInfo->left;
             PlaySE(SE_SELECT);
             return;
         }
     }
 
-    if (selection == 5)
+    if (selection == SELECTION_CONFIRM)
     {
         if (JOY_NEW(A_BUTTON))
         {
-            gLocalTime.days = data[3];
-            gLocalTime.hours = data[4];
-            gLocalTime.minutes = data[5];
-            gLocalTime.seconds = data[6];
+            gLocalTime.days = tDays;
+            gLocalTime.hours = tHours;
+            gLocalTime.minutes = tMinutes;
+            gLocalTime.seconds = tSeconds;
             PlaySE(SE_SELECT);
-            gTasks[taskId].func = Task_ResetRtc_2;
-            data[1] = 1;
-            data[2] = 6;
+            gTasks[taskId].func = Task_ResetRtc_Exit;
+            tSetTime = TRUE;
+            tSelection = SELECTION_NONE;
         }
     }
-    else if (ResetRtcScreen_MoveTimeUpDown(&data[selectionInfo->dataIndex], selectionInfo->minVal, selectionInfo->maxVal, JOY_REPT(DPAD_UP | DPAD_DOWN)))
+    else if (ResetRtcScreen_MoveTimeUpDown(&data[selectionInfo->dataIndex], selectionInfo->minVal, selectionInfo->maxVal, JOY_REPEAT(DPAD_UP | DPAD_DOWN)))
     {
         PlaySE(SE_SELECT);
-        ResetRtcScreen_PrintTime(4, 9, data[3], data[4], data[5], data[6]);
+        ResetRtcScreen_PrintTime(4, 9, tDays, tHours, tMinutes, tSeconds);
     }
 }
 
-void Task_ResetRtc_0(u8 taskId)
+static void Task_ResetRtc_Init(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
-    data[0] = 0;
-    data[3] = gLocalTime.days;
-    data[4] = gLocalTime.hours;
-    data[5] = gLocalTime.minutes;
-    data[6] = gLocalTime.seconds;
-    ResetRtcScreen_ShowChooseTimeWindow(data[3], data[4], data[5], data[6]);
+    tFinished = FALSE;
+    tDays = gLocalTime.days;
+    tHours = gLocalTime.hours;
+    tMinutes = gLocalTime.minutes;
+    tSeconds = gLocalTime.seconds;
+    ResetRtcScreen_ShowChooseTimeWindow(tDays, tHours, tMinutes, tSeconds);
     ResetRtcScreen_CreateCursor(taskId);
-    data[2] = 2;
-    gTasks[taskId].func = Task_ResetRtc_1;
+    tSelection = SELECTION_HOURS;
+    gTasks[taskId].func = Task_ResetRtc_HandleInput;
 }
 
 void CB2_InitResetRtcScreen(void)
@@ -418,7 +464,7 @@ void CB2_InitResetRtcScreen(void)
     REG_DISPCNT = 0;
     SetVBlankCallback(NULL);
     DmaClear16(3, PLTT, PLTT_SIZE);
-    DmaFill16Large(3, 0, (u8 *)VRAM, 0x18000, 0x1000);
+    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
     ResetOamRange(0, 128);
     LoadOam();
     ScanlineEffect_Stop();
@@ -426,15 +472,15 @@ void CB2_InitResetRtcScreen(void)
     ResetSpriteData();
     ResetTasks();
     ResetPaletteFade();
-    Text_InitScreen(6);
+    Text_LoadWindowTemplate(6);
     InitMenuWindow(6);
-    REG_DISPCNT = 4352;
+    REG_DISPCNT = DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     SetVBlankCallback(VBlankCB_ResetRtcScreen);
     SetMainCallback2(CB2_ResetRtcScreen);
     CreateTask(Task_ResetRtcScreen, 80);
 }
 
-void CB2_ResetRtcScreen(void)
+static void CB2_ResetRtcScreen(void)
 {
     RunTasks();
     AnimateSprites();
@@ -442,29 +488,31 @@ void CB2_ResetRtcScreen(void)
     UpdatePaletteFade();
 }
 
-void VBlankCB_ResetRtcScreen(void)
+static void VBlankCB_ResetRtcScreen(void)
 {
     ProcessSpriteCopyRequests();
     LoadOam();
     TransferPlttBuffer();
 }
 
-void ResetRtcScreen_ShowMessage(const u8 *str)
+static void ResetRtcScreen_ShowMessage(const u8 *str)
 {
     Menu_DisplayDialogueFrame();
     Menu_PrintText(str, 4, 15);
 }
 
-void Task_ShowResetRtcPrompt(u8 taskId)
+#define tState data[0]
+
+static void Task_ShowResetRtcPrompt(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
     case 0:
         Menu_EraseScreen();
         Menu_DrawStdWindowFrame(0, 0, 20, 10);
-        Menu_PrintText(gSystemText_PresentTime, 1, 1);
+        Menu_PrintText(gText_PresentTime, 1, 1);
         ResetRtcScreen_PrintTime(
             1,
             3,
@@ -472,7 +520,7 @@ void Task_ShowResetRtcPrompt(u8 taskId)
             gLocalTime.hours,
             gLocalTime.minutes,
             gLocalTime.seconds);
-        Menu_PrintText(gSystemText_PreviousTime, 1, 5);
+        Menu_PrintText(gText_PreviousTime, 1, 5);
         ResetRtcScreen_PrintTime(
             1,
             7,
@@ -480,16 +528,18 @@ void Task_ShowResetRtcPrompt(u8 taskId)
             gSaveBlock2.lastBerryTreeUpdate.hours,
             gSaveBlock2.lastBerryTreeUpdate.minutes,
             gSaveBlock2.lastBerryTreeUpdate.seconds);
-        ResetRtcScreen_ShowMessage(gSystemText_ResetRTCPrompt);
-        data[0]++;
+        ResetRtcScreen_ShowMessage(gText_ResetRTCConfirmCancel);
+        tState++;
     case 1:
         if (JOY_NEW(B_BUTTON))
         {
+            // Cancel, exit without resetting RTC
             DestroyTask(taskId);
             DoSoftReset();
         }
         else if (JOY_NEW(A_BUTTON))
         {
+            // Confirm
             PlaySE(SE_SELECT);
             DestroyTask(taskId);
         }
@@ -497,53 +547,73 @@ void Task_ShowResetRtcPrompt(u8 taskId)
     }
 }
 
-void Task_ResetRtcScreen(u8 taskId)
+#undef tState
+
+// Task states for Task_ResetRtcScreen
+enum {
+    MAINSTATE_FADE_IN,
+    MAINSTATE_CHECK_SAVE,
+    MAINSTATE_START_SET_TIME,
+    MAINSTATE_WAIT_SET_TIME,
+    MAINSTATE_SAVE,
+    MAINSTATE_WAIT_EXIT,
+    MAINSTATE_EXIT,
+};
+
+#define tState data[0]
+#define tSubTaskId data[1]
+
+static void Task_ResetRtcScreen(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    switch (data[0])
+    switch (tState)
     {
-    case 0:
-        BeginNormalPaletteFade(0xFFFFFFFF, 1, 16, 0, FADE_COLOR_WHITE);
-        data[0] = 1;
+    case MAINSTATE_FADE_IN:
+        BeginNormalPaletteFade(PALETTES_ALL, 1, 0x10, 0, RGB_WHITEALPHA);
+        tState = MAINSTATE_CHECK_SAVE;
         break;
-    case 1:
+    case MAINSTATE_CHECK_SAVE:
         if (!gPaletteFade.active)
         {
-            if (gSaveFileStatus == 0 || gSaveFileStatus == 2)
+            if (gSaveFileStatus == SAVE_STATUS_EMPTY
+             || gSaveFileStatus == SAVE_STATUS_CORRUPT)
             {
-                ResetRtcScreen_ShowMessage(gSystemText_NoSaveFileNoTime);
-                data[0] = 5;
+                ResetRtcScreen_ShowMessage(gText_NoSaveFileCantSetTime);
+                tState = MAINSTATE_WAIT_EXIT;
             }
             else
             {
                 RtcCalcLocalTime();
-                data[1] = CreateTask(Task_ShowResetRtcPrompt, 80);
-                data[0] = 2;
+                tSubTaskId = CreateTask(Task_ShowResetRtcPrompt, 80);
+                tState = MAINSTATE_START_SET_TIME;
             }
         }
         break;
-    case 2:
-        if (gTasks[data[1]].isActive != TRUE)
+    case MAINSTATE_START_SET_TIME:
+        // Wait for A or B press on prompt first
+        if (gTasks[tSubTaskId].isActive != TRUE)
         {
             Menu_EraseScreen();
-            ResetRtcScreen_ShowMessage(gSystemText_PleaseResetTime);
+            ResetRtcScreen_ShowMessage(gText_PleaseResetTime);
             gLocalTime = gSaveBlock2.lastBerryTreeUpdate;
-            data[1] = CreateTask(Task_ResetRtc_0, 80);
-            data[0] = 3;
+            tSubTaskId = CreateTask(Task_ResetRtc_Init, 80);
+            tState = MAINSTATE_WAIT_SET_TIME;
         }
         break;
-    case 3:
-        if (gTasks[data[1]].data[0])
+    case MAINSTATE_WAIT_SET_TIME:
+        if (gTasks[tSubTaskId].tFinished)
         {
-            if (!gTasks[data[1]].data[1])
+            if (!gTasks[tSubTaskId].tSetTime)
             {
-                DestroyTask(data[1]);
-                data[0] = 2;
+                // Exited without setting time, return to "Please reset time"
+                DestroyTask(tSubTaskId);
+                tState = MAINSTATE_START_SET_TIME;
             }
             else
             {
-                DestroyTask(data[1]);
+                // Time has been chosen, reset rtc and save
+                DestroyTask(tSubTaskId);
                 RtcReset();
                 RtcCalcLocalTimeOffset(
                     gLocalTime.days,
@@ -553,36 +623,36 @@ void Task_ResetRtcScreen(u8 taskId)
                 gSaveBlock2.lastBerryTreeUpdate = gLocalTime;
                 VarSet(VAR_DAYS, gLocalTime.days);
                 DisableResetRTC();
-                ResetRtcScreen_ShowMessage(gSystemText_ClockResetDataSave);
-                data[0] = 4;
+                ResetRtcScreen_ShowMessage(gText_ClockHasBeenReset);
+                tState = MAINSTATE_SAVE;
             }
         }
         break;
-    case 4:
-        if (Save_WriteData(0) == SAVE_STATUS_OK)
+    case MAINSTATE_SAVE:
+        if (TrySavingData(SAVE_NORMAL) == SAVE_STATUS_OK)
         {
-            ResetRtcScreen_ShowMessage(gSystemText_SaveCompleted);
+            ResetRtcScreen_ShowMessage(gText_SaveCompleted);
             PlaySE(SE_DING_DONG);
         }
         else
         {
-            ResetRtcScreen_ShowMessage(gSystemText_SaveFailed);
+            ResetRtcScreen_ShowMessage(gText_SaveFailed);
             PlaySE(SE_BOO);
         }
-        data[0] = 5;
-        // fall through
-    case 5:
+        tState = MAINSTATE_WAIT_EXIT;
+        // fallthrough
+    case MAINSTATE_WAIT_EXIT:
         if (JOY_NEW(A_BUTTON))
         {
-            BeginNormalPaletteFade(0xFFFFFFFF, 1, 0, 16, FADE_COLOR_WHITE);
-            data[0] = 6;
+            BeginNormalPaletteFade(PALETTES_ALL, 1, 0, 0x10, RGB_WHITEALPHA);
+            tState = MAINSTATE_EXIT;
         }
         else
         {
             break;
         }
-        // fall through
-    case 6:
+        // fallthrough
+    case MAINSTATE_EXIT:
         if (!gPaletteFade.active)
         {
             DestroyTask(taskId);
@@ -591,3 +661,5 @@ void Task_ResetRtcScreen(u8 taskId)
     }
 }
 
+#undef tState
+#undef tSubTaskId

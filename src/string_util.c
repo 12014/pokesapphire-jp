@@ -1,17 +1,11 @@
 #include "global.h"
 #include "string_util.h"
-#include "strings.h"
 #include "text.h"
+#include "strings.h"
 
-u8 gPlaceholderString[16];
+COMMON_DATA u8 sUnknownStringVar[16] = {0};
 
-static const u8 sDigits[] =
-{
-    CHAR_0, CHAR_0 + 1, CHAR_0 + 2, CHAR_0 + 3,
-    CHAR_0 + 4, CHAR_0 + 5, CHAR_0 + 6, CHAR_0 + 7,
-    CHAR_0 + 8, CHAR_0 + 9, CHAR_A, CHAR_B,
-    CHAR_C, CHAR_D, CHAR_E, CHAR_F,
-};
+static const u8 sDigits[] = __("0123456789ABCDEF");
 
 static const s32 sPowersOfTen[] =
 {
@@ -27,7 +21,7 @@ static const s32 sPowersOfTen[] =
     1000000000,
 };
 
-u8 *StringCopy10(u8 *dest, const u8 *src)
+u8 *StringCopy_Nickname(u8 *dest, const u8 *src)
 {
     u8 i;
     u32 limit = POKEMON_NAME_DISP_LENGTH;
@@ -44,7 +38,7 @@ u8 *StringCopy10(u8 *dest, const u8 *src)
     return &dest[i];
 }
 
-u8 *StringGetEnd10(u8 *str)
+u8 *StringGet_Nickname(u8 *str)
 {
     u8 i;
     u32 limit = POKEMON_NAME_DISP_LENGTH;
@@ -57,11 +51,11 @@ u8 *StringGetEnd10(u8 *str)
     return &str[i];
 }
 
-u8 *StringCopy8(u8 *dest, const u8 *src)
+u8 *StringCopy_TrainerRecordName(u8 *dest, const u8 *src)
 {
     s32 i;
 
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < PLAYER_NAME_LENGTH + 1; i++)
     {
         dest[i] = src[i];
 
@@ -122,7 +116,6 @@ u16 StringLength(const u8 *str)
     return length;
 }
 
-
 s32 StringCompare(const u8 *str1, const u8 *str2)
 {
     while (*str1 == *str2)
@@ -167,14 +160,13 @@ u8 *ConvertIntToDecimalStringN(u8 *dest, s32 value, enum StringConvertMode mode,
 
     for (powerOfTen = largestPowerOfTen; powerOfTen > 0; powerOfTen /= 10)
     {
-        char *out;
         u8 c;
         u16 digit = value / powerOfTen;
         s32 temp = value - (powerOfTen * digit);
 
         if (state == WRITING_DIGITS)
         {
-            out = dest++;
+            u8 *out = dest++;
 
             if (digit <= 9)
                 c = sDigits[digit];
@@ -185,6 +177,7 @@ u8 *ConvertIntToDecimalStringN(u8 *dest, s32 value, enum StringConvertMode mode,
         }
         else if (digit != 0 || powerOfTen == 1)
         {
+            u8 *out;
             state = WRITING_DIGITS;
             out = dest++;
 
@@ -206,7 +199,6 @@ u8 *ConvertIntToDecimalStringN(u8 *dest, s32 value, enum StringConvertMode mode,
     *dest = EOS;
     return dest;
 }
-
 
 u8 *ConvertIntToHexStringN(u8 *dest, s32 value, enum StringConvertMode mode, u8 n)
 {
@@ -228,14 +220,13 @@ u8 *ConvertIntToHexStringN(u8 *dest, s32 value, enum StringConvertMode mode, u8 
 
     for (powerOfSixteen = largestPowerOfSixteen; powerOfSixteen > 0; powerOfSixteen /= 16)
     {
-        char *out;
         u8 c;
         u32 digit = value / powerOfSixteen;
         s32 temp = value % powerOfSixteen;
 
         if (state == WRITING_DIGITS)
         {
-            out = dest++;
+            u8 *out = dest++;
 
             if (digit <= 0xF)
                 c = sDigits[digit];
@@ -246,6 +237,7 @@ u8 *ConvertIntToHexStringN(u8 *dest, s32 value, enum StringConvertMode mode, u8 
         }
         else if (digit != 0 || powerOfSixteen == 1)
         {
+            u8 *out;
             state = WRITING_DIGITS;
             out = dest++;
 
@@ -268,7 +260,6 @@ u8 *ConvertIntToHexStringN(u8 *dest, s32 value, enum StringConvertMode mode, u8 
     return dest;
 }
 
-
 u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
 {
     for (;;)
@@ -286,11 +277,11 @@ u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
             *dest++ = c;
             switch (c)
             {
-            case 7:
-            case 9:
-            case 15:
+            case EXT_CTRL_CODE_RESET_FONT:
+            case EXT_CTRL_CODE_PAUSE_UNTIL_PRESS:
+            case EXT_CTRL_CODE_FILL_WINDOW:
                 break;
-            case 4:
+            case EXT_CTRL_CODE_COLOR_HIGHLIGHT_SHADOW:
                 *dest++ = *src++;
                 *dest++ = *src++;
                 *dest++ = *src++;
@@ -303,25 +294,31 @@ u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
         case EOS:
             *dest = EOS;
             return dest;
-        case 0xFA:
-        case 0xFB:
-        case 0xFE:
+        case CHAR_PROMPT_SCROLL:
+        case CHAR_PROMPT_CLEAR:
+        case CHAR_NEWLINE:
         default:
             *dest++ = c;
         }
     }
 }
 
-static const u8 sBrailleFontControl[] = { 0xFC, 0x06, 0x06, 0xFF };
-static const u8 sBrailleLine2Control[] = { 0xFE, 0xFC, 0x0E, 0x02, 0xFF };
-
 u8 *StringBraille(u8 *dest, const u8 *src)
 {
-    u8 setBrailleFont[sizeof(sBrailleFontControl)];
-    u8 gotoLine2[sizeof(sBrailleLine2Control)];
+    const u8 setBrailleFont[] = {
+        EXT_CTRL_CODE_BEGIN,
+        EXT_CTRL_CODE_FONT,
+        FONT_BRAILLE,
+        EOS
+    };
+    const u8 gotoLine2[] = {
+        CHAR_NEWLINE,
+        EXT_CTRL_CODE_BEGIN,
+        EXT_CTRL_CODE_SHIFT_DOWN,
+        2,
+        EOS
+    };
 
-    memcpy(setBrailleFont, sBrailleFontControl, sizeof(setBrailleFont));
-    memcpy(gotoLine2, sBrailleLine2Control, sizeof(gotoLine2));
     dest = StringCopy(dest, setBrailleFont);
 
     for (;;)
@@ -333,12 +330,12 @@ u8 *StringBraille(u8 *dest, const u8 *src)
         case EOS:
             *dest = c;
             return dest;
-        case 0xFE:
+        case CHAR_NEWLINE:
             dest = StringCopy(dest, gotoLine2);
             break;
         default:
             *dest++ = c;
-            *dest++ = c + 0x40;
+            *dest++ = c + NUM_BRAILLE_CHARS;
             break;
         }
     }
@@ -346,7 +343,7 @@ u8 *StringBraille(u8 *dest, const u8 *src)
 
 static const u8 *ExpandPlaceholder_UnknownStringVar(void)
 {
-    return gPlaceholderString;
+    return sUnknownStringVar;
 }
 
 static const u8 *ExpandPlaceholder_PlayerName(void)
@@ -372,17 +369,17 @@ static const u8 *ExpandPlaceholder_StringVar3(void)
 static const u8 *ExpandPlaceholder_KunChan(void)
 {
     if (gSaveBlock2.playerGender == MALE)
-        return gExpandedPlaceholder_Kun;
+        return gText_ExpandedPlaceholder_Kun;
     else
-        return gExpandedPlaceholder_Chan;
+        return gText_ExpandedPlaceholder_Chan;
 }
 
 static const u8 *ExpandPlaceholder_RivalName(void)
 {
     if (gSaveBlock2.playerGender == MALE)
-        return gExpandedPlaceholder_May;
+        return gText_ExpandedPlaceholder_May;
     else
-        return gExpandedPlaceholder_Brendan;
+        return gText_ExpandedPlaceholder_Brendan;
 }
 
 #define VERSION_DEPENDENT_PLACEHOLDER_LIST \
@@ -396,11 +393,11 @@ static const u8 *ExpandPlaceholder_RivalName(void)
 
 #ifdef SAPPHIRE
 #define X(ph, r, s) \
-static const u8 *ExpandPlaceholder_##ph(void) { return gExpandedPlaceholder_##s; }
+static const u8 *ExpandPlaceholder_##ph(void) { return gText_ExpandedPlaceholder_##s; }
 VERSION_DEPENDENT_PLACEHOLDER_LIST
 #else
 #define X(ph, r, s) \
-static const u8 *ExpandPlaceholder_##ph(void) { return gExpandedPlaceholder_##r; }
+static const u8 *ExpandPlaceholder_##ph(void) { return gText_ExpandedPlaceholder_##r; }
 VERSION_DEPENDENT_PLACEHOLDER_LIST
 #endif
 
@@ -412,24 +409,24 @@ const u8 *GetExpandedPlaceholder(u32 id)
 
     static const ExpandPlaceholderFunc funcs[] =
     {
-        ExpandPlaceholder_UnknownStringVar,
-        ExpandPlaceholder_PlayerName,
-        ExpandPlaceholder_StringVar1,
-        ExpandPlaceholder_StringVar2,
-        ExpandPlaceholder_StringVar3,
-        ExpandPlaceholder_KunChan,
-        ExpandPlaceholder_RivalName,
-        ExpandPlaceholder_Version,
-        ExpandPlaceholder_EvilTeam,
-        ExpandPlaceholder_GoodTeam,
-        ExpandPlaceholder_EvilLeader,
-        ExpandPlaceholder_GoodLeader,
-        ExpandPlaceholder_EvilLegendary,
-        ExpandPlaceholder_GoodLegendary,
+        [PLACEHOLDER_ID_UNKNOWN]        = ExpandPlaceholder_UnknownStringVar,
+        [PLACEHOLDER_ID_PLAYER]         = ExpandPlaceholder_PlayerName,
+        [PLACEHOLDER_ID_STRING_VAR_1]   = ExpandPlaceholder_StringVar1,
+        [PLACEHOLDER_ID_STRING_VAR_2]   = ExpandPlaceholder_StringVar2,
+        [PLACEHOLDER_ID_STRING_VAR_3]   = ExpandPlaceholder_StringVar3,
+        [PLACEHOLDER_ID_KUN]            = ExpandPlaceholder_KunChan,
+        [PLACEHOLDER_ID_RIVAL]          = ExpandPlaceholder_RivalName,
+        [PLACEHOLDER_ID_VERSION]        = ExpandPlaceholder_Version,
+        [PLACEHOLDER_ID_EVIL_TEAM]      = ExpandPlaceholder_EvilTeam,
+        [PLACEHOLDER_ID_GOOD_TEAM]      = ExpandPlaceholder_GoodTeam,
+        [PLACEHOLDER_ID_EVIL_LEADER]    = ExpandPlaceholder_EvilLeader,
+        [PLACEHOLDER_ID_GOOD_LEADER]    = ExpandPlaceholder_GoodLeader,
+        [PLACEHOLDER_ID_EVIL_LEGENDARY] = ExpandPlaceholder_EvilLegendary,
+        [PLACEHOLDER_ID_GOOD_LEGENDARY] = ExpandPlaceholder_GoodLegendary,
     };
 
     if (id >= ARRAY_COUNT(funcs))
-        return gExpandedPlaceholder_Empty;
+        return gText_ExpandedPlaceholder_Empty;
     else
         return funcs[id]();
 }
@@ -471,4 +468,3 @@ u8 *StringFillWithTerminator(u8 *dest, u16 n)
 {
     return StringFill(dest, EOS, n);
 }
-

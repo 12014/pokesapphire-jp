@@ -1,238 +1,206 @@
-gFieldControlAvatarData012:: @ 81A2C51
-	special SecretBase_SetEntranceDirectionVar
+SecretBase_EventScript_CheckEntrance::
+	special GetSecretBaseTypeInFrontOfPlayer
 	special CheckPlayerHasSecretBase
-	compare VAR_RESULT, 1
-	goto_if_eq AskToMoveSecretBase
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_AlreadyHasSecretBase
 	checkpartymove MOVE_SECRET_POWER
 	setfieldeffectargument 0, VAR_RESULT
-	buffermovename 1, MOVE_SECRET_POWER
-	compare VAR_0x8007, 1
-	goto_if_eq EventScript_1A2CB0
-	compare VAR_0x8007, 2
-	goto_if_eq EventScript_1A2CB0
-	compare VAR_0x8007, 3
-	goto_if_eq EventScript_1A2CB0
-	compare VAR_0x8007, 4
-	goto_if_eq EventScript_1A2CB0
-	compare VAR_0x8007, 5
-	goto_if_eq EventScript_1A2D08
-	compare VAR_0x8007, 6
-	goto_if_eq EventScript_1A2D60
+	buffermovename STR_VAR_2, MOVE_SECRET_POWER
+	goto_if_eq VAR_0x8007, SECRET_BASE_RED_CAVE, SecretBase_EventScript_Cave
+	goto_if_eq VAR_0x8007, SECRET_BASE_BROWN_CAVE, SecretBase_EventScript_Cave
+	goto_if_eq VAR_0x8007, SECRET_BASE_BLUE_CAVE, SecretBase_EventScript_Cave
+	goto_if_eq VAR_0x8007, SECRET_BASE_YELLOW_CAVE, SecretBase_EventScript_Cave
+	goto_if_eq VAR_0x8007, SECRET_BASE_TREE, SecretBase_EventScript_Tree
+	goto_if_eq VAR_0x8007, SECRET_BASE_SHRUB, SecretBase_EventScript_Shrub
 	end
 
-EventScript_1A2CB0:
+SecretBase_EventScript_Cave::
 	lockall
-	compare VAR_RESULT, 6
-	goto_if_eq EventScript_1A2CF1
-	bufferpartymonnick 0, VAR_RESULT
+	goto_if_eq VAR_RESULT, PARTY_SIZE, SecretBase_EventScript_CaveNoSecretPower
+	bufferpartymonnick STR_VAR_1, VAR_RESULT
 	msgbox SecretBase_Text_IndentUseSecretPower, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
-	msgbox UsedCutRockSmashText, MSGBOX_DEFAULT
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
+	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
 	closemessage
 	dofieldeffect FLDEFF_USE_SECRET_POWER_CAVE
 	waitstate
-	goto EventScript_1A2CFA
+	goto SecretBase_EventScript_CaveEnter
 	end
 
-DoSecretBaseCaveFieldEffectScript:: @ 81A2CE6
+SecretBase_EventScript_CaveUseSecretPower::
 	lockall
 	dofieldeffect FLDEFF_USE_SECRET_POWER_CAVE
 	waitstate
-	goto EventScript_1A2CFA
+	goto SecretBase_EventScript_CaveEnter
 	end
 
-EventScript_1A2CF1:
+SecretBase_EventScript_CaveNoSecretPower::
 	msgbox SecretBase_Text_SmallIndentInWall, MSGBOX_SIGN
 	end
 
-EventScript_1A2CFA:
+SecretBase_EventScript_CaveEnter::
 	msgbox SecretBase_Text_DiscoveredSmallCavern, MSGBOX_DEFAULT
-	goto EventScript_1A2DB8
+	goto SecretBase_EventScript_InitSecretBase
 	end
 
-EventScript_1A2D08:
+SecretBase_EventScript_Tree::
 	lockall
-	compare VAR_RESULT, 6
-	goto_if_eq EventScript_1A2D49
-	bufferpartymonnick 0, VAR_RESULT
-	msgbox sSecretBaseTrainersData002, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
-	msgbox UsedCutRockSmashText, MSGBOX_DEFAULT
+	goto_if_eq VAR_RESULT, PARTY_SIZE, SecretBase_EventScript_TreeNoSecretPower
+	bufferpartymonnick STR_VAR_1, VAR_RESULT
+	msgbox SecretBase_Text_TreeUseSecretPower, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
+	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
 	closemessage
 	dofieldeffect FLDEFF_USE_SECRET_POWER_TREE
 	waitstate
-	goto EventScript_1A2D52
+	goto SecretBase_EventScript_TreeEnter
 	end
 
-DoSecretBaseTreeFieldEffectScript:: @ 81A2D3E
+SecretBase_EventScript_TreeUseSecretPower::
 	lockall
 	dofieldeffect FLDEFF_USE_SECRET_POWER_TREE
 	waitstate
-	goto EventScript_1A2D52
+	goto SecretBase_EventScript_TreeEnter
 	end
 
-EventScript_1A2D49:
-	msgbox sSecretBaseTrainersData001, MSGBOX_SIGN
+SecretBase_EventScript_TreeNoSecretPower::
+	msgbox SecretBase_Text_TreeCanBeClimbed, MSGBOX_SIGN
 	end
 
-EventScript_1A2D52:
-	msgbox sSecretBaseTrainersData003, MSGBOX_DEFAULT
-	goto EventScript_1A2DB8
+SecretBase_EventScript_TreeEnter::
+	msgbox SecretBase_Text_VineDroppedDown, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_InitSecretBase
 	end
 
-EventScript_1A2D60:
+SecretBase_EventScript_Shrub::
 	lockall
-	compare VAR_RESULT, 6
-	goto_if_eq EventScript_1A2DA1
-	bufferpartymonnick 0, VAR_RESULT
-	msgbox sSecretBaseTrainersData006, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
-	msgbox UsedCutRockSmashText, MSGBOX_DEFAULT
+	goto_if_eq VAR_RESULT, PARTY_SIZE, SecretBase_EventScript_ShrubNoSecretPower
+	bufferpartymonnick STR_VAR_1, VAR_RESULT
+	msgbox SecretBase_Text_ClumpUseSecretPower, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
+	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
 	closemessage
 	dofieldeffect FLDEFF_USE_SECRET_POWER_SHRUB
 	waitstate
-	goto EventScript_1A2DAA
+	goto SecretBase_EventScript_ShrubEnter
 	end
 
-DoSecretBaseShrubFieldEffectScript:: @ 81A2D96
+SecretBase_EventScript_ShrubUseSecretPower::
 	lockall
 	dofieldeffect FLDEFF_USE_SECRET_POWER_SHRUB
 	waitstate
-	goto EventScript_1A2DAA
+	goto SecretBase_EventScript_ShrubEnter
 	end
 
-EventScript_1A2DA1:
-	msgbox sSecretBaseTrainersData005, MSGBOX_SIGN
+SecretBase_EventScript_ShrubNoSecretPower::
+	msgbox SecretBase_Text_ClumpOfGrass, MSGBOX_SIGN
 	end
 
-EventScript_1A2DAA:
-	msgbox sSecretBaseTrainersData007, MSGBOX_DEFAULT
-	goto EventScript_1A2DB8
+SecretBase_EventScript_ShrubEnter::
+	msgbox SecretBase_Text_DiscoveredSmallEntrance, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_InitSecretBase
 	end
 
-EventScript_1A2DB8:
+SecretBase_EventScript_InitSecretBase::
 	closemessage
 	playse SE_EXIT
 	setvar VAR_INIT_SECRET_BASE, 0
-	setflag FLAG_DECORATION_1
-	special SecretBase_InitRecordFromPlayer
-	special SecretBase_StartWarpToOwnerCave
+	setflag FLAG_HIDE_SECRET_BASE_TRAINER
+	special SetPlayerSecretBase
+	special EnterSecretBase
 	setvar VAR_0x8004, 0
 	setvar VAR_0x8005, 0
-	special SecretBase_SpawnSolidMatObjects
+	special InitSecretBaseDecorationSprites
 	setvar VAR_SECRET_BASE_INITIALIZED, 1
 	waitstate
 	end
 
-SecretBase_EventScript_FirstEntrance:: @ 81A2DDE
-	applymovement LOCALID_PLAYER, SecretBase_RedCave1_Movement_1A2E11
-	waitmovement 0
+SecretBase_EventScript_FirstEntrance::
+	applywaitmovement LOCALID_PLAYER, SecretBase_Movement_EnterBase
 	setvar VAR_INIT_SECRET_BASE, 1
 	msgbox SecretBase_Text_WantToMakeYourSecretBaseHere, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SecretBase_RedCave1_EventScript_1A2E08
+	goto_if_eq VAR_RESULT, YES, SecretBase_EventScript_SetAsBase
 	closemessage
 	playse SE_EXIT
-	special SecretBase_ClearOwnRecordAndEnter
+	special ClearAndLeaveSecretBase
 	end
 
-SecretBase_RedCave1_EventScript_1A2E08:: @ 81A2E08
+SecretBase_EventScript_SetAsBase::
 	closemessage
 	setflag FLAG_RECEIVED_SECRET_POWER
-	special SecretBase_StartReturnFromBase
-	waitstate
+	special EnterNewlyCreatedSecretBase
 	end
 
-SecretBase_RedCave1_Movement_1A2E11:: @ 81A2E11
+SecretBase_Movement_EnterBase:
 	walk_up
 	walk_up
 	step_end
 
-gSecretBaseData005:: @ 81A2E14
+SecretBase_EventScript_Enter::
 	lockall
 	setvar VAR_INIT_SECRET_BASE, 1
 	playse SE_EXIT
-	special SecretBase_IsDifferentBaseId
-	compare VAR_RESULT, 0
-	goto_if_eq EventScript_1A2E38
-	clearflag FLAG_DECORATION_1
-	special SecretBase_StartWarpToOwnerCave
+	special IsCurSecretBaseOwnedByAnotherPlayer
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_EnterPlayersBase
+	clearflag FLAG_HIDE_SECRET_BASE_TRAINER
+	special EnterSecretBase
 	setvar VAR_SECRET_BASE_INITIALIZED, 0
 	waitstate
 	end
 
-EventScript_1A2E38:
-	setflag FLAG_DECORATION_1
-	special SecretBase_StartWarpToOwnerCave
+SecretBase_EventScript_EnterPlayersBase::
+	setflag FLAG_HIDE_SECRET_BASE_TRAINER
+	special EnterSecretBase
 	setvar VAR_SECRET_BASE_INITIALIZED, 0
 	waitstate
 	end
 
-AskToMoveSecretBase:
+SecretBase_EventScript_AlreadyHasSecretBase::
 	checkpartymove MOVE_SECRET_POWER
-	compare VAR_RESULT, 6
-	goto_if_eq EventScript_1A2EF7
+	goto_if_eq VAR_RESULT, PARTY_SIZE, SecretBase_EventScript_NoSecretPower
 	setfieldeffectargument 0, VAR_RESULT
 	setorcopyvar VAR_0x8004, VAR_RESULT
 	lockall
 	special GetSecretBaseNearbyMapName
-	msgbox sSecretBaseData012, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
+	msgbox SecretBase_Text_WouldYouLikeToMoveBases, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
 	msgbox SecretBase_Text_AllDecorationsWillBeReturned, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
 	fadescreen FADE_TO_BLACK
-	special MoveSecretBase
+	special MoveOutOfSecretBaseFromOutside
 	closemessage
 	fadescreen FADE_FROM_BLACK
-	msgbox sSecretBaseData013, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq EventScript_1A2F3A
-	bufferpartymonnick 0, VAR_0x8004
-	buffermovename 1, MOVE_SECRET_POWER
-	msgbox UsedCutRockSmashText, MSGBOX_DEFAULT
+	msgbox SecretBase_Text_MovingCompletedUseSecretPower, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_CancelOnEntrance
+	bufferpartymonnick STR_VAR_1, VAR_0x8004
+	buffermovename STR_VAR_2, MOVE_SECRET_POWER
+	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
 	closemessage
 	closemessage
-	compare VAR_0x8007, 1
-	goto_if_eq DoSecretBaseCaveFieldEffectScript
-	compare VAR_0x8007, 2
-	goto_if_eq DoSecretBaseCaveFieldEffectScript
-	compare VAR_0x8007, 3
-	goto_if_eq DoSecretBaseCaveFieldEffectScript
-	compare VAR_0x8007, 4
-	goto_if_eq DoSecretBaseCaveFieldEffectScript
-	compare VAR_0x8007, 5
-	goto_if_eq DoSecretBaseTreeFieldEffectScript
-	compare VAR_0x8007, 6
-	goto_if_eq DoSecretBaseShrubFieldEffectScript
+	goto_if_eq VAR_0x8007, SECRET_BASE_RED_CAVE, SecretBase_EventScript_CaveUseSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_BROWN_CAVE, SecretBase_EventScript_CaveUseSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_BLUE_CAVE, SecretBase_EventScript_CaveUseSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_YELLOW_CAVE, SecretBase_EventScript_CaveUseSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_TREE, SecretBase_EventScript_TreeUseSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_SHRUB, SecretBase_EventScript_ShrubUseSecretPower
 	releaseall
 	end
 
-EventScript_1A2EF7::
-	compare VAR_0x8007, 1
-	goto_if_eq EventScript_1A2CF1
-	compare VAR_0x8007, 2
-	goto_if_eq EventScript_1A2CF1
-	compare VAR_0x8007, 3
-	goto_if_eq EventScript_1A2CF1
-	compare VAR_0x8007, 4
-	goto_if_eq EventScript_1A2CF1
-	compare VAR_0x8007, 5
-	goto_if_eq EventScript_1A2D49
-	compare VAR_0x8007, 6
-	goto_if_eq EventScript_1A2DA1
+SecretBase_EventScript_NoSecretPower::
+	goto_if_eq VAR_0x8007, SECRET_BASE_RED_CAVE, SecretBase_EventScript_CaveNoSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_BROWN_CAVE, SecretBase_EventScript_CaveNoSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_BLUE_CAVE, SecretBase_EventScript_CaveNoSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_YELLOW_CAVE, SecretBase_EventScript_CaveNoSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_TREE, SecretBase_EventScript_TreeNoSecretPower
+	goto_if_eq VAR_0x8007, SECRET_BASE_SHRUB, SecretBase_EventScript_ShrubNoSecretPower
 	end
 
-EventScript_1A2F3A::
+SecretBase_EventScript_CancelOnEntrance::
 	closemessage
 	releaseall
 	end
 
-SecretBase_EventScript_SetDecorationFlags:: @ 81A2F3D
+SecretBase_EventScript_SetDecorationFlags::
+	setflag FLAG_DECORATION_1
 	setflag FLAG_DECORATION_2
 	setflag FLAG_DECORATION_3
 	setflag FLAG_DECORATION_4
@@ -246,438 +214,383 @@ SecretBase_EventScript_SetDecorationFlags:: @ 81A2F3D
 	setflag FLAG_DECORATION_12
 	setflag FLAG_DECORATION_13
 	setflag FLAG_DECORATION_14
-	setflag FLAG_DECORATION_15
 	return
 
-SecretBase_EventScript_InitDecorations:: @ 81A2F68
+SecretBase_EventScript_InitDecorations::
 	setvar VAR_0x8004, 0
 	setvar VAR_0x8005, 0
-	special SecretBase_SpawnSolidMatObjects
+	special InitSecretBaseDecorationSprites
 	setvar VAR_SECRET_BASE_INITIALIZED, 1
 	end
 
-gDecorationData005:: @ 81A2F7B
+SecretBase_EventScript_SetDecoration::
 	setvar VAR_0x8005, 0
-	goto EventScript_1A2F86
+	goto SecretBase_EventScript_SetDecoration2
 	end
 
-EventScript_1A2F86:
+SecretBase_EventScript_SetDecoration2::
 	special SetDecoration
 	end
 
-gDecorationData006:: @ 81A2F8A
+SecretBase_EventScript_PutAwayDecoration::
 	setvar VAR_0x8004, 0
-	goto EventScript_1A2F95
+	goto SecretBase_EventScript_PutAwayDecorationLoop
 	end
 
-EventScript_1A2F95:
+SecretBase_EventScript_PutAwayDecorationLoop::
 	special PutAwayDecorationIteration
-	compare VAR_RESULT, 1
-	goto_if_eq EventScript_1A2FBF
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_PutAwayDecorationEnd
 	addvar VAR_0x8004, 1
-	compare VAR_0x8005, 0
-	goto_if_eq EventScript_1A2F95
+	goto_if_eq VAR_0x8005, 0, SecretBase_EventScript_PutAwayDecorationLoop
 	removeobject VAR_0x8006
-	setflag VAR_0x8005
-	goto EventScript_1A2F95
+	setflag VAR_0x8005  @ UB: VAR_0x8005 is set to a flag by PutAwayDecorationIteration, but ScrCmd_setflag doesn't use VarGet
+	goto SecretBase_EventScript_PutAwayDecorationLoop
 	end
 
-EventScript_1A2FBF:
+SecretBase_EventScript_PutAwayDecorationEnd::
 	end
 
-SecretBase_BlueCave1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BlueCave2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BlueCave3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BlueCave4_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BrownCave1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BrownCave2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BrownCave3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_BrownCave4_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_RedCave1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_RedCave2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_RedCave3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_RedCave4_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Shrub1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Shrub2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Shrub3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Shrub4_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Tree1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Tree2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Tree3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_Tree4_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_YellowCave1_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_YellowCave2_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_YellowCave3_EventScript_1A2FC0:: @ 81A2FC0
-SecretBase_YellowCave4_EventScript_1A2FC0:: @ 81A2FC0
-	special SecretBase_GetOwnerBattleStatus
-	compare VAR_0x8004, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3032
-	compare VAR_0x8004, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A30AE
-	compare VAR_0x8004, 2
-	goto_if_eq SecretBase_RedCave1_EventScript_1A312A
-	compare VAR_0x8004, 3
-	goto_if_eq SecretBase_RedCave1_EventScript_1A31A6
-	compare VAR_0x8004, 4
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3222
-	compare VAR_0x8004, 5
-	goto_if_eq SecretBase_RedCave1_EventScript_1A329E
-	compare VAR_0x8004, 6
-	goto_if_eq SecretBase_RedCave1_EventScript_1A331A
-	compare VAR_0x8004, 7
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3396
-	compare VAR_0x8004, 8
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3412
-	compare VAR_0x8004, 9
-	goto_if_eq SecretBase_RedCave1_EventScript_1A348E
+SecretBase_EventScript_RecordMixTrainer::
+	special GetSecretBaseOwnerAndState
+	goto_if_eq VAR_0x8004, 0, SecretBase_EventScript_Trainer0
+	goto_if_eq VAR_0x8004, 1, SecretBase_EventScript_Trainer1
+	goto_if_eq VAR_0x8004, 2, SecretBase_EventScript_Trainer2
+	goto_if_eq VAR_0x8004, 3, SecretBase_EventScript_Trainer3
+	goto_if_eq VAR_0x8004, 4, SecretBase_EventScript_Trainer4
+	goto_if_eq VAR_0x8004, 5, SecretBase_EventScript_Trainer5
+	goto_if_eq VAR_0x8004, 6, SecretBase_EventScript_Trainer6
+	goto_if_eq VAR_0x8004, 7, SecretBase_EventScript_Trainer7
+	goto_if_eq VAR_0x8004, 8, SecretBase_EventScript_Trainer8
+	goto_if_eq VAR_0x8004, 9, SecretBase_EventScript_Trainer9
 	end
 
-SecretBase_RedCave1_EventScript_1A3032:: @ 81A3032
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A3086
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A30A5
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer0::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer0PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer0PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A1AEA, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A308F
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer0Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer0DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A308F
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer0DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1B83, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer0AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A3086:: @ 81A3086
-	msgbox SecretBase_RedCave1_Text_1A1C3B, MSGBOX_NPC
+SecretBase_EventScript_Trainer0PreChampion::
+	msgbox SecretBase_Text_Trainer0PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A308F:: @ 81A308F
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer0DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1B97, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer0DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A30A5:: @ 81A30A5
-	msgbox SecretBase_RedCave1_Text_1A1BF8, MSGBOX_NPC
+SecretBase_EventScript_Trainer0PostBattle::
+	msgbox SecretBase_Text_Trainer0PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A30AE:: @ 81A30AE
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A3102
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3121
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer1::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer1PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer1PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A1E67, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A310B
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer1Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer1DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A310B
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer1DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1F04, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer1AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A3102:: @ 81A3102
-	msgbox SecretBase_RedCave1_Text_1A1FBD, MSGBOX_NPC
+SecretBase_EventScript_Trainer1PreChampion::
+	msgbox SecretBase_Text_Trainer1PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A310B:: @ 81A310B
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer1DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1F2E, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer1DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3121:: @ 81A3121
-	msgbox SecretBase_RedCave1_Text_1A1F88, MSGBOX_NPC
+SecretBase_EventScript_Trainer1PostBattle::
+	msgbox SecretBase_Text_Trainer1PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A312A:: @ 81A312A
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A317E
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A319D
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer2::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer2PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer2PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A218F, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3187
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer2Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer2DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3187
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer2DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2220, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer2AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A317E:: @ 81A317E
-	msgbox SecretBase_RedCave1_Text_1A22FA, MSGBOX_NPC
+SecretBase_EventScript_Trainer2PreChampion::
+	msgbox SecretBase_Text_Trainer2PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3187:: @ 81A3187
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer2DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2230, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer2DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A319D:: @ 81A319D
-	msgbox SecretBase_RedCave1_Text_1A2280, MSGBOX_NPC
+SecretBase_EventScript_Trainer2PostBattle::
+	msgbox SecretBase_Text_Trainer2PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A31A6:: @ 81A31A6
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A31FA
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3219
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer3::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer3PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer3PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A24E1, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3203
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer3Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer3DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3203
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer3DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A256F, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer3AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A31FA:: @ 81A31FA
-	msgbox SecretBase_RedCave1_Text_1A2609, MSGBOX_NPC
+SecretBase_EventScript_Trainer3PreChampion::
+	msgbox SecretBase_Text_Trainer3PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3203:: @ 81A3203
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer3DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A258A, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer3DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3219:: @ 81A3219
-	msgbox SecretBase_RedCave1_Text_1A25D2, MSGBOX_NPC
+SecretBase_EventScript_Trainer3PostBattle::
+	msgbox SecretBase_Text_Trainer3PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3222:: @ 81A3222
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A3276
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3295
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer4::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer4PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer4PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A2830, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A327F
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer4Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer4DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A327F
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer4DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A28D7, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer4AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A3276:: @ 81A3276
-	msgbox SecretBase_RedCave1_Text_1A297C, MSGBOX_NPC
+SecretBase_EventScript_Trainer4PreChampion::
+	msgbox SecretBase_Text_Trainer4PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A327F:: @ 81A327F
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer4DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A28F4, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer4DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3295:: @ 81A3295
-	msgbox SecretBase_RedCave1_Text_1A294D, MSGBOX_NPC
+SecretBase_EventScript_Trainer4PostBattle::
+	msgbox SecretBase_Text_Trainer4PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A329E:: @ 81A329E
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A32F2
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3311
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer5::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer5PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer5PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A1CB2, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A32FB
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer5Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer5DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A32FB
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer5DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1D48, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer5AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A32F2:: @ 81A32F2
-	msgbox SecretBase_RedCave1_Text_1A1DF6, MSGBOX_NPC
+SecretBase_EventScript_Trainer5PreChampion::
+	msgbox SecretBase_Text_Trainer5PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A32FB:: @ 81A32FB
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer5DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A1D59, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer5DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3311:: @ 81A3311
-	msgbox SecretBase_RedCave1_Text_1A1DC0, MSGBOX_NPC
+SecretBase_EventScript_Trainer5PostBattle::
+	msgbox SecretBase_Text_Trainer5PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A331A:: @ 81A331A
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A336E
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A338D
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer6::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer6PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer6PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A2026, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3377
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer6Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer6DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3377
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer6DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2095, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer6AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A336E:: @ 81A336E
-	msgbox SecretBase_RedCave1_Text_1A2147, MSGBOX_NPC
+SecretBase_EventScript_Trainer6PreChampion::
+	msgbox SecretBase_Text_Trainer6PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3377:: @ 81A3377
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer6DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A20AE, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer6DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A338D:: @ 81A338D
-	msgbox SecretBase_RedCave1_Text_1A2109, MSGBOX_NPC
+SecretBase_EventScript_Trainer6PostBattle::
+	msgbox SecretBase_Text_Trainer6PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3396:: @ 81A3396
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A33EA
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3409
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer7::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer7PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer7PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A236A, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A33F3
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer7Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer7DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A33F3
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer7DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2405, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer7AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A33EA:: @ 81A33EA
-	msgbox SecretBase_RedCave1_Text_1A2480, MSGBOX_NPC
+SecretBase_EventScript_Trainer7PreChampion::
+	msgbox SecretBase_Text_Trainer7PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A33F3:: @ 81A33F3
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer7DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2420, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer7DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3409:: @ 81A3409
-	msgbox SecretBase_RedCave1_Text_1A2446, MSGBOX_NPC
+SecretBase_EventScript_Trainer7PostBattle::
+	msgbox SecretBase_Text_Trainer7PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3412:: @ 81A3412
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A3466
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3485
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer8::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer8PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer8PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A2663, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A346F
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer8Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer8DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A346F
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer8DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2710, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer8AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A3466:: @ 81A3466
-	msgbox SecretBase_RedCave1_Text_1A27A4, MSGBOX_NPC
+SecretBase_EventScript_Trainer8PreChampion::
+	msgbox SecretBase_Text_Trainer8PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A346F:: @ 81A346F
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer8DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2736, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer8DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3485:: @ 81A3485
-	msgbox SecretBase_RedCave1_Text_1A276A, MSGBOX_NPC
+SecretBase_EventScript_Trainer8PostBattle::
+	msgbox SecretBase_Text_Trainer8PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A348E:: @ 81A348E
-	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_RedCave1_EventScript_1A34E2
-	compare VAR_RESULT, 1
-	goto_if_eq SecretBase_RedCave1_EventScript_1A3501
+@ VAR_RESULT is initially set by GetSecretBaseOwnerAndState
+SecretBase_EventScript_Trainer9::
+	goto_if_unset FLAG_SYS_GAME_CLEAR, SecretBase_EventScript_Trainer9PreChampion
+	goto_if_eq VAR_RESULT, TRUE, SecretBase_EventScript_Trainer9PostBattle
 	lock
 	faceplayer
-	msgbox SecretBase_RedCave1_Text_1A2A13, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SecretBase_RedCave1_EventScript_1A34EB
-	setvar VAR_RESULT, 1
-	special SecretBase_SetBattledOwnerToday
+	msgbox SecretBase_Text_Trainer9Intro, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SecretBase_EventScript_Trainer9DeclineBattle
+	setvar VAR_RESULT, TRUE
+	special SetBattledOwnerFromResult
 	call Common_EventScript_SaveGame
-	compare VAR_RESULT, 0
-	goto_if_eq SecretBase_RedCave1_EventScript_1A34EB
+	goto_if_eq VAR_RESULT, FALSE, SecretBase_EventScript_Trainer9DeclineBattle
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2AE2, MSGBOX_DEFAULT
-	goto SecretBase_RedCave1_EventScript_1A350A
+	msgbox SecretBase_Text_Trainer9AcceptBattle, MSGBOX_DEFAULT
+	goto SecretBase_EventScript_BattleTrainer
 	end
 
-SecretBase_RedCave1_EventScript_1A34E2:: @ 81A34E2
-	msgbox SecretBase_RedCave1_Text_1A2BA4, MSGBOX_NPC
+SecretBase_EventScript_Trainer9PreChampion::
+	msgbox SecretBase_Text_Trainer9PreChampion, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A34EB:: @ 81A34EB
-	setvar VAR_RESULT, 0
-	special SecretBase_SetBattledOwnerToday
+SecretBase_EventScript_Trainer9DeclineBattle::
+	setvar VAR_RESULT, FALSE
+	special SetBattledOwnerFromResult
 	erasebox 0, 0, 15, 10
-	msgbox SecretBase_RedCave1_Text_1A2AFB, MSGBOX_NPC
+	msgbox SecretBase_Text_Trainer9DeclineBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A3501:: @ 81A3501
-	msgbox SecretBase_RedCave1_Text_1A2B69, MSGBOX_NPC
+SecretBase_EventScript_Trainer9PostBattle::
+	msgbox SecretBase_Text_Trainer9PostBattle, MSGBOX_NPC
 	end
 
-SecretBase_RedCave1_EventScript_1A350A:: @ 81A350A
-	special SecretBase_CreateEnemyParty
-	setvar VAR_0x8004, 1
+SecretBase_EventScript_BattleTrainer::
+	special PrepSecretBaseBattle
+	setvar VAR_0x8004, SPECIAL_BATTLE_SECRET_BASE
 	setvar VAR_0x8005, 0
-	special StartSpecialBattle
-	waitstate
-	special ScrSpecial_HealPlayerParty
+	special DoSpecialTrainerBattle
+	special HealPlayerParty
 	release
 	end
+
+	.include "data/scripts/secret_power_tm.inc"

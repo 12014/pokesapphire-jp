@@ -1,4 +1,4 @@
-RustboroCity_Gym_Text_GymGuideAdvice::
+RustboroCity_Gym_Text_GymGuideAdvice:
 	.string "げんき　しとぉや！！\p"
 	.string "いきなり　だが　きみぃ！\n"
 	.string "チャンピオンを　めざして　みないか！\p"
@@ -21,7 +21,7 @@ RustboroCity_Gym_Text_GymGuideAdvice::
 	.string "また　ぼくに　はなしかけて　くれよ！\p"
 	.string "じゃ　きばってこォー！！$"
 
-RustboroCity_Gym_Text_GymGuidePostVictory::
+RustboroCity_Gym_Text_GymGuidePostVictory:
 	.string "うおォ！　みごとな　しょうり！！\n"
 	.string "ぼくの　おうえんが　よかったのか！？\p"
 	.string "よし！　きみの\n"
@@ -33,29 +33,29 @@ RustboroCity_Gym_Text_GymGuidePostVictory::
 	.string "いっぽ　のぼったんだ！\p"
 	.string "ごったましィー！！$"
 
-RustboroCity_Gym_Text_JoshIntro::
+RustboroCity_Gym_Text_JoshIntro:
 	.string "ジム　トレーナーを　なめるなよ！\n"
 	.string "じつりょくの　ちがいを　みせてやる！$"
 
-RustboroCity_Gym_Text_JoshDefeat::
+RustboroCity_Gym_Text_JoshDefeat:
 	.string "じつりょくが　ちがいすぎた‥‥！$"
 
-RustboroCity_Gym_Text_JoshPostBattle::
+RustboroCity_Gym_Text_JoshPostBattle:
 	.string "いわタイプの　おそろしさ\n"
 	.string "まだまだ　こんな　ものじゃない！$"
 
-RustboroCity_Gym_Text_TommyIntro::
+RustboroCity_Gym_Text_TommyIntro:
 	.string "ボクに　かてる　じつりょくが　ないと\n"
 	.string "ツツジさん　には　ぜったい　かなわないよ！$"
 
-RustboroCity_Gym_Text_TommyDefeat::
+RustboroCity_Gym_Text_TommyDefeat:
 	.string "すごい　じつりょくだ！$"
 
-RustboroCity_Gym_Text_TommyPostBattle::
+RustboroCity_Gym_Text_TommyPostBattle:
 	.string "ツツジさんは　ボクの　すうばい　つよい！\n"
 	.string "ゆだん　しない　ほうが　いいよ！$"
 
-RustboroCity_Gym_Text_RoxanneIntro::
+RustboroCity_Gym_Text_RoxanneIntro:
 	.string "わたくし　カナズミ　ポケモンジム\n"
 	.string "リーダーの　ツツジ　といいます\p"
 	.string "トレーナーズ　スクールで\n"
@@ -65,7 +65,7 @@ RustboroCity_Gym_Text_RoxanneIntro::
 	.string "どんなふうに　たたかうのか\l"
 	.string "わたくしに　おしえて　くださるかしら？$"
 
-RustboroCity_Gym_Text_RoxanneDefeat::
+RustboroCity_Gym_Text_RoxanneDefeat:
 	.string "わたくし　まけたのね‥‥\p"
 	.string "もっと　おおくの　ことを\n"
 	.string "まなぶ　ひつようが　あるみたい‥‥\p"
@@ -76,11 +76,11 @@ RustboroCity_Gym_Text_RoxanneDefeat::
 	.string "どうぞ　ポケモンリーグ　こうにんの\n"
 	.string "ストーンバッジ　うけとって　ください$"
 
-RustboroCity_Gym_Text_ReceivedStoneBadge::
+RustboroCity_Gym_Text_ReceivedStoneBadge:
 	.string "{PLAYER}は　ツツジから\n"
 	.string "ストーンバッジを　もらった！$"
 
-RustboroCity_Gym_Text_StoneBadgeInfoTakeThis::
+RustboroCity_Gym_Text_StoneBadgeInfoTakeThis:
 	.string "ストーンバッジ　には　あなたの\n"
 	.string "ポケモンの　こうげきりょくを\l"
 	.string "たかめる　こうかが　あるの\p"
@@ -90,7 +90,7 @@ RustboroCity_Gym_Text_StoneBadgeInfoTakeThis::
 	.string "それから‥‥\n"
 	.string "これも　もっていって　ください$"
 
-RustboroCity_Gym_Text_ExplainRockTomb::
+RustboroCity_Gym_Text_ExplainRockTomb:
 	.string "その　わざマシン39の　なかには\n"
 	.string "がんせきふうじが　はいっているわ\p"
 	.string "いわを　あいてに　むかって　おとして\n"
@@ -102,7 +102,7 @@ RustboroCity_Gym_Text_ExplainRockTomb::
 	.string "ただし　つかいすて　だから\n"
 	.string "つかうときは　よく　かんがえてね$"
 
-RustboroCity_Gym_Text_RoxannePostBattle::
+RustboroCity_Gym_Text_RoxannePostBattle:
 	.string "それだけ　つよいなら\n"
 	.string "ほかの　ポケモンジムにも\l"
 	.string "ちょうせん　したら　どうかしら？\p"
@@ -110,11 +110,10 @@ RustboroCity_Gym_Text_RoxannePostBattle::
 	.string "しょうぶを　することで\l"
 	.string "さまざまなこと　まなべるはずよ$"
 
-RustboroCity_Gym_Text_GymStatue::
+RustboroCity_Gym_Text_GymStatue:
 	.string "カナズミシティ　ポケモンジム$"
 
-RustboroCity_Gym_Text_GymStatueCertified::
+RustboroCity_Gym_Text_GymStatueCertified:
 	.string "カナズミシティ　ポケモンジム\p"
 	.string "ツツジ　にんてい　トレーナー！\n"
 	.string "{PLAYER}$"
-

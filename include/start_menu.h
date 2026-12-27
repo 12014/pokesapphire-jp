@@ -1,16 +1,16 @@
 #ifndef GUARD_START_MENU_H
 #define GUARD_START_MENU_H
 
-extern u8 (*gMenuCallback)(void);
+#include "task.h"
 
-//Public functions
-void CreateStartMenuTask(void (*func)(u8));
+extern bool8 (*gMenuCallback)(void);
+
+void SetDexPokemonPokenavFlags(void);
+void CreateStartMenuTask(TaskFunc followupFunc);
 void Task_ShowStartMenu(u8 taskId);
 void ShowStartMenu(void);
 void SaveGame(void);
 void CB2_SetUpSaveAfterLinkBattle(void);
-void FillEReaderTrainerWithPlayerData(struct BattleTowerEReaderTrainer *ereaderTrainer, const u8 *b, u32 trainerId);
-bool8 StartDebugSpeedTestFromMenu(void);
+void AppendToList(u8 *list, u8 *pos, u8 newEntry);
 
-
-#endif
+#endif // GUARD_START_MENU_H

@@ -1,0 +1,21 @@
+const u8 gTypeNames[NUMBER_OF_MON_TYPES][TYPE_NAME_LENGTH + 1] =
+{
+    [TYPE_NORMAL] = _("ノーマル"),
+    [TYPE_FIGHTING] = _("かくとう"),
+    [TYPE_FLYING] = _("ひこう$"),
+    [TYPE_POISON] = _("どく$$"),
+    [TYPE_GROUND] = _("じめん$"),
+    [TYPE_ROCK] = _("いわ$$"),
+    [TYPE_BUG] = _("むし$$"),
+    [TYPE_GHOST] = _("ゴースト"),
+    [TYPE_STEEL] = _("はがね$"),
+    [TYPE_MYSTERY] = _("？？？$"),
+    [TYPE_FIRE] = _("ほのお$"),
+    [TYPE_WATER] = _("みず$$"),
+    [TYPE_GRASS] = _("くさ$$"),
+    [TYPE_ELECTRIC] = _("でんき$"),
+    [TYPE_PSYCHIC] = _("エスパー"),
+    [TYPE_ICE] = _("こおり$"),
+    [TYPE_DRAGON] = _("ドラゴン"),
+    [TYPE_DARK] = _("あく$$"),
+};

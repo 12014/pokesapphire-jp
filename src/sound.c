@@ -14,10 +14,8 @@ struct Fanfare
     u16 duration;
 };
 
-extern u16 gBattleTypeFlags;
-
-static EWRAM_DATA struct MusicPlayerInfo *gMPlay_PokemonCry = NULL;
-static EWRAM_DATA u8 gPokemonCryBGMDuckingCounter = 0;
+EWRAM_DATA struct MusicPlayerInfo *gMPlay_PokemonCry = NULL;
+EWRAM_DATA u8 gPokemonCryBGMDuckingCounter = 0;
 
 static u16 sCurrentMapMusic;
 static u16 sNextMapMusic;
@@ -25,37 +23,31 @@ static u8 sMapMusicState;
 static u8 sMapMusicFadeInSpeed;
 static u16 sFanfareCounter;
 
-bool8 gDisableMusic;
-
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-extern struct MusicPlayerInfo gMPlayInfo_SE1;
-extern struct MusicPlayerInfo gMPlayInfo_SE2;
-extern struct MusicPlayerInfo gMPlayInfo_SE3;
+COMMON_DATA bool8 gDisableMusic = FALSE;
 
 extern struct ToneData gCryTable[];
-extern struct ToneData gCryTable2[];
-
-const struct Fanfare sFanfares[] =
-{
-    { MUS_LEVEL_UP,       80 },
-    { MUS_OBTAIN_ITEM,   160 },
-    { MUS_EVOLVED,       220 },
-    { MUS_OBTAIN_TMHM,   220 },
-    { MUS_HEAL,          160 },
-    { MUS_OBTAIN_BADGE,  340 },
-    { MUS_MOVE_DELETED,  180 },
-    { MUS_OBTAIN_BERRY,  120 },
-    { MUS_AWAKEN_LEGEND, 710 },
-    { MUS_SLOTS_JACKPOT, 250 },
-    { MUS_SLOTS_WIN,     150 },
-    { MUS_TOO_BAD,       160 },
-};
+extern struct ToneData gCryTable_Reverse[];
 
 static void Task_Fanfare(u8 taskId);
 static void CreateFanfareTask(void);
-static void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode);
 static void Task_DuckBGMForPokemonCry(u8 taskId);
 static void RestoreBGMVolumeAfterPokemonCry(void);
+
+// Each entry pairs a song ID with the number of frames to wait.
+static const struct Fanfare sFanfares[] = {
+    [FANFARE_LEVEL_UP]            = { MUS_LEVEL_UP,             80 },
+    [FANFARE_OBTAIN_ITEM]         = { MUS_OBTAIN_ITEM,         160 },
+    [FANFARE_EVOLVED]             = { MUS_EVOLVED,             220 },
+    [FANFARE_OBTAIN_TMHM]         = { MUS_OBTAIN_TMHM,         220 },
+    [FANFARE_HEAL]                = { MUS_HEAL,                160 },
+    [FANFARE_OBTAIN_BADGE]        = { MUS_OBTAIN_BADGE,        340 },
+    [FANFARE_MOVE_DELETED]        = { MUS_MOVE_DELETED,        180 },
+    [FANFARE_OBTAIN_BERRY]        = { MUS_OBTAIN_BERRY,        120 },
+    [FANFARE_AWAKEN_LEGEND]       = { MUS_AWAKEN_LEGEND,       710 },
+    [FANFARE_SLOTS_JACKPOT]       = { MUS_SLOTS_JACKPOT,       250 },
+    [FANFARE_SLOTS_WIN]           = { MUS_SLOTS_WIN,           150 },
+    [FANFARE_TOO_BAD]             = { MUS_TOO_BAD,             160 },
+};
 
 void InitMapMusic(void)
 {
@@ -78,7 +70,7 @@ void MapMusicMain(void)
     case 5:
         if (IsBGMStopped())
         {
-            sNextMapMusic = 0;
+            sNextMapMusic = MUS_DUMMY;
             sMapMusicState = 0;
         }
         break;
@@ -86,7 +78,7 @@ void MapMusicMain(void)
         if (IsBGMStopped() && IsFanfareTaskInactive())
         {
             sCurrentMapMusic = sNextMapMusic;
-            sNextMapMusic = 0;
+            sNextMapMusic = MUS_DUMMY;
             sMapMusicState = 2;
             PlayBGM(sCurrentMapMusic);
         }
@@ -96,7 +88,7 @@ void MapMusicMain(void)
         {
             FadeInNewBGM(sNextMapMusic, sMapMusicFadeInSpeed);
             sCurrentMapMusic = sNextMapMusic;
-            sNextMapMusic = 0;
+            sNextMapMusic = MUS_DUMMY;
             sMapMusicState = 2;
             sMapMusicFadeInSpeed = 0;
         }
@@ -106,8 +98,8 @@ void MapMusicMain(void)
 
 void ResetMapMusic(void)
 {
-    sCurrentMapMusic = 0;
-    sNextMapMusic = 0;
+    sCurrentMapMusic = MUS_DUMMY;
+    sNextMapMusic = MUS_DUMMY;
     sMapMusicState = 0;
     sMapMusicFadeInSpeed = 0;
 }
@@ -120,14 +112,14 @@ u16 GetCurrentMapMusic(void)
 void PlayNewMapMusic(u16 songNum)
 {
     sCurrentMapMusic = songNum;
-    sNextMapMusic = 0;
+    sNextMapMusic = MUS_DUMMY;
     sMapMusicState = 1;
 }
 
 void StopMapMusic(void)
 {
-    sCurrentMapMusic = 0;
-    sNextMapMusic = 0;
+    sCurrentMapMusic = MUS_DUMMY;
+    sNextMapMusic = MUS_DUMMY;
     sMapMusicState = 1;
 }
 
@@ -135,15 +127,15 @@ void FadeOutMapMusic(u8 speed)
 {
     if (IsNotWaitingForBGMStop())
         FadeOutBGM(speed);
-    sCurrentMapMusic = 0;
-    sNextMapMusic = 0;
+    sCurrentMapMusic = MUS_DUMMY;
+    sNextMapMusic = MUS_DUMMY;
     sMapMusicState = 5;
 }
 
 void FadeOutAndPlayNewMapMusic(u16 songNum, u8 speed)
 {
     FadeOutMapMusic(speed);
-    sCurrentMapMusic = 0;
+    sCurrentMapMusic = MUS_DUMMY;
     sNextMapMusic = songNum;
     sMapMusicState = 6;
 }
@@ -151,17 +143,17 @@ void FadeOutAndPlayNewMapMusic(u16 songNum, u8 speed)
 void FadeOutAndFadeInNewMapMusic(u16 songNum, u8 fadeOutSpeed, u8 fadeInSpeed)
 {
     FadeOutMapMusic(fadeOutSpeed);
-    sCurrentMapMusic = 0;
+    sCurrentMapMusic = MUS_DUMMY;
     sNextMapMusic = songNum;
     sMapMusicState = 7;
     sMapMusicFadeInSpeed = fadeInSpeed;
 }
 
-void FadeInNewMapMusic(u16 songNum, u8 speed)
+static void UNUSED FadeInNewMapMusic(u16 songNum, u8 speed)
 {
     FadeInNewBGM(songNum, speed);
     sCurrentMapMusic = songNum;
-    sNextMapMusic = 0;
+    sNextMapMusic = MUS_DUMMY;
     sMapMusicState = 2;
     sMapMusicFadeInSpeed = 0;
 }
@@ -204,6 +196,7 @@ bool8 WaitFanfare(bool8 stop)
     }
 }
 
+// Unused
 void StopFanfareByFanfareNum(u8 fanfareNum)
 {
     m4aSongNumStop(sFanfares[fanfareNum].songNum);
@@ -212,7 +205,7 @@ void StopFanfareByFanfareNum(u8 fanfareNum)
 void PlayFanfare(u16 songNum)
 {
     s32 i;
-    for (i = 0; (u32)i < 12; i++)
+    for (i = 0; (u32)i < ARRAY_COUNT(sFanfares); i++)
     {
         if (sFanfares[i].songNum == songNum)
         {
@@ -222,7 +215,9 @@ void PlayFanfare(u16 songNum)
         }
     }
 
-    PlayFanfareByFanfareNum(0);
+    // songNum is not in sFanfares
+    // Play first fanfare in table instead
+    PlayFanfareByFanfareNum(FANFARE_LEVEL_UP);
     CreateFanfareTask();
 }
 
@@ -255,10 +250,10 @@ static void CreateFanfareTask(void)
 void FadeInNewBGM(u16 songNum, u8 speed)
 {
     if (gDisableMusic)
-        songNum = 0;
+        songNum = MUS_DUMMY;
     m4aSongNumStart(songNum);
     m4aMPlayImmInit(&gMPlayInfo_BGM);
-    m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 0);
+    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 0);
     m4aSongNumStop(songNum);
     m4aMPlayFadeIn(&gMPlayInfo_BGM, speed);
 }
@@ -296,57 +291,59 @@ bool8 IsBGMStopped(void)
 
 void PlayCry_Normal(u16 species, s8 pan)
 {
-    m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 85);
-    PlayCryInternal(species, pan, 125, 10, 0);
+    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+    PlayCryInternal(species, pan, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, CRY_MODE_NORMAL);
     gPokemonCryBGMDuckingCounter = 2;
     RestoreBGMVolumeAfterPokemonCry();
 }
 
-void PlayCry2(u16 species, s8 pan, s8 volume, u8 priority)
+void PlayCry_NormalNoDucking(u16 species, s8 pan, s8 volume, u8 priority)
 {
-    PlayCryInternal(species, pan, volume, priority, 0);
+    PlayCryInternal(species, pan, volume, priority, CRY_MODE_NORMAL);
 }
 
+// Assuming it's not CRY_MODE_DOUBLES, this is equivalent to PlayCry_Normal except it allows other modes.
 void PlayCry_ByMode(u16 species, s8 pan, u8 mode)
 {
-    if (mode == 1)
+    if (mode == CRY_MODE_DOUBLES)
     {
-        PlayCryInternal(species, pan, 125, 10, 1);
+        PlayCryInternal(species, pan, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, CRY_MODE_DOUBLES);
     }
     else
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 85);
-        PlayCryInternal(species, pan, 125, 10, mode);
+        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+        PlayCryInternal(species, pan, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, mode);
         gPokemonCryBGMDuckingCounter = 2;
         RestoreBGMVolumeAfterPokemonCry();
     }
 }
 
-void PlayCry4(u16 species, s8 pan, u8 mode)
+// Used when releasing multiple Pokémon at once in battle.
+void PlayCry_ReleaseDouble(u16 species, s8 pan, u8 mode)
 {
-    if (mode == 1)
+    if (mode == CRY_MODE_DOUBLES)
     {
-        PlayCryInternal(species, pan, 125, 10, 1);
+        PlayCryInternal(species, pan, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, CRY_MODE_DOUBLES);
     }
     else
     {
         if (!(gBattleTypeFlags & BATTLE_TYPE_MULTI))
-            m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 85);
-        PlayCryInternal(species, pan, 125, 10, mode);
+            m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+        PlayCryInternal(species, pan, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, mode);
     }
 }
 
-void PlayCry5(u16 species, u8 mode)
+void PlayCry_Script(u16 species, u8 mode)
 {
-    m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 85);
-    PlayCryInternal(species, 0, 125, 10, mode);
+    m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 85);
+    PlayCryInternal(species, 0, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL, mode);
     gPokemonCryBGMDuckingCounter = 2;
     RestoreBGMVolumeAfterPokemonCry();
 }
 
-static void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
+void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode)
 {
-    bool32 v0;
+    bool32 reverse;
     u32 release;
     u32 length;
     u32 pitch;
@@ -355,7 +352,10 @@ static void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode
     u8 table;
 
     species--;
-    v0 = FALSE;
+
+    // Set default values
+    // May be overridden depending on mode.
+    reverse = FALSE;
     release = 0;
     length = 140;
     pitch = 15360;
@@ -363,30 +363,30 @@ static void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode
 
     switch (mode)
     {
-    case 0:
+    case CRY_MODE_NORMAL:
         break;
-    case 1:
+    case CRY_MODE_DOUBLES:
         length = 20;
         release = 225;
         break;
-    case 2:
+    case CRY_MODE_ENCOUNTER:
         length = 30;
         release = 225;
         pitch = 15600;
         chorus = 20;
         volume = 80;
         break;
-    case 3:
+    case CRY_MODE_HOWL:
         length = 50;
         release = 200;
         pitch = 14800;
         break;
-    case 4:
+    case CRY_MODE_HYPER_VOICE:
         length = 20;
         release = 220;
         pitch = 15800;
         break;
-    case 5:
+    case CRY_MODE_FAINT:
         release = 200;
         pitch = 14500;
         break;
@@ -401,29 +401,31 @@ static void PlayCryInternal(u16 species, s8 pan, s8 volume, u8 priority, u8 mode
     SetPokemonCryChorus(chorus);
     SetPokemonCryPriority(priority);
 
+    // Select a block of 128 cries. Only the last four entries (384-387) use case 3.
     species = SpeciesToCryId(species);
-    index = species & 0x7F;
-    table = species >> 7;
+    index = species % 128;
+    table = species / 128;
+
+    #define GET_CRY(speciesIndex, tableId, reversed) \
+        ((reversed) ? &gCryTable_Reverse[(128 * (tableId)) + (speciesIndex)] : &gCryTable[(128 * (tableId)) + (speciesIndex)])
 
     switch (table)
     {
     case 0:
-        gMPlay_PokemonCry = SetPokemonCryTone(
-          v0 ? &gCryTable2[(128 * 0) + index] : &gCryTable[(128 * 0) + index]);
+        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 0, reverse));
         break;
     case 1:
-        gMPlay_PokemonCry = SetPokemonCryTone(
-          v0 ? &gCryTable2[(128 * 1) + index] : &gCryTable[(128 * 1) + index]);
+        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 1, reverse));
         break;
     case 2:
-        gMPlay_PokemonCry = SetPokemonCryTone(
-          v0 ? &gCryTable2[(128 * 2) + index] : &gCryTable[(128 * 2) + index]);
+        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 2, reverse));
         break;
     case 3:
-        gMPlay_PokemonCry = SetPokemonCryTone(
-          v0 ? &gCryTable2[(128 * 3) + index] : &gCryTable[(128 * 3) + index]);
+        gMPlay_PokemonCry = SetPokemonCryTone(GET_CRY(index, 3, reverse));
         break;
     }
+
+    #undef GET_CRY
 }
 
 bool8 IsCryFinished(void)
@@ -481,7 +483,7 @@ static void Task_DuckBGMForPokemonCry(u8 taskId)
 
     if (!IsPokemonCryPlaying(gMPlay_PokemonCry))
     {
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 256);
+        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 256);
         DestroyTask(taskId);
     }
 }
@@ -495,7 +497,7 @@ static void RestoreBGMVolumeAfterPokemonCry(void)
 void PlayBGM(u16 songNum)
 {
     if (gDisableMusic)
-        songNum = 0;
+        songNum = MUS_DUMMY;
     m4aSongNumStart(songNum);
 }
 
@@ -509,28 +511,28 @@ void PlaySE12WithPanning(u16 songNum, s8 pan)
     m4aSongNumStart(songNum);
     m4aMPlayImmInit(&gMPlayInfo_SE1);
     m4aMPlayImmInit(&gMPlayInfo_SE2);
-    m4aMPlayPanpotControl(&gMPlayInfo_SE1, 0xFFFF, pan);
-    m4aMPlayPanpotControl(&gMPlayInfo_SE2, 0xFFFF, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE1, TRACKS_ALL, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE2, TRACKS_ALL, pan);
 }
 
 void PlaySE1WithPanning(u16 songNum, s8 pan)
 {
     m4aSongNumStart(songNum);
     m4aMPlayImmInit(&gMPlayInfo_SE1);
-    m4aMPlayPanpotControl(&gMPlayInfo_SE1, 0xFFFF, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE1, TRACKS_ALL, pan);
 }
 
 void PlaySE2WithPanning(u16 songNum, s8 pan)
 {
     m4aSongNumStart(songNum);
     m4aMPlayImmInit(&gMPlayInfo_SE2);
-    m4aMPlayPanpotControl(&gMPlayInfo_SE2, 0xFFFF, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE2, TRACKS_ALL, pan);
 }
 
 void SE12PanpotControl(s8 pan)
 {
-    m4aMPlayPanpotControl(&gMPlayInfo_SE1, 0xFFFF, pan);
-    m4aMPlayPanpotControl(&gMPlayInfo_SE2, 0xFFFF, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE1, TRACKS_ALL, pan);
+    m4aMPlayPanpotControl(&gMPlayInfo_SE2, TRACKS_ALL, pan);
 }
 
 bool8 IsSEPlaying(void)

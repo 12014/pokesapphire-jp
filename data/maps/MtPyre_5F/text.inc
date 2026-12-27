@@ -1,13 +1,13 @@
-MtPyre_5F_Text_196939::
+MtPyre_5F_Text_TashaIntro:
 	.string "こわいものが　すきで‥‥\n"
 	.string "すきで　すきで　たまらない‥‥\p"
 	.string "あたし　ここに　いると\n"
 	.string "こわくて　ふるえるの‥‥$"
 
-MtPyre_5F_Text_196997::
+MtPyre_5F_Text_TashaDefeat:
 	.string "まけるのは　きらい‥‥$"
 
-MtPyre_5F_Text_1969AC::
+MtPyre_5F_Text_TashaPostBattle:
 	.string "こわいもの　みたさで\n"
 	.string "ここから　はなれられないの‥‥\p"
 	.string "ねえ‥‥\n"

@@ -1,18 +1,18 @@
-SlateportCity_Mart_MapScripts:: @ 8156410
+SlateportCity_Mart_MapScripts::
 	.byte 0
 
-SlateportCity_Mart_EventScript_Clerk:: @ 8156411
+SlateportCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message Text_HowMayIServeYou
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart SlateportCity_Mart_Pokemart
-	msgbox Text_PleaseComeAgain, MSGBOX_DEFAULT
+	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
 	release
 	end
 
 	.align 2
-SlateportCity_Mart_Pokemart:: @ 8156428
+SlateportCity_Mart_Pokemart:
 	.2byte ITEM_POKE_BALL
 	.2byte ITEM_GREAT_BALL
 	.2byte ITEM_POTION
@@ -22,14 +22,12 @@ SlateportCity_Mart_Pokemart:: @ 8156428
 	.2byte ITEM_ESCAPE_ROPE
 	.2byte ITEM_REPEL
 	.2byte ITEM_HARBOR_MAIL
-	.2byte ITEM_NONE
-	release
-	end
+	pokemartlistend
 
-SlateportCity_Mart_EventScript_BlackBelt:: @ 815643E
+SlateportCity_Mart_EventScript_BlackBelt::
 	msgbox SlateportCity_Mart_Text_SomeItemsOnlyAtMart, MSGBOX_NPC
 	end
 
-SlateportCity_Mart_EventScript_Man:: @ 8156447
+SlateportCity_Mart_EventScript_Man::
 	msgbox SlateportCity_Mart_Text_GreatBallIsBetter, MSGBOX_NPC
 	end

@@ -1,7 +1,7 @@
-gText_WantToUseSurf: @ 81A1344
+gText_WantToUseSurf::
 	.string "みずは　ふかい　あおに　そまっている‥‥\n"
 	.string "なみのりを　つかいますか？$"
 
-gText_PlayerUsedSurf: @ 81A137D
+gText_PlayerUsedSurf::
 	.string "{STR_VAR_1}は\n"
 	.string "なみのりを　つかった！$"

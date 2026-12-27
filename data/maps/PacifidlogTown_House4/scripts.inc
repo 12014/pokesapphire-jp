@@ -1,30 +1,28 @@
-PacifidlogTown_House4_MapScripts:: @ 815434B
+PacifidlogTown_House4_MapScripts::
 	.byte 0
 
-PacifidlogTown_House4_EventScript_LittleGirl:: @ 815434C
+PacifidlogTown_House4_EventScript_LittleGirl::
 	msgbox PacifidlogTown_House4_Text_SkyPokemon, MSGBOX_NPC
 	end
 
-PacifidlogTown_House4_EventScript_Woman:: @ 8154355
+PacifidlogTown_House4_EventScript_Woman::
 	msgbox PacifidlogTown_House4_Text_PeopleSawHighFlyingPokemon, MSGBOX_NPC
 	end
 
-PacifidlogTown_House4_EventScript_Boy:: @ 815435E
+PacifidlogTown_House4_EventScript_Boy::
 	lock
 	faceplayer
 	msgbox PacifidlogTown_House4_Text_WhereDidYouComeFrom, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq PacifidlogTown_House4_EventScript_Yes
-	compare VAR_RESULT, NO
-	goto_if_eq PacifidlogTown_House4_EventScript_No
+	goto_if_eq VAR_RESULT, YES, PacifidlogTown_House4_EventScript_Yes
+	goto_if_eq VAR_RESULT, NO, PacifidlogTown_House4_EventScript_No
 	end
 
-PacifidlogTown_House4_EventScript_Yes:: @ 815437F
+PacifidlogTown_House4_EventScript_Yes::
 	msgbox PacifidlogTown_House4_Text_YesTown, MSGBOX_DEFAULT
 	release
 	end
 
-PacifidlogTown_House4_EventScript_No:: @ 8154389
+PacifidlogTown_House4_EventScript_No::
 	msgbox PacifidlogTown_House4_Text_YouHaveToComeFromSomewhere, MSGBOX_DEFAULT
 	release
 	end

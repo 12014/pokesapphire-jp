@@ -1,5 +1,0 @@
-#ifndef GUARD_DATA_BARD_MUSIC_SPEECH_H
-#define GUARD_DATA_BARD_MUSIC_SPEECH_H
-
-
-#endif

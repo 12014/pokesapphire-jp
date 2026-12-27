@@ -2,280 +2,188 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_controllers.h"
+#include "battle_gfx_sfx_util.h"
 #include "battle_interface.h"
+#include "battle_main.h"
+#include "battle_message.h"
 #include "data.h"
+#include "ewram.h"
 #include "link.h"
-#include "m4a.h"
 #include "main.h"
+#include "m4a.h"
 #include "palette.h"
 #include "pokeball.h"
-#include "battle_anim_internal.h"
-#include "constants/songs.h"
+#include "pokemon.h"
 #include "sound.h"
 #include "sprite.h"
 #include "string_util.h"
 #include "task.h"
 #include "text.h"
 #include "util.h"
-#include "ewram.h"
+#include "constants/songs.h"
 
-struct MovePpInfo
+static void LinkOpponentHandleGetMonData(void);
+static void LinkOpponentHandleGetRawMonData(void);
+static void LinkOpponentHandleSetMonData(void);
+static void LinkOpponentHandleSetRawMonData(void);
+static void LinkOpponentHandleLoadMonSprite(void);
+static void LinkOpponentHandleSwitchInAnim(void);
+static void LinkOpponentHandleReturnMonToBall(void);
+static void LinkOpponentHandleDrawTrainerPic(void);
+static void LinkOpponentHandleTrainerSlide(void);
+static void LinkOpponentHandleTrainerSlideBack(void);
+static void LinkOpponentHandleFaintAnimation(void);
+static void LinkOpponentHandlePaletteFade(void);
+static void LinkOpponentHandleSuccessBallThrowAnim(void);
+static void LinkOpponentHandleBallThrowAnim(void);
+static void LinkOpponentHandlePause(void);
+static void LinkOpponentHandleMoveAnimation(void);
+static void LinkOpponentHandlePrintString(void);
+static void LinkOpponentHandlePrintSelectionString(void);
+static void LinkOpponentHandleChooseAction(void);
+static void LinkOpponentHandleYesNoBox(void);
+static void LinkOpponentHandleChooseMove(void);
+static void LinkOpponentHandleChooseItem(void);
+static void LinkOpponentHandleChoosePokemon(void);
+static void LinkOpponentHandleStopLowHpSoundAndFade(void);
+static void LinkOpponentHandleHealthBarUpdate(void);
+static void LinkOpponentHandleExpUpdate(void);
+static void LinkOpponentHandleStatusIconUpdate(void);
+static void LinkOpponentHandleStatusAnimation(void);
+static void LinkOpponentHandleStatusXor(void);
+static void LinkOpponentHandleDataTransfer(void);
+static void LinkOpponentHandleDMA3Transfer(void);
+static void LinkOpponentHandlePlayBGM(void);
+static void LinkOpponentHandleCmd32(void);
+static void LinkOpponentHandleTwoReturnValues(void);
+static void LinkOpponentHandleChosenMonReturnValue(void);
+static void LinkOpponentHandleOneReturnValue(void);
+static void LinkOpponentHandleOneReturnValue_Duplicate(void);
+static void LinkOpponentHandleClearUnkVar(void);
+static void LinkOpponentHandleSetUnkVar(void);
+static void LinkOpponentHandleClearUnkFlag(void);
+static void LinkOpponentHandleToggleUnkFlag(void);
+static void LinkOpponentHandleHitAnimation(void);
+static void LinkOpponentHandleCantSwitch(void);
+static void LinkOpponentHandlePlaySE(void);
+static void LinkOpponentHandlePlayFanfare(void);
+static void LinkOpponentHandleFaintingCry(void);
+static void LinkOpponentHandleIntroSlide(void);
+static void LinkOpponentHandleIntroTrainerBallThrow(void);
+static void LinkOpponentHandleDrawPartyStatusSummary(void);
+static void LinkOpponentHandleHidePartyStatusSummary(void);
+static void LinkOpponentHandleEndBounceEffect(void);
+static void LinkOpponentHandleSpriteInvisibility(void);
+static void LinkOpponentHandleBattleAnimation(void);
+static void LinkOpponentHandleLinkStandbyMsg(void);
+static void LinkOpponentHandleResetActionMoveSelection(void);
+static void LinkOpponentHandleEndLinkBattle(void);
+static void LinkOpponentCmdEnd(void);
+
+static void LinkOpponentBufferRunCommand(void);
+static void LinkOpponentBufferExecCompleted(void);
+static void SwitchIn_HandleSoundAndEnd(void);
+static u32 CopyLinkOpponentMonData(u8 monId, u8 *dst);
+static void SetLinkOpponentMonData(u8 monId);
+static void StartSendOutAnim(u8 battler, bool8 dontClearSubstituteBit);
+static void DoSwitchOutAnimation(void);
+static void LinkOpponentDoMoveAnimation(void);
+static void Task_StartSendOutAnim(u8 taskId);
+static void SpriteCB_FreeOpponentSprite(struct Sprite *sprite);
+static void EndDrawPartyStatusSummary(void);
+
+static void (*const sLinkOpponentBufferCommands[CONTROLLER_CMDS_COUNT])(void) =
 {
-    u16 moves[4];
-    u8 pp[4];
-    u8 ppBonuses;
+    [CONTROLLER_GETMONDATA]               = LinkOpponentHandleGetMonData,
+    [CONTROLLER_GETRAWMONDATA]            = LinkOpponentHandleGetRawMonData,
+    [CONTROLLER_SETMONDATA]               = LinkOpponentHandleSetMonData,
+    [CONTROLLER_SETRAWMONDATA]            = LinkOpponentHandleSetRawMonData,
+    [CONTROLLER_LOADMONSPRITE]            = LinkOpponentHandleLoadMonSprite,
+    [CONTROLLER_SWITCHINANIM]             = LinkOpponentHandleSwitchInAnim,
+    [CONTROLLER_RETURNMONTOBALL]          = LinkOpponentHandleReturnMonToBall,
+    [CONTROLLER_DRAWTRAINERPIC]           = LinkOpponentHandleDrawTrainerPic,
+    [CONTROLLER_TRAINERSLIDE]             = LinkOpponentHandleTrainerSlide,
+    [CONTROLLER_TRAINERSLIDEBACK]         = LinkOpponentHandleTrainerSlideBack,
+    [CONTROLLER_FAINTANIMATION]           = LinkOpponentHandleFaintAnimation,
+    [CONTROLLER_PALETTEFADE]              = LinkOpponentHandlePaletteFade,
+    [CONTROLLER_SUCCESSBALLTHROWANIM]     = LinkOpponentHandleSuccessBallThrowAnim,
+    [CONTROLLER_BALLTHROWANIM]            = LinkOpponentHandleBallThrowAnim,
+    [CONTROLLER_PAUSE]                    = LinkOpponentHandlePause,
+    [CONTROLLER_MOVEANIMATION]            = LinkOpponentHandleMoveAnimation,
+    [CONTROLLER_PRINTSTRING]              = LinkOpponentHandlePrintString,
+    [CONTROLLER_PRINTSTRINGPLAYERONLY]    = LinkOpponentHandlePrintSelectionString,
+    [CONTROLLER_CHOOSEACTION]             = LinkOpponentHandleChooseAction,
+    [CONTROLLER_YESNOBOX]                 = LinkOpponentHandleYesNoBox,
+    [CONTROLLER_CHOOSEMOVE]               = LinkOpponentHandleChooseMove,
+    [CONTROLLER_OPENBAG]                  = LinkOpponentHandleChooseItem,
+    [CONTROLLER_CHOOSEPOKEMON]            = LinkOpponentHandleChoosePokemon,
+    [CONTROLLER_STOPLOWHPSOUNDANDFADE]    = LinkOpponentHandleStopLowHpSoundAndFade,
+    [CONTROLLER_HEALTHBARUPDATE]          = LinkOpponentHandleHealthBarUpdate,
+    [CONTROLLER_EXPUPDATE]                = LinkOpponentHandleExpUpdate,
+    [CONTROLLER_STATUSICONUPDATE]         = LinkOpponentHandleStatusIconUpdate,
+    [CONTROLLER_STATUSANIMATION]          = LinkOpponentHandleStatusAnimation,
+    [CONTROLLER_STATUSXOR]                = LinkOpponentHandleStatusXor,
+    [CONTROLLER_DATATRANSFER]             = LinkOpponentHandleDataTransfer,
+    [CONTROLLER_DMA3TRANSFER]             = LinkOpponentHandleDMA3Transfer,
+    [CONTROLLER_PLAYBGM]                  = LinkOpponentHandlePlayBGM,
+    [CONTROLLER_32]                       = LinkOpponentHandleCmd32,
+    [CONTROLLER_TWORETURNVALUES]          = LinkOpponentHandleTwoReturnValues,
+    [CONTROLLER_CHOSENMONRETURNVALUE]     = LinkOpponentHandleChosenMonReturnValue,
+    [CONTROLLER_ONERETURNVALUE]           = LinkOpponentHandleOneReturnValue,
+    [CONTROLLER_ONERETURNVALUE_DUPLICATE] = LinkOpponentHandleOneReturnValue_Duplicate,
+    [CONTROLLER_CLEARUNKVAR]              = LinkOpponentHandleClearUnkVar,
+    [CONTROLLER_SETUNKVAR]                = LinkOpponentHandleSetUnkVar,
+    [CONTROLLER_CLEARUNKFLAG]             = LinkOpponentHandleClearUnkFlag,
+    [CONTROLLER_TOGGLEUNKFLAG]            = LinkOpponentHandleToggleUnkFlag,
+    [CONTROLLER_HITANIMATION]             = LinkOpponentHandleHitAnimation,
+    [CONTROLLER_CANTSWITCH]               = LinkOpponentHandleCantSwitch,
+    [CONTROLLER_PLAYSE]                   = LinkOpponentHandlePlaySE,
+    [CONTROLLER_PLAYFANFARE]              = LinkOpponentHandlePlayFanfare,
+    [CONTROLLER_FAINTINGCRY]              = LinkOpponentHandleFaintingCry,
+    [CONTROLLER_INTROSLIDE]               = LinkOpponentHandleIntroSlide,
+    [CONTROLLER_INTROTRAINERBALLTHROW]    = LinkOpponentHandleIntroTrainerBallThrow,
+    [CONTROLLER_DRAWPARTYSTATUSSUMMARY]   = LinkOpponentHandleDrawPartyStatusSummary,
+    [CONTROLLER_HIDEPARTYSTATUSSUMMARY]   = LinkOpponentHandleHidePartyStatusSummary,
+    [CONTROLLER_ENDBOUNCE]                = LinkOpponentHandleEndBounceEffect,
+    [CONTROLLER_SPRITEINVISIBILITY]       = LinkOpponentHandleSpriteInvisibility,
+    [CONTROLLER_BATTLEANIMATION]          = LinkOpponentHandleBattleAnimation,
+    [CONTROLLER_LINKSTANDBYMSG]           = LinkOpponentHandleLinkStandbyMsg,
+    [CONTROLLER_RESETACTIONMOVESELECTION] = LinkOpponentHandleResetActionMoveSelection,
+    [CONTROLLER_ENDLINKBATTLE]            = LinkOpponentHandleEndLinkBattle,
+    [CONTROLLER_TERMINATOR_NOP]           = LinkOpponentCmdEnd
 };
 
-extern u8 gActiveBattler;
-extern u8 gBattleBufferA[][0x200];
-extern u8 gBattlerSpriteIds[];
-extern u16 gBattlerPartyIndexes[];
-extern u8 gHealthboxSpriteIds[];
-extern u16 gBattleTypeFlags;
-extern u8 gBattleMonForms[];
-extern void (*gBattlerControllerFuncs[])(void);
-extern s32 gAnimMoveDmg;
-extern u16 gAnimMovePower;
-extern u8 gAnimFriendship;
-extern u16 gWeatherMoveAnim;
-extern u32 gTransformedPersonalities[];
-extern u8 gAnimScriptActive;
-extern void (*gAnimScriptCallback)(void);
-extern u8 gDisplayedStringBattle[];
-extern bool8 gDoingBattleAnim;
-extern u8 gBattleOutcome;
-extern u16 gIntroSlideFlags;
-extern u8 gBattlerStatusSummaryTaskId[];
-extern struct SpriteTemplate gCreatingSpriteTemplate;
-extern u8 gAnimMoveTurn;
-extern struct Window gWindowTemplate_Contest_MoveDescription;
-extern u8 gBattleControllerData[];
-extern u32 gBattleControllerExecFlags;
-extern MainCallback gPreBattleCallback1;
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-
-struct MoveDescriptionWindow
-{
-    u8 padding[4];
-    u16 state;
-    u8 padding2[9];
-    u8 paletteNum;
-};
-
-#define MOVE_DESCRIPTION_STATE (((struct MoveDescriptionWindow *)&gWindowTemplate_Contest_MoveDescription)->state)
-
-extern u8 GetBattlerSpriteDefault_Y();
-extern u8 GetBattlerPosition(u8);
-extern void BattleLoadOpponentMonSprite(struct Pokemon *, u8);
-extern void TryShinyAnimAfterMonAnim(void);
-extern void SetBattlerShadowSpriteCallback(u8, u16);
-extern void SwitchIn_TryShinyAnim(void);
-extern void SpriteCB_WaitForBattlerBallReleaseAnim(struct Sprite *);
-extern u8 DoPokeballSendOutAnimation();
-extern void HideBattlerShadowSprite();
-extern void SetHealthboxSpriteInvisibleInitialize(void);
-extern s32 SetLinkPlayers(u16);
-extern void DecompressTrainerFrontPic(u16, u8);
-extern void SpriteCB_TrainerSlideIn(struct Sprite *);
-extern void HandleLinkOpponentBufferExec(void);
-extern void SetSpritePrimaryCoordsFromSecondaryCoords();
-extern void StoreSpriteCallbackInData();
-extern void StartAnimLinearTranslation(struct Sprite *);
-extern void FreeSpriteOamMatrixInitialize(void);
-extern void SpriteCB_FaintOpponentMon(struct Sprite *);
-extern void HideHealthboxAfterMonFaint(void);
-extern u8 IsMoveWithoutAnimation();
-extern bool8 IsBattleSEPlaying(u8);
-extern void SetBattlerSpriteAffineMode();
-extern void CopyAllBattleSpritesInvisibilities(void);
-extern void TrySetBehindSubstituteSpriteBit();
-extern void BufferStringBattle();
-extern void HandleLinkOpponentBufferExecCleanup(void);
-extern void UpdateHpTextInHealthboxInitialize(void);
-extern void HandleLinkOpponentBufferExecFinish(void);
-extern void InitAndLaunchChosenStatusAnimation();
-extern void dp01t_0F_4_move_anim(void);
-extern void DoHitAnimHealthboxEffect();
-extern u8 GetBattlerSide(u8);
-extern void HandleIntroSlide();
-extern void SpriteCB_FreeOpponentSprite(struct Sprite *);
-extern void Task_HidePartyStatusSummary(u8);
-extern void nullsub_47(void);
-extern bool8 IsDoubleBattle(void);
-extern void SetBattlerShadowSpriteCallbackInitialize(void);
-extern void FreeTrainerFrontPicPalette();
-extern u8 TryHandleLaunchBattleTableAnimation();
-extern void HandleLinkOpponentBufferExecWait(void);
-extern void MainCallbackPreBattle(void);
-extern void LinkOpponentBufferExecCompleted(void);
-
-// this file's functions
-
-u32 dp01_getattr_by_ch1_for_player_pokemon__(u8, u8 *);
-void LinkOpponentBufferRunCommand(void);
-void HandleLinkOpponentBufferExecInitialize(void);
-void SetLinkOpponentMonData(u8);
-void HandleBattleLoadOpponentMon(u8, u8);
-void InitAndLaunchSpecialAnimationFinish(void);
-void LinkOpponentDoMoveAnimation(void);
-void IsDoubleBattleInitialize(u8);
-void HandleLinkOpponentBufferExecPrepare(void);
-
-void LinkOpponentHandleGetAttributes(void);
-void LinkOpponentHandlecmd1(void);
-void LinkOpponentHandleSetAttributes(void);
-void LinkOpponentHandlecmd3(void);
-void LinkOpponentHandleLoadPokeSprite(void);
-void LinkOpponentHandleSendOutPoke(void);
-void LinkOpponentHandleReturnPokeToBall(void);
-void LinkOpponentHandleTrainerThrow(void);
-void LinkOpponentHandleTrainerSlide(void);
-void LinkOpponentHandleTrainerSlideBack(void);
-void LinkOpponentHandlecmd10(void);
-void LinkOpponentHandlecmd11(void);
-void LinkOpponentHandlecmd12(void);
-void LinkOpponentHandleBallThrow(void);
-void LinkOpponentHandlePuase(void);
-void LinkOpponentHandleMoveAnimation(void);
-void LinkOpponentHandlePrintString(void);
-void LinkOpponentHandlePrintStringPlayerOnly(void);
-void LinkOpponentHandlecmd18(void);
-void LinkOpponentHandlecmd19(void);
-void LinkOpponentHandlecmd20(void);
-void LinkOpponentHandleOpenBag(void);
-void LinkOpponentHandlecmd22(void);
-void LinkOpponentHandlecmd23(void);
-void LinkOpponentHandleHealthBarUpdate(void);
-void LinkOpponentHandleExpBarUpdate(void);
-void LinkOpponentHandleStatusIconUpdate(void);
-void LinkOpponentHandleStatusAnimation(void);
-void LinkOpponentHandleStatusXor(void);
-void LinkOpponentHandlecmd29(void);
-void LinkOpponentHandleDMATransfer(void);
-void LinkOpponentHandlecmd31(void);
-void LinkOpponentHandlecmd32(void);
-void LinkOpponentHandlecmd33(void);
-void LinkOpponentHandlecmd34(void);
-void LinkOpponentHandlecmd35(void);
-void LinkOpponentHandlecmd36(void);
-void LinkOpponentHandlecmd37(void);
-void LinkOpponentHandlecmd38(void);
-void LinkOpponentHandlecmd39(void);
-void LinkOpponentHandlecmd40(void);
-void LinkOpponentHandleHitAnimation(void);
-void LinkOpponentHandlecmd42(void);
-void LinkOpponentHandleEffectivenessSound(void);
-void LinkOpponentHandlecmd44(void);
-void LinkOpponentHandleFaintingCry(void);
-void LinkOpponentHandleIntroSlide(void);
-void LinkOpponentHandleTrainerBallThrow(void);
-void LinkOpponentHandlecmd48(void);
-void LinkOpponentHandlecmd49(void);
-void LinkOpponentHandlecmd50(void);
-void LinkOpponentHandleSpriteInvisibility(void);
-void LinkOpponentHandleBattleAnimation(void);
-void LinkOpponentHandleLinkStandbyMsg(void);
-void LinkOpponentHandleResetActionMoveSelection(void);
-void LinkOpponentHandlecmd55(void);
-void LinkOpponentHandlecmd56(void);
-
-// const data
-
-typedef void (*BattleBufferCmd) (void);
-const BattleBufferCmd gLinkOpponentBufferCommands[] =
-{
-    LinkOpponentHandleGetAttributes,
-    LinkOpponentHandlecmd1,
-    LinkOpponentHandleSetAttributes,
-    LinkOpponentHandlecmd3,
-    LinkOpponentHandleLoadPokeSprite,
-    LinkOpponentHandleSendOutPoke,
-    LinkOpponentHandleReturnPokeToBall,
-    LinkOpponentHandleTrainerThrow,
-    LinkOpponentHandleTrainerSlide,
-    LinkOpponentHandleTrainerSlideBack,
-    LinkOpponentHandlecmd10,
-    LinkOpponentHandlecmd11,
-    LinkOpponentHandlecmd12,
-    LinkOpponentHandleBallThrow,
-    LinkOpponentHandlePuase,
-    LinkOpponentHandleMoveAnimation,
-    LinkOpponentHandlePrintString,
-    LinkOpponentHandlePrintStringPlayerOnly,
-    LinkOpponentHandlecmd18,
-    LinkOpponentHandlecmd19,
-    LinkOpponentHandlecmd20,
-    LinkOpponentHandleOpenBag,
-    LinkOpponentHandlecmd22,
-    LinkOpponentHandlecmd23,
-    LinkOpponentHandleHealthBarUpdate,
-    LinkOpponentHandleExpBarUpdate,
-    LinkOpponentHandleStatusIconUpdate,
-    LinkOpponentHandleStatusAnimation,
-    LinkOpponentHandleStatusXor,
-    LinkOpponentHandlecmd29,
-    LinkOpponentHandleDMATransfer,
-    LinkOpponentHandlecmd31,
-    LinkOpponentHandlecmd32,
-    LinkOpponentHandlecmd33,
-    LinkOpponentHandlecmd34,
-    LinkOpponentHandlecmd35,
-    LinkOpponentHandlecmd36,
-    LinkOpponentHandlecmd37,
-    LinkOpponentHandlecmd38,
-    LinkOpponentHandlecmd39,
-    LinkOpponentHandlecmd40,
-    LinkOpponentHandleHitAnimation,
-    LinkOpponentHandlecmd42,
-    LinkOpponentHandleEffectivenessSound,
-    LinkOpponentHandlecmd44,
-    LinkOpponentHandleFaintingCry,
-    LinkOpponentHandleIntroSlide,
-    LinkOpponentHandleTrainerBallThrow,
-    LinkOpponentHandlecmd48,
-    LinkOpponentHandlecmd49,
-    LinkOpponentHandlecmd50,
-    LinkOpponentHandleSpriteInvisibility,
-    LinkOpponentHandleBattleAnimation,
-    LinkOpponentHandleLinkStandbyMsg,
-    LinkOpponentHandleResetActionMoveSelection,
-    LinkOpponentHandlecmd55,
-    LinkOpponentHandlecmd56
-};
-
-// code
-
-void nullsub_47(void)
+static void LinkOpponentDummy(void)
 {
 }
 
-void SetBankFuncToLinkOpponentBufferRunCommand(void)
+void SetControllerToLinkOpponent(void)
 {
     gBattlerControllerFuncs[gActiveBattler] = LinkOpponentBufferRunCommand;
 }
 
-void LinkOpponentBufferRunCommand(void)
+static void LinkOpponentBufferRunCommand(void)
 {
-    if (gBattleControllerExecFlags & gBitTable[gActiveBattler])
+    if (IS_BATTLE_CONTROLLER_ACTIVE_ON_LOCAL(gActiveBattler))
     {
-        if (gBattleBufferA[gActiveBattler][0] <= 0x38)
-            gLinkOpponentBufferCommands[gBattleBufferA[gActiveBattler][0]]();
+        if (gBattleBufferA[gActiveBattler][0] < ARRAY_COUNT(sLinkOpponentBufferCommands))
+            sLinkOpponentBufferCommands[gBattleBufferA[gActiveBattler][0]]();
         else
             LinkOpponentBufferExecCompleted();
     }
 }
 
-void HandleLinkOpponentBufferExec(void)
+static void CompleteOnBattlerSpriteCallbackDummy(void)
 {
     if (gSprites[gBattlerSpriteIds[gActiveBattler]].callback == SpriteCallbackDummy)
         LinkOpponentBufferExecCompleted();
 }
 
-void FreeSpriteOamMatrixInitialize(void)
+static void FreeTrainerSpriteAfterSlide(void)
 {
     if (gSprites[gBattlerSpriteIds[gActiveBattler]].callback == SpriteCallbackDummy)
     {
-        FreeTrainerFrontPicPalette(gSprites[gBattlerSpriteIds[gActiveBattler]].oam.affineParam);
+        FreeTrainerFrontPicGfx(gSprites[gBattlerSpriteIds[gActiveBattler]].oam.affineParam);
         gSprites[gBattlerSpriteIds[gActiveBattler]].oam.tileNum = gSprites[gBattlerSpriteIds[gActiveBattler]].data[5];
         FreeSpriteOamMatrix(&gSprites[gBattlerSpriteIds[gActiveBattler]]);
         DestroySprite(&gSprites[gBattlerSpriteIds[gActiveBattler]]);
@@ -283,104 +191,104 @@ void FreeSpriteOamMatrixInitialize(void)
     }
 }
 
-void HandleLinkOpponentBufferExecUpdate(void)
+static void Intro_DelayAndEnd(void)
 {
-    if ((--gBattleHealthBoxInfo[gActiveBattler].unk9) == 0xFF)
+    if ((--gBattleHealthBoxInfo[gActiveBattler].introEndDelay) == 0xFF)
     {
-        gBattleHealthBoxInfo[gActiveBattler].unk9 = 0;
+        gBattleHealthBoxInfo[gActiveBattler].introEndDelay = 0;
         LinkOpponentBufferExecCompleted();
     }
 }
 
-void HandlePlayContinue(void)
+static void Intro_WaitForShinyAnimAndHealthbox(void)
 {
-    bool8 r6 = FALSE;
+    bool32 healthboxAnimDone = FALSE;
 
     if (!IsDoubleBattle() || (IsDoubleBattle() && (gBattleTypeFlags & BATTLE_TYPE_MULTI)))
     {
         if (gSprites[gHealthboxSpriteIds[gActiveBattler]].callback == SpriteCallbackDummy)
-            r6 = TRUE;
+            healthboxAnimDone = TRUE;
     }
     else
     {
         if (gSprites[gHealthboxSpriteIds[gActiveBattler]].callback == SpriteCallbackDummy
-         && gSprites[gHealthboxSpriteIds[gActiveBattler ^ 2]].callback == SpriteCallbackDummy)
-            r6 = TRUE;
+         && gSprites[gHealthboxSpriteIds[BATTLE_PARTNER(gActiveBattler)]].callback == SpriteCallbackDummy)
+            healthboxAnimDone = TRUE;
     }
     if (IsCryPlayingOrClearCrySongs())
-        r6 = FALSE;
+        healthboxAnimDone = FALSE;
 
-    if (r6)
+    if (healthboxAnimDone)
     {
-        if (GetBattlerPosition(gActiveBattler) == 1)
+        if (GetBattlerPosition(gActiveBattler) == B_POSITION_OPPONENT_LEFT)
         {
-            if (!gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim || !gBattleHealthBoxInfo[gActiveBattler ^ 2].finishedShinyMonAnim)
+            if (!gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim || !gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].finishedShinyMonAnim)
                 return;
             gBattleHealthBoxInfo[gActiveBattler].triedShinyMonAnim = FALSE;
             gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim = FALSE;
-            gBattleHealthBoxInfo[gActiveBattler ^ 2].triedShinyMonAnim = FALSE;
-            gBattleHealthBoxInfo[gActiveBattler ^ 2].finishedShinyMonAnim = FALSE;
-            FreeSpriteTilesByTag(0x27F9);
-            FreeSpritePaletteByTag(0x27F9);
+            gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].triedShinyMonAnim = FALSE;
+            gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].finishedShinyMonAnim = FALSE;
+            FreeSpriteTilesByTag(ANIM_TAG_GOLD_STARS);
+            FreeSpritePaletteByTag(ANIM_TAG_GOLD_STARS);
         }
         if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
         {
-            if (GetBattlerPosition(gActiveBattler) == 1)
+            if (GetBattlerPosition(gActiveBattler) == B_POSITION_OPPONENT_LEFT)
                 m4aMPlayContinue(&gMPlayInfo_BGM);
         }
         else
         {
-            m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 256);
+            m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 256);
         }
-        gBattleHealthBoxInfo[gActiveBattler].unk9 = 3;
-        gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecUpdate;
+        gBattleHealthBoxInfo[gActiveBattler].introEndDelay = 3;
+        gBattlerControllerFuncs[gActiveBattler] = Intro_DelayAndEnd;
     }
 }
 
-void SetBattlerShadowSpriteCallbackInitialize(void)
+static void Intro_TryShinyAnimShowHealthbox(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].ballAnimActive && !gBattleHealthBoxInfo[gActiveBattler].triedShinyMonAnim)
         TryShinyAnimation(gActiveBattler, &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]]);
-    if (!gBattleHealthBoxInfo[gActiveBattler ^ 2].ballAnimActive && !gBattleHealthBoxInfo[gActiveBattler ^ 2].triedShinyMonAnim)
-        TryShinyAnimation(gActiveBattler ^ 2, &gEnemyParty[gBattlerPartyIndexes[gActiveBattler ^ 2]]);
-    if (!gBattleHealthBoxInfo[gActiveBattler].ballAnimActive && !gBattleHealthBoxInfo[gActiveBattler ^ 2].ballAnimActive)
+    if (!gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].ballAnimActive && !gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].triedShinyMonAnim)
+        TryShinyAnimation(BATTLE_PARTNER(gActiveBattler), &gEnemyParty[gBattlerPartyIndexes[BATTLE_PARTNER(gActiveBattler)]]);
+    if (!gBattleHealthBoxInfo[gActiveBattler].ballAnimActive && !gBattleHealthBoxInfo[BATTLE_PARTNER(gActiveBattler)].ballAnimActive)
     {
-        if ((gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(gActiveBattler) == 3)
+        if ((gBattleTypeFlags & BATTLE_TYPE_MULTI) && GetBattlerPosition(gActiveBattler) == B_POSITION_OPPONENT_RIGHT)
         {
-            if (++gBattleHealthBoxInfo[gActiveBattler].unk9 == 1)
+            if (++gBattleHealthBoxInfo[gActiveBattler].introEndDelay == 1)
                 return;
-            gBattleHealthBoxInfo[gActiveBattler].unk9 = 0;
+            gBattleHealthBoxInfo[gActiveBattler].introEndDelay = 0;
         }
         if (IsDoubleBattle() && !(gBattleTypeFlags & BATTLE_TYPE_MULTI))
         {
-            DestroySprite(&gSprites[gBattleControllerData[gActiveBattler ^ 2]]);
+            DestroySprite(&gSprites[gBattleControllerData[BATTLE_PARTNER(gActiveBattler)]]);
             UpdateHealthboxAttribute(
-              gHealthboxSpriteIds[gActiveBattler ^ 2],
-              &gEnemyParty[gBattlerPartyIndexes[gActiveBattler ^ 2]],
-              0);
-            StartHealthboxSlideIn(gActiveBattler ^ 2);
-            SetHealthboxSpriteVisible(gHealthboxSpriteIds[gActiveBattler ^ 2]);
+              gHealthboxSpriteIds[BATTLE_PARTNER(gActiveBattler)],
+              &gEnemyParty[gBattlerPartyIndexes[BATTLE_PARTNER(gActiveBattler)]],
+              HEALTHBOX_ALL);
+            StartHealthboxSlideIn(BATTLE_PARTNER(gActiveBattler));
+            SetHealthboxSpriteVisible(gHealthboxSpriteIds[BATTLE_PARTNER(gActiveBattler)]);
             SetBattlerShadowSpriteCallback(
-              gActiveBattler ^ 2,
-              GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler ^ 2]], MON_DATA_SPECIES));
+              BATTLE_PARTNER(gActiveBattler),
+              GetMonData(&gEnemyParty[gBattlerPartyIndexes[BATTLE_PARTNER(gActiveBattler)]], MON_DATA_SPECIES));
         }
         DestroySprite(&gSprites[gBattleControllerData[gActiveBattler]]);
         UpdateHealthboxAttribute(
           gHealthboxSpriteIds[gActiveBattler],
           &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]],
-          0);
+          HEALTHBOX_ALL);
         StartHealthboxSlideIn(gActiveBattler);
         SetHealthboxSpriteVisible(gHealthboxSpriteIds[gActiveBattler]);
         SetBattlerShadowSpriteCallback(
           gActiveBattler,
           GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES));
 
-        gBattleAnimationInfo->unk9_0 = 0;
-        gBattlerControllerFuncs[gActiveBattler] = HandlePlayContinue;
+        gBattleAnimationInfo->introAnimActive = FALSE;
+        gBattlerControllerFuncs[gActiveBattler] = Intro_WaitForShinyAnimAndHealthbox;
     }
 }
 
-void TryShinyAnimAfterMonAnim(void)
+static void TryShinyAnimAfterMonAnim(void)
 {
     if (gSprites[gBattlerSpriteIds[gActiveBattler]].animEnded == TRUE
      && gSprites[gBattlerSpriteIds[gActiveBattler]].x2 == 0)
@@ -394,26 +302,27 @@ void TryShinyAnimAfterMonAnim(void)
         {
             gBattleHealthBoxInfo[gActiveBattler].triedShinyMonAnim = FALSE;
             gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim = FALSE;
-            FreeSpriteTilesByTag(0x27F9);
-            FreeSpritePaletteByTag(0x27F9);
+            FreeSpriteTilesByTag(ANIM_TAG_GOLD_STARS);
+            FreeSpritePaletteByTag(ANIM_TAG_GOLD_STARS);
             LinkOpponentBufferExecCompleted();
             return;
         }
     }
 }
 
-void UpdateHpTextInHealthboxInitialize(void)
+static void CompleteOnHealthbarDone(void)
 {
-    s16 r4 = MoveBattleBar(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], 0, 0);
+    s16 hpValue = MoveBattleBar(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], HEALTH_BAR, 0);
 
     SetHealthboxSpriteVisible(gHealthboxSpriteIds[gActiveBattler]);
-    if (r4 != -1)
-        UpdateHpTextInHealthbox(gHealthboxSpriteIds[gActiveBattler], r4, 0);
+
+    if (hpValue != -1)
+        UpdateHpTextInHealthbox(gHealthboxSpriteIds[gActiveBattler], hpValue, HP_CURRENT);
     else
         LinkOpponentBufferExecCompleted();
 }
 
-void HideHealthboxAfterMonFaint(void)
+static void HideHealthboxAfterMonFaint(void)
 {
     if (!gSprites[gBattlerSpriteIds[gActiveBattler]].inUse)
     {
@@ -422,7 +331,7 @@ void HideHealthboxAfterMonFaint(void)
     }
 }
 
-void SetHealthboxSpriteInvisibleInitialize(void)
+static void FreeMonSpriteAfterSwitchOutAnim(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
     {
@@ -434,13 +343,13 @@ void SetHealthboxSpriteInvisibleInitialize(void)
     }
 }
 
-void HandleLinkOpponentBufferExecCleanup(void)
+static void CompleteOnInactiveTextPrinter(void)
 {
-    if (MOVE_DESCRIPTION_STATE == 0)
+    if (gSharedTextWindow.state == 0)
         LinkOpponentBufferExecCompleted();
 }
 
-void dp01t_0F_4_move_anim(void)
+static void DoHitAnimBlinkSpriteEffect(void)
 {
     u8 spriteId = gBattlerSpriteIds[gActiveBattler];
 
@@ -453,23 +362,24 @@ void dp01t_0F_4_move_anim(void)
     }
     else
     {
-        if (((u16)gSprites[spriteId].data[1] % 4) == 0)
+        if ((gSprites[spriteId].data[1] % 4) == 0)
             gSprites[spriteId].invisible ^= 1;
         gSprites[spriteId].data[1]++;
     }
 }
 
-void SwitchIn_ShowSubstitute(void)
+static void SwitchIn_ShowSubstitute(void)
 {
     if (gSprites[gHealthboxSpriteIds[gActiveBattler]].callback == SpriteCallbackDummy)
     {
         if (gBattleSpriteInfo[gActiveBattler].behindSubstitute)
-            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 6);
-        gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecInitialize;
+            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_MON_TO_SUBSTITUTE);
+
+        gBattlerControllerFuncs[gActiveBattler] = SwitchIn_HandleSoundAndEnd;
     }
 }
 
-void HandleLinkOpponentBufferExecInitialize(void)
+static void SwitchIn_HandleSoundAndEnd(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
     {
@@ -478,19 +388,20 @@ void HandleLinkOpponentBufferExecInitialize(void)
     }
 }
 
-void CopyBattleSpriteInvisibilityInitialize(void)
+static void SwitchIn_ShowHealthbox(void)
 {
     if (gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim)
     {
         gBattleHealthBoxInfo[gActiveBattler].triedShinyMonAnim = FALSE;
         gBattleHealthBoxInfo[gActiveBattler].finishedShinyMonAnim = FALSE;
-        FreeSpriteTilesByTag(0x27F9);
-        FreeSpritePaletteByTag(0x27F9);
+        FreeSpriteTilesByTag(ANIM_TAG_GOLD_STARS);
+        FreeSpritePaletteByTag(ANIM_TAG_GOLD_STARS);
+
         StartSpriteAnim(&gSprites[gBattlerSpriteIds[gActiveBattler]], 0);
         UpdateHealthboxAttribute(
           gHealthboxSpriteIds[gActiveBattler],
           &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]],
-          0);
+          HEALTHBOX_ALL);
         StartHealthboxSlideIn(gActiveBattler);
         SetHealthboxSpriteVisible(gHealthboxSpriteIds[gActiveBattler]);
         CopyBattleSpriteInvisibility(gActiveBattler);
@@ -498,7 +409,7 @@ void CopyBattleSpriteInvisibilityInitialize(void)
     }
 }
 
-void SwitchIn_TryShinyAnim(void)
+static void SwitchIn_TryShinyAnim(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].ballAnimActive && !gBattleHealthBoxInfo[gActiveBattler].triedShinyMonAnim)
         TryShinyAnimation(gActiveBattler, &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]]);
@@ -507,13 +418,13 @@ void SwitchIn_TryShinyAnim(void)
     {
         DestroySprite(&gSprites[gBattleControllerData[gActiveBattler]]);
         SetBattlerShadowSpriteCallback(gActiveBattler, GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES));
-        gBattlerControllerFuncs[gActiveBattler] = CopyBattleSpriteInvisibilityInitialize;
+        gBattlerControllerFuncs[gActiveBattler] = SwitchIn_ShowHealthbox;
     }
 }
 
-void MainCallbackPreBattleUpdate(void)
+static void LinkOpponentWaitForDisconnect(void)
 {
-    if (gReceivedRemoteLinkPlayers == 0)
+    if (gReceivedRemoteLinkPlayers == FALSE)
     {
         m4aSongNumStop(SE_LOW_HEALTH);
         gMain.inBattle = FALSE;
@@ -522,14 +433,14 @@ void MainCallbackPreBattleUpdate(void)
     }
 }
 
-void MainCallbackPreBattle(void)
+static void LinkOpponentWaitForBattleEndFade(void)
 {
     if (!gPaletteFade.active)
     {
         if (gBattleTypeFlags & BATTLE_TYPE_LINK)
         {
             SetCloseLinkCallback();
-            gBattlerControllerFuncs[gActiveBattler] = MainCallbackPreBattleUpdate;
+            gBattlerControllerFuncs[gActiveBattler] = LinkOpponentWaitForDisconnect;
         }
         else
         {
@@ -541,64 +452,64 @@ void MainCallbackPreBattle(void)
     }
 }
 
-void HandleLinkOpponentBufferExecFinish(void)
+static void CompleteOnFinishedStatusAnimation(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].statusAnimActive)
         LinkOpponentBufferExecCompleted();
 }
 
-void HandleLinkOpponentBufferExecWait(void)
+static void CompleteOnFinishedBattleAnimation(void)
 {
     if (!gBattleHealthBoxInfo[gActiveBattler].animFromTableActive)
         LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentBufferExecCompleted(void)
+static void LinkOpponentBufferExecCompleted(void)
 {
     gBattlerControllerFuncs[gActiveBattler] = LinkOpponentBufferRunCommand;
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
     {
         u8 playerId = GetMultiplayerId();
 
-        PrepareBufferDataTransferLink(2, 4, &playerId);
-        gBattleBufferA[gActiveBattler][0] = 0x38;
+        PrepareBufferDataTransferLink(B_COMM_CONTROLLER_IS_DONE, 4, &playerId);
+        gBattleBufferA[gActiveBattler][0] = CONTROLLER_TERMINATOR_NOP;
     }
     else
     {
-        gBattleControllerExecFlags &= ~gBitTable[gActiveBattler];
+        MARK_BATTLE_CONTROLLER_IDLE_ON_LOCAL(gActiveBattler);
     }
 }
 
-void LinkOpponentHandleGetAttributes(void)
+static void LinkOpponentHandleGetMonData(void)
 {
-    u8 buffer[0x100];
-    u32 r6 = 0;
-    u8 r4;
+    u8 monData[sizeof(struct Pokemon) * 2 + 56]; // this allows to get full data of two Pokémon, trying to get more will result in overwriting data
+    u32 size = 0;
+    u8 monToCheck;
     s32 i;
 
     if (gBattleBufferA[gActiveBattler][2] == 0)
     {
-        r6 = dp01_getattr_by_ch1_for_player_pokemon__(gBattlerPartyIndexes[gActiveBattler], buffer);
+        size = CopyLinkOpponentMonData(gBattlerPartyIndexes[gActiveBattler], monData);
     }
     else
     {
-        r4 = gBattleBufferA[gActiveBattler][2];
-        for (i = 0; i < 6; i++)
+        monToCheck = gBattleBufferA[gActiveBattler][2];
+        for (i = 0; i < PARTY_SIZE; i++)
         {
-            if (r4 & 1)
-                r6 += dp01_getattr_by_ch1_for_player_pokemon__(i, buffer + r6);
-            r4 >>= 1;
+            if (monToCheck & 1)
+                size += CopyLinkOpponentMonData(i, monData + size);
+            monToCheck >>= 1;
         }
     }
-    BtlController_EmitDataTransfer(B_COMM_TO_ENGINE, r6, buffer);
+    BtlController_EmitDataTransfer(B_COMM_TO_ENGINE, size, monData);
     LinkOpponentBufferExecCompleted();
 }
 
-u32 dp01_getattr_by_ch1_for_player_pokemon__(u8 a, u8 *buffer)
+static u32 CopyLinkOpponentMonData(u8 monId, u8 *dst)
 {
-    struct BattlePokemon battlePokemon;
-    struct MovePpInfo moveData;
-    u8 nickname[20];
+    struct BattlePokemon battleMon;
+    struct MovePPInfo moveData;
+    u8 nickname[POKEMON_NAME_BUFFER_SIZE];
     u8 *src;
     s16 data16;
     u32 data32;
@@ -606,305 +517,309 @@ u32 dp01_getattr_by_ch1_for_player_pokemon__(u8 a, u8 *buffer)
 
     switch (gBattleBufferA[gActiveBattler][1])
     {
-    case 0:
-        battlePokemon.species = GetMonData(&gEnemyParty[a], MON_DATA_SPECIES);
-        battlePokemon.item = GetMonData(&gEnemyParty[a], MON_DATA_HELD_ITEM);
-        for (size = 0; size < 4; size++)
+    case REQUEST_ALL_BATTLE:
+        battleMon.species = GetMonData(&gEnemyParty[monId], MON_DATA_SPECIES);
+        battleMon.item = GetMonData(&gEnemyParty[monId], MON_DATA_HELD_ITEM);
+        for (size = 0; size < MAX_MON_MOVES; size++)
         {
-            battlePokemon.moves[size] = GetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + size);
-            battlePokemon.pp[size] = GetMonData(&gEnemyParty[a], MON_DATA_PP1 + size);
+            battleMon.moves[size] = GetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + size);
+            battleMon.pp[size] = GetMonData(&gEnemyParty[monId], MON_DATA_PP1 + size);
         }
-        battlePokemon.ppBonuses = GetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES);
-        battlePokemon.friendship = GetMonData(&gEnemyParty[a], MON_DATA_FRIENDSHIP);
-        battlePokemon.experience = GetMonData(&gEnemyParty[a], MON_DATA_EXP);
-        battlePokemon.hpIV = GetMonData(&gEnemyParty[a], MON_DATA_HP_IV);
-        battlePokemon.attackIV = GetMonData(&gEnemyParty[a], MON_DATA_ATK_IV);
-        battlePokemon.defenseIV = GetMonData(&gEnemyParty[a], MON_DATA_DEF_IV);
-        battlePokemon.speedIV = GetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV);
-        battlePokemon.spAttackIV = GetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV);
-        battlePokemon.spDefenseIV = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV);
-        battlePokemon.personality = GetMonData(&gEnemyParty[a], MON_DATA_PERSONALITY);
-        battlePokemon.status1 = GetMonData(&gEnemyParty[a], MON_DATA_STATUS);
-        battlePokemon.level = GetMonData(&gEnemyParty[a], MON_DATA_LEVEL);
-        battlePokemon.hp = GetMonData(&gEnemyParty[a], MON_DATA_HP);
-        battlePokemon.maxHP = GetMonData(&gEnemyParty[a], MON_DATA_MAX_HP);
-        battlePokemon.attack = GetMonData(&gEnemyParty[a], MON_DATA_ATK);
-        battlePokemon.defense = GetMonData(&gEnemyParty[a], MON_DATA_DEF);
-        battlePokemon.speed = GetMonData(&gEnemyParty[a], MON_DATA_SPEED);
-        battlePokemon.spAttack = GetMonData(&gEnemyParty[a], MON_DATA_SPATK);
-        battlePokemon.spDefense = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF);
-        battlePokemon.isEgg = GetMonData(&gEnemyParty[a], MON_DATA_IS_EGG);
-        battlePokemon.altAbility = GetMonData(&gEnemyParty[a], MON_DATA_ALT_ABILITY);
-        battlePokemon.otId = GetMonData(&gEnemyParty[a], MON_DATA_OT_ID);
-        GetMonData(&gEnemyParty[a], MON_DATA_NICKNAME, nickname);
-        StringCopy10(battlePokemon.nickname, nickname);
-        GetMonData(&gEnemyParty[a], MON_DATA_OT_NAME, battlePokemon.otName);
-
-        MEMCPY_ALT(&battlePokemon, buffer, sizeof(battlePokemon), size, src);
+        battleMon.ppBonuses = GetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES);
+        battleMon.friendship = GetMonData(&gEnemyParty[monId], MON_DATA_FRIENDSHIP);
+        battleMon.experience = GetMonData(&gEnemyParty[monId], MON_DATA_EXP);
+        battleMon.hpIV = GetMonData(&gEnemyParty[monId], MON_DATA_HP_IV);
+        battleMon.attackIV = GetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV);
+        battleMon.defenseIV = GetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV);
+        battleMon.speedIV = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV);
+        battleMon.spAttackIV = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV);
+        battleMon.spDefenseIV = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV);
+        battleMon.personality = GetMonData(&gEnemyParty[monId], MON_DATA_PERSONALITY);
+        battleMon.status1 = GetMonData(&gEnemyParty[monId], MON_DATA_STATUS);
+        battleMon.level = GetMonData(&gEnemyParty[monId], MON_DATA_LEVEL);
+        battleMon.hp = GetMonData(&gEnemyParty[monId], MON_DATA_HP);
+        battleMon.maxHP = GetMonData(&gEnemyParty[monId], MON_DATA_MAX_HP);
+        battleMon.attack = GetMonData(&gEnemyParty[monId], MON_DATA_ATK);
+        battleMon.defense = GetMonData(&gEnemyParty[monId], MON_DATA_DEF);
+        battleMon.speed = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED);
+        battleMon.spAttack = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK);
+        battleMon.spDefense = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF);
+        battleMon.isEgg = GetMonData(&gEnemyParty[monId], MON_DATA_IS_EGG);
+        battleMon.abilityNum = GetMonData(&gEnemyParty[monId], MON_DATA_ABILITY_NUM);
+        battleMon.otId = GetMonData(&gEnemyParty[monId], MON_DATA_OT_ID);
+        GetMonData(&gEnemyParty[monId], MON_DATA_NICKNAME, nickname);
+        StringCopy_Nickname(battleMon.nickname, nickname);
+        GetMonData(&gEnemyParty[monId], MON_DATA_OT_NAME, battleMon.otName);
+        src = (u8 *)&battleMon;
+        for (size = 0; size < sizeof(battleMon); size++)
+            dst[size] = src[size];
         break;
-    case 1:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_SPECIES);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_SPECIES_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_SPECIES);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 2:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_HELD_ITEM);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_HELDITEM_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_HELD_ITEM);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 3:
-        for (size = 0; size < 4; size++)
+    case REQUEST_MOVES_PP_BATTLE:
+        for (size = 0; size < MAX_MON_MOVES; size++)
         {
-            moveData.moves[size] = GetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + size);
-            moveData.pp[size] = GetMonData(&gEnemyParty[a], MON_DATA_PP1 + size);
+            moveData.moves[size] = GetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + size);
+            moveData.pp[size] = GetMonData(&gEnemyParty[monId], MON_DATA_PP1 + size);
         }
-        moveData.ppBonuses = GetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES);
-        MEMCPY_ALT(&moveData, buffer, sizeof(moveData), size, src);
+        moveData.ppBonuses = GetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES);
+        src = (u8 *)(&moveData);
+        for (size = 0; size < sizeof(moveData); size++)
+            dst[size] = src[size];
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + gBattleBufferA[gActiveBattler][1] - 4);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_MOVE1_BATTLE:
+    case REQUEST_MOVE2_BATTLE:
+    case REQUEST_MOVE3_BATTLE:
+    case REQUEST_MOVE4_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + gBattleBufferA[gActiveBattler][1] - REQUEST_MOVE1_BATTLE);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 8:
-        for (size = 0; size < 4; size++)
-            buffer[size] = GetMonData(&gEnemyParty[a], MON_DATA_PP1 + size);
-        buffer[size] = GetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES);
+    case REQUEST_PP_DATA_BATTLE:
+        for (size = 0; size < MAX_MON_MOVES; size++)
+            dst[size] = GetMonData(&gEnemyParty[monId], MON_DATA_PP1 + size);
+        dst[size] = GetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES);
         size++;
         break;
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_PP1 + gBattleBufferA[gActiveBattler][1] - 9);
-        size = 1;
+    case REQUEST_PPMOVE1_BATTLE:
+    case REQUEST_PPMOVE2_BATTLE:
+    case REQUEST_PPMOVE3_BATTLE:
+    case REQUEST_PPMOVE4_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_PP1 + gBattleBufferA[gActiveBattler][1] - REQUEST_PPMOVE1_BATTLE);
+        size = sizeof(*dst);
         break;
-    case 17:
-        data32 = GetMonData(&gEnemyParty[a], MON_DATA_OT_ID);
-        buffer[0] = (data32 & 0x000000FF);
-        buffer[1] = (data32 & 0x0000FF00) >> 8;
-        buffer[2] = (data32 & 0x00FF0000) >> 16;
+    case REQUEST_OTID_BATTLE:
+        data32 = GetMonData(&gEnemyParty[monId], MON_DATA_OT_ID);
+        dst[0] = (data32 & 0x000000FF);
+        dst[1] = (data32 & 0x0000FF00) >> 8;
+        dst[2] = (data32 & 0x00FF0000) >> 16;
         size = 3;
         break;
-    case 18:
-        data32 = GetMonData(&gEnemyParty[a], MON_DATA_EXP);
-        buffer[0] = (data32 & 0x000000FF);
-        buffer[1] = (data32 & 0x0000FF00) >> 8;
-        buffer[2] = (data32 & 0x00FF0000) >> 16;
+    case REQUEST_EXP_BATTLE:
+        data32 = GetMonData(&gEnemyParty[monId], MON_DATA_EXP);
+        dst[0] = (data32 & 0x000000FF);
+        dst[1] = (data32 & 0x0000FF00) >> 8;
+        dst[2] = (data32 & 0x00FF0000) >> 16;
         size = 3;
         break;
-    case 19:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_HP_EV);
-        size = 1;
+    case REQUEST_HP_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_HP_EV);
+        size = sizeof(*dst);
         break;
-    case 20:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_ATK_EV);
-        size = 1;
+    case REQUEST_ATK_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_ATK_EV);
+        size = sizeof(*dst);
         break;
-    case 21:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_DEF_EV);
-        size = 1;
+    case REQUEST_DEF_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_DEF_EV);
+        size = sizeof(*dst);
         break;
-    case 22:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPEED_EV);
-        size = 1;
+    case REQUEST_SPEED_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED_EV);
+        size = sizeof(*dst);
         break;
-    case 23:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPATK_EV);
-        size = 1;
+    case REQUEST_SPATK_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK_EV);
+        size = sizeof(*dst);
         break;
-    case 24:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF_EV);
-        size = 1;
+    case REQUEST_SPDEF_EV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_EV);
+        size = sizeof(*dst);
         break;
-    case 25:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_FRIENDSHIP);
-        size = 1;
+    case REQUEST_FRIENDSHIP_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_FRIENDSHIP);
+        size = sizeof(*dst);
         break;
-    case 26:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_POKERUS);
-        size = 1;
+    case REQUEST_POKERUS_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_POKERUS);
+        size = sizeof(*dst);
         break;
-    case 27:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_MET_LOCATION);
-        size = 1;
+    case REQUEST_MET_LOCATION_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_MET_LOCATION);
+        size = sizeof(*dst);
         break;
-    case 28:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_MET_LEVEL);
-        size = 1;
+    case REQUEST_MET_LEVEL_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_MET_LEVEL);
+        size = sizeof(*dst);
         break;
-    case 29:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_MET_GAME);
-        size = 1;
+    case REQUEST_MET_GAME_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_MET_GAME);
+        size = sizeof(*dst);
         break;
-    case 30:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_POKEBALL);
-        size = 1;
+    case REQUEST_POKEBALL_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_POKEBALL);
+        size = sizeof(*dst);
         break;
-    case 31:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_HP_IV);
-        buffer[1] = GetMonData(&gEnemyParty[a], MON_DATA_ATK_IV);
-        buffer[2] = GetMonData(&gEnemyParty[a], MON_DATA_DEF_IV);
-        buffer[3] = GetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV);
-        buffer[4] = GetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV);
-        buffer[5] = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV);
-        size = 6;
+    case REQUEST_ALL_IVS_BATTLE:
+        dst[STAT_HP] = GetMonData(&gEnemyParty[monId], MON_DATA_HP_IV);
+        dst[STAT_ATK] = GetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV);
+        dst[STAT_DEF] = GetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV);
+        dst[STAT_SPEED] = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV);
+        dst[STAT_SPATK] = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV);
+        dst[STAT_SPDEF] = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV);
+        size = NUM_STATS;
         break;
-    case 32:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_HP_IV);
-        size = 1;
+    case REQUEST_HP_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_HP_IV);
+        size = sizeof(*dst);
         break;
-    case 33:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_ATK_IV);
-        size = 1;
+    case REQUEST_ATK_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV);
+        size = sizeof(*dst);
         break;
-    case 34:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_DEF_IV);
-        size = 1;
+    case REQUEST_DEF_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV);
+        size = sizeof(*dst);
         break;
-    case 35:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV);
-        size = 1;
+    case REQUEST_SPEED_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV);
+        size = sizeof(*dst);
         break;
-    case 36:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV);
-        size = 1;
+    case REQUEST_SPATK_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV);
+        size = sizeof(*dst);
         break;
-    case 37:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV);
-        size = 1;
+    case REQUEST_SPDEF_IV_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV);
+        size = sizeof(*dst);
         break;
-    case 38:
-        data32 = GetMonData(&gEnemyParty[a], MON_DATA_PERSONALITY);
-        buffer[0] = (data32 & 0x000000FF);
-        buffer[1] = (data32 & 0x0000FF00) >> 8;
-        buffer[2] = (data32 & 0x00FF0000) >> 16;
-        buffer[3] = (data32 & 0xFF000000) >> 24;
-        size = 4;
+    case REQUEST_PERSONALITY_BATTLE:
+        data32 = GetMonData(&gEnemyParty[monId], MON_DATA_PERSONALITY);
+        dst[0] = (data32 & 0x000000FF);
+        dst[1] = (data32 & 0x0000FF00) >> 8;
+        dst[2] = (data32 & 0x00FF0000) >> 16;
+        dst[3] = (data32 & 0xFF000000) >> 24;
+        size = sizeof(data32);
         break;
-    case 39:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_CHECKSUM);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_CHECKSUM_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_CHECKSUM);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 40:
-        data32 = GetMonData(&gEnemyParty[a], MON_DATA_STATUS);
-        buffer[0] = (data32 & 0x000000FF);
-        buffer[1] = (data32 & 0x0000FF00) >> 8;
-        buffer[2] = (data32 & 0x00FF0000) >> 16;
-        buffer[3] = (data32 & 0xFF000000) >> 24;
-        size = 4;
+    case REQUEST_STATUS_BATTLE:
+        data32 = GetMonData(&gEnemyParty[monId], MON_DATA_STATUS);
+        dst[0] = (data32 & 0x000000FF);
+        dst[1] = (data32 & 0x0000FF00) >> 8;
+        dst[2] = (data32 & 0x00FF0000) >> 16;
+        dst[3] = (data32 & 0xFF000000) >> 24;
+        size = sizeof(data32);
         break;
-    case 41:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_LEVEL);
-        size = 1;
+    case REQUEST_LEVEL_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_LEVEL);
+        size = sizeof(*dst);
         break;
-    case 42:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_HP);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_HP_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_HP);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 43:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_MAX_HP);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_MAX_HP_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_MAX_HP);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 44:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_ATK);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_ATK_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_ATK);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 45:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_DEF);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_DEF_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_DEF);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 46:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_SPEED);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_SPEED_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_SPEED);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 47:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_SPATK);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_SPATK_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_SPATK);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 48:
-        data16 = GetMonData(&gEnemyParty[a], MON_DATA_SPDEF);
-        buffer[0] = data16;
-        buffer[1] = data16 >> 8;
-        size = 2;
+    case REQUEST_SPDEF_BATTLE:
+        data16 = GetMonData(&gEnemyParty[monId], MON_DATA_SPDEF);
+        dst[0] = data16;
+        dst[1] = data16 >> 8;
+        size = sizeof(data16);
         break;
-    case 49:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_COOL);
-        size = 1;
+    case REQUEST_COOL_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_COOL);
+        size = sizeof(*dst);
         break;
-    case 50:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_BEAUTY);
-        size = 1;
+    case REQUEST_BEAUTY_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_BEAUTY);
+        size = sizeof(*dst);
         break;
-    case 51:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_CUTE);
-        size = 1;
+    case REQUEST_CUTE_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_CUTE);
+        size = sizeof(*dst);
         break;
-    case 52:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SMART);
-        size = 1;
+    case REQUEST_SMART_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SMART);
+        size = sizeof(*dst);
         break;
-    case 53:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_TOUGH);
-        size = 1;
+    case REQUEST_TOUGH_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_TOUGH);
+        size = sizeof(*dst);
         break;
-    case 54:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SHEEN);
-        size = 1;
+    case REQUEST_SHEEN_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SHEEN);
+        size = sizeof(*dst);
         break;
-    case 55:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_COOL_RIBBON);
-        size = 1;
+    case REQUEST_COOL_RIBBON_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_COOL_RIBBON);
+        size = sizeof(*dst);
         break;
-    case 56:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_BEAUTY_RIBBON);
-        size = 1;
+    case REQUEST_BEAUTY_RIBBON_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_BEAUTY_RIBBON);
+        size = sizeof(*dst);
         break;
-    case 57:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_CUTE_RIBBON);
-        size = 1;
+    case REQUEST_CUTE_RIBBON_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_CUTE_RIBBON);
+        size = sizeof(*dst);
         break;
-    case 58:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_SMART_RIBBON);
-        size = 1;
+    case REQUEST_SMART_RIBBON_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_SMART_RIBBON);
+        size = sizeof(*dst);
         break;
-    case 59:
-        buffer[0] = GetMonData(&gEnemyParty[a], MON_DATA_TOUGH_RIBBON);
-        size = 1;
+    case REQUEST_TOUGH_RIBBON_BATTLE:
+        dst[0] = GetMonData(&gEnemyParty[monId], MON_DATA_TOUGH_RIBBON);
+        size = sizeof(*dst);
         break;
     }
+
     return size;
 }
 
-void LinkOpponentHandlecmd1(void)
+static void LinkOpponentHandleGetRawMonData(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleSetAttributes(void)
+static void LinkOpponentHandleSetMonData(void)
 {
     u8 i;
-    u8 r4;
+    u8 monToCheck;
 
     if (gBattleBufferA[gActiveBattler][2] == 0)
     {
@@ -912,301 +827,309 @@ void LinkOpponentHandleSetAttributes(void)
     }
     else
     {
-        r4 = gBattleBufferA[gActiveBattler][2];
-        for (i = 0; i < 6; i++)
+        monToCheck = gBattleBufferA[gActiveBattler][2];
+        for (i = 0; i < PARTY_SIZE; i++)
         {
-            if (r4 & 1)
+            if (monToCheck & 1)
                 SetLinkOpponentMonData(i);
-            r4 >>= 1;
+            monToCheck >>= 1;
         }
     }
     LinkOpponentBufferExecCompleted();
 }
 
-void SetLinkOpponentMonData(u8 a)
+static void SetLinkOpponentMonData(u8 monId)
 {
     struct BattlePokemon *battlePokemon = (struct BattlePokemon *)&gBattleBufferA[gActiveBattler][3];
-    struct MovePpInfo *moveData = (struct MovePpInfo *)&gBattleBufferA[gActiveBattler][3];
+    struct MovePPInfo *moveData = (struct MovePPInfo *)&gBattleBufferA[gActiveBattler][3];
     s32 i;
 
     switch (gBattleBufferA[gActiveBattler][1])
     {
-    case 0:
+    case REQUEST_ALL_BATTLE:
         {
             u8 iv;
 
-            SetMonData(&gEnemyParty[a], MON_DATA_SPECIES, &battlePokemon->species);
-            SetMonData(&gEnemyParty[a], MON_DATA_HELD_ITEM, &battlePokemon->item);
-            for (i = 0; i < 4; i++)
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPECIES, &battlePokemon->species);
+            SetMonData(&gEnemyParty[monId], MON_DATA_HELD_ITEM, &battlePokemon->item);
+            for (i = 0; i < MAX_MON_MOVES; i++)
             {
-                SetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + i, &battlePokemon->moves[i]);
-                SetMonData(&gEnemyParty[a], MON_DATA_PP1 + i, &battlePokemon->pp[i]);
+                SetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + i, &battlePokemon->moves[i]);
+                SetMonData(&gEnemyParty[monId], MON_DATA_PP1 + i, &battlePokemon->pp[i]);
             }
-            SetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES, &battlePokemon->ppBonuses);
-            SetMonData(&gEnemyParty[a], MON_DATA_FRIENDSHIP, &battlePokemon->friendship);
-            SetMonData(&gEnemyParty[a], MON_DATA_EXP, &battlePokemon->experience);
+            SetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES, &battlePokemon->ppBonuses);
+            SetMonData(&gEnemyParty[monId], MON_DATA_FRIENDSHIP, &battlePokemon->friendship);
+            SetMonData(&gEnemyParty[monId], MON_DATA_EXP, &battlePokemon->experience);
             iv = battlePokemon->hpIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_HP_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_HP_IV, &iv);
             iv = battlePokemon->attackIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_ATK_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV, &iv);
             iv = battlePokemon->defenseIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_DEF_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV, &iv);
             iv = battlePokemon->speedIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV, &iv);
             iv = battlePokemon->spAttackIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV, &iv);
             iv = battlePokemon->spDefenseIV;
-            SetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV, &iv);
-            SetMonData(&gEnemyParty[a], MON_DATA_PERSONALITY, &battlePokemon->personality);
-            SetMonData(&gEnemyParty[a], MON_DATA_STATUS, &battlePokemon->status1);
-            SetMonData(&gEnemyParty[a], MON_DATA_LEVEL, &battlePokemon->level);
-            SetMonData(&gEnemyParty[a], MON_DATA_HP, &battlePokemon->hp);
-            SetMonData(&gEnemyParty[a], MON_DATA_MAX_HP, &battlePokemon->maxHP);
-            SetMonData(&gEnemyParty[a], MON_DATA_ATK, &battlePokemon->attack);
-            SetMonData(&gEnemyParty[a], MON_DATA_DEF, &battlePokemon->defense);
-            SetMonData(&gEnemyParty[a], MON_DATA_SPEED, &battlePokemon->speed);
-            SetMonData(&gEnemyParty[a], MON_DATA_SPATK, &battlePokemon->spAttack);
-            SetMonData(&gEnemyParty[a], MON_DATA_SPDEF, &battlePokemon->spDefense);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV, &iv);
+            SetMonData(&gEnemyParty[monId], MON_DATA_PERSONALITY, &battlePokemon->personality);
+            SetMonData(&gEnemyParty[monId], MON_DATA_STATUS, &battlePokemon->status1);
+            SetMonData(&gEnemyParty[monId], MON_DATA_LEVEL, &battlePokemon->level);
+            SetMonData(&gEnemyParty[monId], MON_DATA_HP, &battlePokemon->hp);
+            SetMonData(&gEnemyParty[monId], MON_DATA_MAX_HP, &battlePokemon->maxHP);
+            SetMonData(&gEnemyParty[monId], MON_DATA_ATK, &battlePokemon->attack);
+            SetMonData(&gEnemyParty[monId], MON_DATA_DEF, &battlePokemon->defense);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPEED, &battlePokemon->speed);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPATK, &battlePokemon->spAttack);
+            SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF, &battlePokemon->spDefense);
         }
         break;
-    case 1:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPECIES, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPECIES_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPECIES, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 2:
-        SetMonData(&gEnemyParty[a], MON_DATA_HELD_ITEM, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_HELDITEM_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_HELD_ITEM, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 3:
-        for (i = 0; i < 4; i++)
+    case REQUEST_MOVES_PP_BATTLE:
+        for (i = 0; i < MAX_MON_MOVES; i++)
         {
-            SetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + i, &moveData->moves[i]);
-            SetMonData(&gEnemyParty[a], MON_DATA_PP1 + i, &moveData->pp[i]);
+            SetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + i, &moveData->moves[i]);
+            SetMonData(&gEnemyParty[monId], MON_DATA_PP1 + i, &moveData->pp[i]);
         }
-        SetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES, &moveData->ppBonuses);
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES, &moveData->ppBonuses);
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-        SetMonData(&gEnemyParty[a], MON_DATA_MOVE1 + gBattleBufferA[gActiveBattler][1] - 4, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_MOVE1_BATTLE:
+    case REQUEST_MOVE2_BATTLE:
+    case REQUEST_MOVE3_BATTLE:
+    case REQUEST_MOVE4_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_MOVE1 + gBattleBufferA[gActiveBattler][1] - REQUEST_MOVE1_BATTLE, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 8:
-        SetMonData(&gEnemyParty[a], MON_DATA_PP1, &gBattleBufferA[gActiveBattler][3]);
-        SetMonData(&gEnemyParty[a], MON_DATA_PP2, &gBattleBufferA[gActiveBattler][4]);
-        SetMonData(&gEnemyParty[a], MON_DATA_PP3, &gBattleBufferA[gActiveBattler][5]);
-        SetMonData(&gEnemyParty[a], MON_DATA_PP4, &gBattleBufferA[gActiveBattler][6]);
-        SetMonData(&gEnemyParty[a], MON_DATA_PP_BONUSES, &gBattleBufferA[gActiveBattler][7]);
+    case REQUEST_PP_DATA_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP1, &gBattleBufferA[gActiveBattler][3]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP2, &gBattleBufferA[gActiveBattler][4]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP3, &gBattleBufferA[gActiveBattler][5]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP4, &gBattleBufferA[gActiveBattler][6]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP_BONUSES, &gBattleBufferA[gActiveBattler][7]);
         break;
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-        SetMonData(&gEnemyParty[a], MON_DATA_PP1 + gBattleBufferA[gActiveBattler][1] - 9, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_PPMOVE1_BATTLE:
+    case REQUEST_PPMOVE2_BATTLE:
+    case REQUEST_PPMOVE3_BATTLE:
+    case REQUEST_PPMOVE4_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_PP1 + gBattleBufferA[gActiveBattler][1] - REQUEST_PPMOVE1_BATTLE, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 17:
-        SetMonData(&gEnemyParty[a], MON_DATA_OT_ID, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_OTID_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_OT_ID, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 18:
-        SetMonData(&gEnemyParty[a], MON_DATA_EXP, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_EXP_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_EXP, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 19:
-        SetMonData(&gEnemyParty[a], MON_DATA_HP_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_HP_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_HP_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 20:
-        SetMonData(&gEnemyParty[a], MON_DATA_ATK_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_ATK_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_ATK_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 21:
-        SetMonData(&gEnemyParty[a], MON_DATA_DEF_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_DEF_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_DEF_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 22:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPEED_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPEED_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPEED_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 23:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPATK_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPATK_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPATK_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 24:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPDEF_EV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPDEF_EV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_EV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 25:
-        SetMonData(&gEnemyParty[a], MON_DATA_FRIENDSHIP, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_FRIENDSHIP_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_FRIENDSHIP, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 26:
-        SetMonData(&gEnemyParty[a], MON_DATA_POKERUS, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_POKERUS_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_POKERUS, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 27:
-        SetMonData(&gEnemyParty[a], MON_DATA_MET_LOCATION, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_MET_LOCATION_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_MET_LOCATION, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 28:
-        SetMonData(&gEnemyParty[a], MON_DATA_MET_LEVEL, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_MET_LEVEL_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_MET_LEVEL, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 29:
-        SetMonData(&gEnemyParty[a], MON_DATA_MET_GAME, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_MET_GAME_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_MET_GAME, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 30:
-        SetMonData(&gEnemyParty[a], MON_DATA_POKEBALL, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_POKEBALL_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_POKEBALL, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 31:
-        SetMonData(&gEnemyParty[a], MON_DATA_HP_IV, &gBattleBufferA[gActiveBattler][3]);
-        SetMonData(&gEnemyParty[a], MON_DATA_ATK_IV, &gBattleBufferA[gActiveBattler][4]);
-        SetMonData(&gEnemyParty[a], MON_DATA_DEF_IV, &gBattleBufferA[gActiveBattler][5]);
-        SetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV, &gBattleBufferA[gActiveBattler][6]);
-        SetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV, &gBattleBufferA[gActiveBattler][7]);
-        SetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV, &gBattleBufferA[gActiveBattler][8]);
+    case REQUEST_ALL_IVS_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_HP_IV, &gBattleBufferA[gActiveBattler][3]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV, &gBattleBufferA[gActiveBattler][4]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV, &gBattleBufferA[gActiveBattler][5]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV, &gBattleBufferA[gActiveBattler][6]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV, &gBattleBufferA[gActiveBattler][7]);
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV, &gBattleBufferA[gActiveBattler][8]);
         break;
-    case 32:
-        SetMonData(&gEnemyParty[a], MON_DATA_HP_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_HP_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_HP_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 33:
-        SetMonData(&gEnemyParty[a], MON_DATA_ATK_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_ATK_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_ATK_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 34:
-        SetMonData(&gEnemyParty[a], MON_DATA_DEF_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_DEF_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_DEF_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 35:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPEED_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPEED_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPEED_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 36:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPATK_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPATK_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPATK_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 37:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPDEF_IV, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPDEF_IV_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF_IV, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 38:
-        SetMonData(&gEnemyParty[a], MON_DATA_PERSONALITY, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_PERSONALITY_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_PERSONALITY, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 39:
-        SetMonData(&gEnemyParty[a], MON_DATA_CHECKSUM, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_CHECKSUM_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_CHECKSUM, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 40:
-        SetMonData(&gEnemyParty[a], MON_DATA_STATUS, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_STATUS_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_STATUS, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 41:
-        SetMonData(&gEnemyParty[a], MON_DATA_LEVEL, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_LEVEL_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_LEVEL, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 42:
-        SetMonData(&gEnemyParty[a], MON_DATA_HP, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_HP_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_HP, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 43:
-        SetMonData(&gEnemyParty[a], MON_DATA_MAX_HP, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_MAX_HP_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_MAX_HP, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 44:
-        SetMonData(&gEnemyParty[a], MON_DATA_ATK, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_ATK_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_ATK, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 45:
-        SetMonData(&gEnemyParty[a], MON_DATA_DEF, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_DEF_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_DEF, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 46:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPEED, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPEED_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPEED, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 47:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPATK, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPATK_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPATK, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 48:
-        SetMonData(&gEnemyParty[a], MON_DATA_SPDEF, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SPDEF_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SPDEF, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 49:
-        SetMonData(&gEnemyParty[a], MON_DATA_COOL, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_COOL_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_COOL, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 50:
-        SetMonData(&gEnemyParty[a], MON_DATA_BEAUTY, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_BEAUTY_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_BEAUTY, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 51:
-        SetMonData(&gEnemyParty[a], MON_DATA_CUTE, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_CUTE_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_CUTE, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 52:
-        SetMonData(&gEnemyParty[a], MON_DATA_SMART, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SMART_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SMART, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 53:
-        SetMonData(&gEnemyParty[a], MON_DATA_TOUGH, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_TOUGH_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_TOUGH, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 54:
-        SetMonData(&gEnemyParty[a], MON_DATA_SHEEN, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SHEEN_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SHEEN, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 55:
-        SetMonData(&gEnemyParty[a], MON_DATA_COOL_RIBBON, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_COOL_RIBBON_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_COOL_RIBBON, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 56:
-        SetMonData(&gEnemyParty[a], MON_DATA_BEAUTY_RIBBON, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_BEAUTY_RIBBON_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_BEAUTY_RIBBON, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 57:
-        SetMonData(&gEnemyParty[a], MON_DATA_CUTE_RIBBON, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_CUTE_RIBBON_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_CUTE_RIBBON, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 58:
-        SetMonData(&gEnemyParty[a], MON_DATA_SMART_RIBBON, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_SMART_RIBBON_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_SMART_RIBBON, &gBattleBufferA[gActiveBattler][3]);
         break;
-    case 59:
-        SetMonData(&gEnemyParty[a], MON_DATA_TOUGH_RIBBON, &gBattleBufferA[gActiveBattler][3]);
+    case REQUEST_TOUGH_RIBBON_BATTLE:
+        SetMonData(&gEnemyParty[monId], MON_DATA_TOUGH_RIBBON, &gBattleBufferA[gActiveBattler][3]);
         break;
     }
 }
 
-void LinkOpponentHandlecmd3(void)
+static void LinkOpponentHandleSetRawMonData(void)
 {
-    u8 *dst;
+    u8 *dst = (u8 *)&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]] + gBattleBufferA[gActiveBattler][1];
     u8 i;
 
-    MEMSET_ALT(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]] + gBattleBufferA[gActiveBattler][1],
-        gBattleBufferA[gActiveBattler][3 + i], gBattleBufferA[gActiveBattler][2], i, dst);
+    for (i = 0; i < gBattleBufferA[gActiveBattler][2]; i++)
+        dst[i] = gBattleBufferA[gActiveBattler][3 + i];
 
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleLoadPokeSprite(void)
+static void LinkOpponentHandleLoadMonSprite(void)
 {
     u16 species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES);
 
-    BattleLoadOpponentMonSprite(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], gActiveBattler);
+    BattleLoadOpponentMonSpriteGfx(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], gActiveBattler);
     SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(gActiveBattler));
-    gBattlerSpriteIds[gActiveBattler] = CreateSprite(
-      &gCreatingSpriteTemplate,
-      GetBattlerSpriteCoord(gActiveBattler, 2),
-      GetBattlerSpriteDefault_Y(gActiveBattler),
-      GetBattlerSpriteSubpriority(gActiveBattler));
-    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -240;
+
+    gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate,
+                                               GetBattlerSpriteCoord(gActiveBattler, BATTLER_COORD_X_2),
+                                               GetBattlerSpriteDefault_Y(gActiveBattler),
+                                               GetBattlerSpriteSubpriority(gActiveBattler));
+
+    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -DISPLAY_WIDTH;
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[0] = gActiveBattler;
     gSprites[gBattlerSpriteIds[gActiveBattler]].oam.paletteNum = gActiveBattler;
     StartSpriteAnim(&gSprites[gBattlerSpriteIds[gActiveBattler]], gBattleMonForms[gActiveBattler]);
+
     SetBattlerShadowSpriteCallback(gActiveBattler, GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES));
+
     gBattlerControllerFuncs[gActiveBattler] = TryShinyAnimAfterMonAnim;
 }
 
-void LinkOpponentHandleSendOutPoke(void)
+static void LinkOpponentHandleSwitchInAnim(void)
 {
     gBattlerPartyIndexes[gActiveBattler] = gBattleBufferA[gActiveBattler][1];
-    HandleBattleLoadOpponentMon(gActiveBattler, gBattleBufferA[gActiveBattler][2]);
+    StartSendOutAnim(gActiveBattler, gBattleBufferA[gActiveBattler][2]);
     gBattlerControllerFuncs[gActiveBattler] = SwitchIn_TryShinyAnim;
 }
 
-void HandleBattleLoadOpponentMon(u8 a, u8 b)
+static void StartSendOutAnim(u8 battler, bool8 dontClearSubstituteBit)
 {
     u16 species;
 
-    ClearTemporarySpeciesSpriteData(a, b);
-    gBattlerPartyIndexes[a] = gBattleBufferA[a][1];
-    species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[a]], MON_DATA_SPECIES);
-    gBattleControllerData[a] = CreateInvisibleSpriteWithCallback(SpriteCB_WaitForBattlerBallReleaseAnim);
-    BattleLoadOpponentMonSprite(&gEnemyParty[gBattlerPartyIndexes[a]], a);
-    SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(a));
-    gBattlerSpriteIds[a] = CreateSprite(
-      &gCreatingSpriteTemplate,
-      GetBattlerSpriteCoord(a, 2),
-      GetBattlerSpriteDefault_Y(a),
-      GetBattlerSpriteSubpriority(a));
-    gSprites[gBattleControllerData[a]].data[1] = gBattlerSpriteIds[a];
-    gSprites[gBattlerSpriteIds[a]].data[0] = a;
-    gSprites[gBattlerSpriteIds[a]].data[2] = species;
-    gSprites[gBattlerSpriteIds[a]].oam.paletteNum = a;
-    StartSpriteAnim(&gSprites[gBattlerSpriteIds[a]], gBattleMonForms[a]);
-    gSprites[gBattlerSpriteIds[a]].invisible = TRUE;
-    gSprites[gBattlerSpriteIds[a]].callback = SpriteCallbackDummy;
-    gSprites[gBattleControllerData[a]].data[0] = DoPokeballSendOutAnimation(0, 0xFE);
+    ClearTemporarySpeciesSpriteData(battler, dontClearSubstituteBit);
+    gBattlerPartyIndexes[battler] = gBattleBufferA[battler][1];
+    species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
+    gBattleControllerData[battler] = CreateInvisibleSpriteWithCallback(SpriteCB_WaitForBattlerBallReleaseAnim);
+    BattleLoadOpponentMonSpriteGfx(&gEnemyParty[gBattlerPartyIndexes[battler]], battler);
+    SetMultiuseSpriteTemplateToPokemon(species, GetBattlerPosition(battler));
+
+    gBattlerSpriteIds[battler] = CreateSprite(
+      &gMultiuseSpriteTemplate,
+      GetBattlerSpriteCoord(battler, BATTLER_COORD_X_2),
+      GetBattlerSpriteDefault_Y(battler),
+      GetBattlerSpriteSubpriority(battler));
+
+    gSprites[gBattleControllerData[battler]].data[1] = gBattlerSpriteIds[battler];
+    gSprites[gBattlerSpriteIds[battler]].data[0] = battler;
+    gSprites[gBattlerSpriteIds[battler]].data[2] = species;
+    gSprites[gBattlerSpriteIds[battler]].oam.paletteNum = battler;
+
+    StartSpriteAnim(&gSprites[gBattlerSpriteIds[battler]], gBattleMonForms[battler]);
+
+    gSprites[gBattlerSpriteIds[battler]].invisible = TRUE;
+    gSprites[gBattlerSpriteIds[battler]].callback = SpriteCallbackDummy;
+
+    gSprites[gBattleControllerData[battler]].data[0] = DoPokeballSendOutAnimation(0, POKEBALL_OPPONENT_SENDOUT);
 }
 
-void LinkOpponentHandleReturnPokeToBall(void)
+static void LinkOpponentHandleReturnMonToBall(void)
 {
-    if (gBattleBufferA[gActiveBattler][1] == 0)
+    if (gBattleBufferA[gActiveBattler][1] == FALSE)
     {
         gBattleHealthBoxInfo[gActiveBattler].animationState = 0;
-        gBattlerControllerFuncs[gActiveBattler] = InitAndLaunchSpecialAnimationFinish;
+        gBattlerControllerFuncs[gActiveBattler] = DoSwitchOutAnimation;
     }
     else
     {
@@ -1218,135 +1141,133 @@ void LinkOpponentHandleReturnPokeToBall(void)
     }
 }
 
-void InitAndLaunchSpecialAnimationFinish(void)
+static void DoSwitchOutAnimation(void)
 {
     switch (gBattleHealthBoxInfo[gActiveBattler].animationState)
     {
     case 0:
         if (gBattleSpriteInfo[gActiveBattler].behindSubstitute)
-            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 5);
+            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_SUBSTITUTE_TO_MON);
         gBattleHealthBoxInfo[gActiveBattler].animationState = 1;
         break;
     case 1:
         if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
         {
             gBattleHealthBoxInfo[gActiveBattler].animationState = 0;
-            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 2);
-            gBattlerControllerFuncs[gActiveBattler] = SetHealthboxSpriteInvisibleInitialize;
+            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_SWITCH_OUT_OPPONENT_MON);
+            gBattlerControllerFuncs[gActiveBattler] = FreeMonSpriteAfterSwitchOutAnim;
         }
         break;
     }
 }
 
-void LinkOpponentHandleTrainerThrow(void)
+#define sSpeedX data[0]
+
+static void LinkOpponentHandleDrawTrainerPic(void)
 {
     s16 xOffset;
     u32 gender;
 
     if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
     {
-        if (GetBattlerPosition(gActiveBattler) & 2)
+        if (GetBattlerPosition(gActiveBattler) & BIT_FLANK)
             xOffset = -16;
         else
             xOffset = 16;
-        gender = gLinkPlayers[SetLinkPlayers(gActiveBattler)].gender;
+        gender = gLinkPlayers[GetBattlerMultiplayerId(gActiveBattler)].gender;
     }
     else
     {
         xOffset = 0;
-        gender = gLinkPlayers[GetMultiplayerId() ^ 1].gender;
+        gender = gLinkPlayers[GetMultiplayerId() ^ BIT_SIDE].gender;
     }
     DecompressTrainerFrontPic(gender, gActiveBattler);
     SetMultiuseSpriteTemplateToTrainerBack(gender, GetBattlerPosition(gActiveBattler));
-    gBattlerSpriteIds[gActiveBattler] = CreateSprite(
-      &gCreatingSpriteTemplate,
-      176 + xOffset, 40 + 4 * (8 - gTrainerFrontPicCoords[gender].coords),
-      GetBattlerSpriteSubpriority(gActiveBattler));
-    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -240;
-    gSprites[gBattlerSpriteIds[gActiveBattler]].data[0] = 2;
+    gBattlerSpriteIds[gActiveBattler] = CreateSprite(&gMultiuseSpriteTemplate,
+                                               176 + xOffset,
+                                               40 + 4 * (8 - gTrainerFrontPicCoords[gender].size),
+                                               GetBattlerSpriteSubpriority(gActiveBattler));
+
+    gSprites[gBattlerSpriteIds[gActiveBattler]].x2 = -DISPLAY_WIDTH;
+    gSprites[gBattlerSpriteIds[gActiveBattler]].sSpeedX = 2;
     gSprites[gBattlerSpriteIds[gActiveBattler]].oam.paletteNum = IndexOfSpritePaletteTag(gTrainerFrontPicPaletteTable[gender].tag);
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[5] = gSprites[gBattlerSpriteIds[gActiveBattler]].oam.tileNum;
     gSprites[gBattlerSpriteIds[gActiveBattler]].oam.tileNum = GetSpriteTileStartByTag(gTrainerFrontPicTable[gender].tag);
     gSprites[gBattlerSpriteIds[gActiveBattler]].oam.affineParam = gender;
     gSprites[gBattlerSpriteIds[gActiveBattler]].callback = SpriteCB_TrainerSlideIn;
-    gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExec;
+
+    gBattlerControllerFuncs[gActiveBattler] = CompleteOnBattlerSpriteCallbackDummy;
 }
 
-void LinkOpponentHandleTrainerSlide(void)
+#undef sSpeedX
+
+static void LinkOpponentHandleTrainerSlide(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleTrainerSlideBack(void)
+static void LinkOpponentHandleTrainerSlideBack(void)
 {
     SetSpritePrimaryCoordsFromSecondaryCoords(&gSprites[gBattlerSpriteIds[gActiveBattler]]);
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[0] = 35;
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[2] = 280;
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[4] = gSprites[gBattlerSpriteIds[gActiveBattler]].y;
     gSprites[gBattlerSpriteIds[gActiveBattler]].callback = StartAnimLinearTranslation;
-    StoreSpriteCallbackInData(&gSprites[gBattlerSpriteIds[gActiveBattler]], SpriteCallbackDummy);
-    gBattlerControllerFuncs[gActiveBattler] = FreeSpriteOamMatrixInitialize;
+    StoreSpriteCallbackInData6(&gSprites[gBattlerSpriteIds[gActiveBattler]], SpriteCallbackDummy);
+    gBattlerControllerFuncs[gActiveBattler] = FreeTrainerSpriteAfterSlide;
 }
 
-void LinkOpponentHandlecmd10(void)
+static void LinkOpponentHandleFaintAnimation(void)
 {
     if (gBattleHealthBoxInfo[gActiveBattler].animationState == 0)
     {
         if (gBattleSpriteInfo[gActiveBattler].behindSubstitute)
-            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 5);
+            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_SUBSTITUTE_TO_MON);
         gBattleHealthBoxInfo[gActiveBattler].animationState++;
     }
     else if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
     {
         gBattleHealthBoxInfo[gActiveBattler].animationState = 0;
-        PlaySE12WithPanning(SE_FAINT, 63);
+        PlaySE12WithPanning(SE_FAINT, SOUND_PAN_TARGET);
         gSprites[gBattlerSpriteIds[gActiveBattler]].callback = SpriteCB_FaintOpponentMon;
         gBattlerControllerFuncs[gActiveBattler] = HideHealthboxAfterMonFaint;
     }
 }
 
-void LinkOpponentHandlecmd11(void)
+static void LinkOpponentHandlePaletteFade(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd12(void)
+static void LinkOpponentHandleSuccessBallThrowAnim(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleBallThrow(void)
+static void LinkOpponentHandleBallThrowAnim(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlePuase(void)
+static void LinkOpponentHandlePause(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleMoveAnimation(void)
+static void LinkOpponentHandleMoveAnimation(void)
 {
     if (!IsBattleSEPlaying(gActiveBattler))
     {
-        u32 r0 = gBattleBufferA[gActiveBattler][1]
-               | (gBattleBufferA[gActiveBattler][2] << 8);
+        u16 move = gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8);
 
         gAnimMoveTurn = gBattleBufferA[gActiveBattler][3];
-        gAnimMovePower = gBattleBufferA[gActiveBattler][4]
-                          | (gBattleBufferA[gActiveBattler][5] << 8);
-        gAnimMoveDmg = gBattleBufferA[gActiveBattler][6]
-                          | (gBattleBufferA[gActiveBattler][7] << 8)
-                          | (gBattleBufferA[gActiveBattler][8] << 16)
-                          | (gBattleBufferA[gActiveBattler][9] << 24);
+        gAnimMovePower = gBattleBufferA[gActiveBattler][4] | (gBattleBufferA[gActiveBattler][5] << 8);
+        gAnimMoveDmg = gBattleBufferA[gActiveBattler][6] | (gBattleBufferA[gActiveBattler][7] << 8) | (gBattleBufferA[gActiveBattler][8] << 16) | (gBattleBufferA[gActiveBattler][9] << 24);
         gAnimFriendship = gBattleBufferA[gActiveBattler][10];
-        gWeatherMoveAnim = gBattleBufferA[gActiveBattler][12]
-                          | (gBattleBufferA[gActiveBattler][13] << 8);
+        gWeatherMoveAnim = gBattleBufferA[gActiveBattler][12] | (gBattleBufferA[gActiveBattler][13] << 8);
         gAnimDisableStructPtr = (struct DisableStruct *)&gBattleBufferA[gActiveBattler][16];
         gTransformedPersonalities[gActiveBattler] = gAnimDisableStructPtr->transformedMonPersonality;
-
-        // Dead code. IsMoveWithoutAnimation always returns 0.
-        if (IsMoveWithoutAnimation(r0, gAnimMoveTurn) != 0)
+        if (IsMoveWithoutAnimation(move, gAnimMoveTurn)) // always returns FALSE
         {
             LinkOpponentBufferExecCompleted();
         }
@@ -1358,19 +1279,18 @@ void LinkOpponentHandleMoveAnimation(void)
     }
 }
 
-void LinkOpponentDoMoveAnimation(void)
+static void LinkOpponentDoMoveAnimation(void)
 {
-    u16 r4 = gBattleBufferA[gActiveBattler][1]
-           | (gBattleBufferA[gActiveBattler][2] << 8);
-    u8 r7 = gBattleBufferA[gActiveBattler][11];
+    u16 move = gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8);
+    u8 multihit = gBattleBufferA[gActiveBattler][11];
 
     switch (gBattleHealthBoxInfo[gActiveBattler].animationState)
     {
     case 0:
         if (gBattleSpriteInfo[gActiveBattler].behindSubstitute && !gBattleSpriteInfo[gActiveBattler].flag_x8)
         {
-            gBattleSpriteInfo[gActiveBattler].flag_x8 = 1;
-            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 5);
+            gBattleSpriteInfo[gActiveBattler].flag_x8 = TRUE;
+            InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_SUBSTITUTE_TO_MON);
         }
         gBattleHealthBoxInfo[gActiveBattler].animationState = 1;
         break;
@@ -1378,7 +1298,7 @@ void LinkOpponentDoMoveAnimation(void)
         if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
         {
             SetBattlerSpriteAffineMode(ST_OAM_AFFINE_OFF);
-            DoMoveAnim(r4);
+            DoMoveAnim(move);
             gBattleHealthBoxInfo[gActiveBattler].animationState = 2;
         }
         break;
@@ -1387,10 +1307,10 @@ void LinkOpponentDoMoveAnimation(void)
         if (!gAnimScriptActive)
         {
             SetBattlerSpriteAffineMode(ST_OAM_AFFINE_NORMAL);
-            if ((gBattleSpriteInfo[gActiveBattler].behindSubstitute) && r7 <= 1)
+            if (gBattleSpriteInfo[gActiveBattler].behindSubstitute && multihit < 2)
             {
-                InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, 6);
-                gBattleSpriteInfo[gActiveBattler].flag_x8 = 0;
+                InitAndLaunchSpecialAnimation(gActiveBattler, gActiveBattler, gActiveBattler, B_ANIM_MON_TO_SUBSTITUTE);
+                gBattleSpriteInfo[gActiveBattler].flag_x8 = FALSE;
             }
             gBattleHealthBoxInfo[gActiveBattler].animationState = 3;
         }
@@ -1399,9 +1319,7 @@ void LinkOpponentDoMoveAnimation(void)
         if (!gBattleHealthBoxInfo[gActiveBattler].specialAnimActive)
         {
             CopyAllBattleSpritesInvisibilities();
-            TrySetBehindSubstituteSpriteBit(
-              gActiveBattler,
-              gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8));
+            TrySetBehindSubstituteSpriteBit(gActiveBattler, gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8));
             gBattleHealthBoxInfo[gActiveBattler].animationState = 0;
             LinkOpponentBufferExecCompleted();
         }
@@ -1409,171 +1327,175 @@ void LinkOpponentDoMoveAnimation(void)
     }
 }
 
-void LinkOpponentHandlePrintString(void)
+static void LinkOpponentHandlePrintString(void)
 {
+    u16 *stringId;
+
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    BufferStringBattle(*(u16 *)&gBattleBufferA[gActiveBattler][2]);
-    Contest_StartTextPrinter(&gWindowTemplate_Contest_MoveDescription, gDisplayedStringBattle, 144, 2, 15);
-    gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecCleanup;
+    stringId = (u16 *)(&gBattleBufferA[gActiveBattler][2]);
+    BufferStringBattle(*stringId);
+    Text_StartPrinter(&gSharedTextWindow, gDisplayedStringBattle, 144, 2, 15);
+    gBattlerControllerFuncs[gActiveBattler] = CompleteOnInactiveTextPrinter;
 }
 
-void LinkOpponentHandlePrintStringPlayerOnly(void)
+static void LinkOpponentHandlePrintSelectionString(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd18(void)
+static void LinkOpponentHandleChooseAction(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd19(void)
+static void LinkOpponentHandleYesNoBox(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd20(void)
+static void LinkOpponentHandleChooseMove(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleOpenBag(void)
+static void LinkOpponentHandleChooseItem(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd22(void)
+static void LinkOpponentHandleChoosePokemon(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd23(void)
+static void LinkOpponentHandleStopLowHpSoundAndFade(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleHealthBarUpdate(void)
+static void LinkOpponentHandleHealthBarUpdate(void)
 {
-    s16 r7;
+    s16 hpVal;
 
     LoadBattleBarGfx(0);
-    r7 = gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8);
-    if (r7 != 0x7FFF)
+    hpVal = gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8);
+
+    if (hpVal != INSTANT_HP_BAR_DROP)
     {
         u32 maxHP = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_MAX_HP);
-        u32 hp = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_HP);
+        u32 curHP = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_HP);
 
-        SetBattleBarStruct(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], maxHP, hp, r7);
+        SetBattleBarStruct(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], maxHP, curHP, hpVal);
     }
     else
     {
         u32 maxHP = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_MAX_HP);
 
-        SetBattleBarStruct(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], maxHP, 0, r7);
+        SetBattleBarStruct(gActiveBattler, gHealthboxSpriteIds[gActiveBattler], maxHP, 0, hpVal);
     }
-    gBattlerControllerFuncs[gActiveBattler] = UpdateHpTextInHealthboxInitialize;
+
+    gBattlerControllerFuncs[gActiveBattler] = CompleteOnHealthbarDone;
 }
 
-void LinkOpponentHandleExpBarUpdate(void)
+static void LinkOpponentHandleExpUpdate(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleStatusIconUpdate(void)
+static void LinkOpponentHandleStatusIconUpdate(void)
 {
-    if (IsBattleSEPlaying(gActiveBattler) == 0)
+    if (!IsBattleSEPlaying(gActiveBattler))
     {
-        UpdateHealthboxAttribute(gHealthboxSpriteIds[gActiveBattler], &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], 9);
-        gBattleHealthBoxInfo[gActiveBattler].statusAnimActive = 0;
-        gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecFinish;
+        u8 battler;
+
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[gActiveBattler], &gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], HEALTHBOX_STATUS_ICON);
+        battler = gActiveBattler;
+        gBattleHealthBoxInfo[battler].statusAnimActive = FALSE;
+        gBattlerControllerFuncs[gActiveBattler] = CompleteOnFinishedStatusAnimation;
     }
 }
 
-void LinkOpponentHandleStatusAnimation(void)
+static void LinkOpponentHandleStatusAnimation(void)
 {
-    if (IsBattleSEPlaying(gActiveBattler) == 0)
+    if (!IsBattleSEPlaying(gActiveBattler))
     {
-        InitAndLaunchChosenStatusAnimation(
-          gBattleBufferA[gActiveBattler][1],
-          gBattleBufferA[gActiveBattler][2]
-          | (gBattleBufferA[gActiveBattler][3] << 8)
-          | (gBattleBufferA[gActiveBattler][4] << 16)
-          | (gBattleBufferA[gActiveBattler][5] << 24));
-        gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecFinish;
+        InitAndLaunchChosenStatusAnimation(gBattleBufferA[gActiveBattler][1],
+                        gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8) | (gBattleBufferA[gActiveBattler][4] << 16) | (gBattleBufferA[gActiveBattler][5] << 24));
+        gBattlerControllerFuncs[gActiveBattler] = CompleteOnFinishedStatusAnimation;
     }
 }
 
-void LinkOpponentHandleStatusXor(void)
+static void LinkOpponentHandleStatusXor(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd29(void)
+static void LinkOpponentHandleDataTransfer(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleDMATransfer(void)
+static void LinkOpponentHandleDMA3Transfer(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd31(void)
+static void LinkOpponentHandlePlayBGM(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd32(void)
+static void LinkOpponentHandleCmd32(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd33(void)
+static void LinkOpponentHandleTwoReturnValues(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd34(void)
+static void LinkOpponentHandleChosenMonReturnValue(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd35(void)
+static void LinkOpponentHandleOneReturnValue(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd36(void)
+static void LinkOpponentHandleOneReturnValue_Duplicate(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd37(void)
+static void LinkOpponentHandleClearUnkVar(void)
 {
     gUnusedControllerStruct.unk = 0;
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd38(void)
+static void LinkOpponentHandleSetUnkVar(void)
 {
     gUnusedControllerStruct.unk = gBattleBufferA[gActiveBattler][1];
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd39(void)
+static void LinkOpponentHandleClearUnkFlag(void)
 {
-    gUnusedControllerStruct.flag = 0;
+    gUnusedControllerStruct.flag = FALSE;
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd40(void)
+static void LinkOpponentHandleToggleUnkFlag(void)
 {
     gUnusedControllerStruct.flag ^= 1;
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleHitAnimation(void)
+static void LinkOpponentHandleHitAnimation(void)
 {
     if (gSprites[gBattlerSpriteIds[gActiveBattler]].invisible == TRUE)
     {
@@ -1584,118 +1506,121 @@ void LinkOpponentHandleHitAnimation(void)
         gDoingBattleAnim = TRUE;
         gSprites[gBattlerSpriteIds[gActiveBattler]].data[1] = 0;
         DoHitAnimHealthboxEffect(gActiveBattler);
-        gBattlerControllerFuncs[gActiveBattler] = dp01t_0F_4_move_anim;
+        gBattlerControllerFuncs[gActiveBattler] = DoHitAnimBlinkSpriteEffect;
     }
 }
 
-void LinkOpponentHandlecmd42(void)
+static void LinkOpponentHandleCantSwitch(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleEffectivenessSound(void)
+static void LinkOpponentHandlePlaySE(void)
 {
     s8 pan;
 
-    if (GetBattlerSide(gActiveBattler) == 0)
-        pan = -64;
+    if (GetBattlerSide(gActiveBattler) == B_SIDE_PLAYER)
+        pan = SOUND_PAN_ATTACKER;
     else
-        pan = 63;
+        pan = SOUND_PAN_TARGET;
+
     PlaySE12WithPanning(gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8), pan);
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd44(void)
+static void LinkOpponentHandlePlayFanfare(void)
 {
     PlayFanfare(gBattleBufferA[gActiveBattler][1] | (gBattleBufferA[gActiveBattler][2] << 8));
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleFaintingCry(void)
+static void LinkOpponentHandleFaintingCry(void)
 {
-    PlayCry_ByMode(
-      GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES),
-      25, 5);
+    u16 species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES);
+
+    PlayCry_ByMode(species, 25, CRY_MODE_FAINT);
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleIntroSlide(void)
+static void LinkOpponentHandleIntroSlide(void)
 {
     HandleIntroSlide(gBattleBufferA[gActiveBattler][1]);
     gIntroSlideFlags |= 1;
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleTrainerBallThrow(void)
+static void LinkOpponentHandleIntroTrainerBallThrow(void)
 {
     u8 taskId;
 
     SetSpritePrimaryCoordsFromSecondaryCoords(&gSprites[gBattlerSpriteIds[gActiveBattler]]);
+
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[0] = 35;
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[2] = 280;
     gSprites[gBattlerSpriteIds[gActiveBattler]].data[4] = gSprites[gBattlerSpriteIds[gActiveBattler]].y;
     gSprites[gBattlerSpriteIds[gActiveBattler]].callback = StartAnimLinearTranslation;
-    StoreSpriteCallbackInData(&gSprites[gBattlerSpriteIds[gActiveBattler]], SpriteCB_FreeOpponentSprite);
-    taskId = CreateTask(IsDoubleBattleInitialize, 5);
+
+    StoreSpriteCallbackInData6(&gSprites[gBattlerSpriteIds[gActiveBattler]], SpriteCB_FreeOpponentSprite);
+
+    taskId = CreateTask(Task_StartSendOutAnim, 5);
     gTasks[taskId].data[0] = gActiveBattler;
     if (gBattleHealthBoxInfo[gActiveBattler].partyStatusSummaryShown)
         gTasks[gBattlerStatusSummaryTaskId[gActiveBattler]].func = Task_HidePartyStatusSummary;
-    gBattleAnimationInfo->unk9_0 = 1;
-    gBattlerControllerFuncs[gActiveBattler] = nullsub_47;
+    gBattleAnimationInfo->introAnimActive = TRUE;
+    gBattlerControllerFuncs[gActiveBattler] = LinkOpponentDummy;
 }
 
-void IsDoubleBattleInitialize(u8 taskId)
+static void Task_StartSendOutAnim(u8 taskId)
 {
-    u8 r9;
+    u8 savedActiveBank = gActiveBattler;
 
-    r9 = gActiveBattler;
     gActiveBattler = gTasks[taskId].data[0];
     if (!IsDoubleBattle() || (gBattleTypeFlags & BATTLE_TYPE_MULTI))
     {
         gBattleBufferA[gActiveBattler][1] = gBattlerPartyIndexes[gActiveBattler];
-        HandleBattleLoadOpponentMon(gActiveBattler, 0);
+        StartSendOutAnim(gActiveBattler, FALSE);
     }
     else
     {
         gBattleBufferA[gActiveBattler][1] = gBattlerPartyIndexes[gActiveBattler];
-        HandleBattleLoadOpponentMon(gActiveBattler, 0);
-        gActiveBattler ^= 2;
+        StartSendOutAnim(gActiveBattler, FALSE);
+        gActiveBattler = BATTLE_PARTNER(gActiveBattler);
         gBattleBufferA[gActiveBattler][1] = gBattlerPartyIndexes[gActiveBattler];
-        HandleBattleLoadOpponentMon(gActiveBattler, 0);
-        gActiveBattler ^= 2;
+        StartSendOutAnim(gActiveBattler, FALSE);
+        gActiveBattler = BATTLE_PARTNER(gActiveBattler);
     }
-    gBattlerControllerFuncs[gActiveBattler] = SetBattlerShadowSpriteCallbackInitialize;
-    gActiveBattler = r9;
+    gBattlerControllerFuncs[gActiveBattler] = Intro_TryShinyAnimShowHealthbox;
+    gActiveBattler = savedActiveBank;
     DestroyTask(taskId);
 }
 
-void SpriteCB_FreeOpponentSprite(struct Sprite *sprite)
+static void SpriteCB_FreeOpponentSprite(struct Sprite *sprite)
 {
-    FreeTrainerFrontPicPalette(sprite->oam.affineParam);
+    FreeTrainerFrontPicGfx(sprite->oam.affineParam);
     sprite->oam.tileNum = sprite->data[5];
     FreeSpriteOamMatrix(sprite);
     DestroySprite(sprite);
 }
 
-void LinkOpponentHandlecmd48(void)
+static void LinkOpponentHandleDrawPartyStatusSummary(void)
 {
-    if (gBattleBufferA[gActiveBattler][1] != 0 && GetBattlerSide(gActiveBattler) == 0)
+    if (gBattleBufferA[gActiveBattler][1] != 0 && GetBattlerSide(gActiveBattler) == B_SIDE_PLAYER)
     {
         LinkOpponentBufferExecCompleted();
         return;
     }
 
-    gBattleHealthBoxInfo[gActiveBattler].partyStatusSummaryShown = 1;
+    gBattleHealthBoxInfo[gActiveBattler].partyStatusSummaryShown = TRUE;
     if (gBattleBufferA[gActiveBattler][2] != 0)
     {
-        if (gBattleHealthBoxInfo[gActiveBattler].unk1_1 < 2)
+        if (gBattleHealthBoxInfo[gActiveBattler].opponentDrawPartyStatusSummaryDelay < 2)
         {
-            gBattleHealthBoxInfo[gActiveBattler].unk1_1++;
+            gBattleHealthBoxInfo[gActiveBattler].opponentDrawPartyStatusSummaryDelay++;
             return;
         }
         else
         {
-            gBattleHealthBoxInfo[gActiveBattler].unk1_1 = 0;
+            gBattleHealthBoxInfo[gActiveBattler].opponentDrawPartyStatusSummaryDelay = 0;
         }
     }
     gBattlerStatusSummaryTaskId[gActiveBattler] = CreatePartyStatusSummarySprites(
@@ -1706,10 +1631,10 @@ void LinkOpponentHandlecmd48(void)
     gBattleHealthBoxInfo[gActiveBattler].partyStatusDelayTimer = 0;
     if (gBattleBufferA[gActiveBattler][2] != 0)
         gBattleHealthBoxInfo[gActiveBattler].partyStatusDelayTimer = 0x5D;
-    gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecPrepare;
+    gBattlerControllerFuncs[gActiveBattler] = EndDrawPartyStatusSummary;
 }
 
-void HandleLinkOpponentBufferExecPrepare(void)
+static void EndDrawPartyStatusSummary(void)
 {
     if (gBattleHealthBoxInfo[gActiveBattler].partyStatusDelayTimer++ >= 93)
     {
@@ -1718,21 +1643,21 @@ void HandleLinkOpponentBufferExecPrepare(void)
     }
 }
 
-void LinkOpponentHandlecmd49(void)
+static void LinkOpponentHandleHidePartyStatusSummary(void)
 {
     if (gBattleHealthBoxInfo[gActiveBattler].partyStatusSummaryShown)
         gTasks[gBattlerStatusSummaryTaskId[gActiveBattler]].func = Task_HidePartyStatusSummary;
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd50(void)
+static void LinkOpponentHandleEndBounceEffect(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleSpriteInvisibility(void)
+static void LinkOpponentHandleSpriteInvisibility(void)
 {
-    if (IsBattlerSpritePresent(gActiveBattler) != 0)
+    if (IsBattlerSpritePresent(gActiveBattler))
     {
         gSprites[gBattlerSpriteIds[gActiveBattler]].invisible = gBattleBufferA[gActiveBattler][1];
         CopyBattleSpriteInvisibility(gActiveBattler);
@@ -1740,42 +1665,42 @@ void LinkOpponentHandleSpriteInvisibility(void)
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleBattleAnimation(void)
+static void LinkOpponentHandleBattleAnimation(void)
 {
-    if (IsBattleSEPlaying(gActiveBattler) == 0)
+    if (!IsBattleSEPlaying(gActiveBattler))
     {
-        u8 r3 = gBattleBufferA[gActiveBattler][1];
-        u16 r4 = gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8);
+        u8 animationId = gBattleBufferA[gActiveBattler][1];
+        u16 argument = gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8);
 
-        if (TryHandleLaunchBattleTableAnimation(gActiveBattler, gActiveBattler, gActiveBattler, r3, r4) != 0)
+        if (TryHandleLaunchBattleTableAnimation(gActiveBattler, gActiveBattler, gActiveBattler, animationId, argument))
             LinkOpponentBufferExecCompleted();
         else
-            gBattlerControllerFuncs[gActiveBattler] = HandleLinkOpponentBufferExecWait;
+            gBattlerControllerFuncs[gActiveBattler] = CompleteOnFinishedBattleAnimation;
     }
 }
 
-void LinkOpponentHandleLinkStandbyMsg(void)
+static void LinkOpponentHandleLinkStandbyMsg(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandleResetActionMoveSelection(void)
+static void LinkOpponentHandleResetActionMoveSelection(void)
 {
     LinkOpponentBufferExecCompleted();
 }
 
-void LinkOpponentHandlecmd55(void)
+static void LinkOpponentHandleEndLinkBattle(void)
 {
-    if (gBattleBufferA[gActiveBattler][1] == 3)
+    if (gBattleBufferA[gActiveBattler][1] == B_OUTCOME_DREW)
         gBattleOutcome = gBattleBufferA[gActiveBattler][1];
     else
-        gBattleOutcome = gBattleBufferA[gActiveBattler][1] ^ 3;
+        gBattleOutcome = gBattleBufferA[gActiveBattler][1] ^ B_OUTCOME_DREW;
     FadeOutMapMusic(5);
-    BeginFastPaletteFade(3);
+    BeginFastPaletteFade(FAST_FADE_OUT_TO_BLACK);
     LinkOpponentBufferExecCompleted();
-    gBattlerControllerFuncs[gActiveBattler] = MainCallbackPreBattle;
+    gBattlerControllerFuncs[gActiveBattler] = LinkOpponentWaitForBattleEndFade;
 }
 
-void LinkOpponentHandlecmd56(void)
+static void LinkOpponentCmdEnd(void)
 {
 }

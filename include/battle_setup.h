@@ -1,83 +1,56 @@
 #ifndef GUARD_BATTLE_SETUP_H
 #define GUARD_BATTLE_SETUP_H
 
-#define NUM_TRAINER_EYE_TRAINERS 56
-#define TRAINER_REMATCH_STEPS 255
+#include "constants/rematches.h"
 
-// IV + LEVEL + SPECIES
-struct TrainerMonNoItemDefaultMoves
+#define REMATCHES_COUNT 5
+
+struct RematchTrainer
 {
-    u16 iv;
-    u16 level;
-    u16 species;
+    u16 trainerIds[REMATCHES_COUNT];
+    u16 mapGroup;
+    u16 mapNum;
 };
 
-// IV + LEVEL + SPECIES + MOVES
-struct TrainerMonNoItemCustomMoves
-{
-    u16 iv;
-    u16 level;
-    u16 species;
-    u16 moves[4];
-};
+extern const struct RematchTrainer gRematchTable[REMATCH_TABLE_ENTRIES];
 
-// IV + LEVEL + SPECIES + ITEMS
-struct TrainerMonItemDefaultMoves
-{
-    u16 iv;
-    u16 level;
-    u16 species;
-    u16 heldItem;
-};
-
-// IV + LEVEL + SPECIES + ITEMS + MOVES
-struct TrainerMonItemCustomMoves
-{
-    u16 iv;
-    u16 level;
-    u16 species;
-    u16 heldItem;
-    u16 moves[4];
-};
-
-struct TrainerEyeTrainer
-{
-   u16 opponentIDs[5];  // Each of these trainers has 5 increasingly stronger teams.
-   u16 mapGroup;
-   u16 mapNum;
-};
-
-extern const struct TrainerEyeTrainer gTrainerEyeTrainers[56];
+extern u16 gTrainerBattleOpponent_A;
 
 void BattleSetup_StartWildBattle(void);
 void BattleSetup_StartRoamerBattle(void);
+void StartWallyTutorialBattle(void);
 void BattleSetup_StartScriptedWildBattle(void);
-s8 BattleSetup_GetEnvironmentId(void);
-u8 BattleSetup_GetBattleTowerBattleTransition(void);
-u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data);
-void TrainerWantsBattle(u8, const u8 *);
-
+void BattleSetup_StartLatiBattle(void);
+void BattleSetup_StartRayquazaBattle(void);
+void StartGroudonKyogreBattle(void);
+void StartRegiBattle(void);
+u8 BattleSetup_GetEnvironmentId(void);
+u8 GetSpecialBattleTransition(void);
+void ChooseStarter(void);
+void SetMapVarsToTrainer(void);
+const u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data);
+void ConfigureAndSetUpOneTrainerBattle(u8 trainerObjEventId, const u8 *trainerScript);
 bool32 GetTrainerFlagFromScriptPointer(const u8 *data);
-//u8 ScrSpecial_GetTrainerBattleMode(void);
-//void SetCurrentTrainerBattledFlagDuplicate(void); // unused
-u8 HasTrainerAlreadyBeenFought(u16);
-void SetTrainerFlag(u16);
-void ClearTrainerFlag(u16);
+void SetTrainerFacingDirection(void);
+u8 GetTrainerBattleMode(void);
+bool8 GetTrainerFlag(void);
+bool8 HasTrainerBeenFought(u16 trainerId);
+void SetTrainerFlag(u16 trainerId);
+void ClearTrainerFlag(u16 trainerId);
 void BattleSetup_StartTrainerBattle(void);
-void CB2_EndTrainerBattle(void);
-void do_choose_name_or_words_screen(void);
-u8 *BattleSetup_GetScriptAddrAfterBattle(void);
-u8 *BattleSetup_GetTrainerPostBattleScript(void);
-//void ScrSpecial_ShowTrainerNonBattlingSpeech(void);
-//void PlayTrainerEncounterMusic(void);
-//u8 *SanitizeString(u8 *str);
-u8 *GetTrainerLoseText(void);
-//u8 *GetTrainerVictoryText(void);
-//bool8 DoesTrainerEyeTrainerWantRematch(const struct TrainerEyeTrainer *trainers, u16 trainerNum);
+void BattleSetup_StartRematchBattle(void);
+void ShowTrainerIntroSpeech(void);
+const u8 *BattleSetup_GetScriptAddrAfterBattle(void);
+const u8 *BattleSetup_GetTrainerPostBattleScript(void);
+void ShowTrainerCantBattleSpeech(void);
+void PlayTrainerEncounterMusic(void);
+const u8 *GetTrainerALoseText(void);
+const u8 *GetTrainerWonSpeech(void);
 void IncrementRematchStepCounter(void);
-void TryUpdateRandomTrainerRematches(u16, u16);
-s32 DoesSomeoneWantRematchIn(u16 mapGroup, u16 mapNum);
-s32 IsRematchTrainerIn(u16 mapGroup, u16 mapNum);
-u16 GetRematchTrainerId(u16 a1);
+void TryUpdateRandomTrainerRematches(u16 mapGroup, u16 mapNum);
+bool32 DoesSomeoneWantRematchIn(u16 mapGroup, u16 mapNum);
+bool32 IsRematchTrainerIn(u16 mapGroup, u16 mapNum);
+bool8 ShouldTryRematchBattle(void);
+bool8 IsTrainerReadyForRematch(void);
 
 #endif // GUARD_BATTLE_SETUP_H

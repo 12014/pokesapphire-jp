@@ -1,9 +1,14 @@
 #ifndef GUARD_POKEBLOCK_H
 #define GUARD_POKEBLOCK_H
 
+#include "main.h"
+
+#define TAG_POKEBLOCK       14818
+
 enum
 {
-    PBLOCK_CLR_RED = 1,
+    PBLOCK_CLR_NONE,
+    PBLOCK_CLR_RED,
     PBLOCK_CLR_BLUE,
     PBLOCK_CLR_PINK,
     PBLOCK_CLR_GREEN,
@@ -11,7 +16,7 @@ enum
     PBLOCK_CLR_PURPLE,
     PBLOCK_CLR_INDIGO,
     PBLOCK_CLR_BROWN,
-    PBLOCK_CLR_LITEBLUE,
+    PBLOCK_CLR_LITE_BLUE,
     PBLOCK_CLR_OLIVE,
     PBLOCK_CLR_GRAY,
     PBLOCK_CLR_BLACK,
@@ -30,27 +35,44 @@ enum
     PBLOCK_FEEL,
 };
 
+enum
+{
+    PBLOCK_CASE_BAG,
+    PBLOCK_CASE_FIELD,
+    PBLOCK_CASE_BATTLE,
+    PBLOCK_CASE_FEEDER,
+};
+
+// use pokeblock
+extern u8 gPokeblockMonId;
+extern s16 gPokeblockGain;
+
+void ChooseMonToGivePokeblock(struct Pokeblock *pokeblock, MainCallback callback);
+u8 GetPartyIdFromSelectionId_(u8 selectionId);
+
+// pokeblock feed
+void PreparePokeblockFeedScene(void);
+
+// pokeblock
+extern const s8 gPokeblockFlavorCompatibilityTable[NUM_NATURES * FLAVOR_COUNT];
+extern const u8 *const gPokeblockNames[];
+extern const struct CompressedSpriteSheet gPokeblockCase_SpriteSheet;
+extern const struct CompressedSpritePalette gPokeblockCase_SpritePal;
+
 void CB2_InitPokeblockMenu(void);
-u8 CreatePokeblockCaseSprite(s16, s16, u8);
-u8 GetHighestPokeblocksFlavorLevel(struct Pokeblock *);
-s16 GetPokeblockData(const struct Pokeblock *, u8);
-u8 GetPokeblocksFeel(struct Pokeblock *);
-void InitPokeblockMenuItems(u8);
+void SetPokeblockCaseContext(u8 caseId);
+void OpenPokeblockCaseInBattle(void);
+void OpenPokeblockCaseOnFeeder(void);
+u8 CreatePokeblockCaseSprite(s16 x, s16 y, u8 subpriority);
 void ClearPokeblocks(void);
-bool8 PokeblockClearIfExists(u8);
-s16 PokeblockGetGain(u8, const struct Pokeblock *);
-u8 CopyMonFavoritePokeblockName(u8, u8*);
-void PokeblockCopyName(struct Pokeblock *pokeblock, u8 *dest);
-void CB2_PreparePokeblockFeedScene(void);
-bool8 GivePokeblock(const struct Pokeblock *);
-
-#include "main.h"
-
-void ChooseMonToGivePokeblock(struct Pokeblock *, MainCallback);
-
-extern void *gUsePokeblockData003;
-extern s16 gUsePokeblockData004;
-
-u8 GetPartyIdFromSelectionId_(u8);
+u8 GetHighestPokeblocksFlavorLevel(const struct Pokeblock *pokeblock);
+u8 GetPokeblocksFeel(const struct Pokeblock *pokeblock);
+s8 GetFirstFreePokeblockSlot(void);
+bool32 AddPokeblock(const struct Pokeblock *pokeblock);
+bool32 TryClearPokeblock(u8 pokeblockIdx);
+s16 GetPokeblockData(const struct Pokeblock *pokeblock, u8 field);
+s16 PokeblockGetGain(u8 nature, const struct Pokeblock *pokeblock);
+void PokeblockCopyName(const struct Pokeblock *pokeblock, u8 *dest);
+bool8 CopyMonFavoritePokeblockName(u8 nature, u8 *dest);
 
 #endif // GUARD_POKEBLOCK_H

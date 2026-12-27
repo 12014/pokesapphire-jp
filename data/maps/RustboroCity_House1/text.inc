@@ -1,4 +1,4 @@
-RustboroCity_House1_Text_IllTradeIfYouWant::
+RustboroCity_House1_Text_IllTradeIfYouWant:
 	.string "ポケモンに　ニックネーム　つけてる？\n"
 	.string "ぼく　かっこいいの　つけてるよ！\p"
 	.string "でもね　ぼくが　そのポケモンを　よぶと\n"
@@ -6,7 +6,7 @@ RustboroCity_House1_Text_IllTradeIfYouWant::
 	.string "それでも　よかったら　ぼくの　{STR_VAR_2}と\n"
 	.string "きみの　{STR_VAR_1}　こうかん　しない？$"
 
-RustboroCity_House1_Text_PleaseBeGoodToMyPokemon::
+RustboroCity_House1_Text_ThisIsSoExciting::
 	.string "でへへ！！\n"
 	.string "なんだか　わくわく　するよ$"
 
@@ -21,7 +21,7 @@ RustboroCity_House1_Text_WontYouGetCurious::
 	.string "ひとの　ポケモンって　どんな\n"
 	.string "ニックネームか　きに　なるよね$"
 
-RustboroCity_House1_Text_AllSortsOfPlaces::
+RustboroCity_House1_Text_AllSortsOfPlaces:
 	.string "いろんな　ばしょに\n"
 	.string "いろんな　ポケモンが　いる\l"
 	.string "いろんな　ひとも　いる\p"

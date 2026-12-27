@@ -1,4 +1,4 @@
-#include <string.h>
+#include "global.h"
 #include "gba/m4a_internal.h"
 
 extern const u8 gCgb3Vol[];
@@ -7,23 +7,23 @@ extern const u8 gCgb3Vol[];
 
 BSS_CODE ALIGNED(4) char SoundMainRAM_Buffer[0x800] = {0};
 
-struct SoundInfo gSoundInfo;
-struct PokemonCrySong gPokemonCrySongs[MAX_POKEMON_CRIES];
-struct MusicPlayerInfo gPokemonCryMusicPlayers[MAX_POKEMON_CRIES];
-MPlayFunc gMPlayJumpTable[36];
-struct CgbChannel gCgbChans[4];
-struct MusicPlayerTrack gPokemonCryTracks[MAX_POKEMON_CRIES * 2];
-struct PokemonCrySong gPokemonCrySong;
-struct MusicPlayerInfo gMPlayInfo_BGM;
-struct MusicPlayerInfo gMPlayInfo_SE1;
-struct MusicPlayerInfo gMPlayInfo_SE2;
-struct MusicPlayerInfo gMPlayInfo_SE3;
-u8 gMPlayMemAccArea[0x10];
+COMMON_DATA struct SoundInfo gSoundInfo = {0};
+COMMON_DATA struct PokemonCrySong gPokemonCrySongs[MAX_POKEMON_CRIES] = {0};
+COMMON_DATA struct MusicPlayerInfo gPokemonCryMusicPlayers[MAX_POKEMON_CRIES] = {0};
+COMMON_DATA MPlayFunc gMPlayJumpTable[36] = {0};
+COMMON_DATA struct CgbChannel gCgbChans[4] = {0};
+COMMON_DATA struct MusicPlayerTrack gPokemonCryTracks[MAX_POKEMON_CRIES * 2] = {0};
+COMMON_DATA struct PokemonCrySong gPokemonCrySong = {0};
+COMMON_DATA struct MusicPlayerInfo gMPlayInfo_BGM = {0};
+COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE1 = {0};
+COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE2 = {0};
+COMMON_DATA u8 gMPlayMemAccArea[0x10] = {0};
+COMMON_DATA struct MusicPlayerInfo gMPlayInfo_SE3 = {0};
 
 u32 MidiKeyToFreq(struct WaveData *wav, u8 key, u8 fineAdjust)
 {
-    u32 val1;
-    u32 val2;
+    u32 keyFreq;
+    u32 nextKeyFreq;
     u32 fineAdjustShifted = fineAdjust << 24;
 
     if (key > 178)
@@ -32,16 +32,16 @@ u32 MidiKeyToFreq(struct WaveData *wav, u8 key, u8 fineAdjust)
         fineAdjustShifted = 255 << 24;
     }
 
-    val1 = gScaleTable[key];
-    val1 = gFreqTable[val1 & 0xF] >> (val1 >> 4);
+    keyFreq = gScaleTable[key];
+    keyFreq = gFreqTable[keyFreq & 0xF] >> (keyFreq >> 4);
 
-    val2 = gScaleTable[key + 1];
-    val2 = gFreqTable[val2 & 0xF] >> (val2 >> 4);
+    nextKeyFreq = gScaleTable[key + 1];
+    nextKeyFreq = gFreqTable[nextKeyFreq & 0xF] >> (nextKeyFreq >> 4);
 
-    return umul3232H32(wav->freq, val1 + umul3232H32(val2 - val1, fineAdjustShifted));
+    return umul3232H32(wav->freq, keyFreq + umul3232H32(nextKeyFreq - keyFreq, fineAdjustShifted));
 }
 
-void UnusedDummyFunc(void)
+static void UNUSED UnusedDummyFunc(void)
 {
 }
 
@@ -62,7 +62,7 @@ void MPlayFadeOut(struct MusicPlayerInfo *mplayInfo, u16 speed)
         mplayInfo->ident++;
         mplayInfo->fadeOC = speed;
         mplayInfo->fadeOI = speed;
-        mplayInfo->fadeOV = (64 << FADE_VOL_SHIFT);
+        mplayInfo->fadeOV = (FADE_VOL_MAX << FADE_VOL_SHIFT);
         mplayInfo->ident = ID_NUMBER;
     }
 }
@@ -83,8 +83,8 @@ void m4aSoundInit(void)
     for (i = 0; i < NUM_MUSIC_PLAYERS; i++)
     {
         struct MusicPlayerInfo *mplayInfo = gMPlayTable[i].info;
-        MPlayOpen(mplayInfo, gMPlayTable[i].track, gMPlayTable[i].unk_8);
-        mplayInfo->unk_B = gMPlayTable[i].unk_A;
+        MPlayOpen(mplayInfo, gMPlayTable[i].track, gMPlayTable[i].numTracks);
+        mplayInfo->checkPriority = gMPlayTable[i].checkPriority;
         mplayInfo->memAccArea = gMPlayMemAccArea;
     }
 
@@ -95,7 +95,7 @@ void m4aSoundInit(void)
         struct MusicPlayerInfo *mplayInfo = &gPokemonCryMusicPlayers[i];
         struct MusicPlayerTrack *track = &gPokemonCryTracks[i * 2];
         MPlayOpen(mplayInfo, track, 2);
-        track->chan = 0;
+        track->chan = NULL;
     }
 }
 
@@ -135,7 +135,7 @@ void m4aSongNumStartOrChange(u16 n)
     }
 }
 
-void m4aSongNumStartOrContinue(u16 n)
+static void UNUSED m4aSongNumStartOrContinue(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
@@ -161,7 +161,7 @@ void m4aSongNumStop(u16 n)
         m4aMPlayStop(mplay->info);
 }
 
-void m4aSongNumContinue(u16 n)
+static void UNUSED m4aSongNumContinue(u16 n)
 {
     const struct MusicPlayer *mplayTable = gMPlayTable;
     const struct Song *songTable = gSongTable;
@@ -211,7 +211,7 @@ void m4aMPlayFadeOutTemporarily(struct MusicPlayerInfo *mplayInfo, u16 speed)
         mplayInfo->ident++;
         mplayInfo->fadeOC = speed;
         mplayInfo->fadeOI = speed;
-        mplayInfo->fadeOV = (64 << FADE_VOL_SHIFT) | TEMPORARY_FADE;
+        mplayInfo->fadeOV = (FADE_VOL_MAX << FADE_VOL_SHIFT) | TEMPORARY_FADE;
         mplayInfo->ident = ID_NUMBER;
     }
 }
@@ -265,9 +265,9 @@ void MPlayExtender(struct CgbChannel *cgbChans)
                    | SOUND_2_ON
                    | SOUND_1_ON;
     REG_SOUNDCNT_L = 0; // set master volume to zero
-    REG_NR12 = 0x8;
-    REG_NR22 = 0x8;
-    REG_NR42 = 0x8;
+    REG_NR12 = CGB_NRx2_ENV_DIR_INC;
+    REG_NR22 = CGB_NRx2_ENV_DIR_INC;
+    REG_NR42 = CGB_NRx2_ENV_DIR_INC;
     REG_NR14 = 0x80;
     REG_NR24 = 0x80;
     REG_NR44 = 0x80;
@@ -283,6 +283,7 @@ void MPlayExtender(struct CgbChannel *cgbChans)
 
     soundInfo->ident++;
 
+#if __STDC_VERSION__ < 202311L
     gMPlayJumpTable[8] = ply_memacc;
     gMPlayJumpTable[17] = ply_lfos;
     gMPlayJumpTable[19] = ply_mod;
@@ -292,6 +293,17 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     gMPlayJumpTable[31] = TrackStop;
     gMPlayJumpTable[32] = FadeOutBody;
     gMPlayJumpTable[33] = TrkVolPitSet;
+#else
+    gMPlayJumpTable[8] = (void (*)(...))ply_memacc;
+    gMPlayJumpTable[17] = (void (*)(...))ply_lfos;
+    gMPlayJumpTable[19] = (void (*)(...))ply_mod;
+    gMPlayJumpTable[28] = (void (*)(...))ply_xcmd;
+    gMPlayJumpTable[29] = (void (*)(...))ply_endtie;
+    gMPlayJumpTable[30] = (void (*)(...))SampleFreqSet;
+    gMPlayJumpTable[31] = (void (*)(...))TrackStop;
+    gMPlayJumpTable[32] = (void (*)(...))FadeOutBody;
+    gMPlayJumpTable[33] = (void (*)(...))TrkVolPitSet;
+#endif
 
     soundInfo->cgbChans = cgbChans;
     soundInfo->CgbSound = CgbSound;
@@ -313,20 +325,28 @@ void MPlayExtender(struct CgbChannel *cgbChans)
     soundInfo->ident = ident;
 }
 
-void MusicPlayerJumpTableCopy(void)
+static void UNUSED MusicPlayerJumpTableCopy(void)
 {
     asm("swi 0x2A");
 }
 
 void ClearChain(void *x)
 {
+#if __STDC_VERSION__ < 202311L
     void (*func)(void *) = *(&gMPlayJumpTable[34]);
+#else
+    void (*func)(...) = *(&gMPlayJumpTable[34]);
+#endif
     func(x);
 }
 
 void Clear64byte(void *x)
 {
+#if __STDC_VERSION__ < 202311L
     void (*func)(void *) = *(&gMPlayJumpTable[35]);
+#else
+    void (*func)(...) = *(&gMPlayJumpTable[35]);
+#endif
     func(x);
 }
 
@@ -381,7 +401,7 @@ void SampleFreqSet(u32 freq)
 {
     struct SoundInfo *soundInfo = SOUND_INFO_PTR;
 
-    freq = (freq & 0xF0000) >> 16;
+    freq = (freq & SOUND_MODE_FREQ) >> SOUND_MODE_FREQ_SHIFT;
     soundInfo->freq = freq;
     soundInfo->pcmSamplesPerVBlank = gPcmSamplesPerVBlankTable[freq - 1];
     soundInfo->pcmDmaPeriod = PCM_DMA_BUF_SIZE / soundInfo->pcmSamplesPerVBlank;
@@ -400,10 +420,10 @@ void SampleFreqSet(u32 freq)
 
     m4aSoundVSyncOn();
 
-    while (*(vu8 *)REG_ADDR_VCOUNT == 159)
+    while (*(vu8 *)REG_ADDR_VCOUNT == (DISPLAY_HEIGHT - 1))
         ;
 
-    while (*(vu8 *)REG_ADDR_VCOUNT != 159)
+    while (*(vu8 *)REG_ADDR_VCOUNT != (DISPLAY_HEIGHT - 1))
         ;
 
     REG_TM0CNT_H = TIMER_ENABLE | TIMER_1CLK;
@@ -591,15 +611,15 @@ void MPlayOpen(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track
 void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader)
 {
     s32 i;
-    u8 unk_B;
+    u8 checkPriority;
     struct MusicPlayerTrack *track;
 
     if (mplayInfo->ident != ID_NUMBER)
         return;
 
-    unk_B = mplayInfo->unk_B;
+    checkPriority = mplayInfo->checkPriority;
 
-    if (!unk_B
+    if (!checkPriority
         || ((!mplayInfo->songHeader || !(mplayInfo->tracks[0].flags & MPT_FLG_START))
             && ((mplayInfo->status & MUSICPLAYER_STATUS_TRACK) == 0
                 || (mplayInfo->status & MUSICPLAYER_STATUS_PAUSE)))
@@ -624,7 +644,7 @@ void MPlayStart(struct MusicPlayerInfo *mplayInfo, struct SongHeader *songHeader
         {
             TrackStop(mplayInfo, track);
             track->flags = MPT_FLG_EXIST | MPT_FLG_START;
-            track->chan = 0;
+            track->chan = NULL;
             track->cmdPtr = songHeader->part[i];
             i++;
             track++;
@@ -684,9 +704,9 @@ void FadeOutBody(struct MusicPlayerInfo *mplayInfo)
 
     if (mplayInfo->fadeOV & FADE_IN)
     {
-        if ((u16)(mplayInfo->fadeOV += (4 << FADE_VOL_SHIFT)) >= (64 << FADE_VOL_SHIFT))
+        if ((u16)(mplayInfo->fadeOV += (4 << FADE_VOL_SHIFT)) >= (FADE_VOL_MAX << FADE_VOL_SHIFT))
         {
-            mplayInfo->fadeOV = (64 << FADE_VOL_SHIFT);
+            mplayInfo->fadeOV = (FADE_VOL_MAX << FADE_VOL_SHIFT);
             mplayInfo->fadeOI = 0;
         }
     }
@@ -806,8 +826,8 @@ u32 MidiKeyToCgbFreq(u8 chanNum, u8 key, u8 fineAdjust)
     }
     else
     {
-        s32 val1;
-        s32 val2;
+        s32 keyFreq;
+        s32 nextKeyFreq;
 
         if (key <= 35)
         {
@@ -824,13 +844,13 @@ u32 MidiKeyToCgbFreq(u8 chanNum, u8 key, u8 fineAdjust)
             }
         }
 
-        val1 = gCgbScaleTable[key];
-        val1 = gCgbFreqTable[val1 & 0xF] >> (val1 >> 4);
+        keyFreq = gCgbScaleTable[key];
+        keyFreq = gCgbFreqTable[keyFreq & 0xF] >> (keyFreq >> 4);
 
-        val2 = gCgbScaleTable[key + 1];
-        val2 = gCgbFreqTable[val2 & 0xF] >> (val2 >> 4);
+        nextKeyFreq = gCgbScaleTable[key + 1];
+        nextKeyFreq = gCgbFreqTable[nextKeyFreq & 0xF] >> (nextKeyFreq >> 4);
 
-        return val1 + ((fineAdjust * (val2 - val1)) >> 8) + 2048;
+        return keyFreq + ((fineAdjust * (nextKeyFreq - keyFreq)) >> 8) + 2048;
     }
 }
 
@@ -839,18 +859,18 @@ void CgbOscOff(u8 chanNum)
     switch (chanNum)
     {
     case 1:
-        REG_NR12 = 8;
+        REG_NR12 = CGB_NRx2_ENV_DIR_INC;
         REG_NR14 = 0x80;
         break;
     case 2:
-        REG_NR22 = 8;
+        REG_NR22 = CGB_NRx2_ENV_DIR_INC;
         REG_NR24 = 0x80;
         break;
     case 3:
         REG_NR30 = 0;
         break;
     default:
-        REG_NR42 = 8;
+        REG_NR42 = CGB_NRx2_ENV_DIR_INC;
         REG_NR44 = 0x80;
     }
 }
@@ -865,7 +885,7 @@ static inline int CgbPan(struct CgbChannel *chan)
         if (rightVolume / 2 >= leftVolume)
         {
             chan->pan = 0x0F;
-            return 1;
+            return TRUE;
         }
     }
     else
@@ -873,11 +893,11 @@ static inline int CgbPan(struct CgbChannel *chan)
         if (leftVolume / 2 >= rightVolume)
         {
             chan->pan = 0xF0;
-            return 1;
+            return TRUE;
         }
     }
 
-    return 0;
+    return FALSE;
 }
 
 void CgbModVol(struct CgbChannel *chan)
@@ -1178,7 +1198,7 @@ void CgbSound(void)
                 *nrx3ptr = channels->frequency;
             else
                 *nrx3ptr = (*nrx3ptr & 0x08) | channels->frequency;
-            channels->n4 = (channels->n4 & 0xC0) + (*((u8*)(&channels->frequency) + 1));
+            channels->n4 = (channels->n4 & 0xC0) + (*((u8 *)(&channels->frequency) + 1));
             *nrx4ptr = (s8)(channels->n4 & mask);
         }
 
@@ -1595,44 +1615,44 @@ void ply_xswee(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track
     track->cmdPtr++;
 }
 
-void ply_xcmd_0C(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track)
+void ply_xwait(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track)
 {
-    u32 unk;
+    u32 len;
 
 #ifdef UBFIX
-    unk = 0;
+    len = 0;
 #endif
 
-    READ_XCMD_BYTE(unk, 0) // UB: uninitialized variable
-    READ_XCMD_BYTE(unk, 1)
+    READ_XCMD_BYTE(len, 0) // UB: uninitialized variable
+    READ_XCMD_BYTE(len, 1)
 
-    if (track->unk_3A < (u16)unk)
+    if (track->timer < (u16)len)
     {
-        track->unk_3A++;
+        track->timer++;
         track->cmdPtr -= 2;
         track->wait = 1;
     }
     else
     {
-        track->unk_3A = 0;
+        track->timer = 0;
         track->cmdPtr += 2;
     }
 }
 
-void ply_xcmd_0D(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track)
+void ply_xoffset(struct MusicPlayerInfo *mplayInfo, struct MusicPlayerTrack *track)
 {
-    u32 unk;
+    u32 sampleOffset;
 
 #ifdef UBFIX
-    unk = 0;
+    sampleOffset = 0;
 #endif
 
-    READ_XCMD_BYTE(unk, 0) // UB: uninitialized variable
-    READ_XCMD_BYTE(unk, 1)
-    READ_XCMD_BYTE(unk, 2)
-    READ_XCMD_BYTE(unk, 3)
+    READ_XCMD_BYTE(sampleOffset, 0) // UB: uninitialized variable
+    READ_XCMD_BYTE(sampleOffset, 1)
+    READ_XCMD_BYTE(sampleOffset, 2)
+    READ_XCMD_BYTE(sampleOffset, 3)
 
-    track->unk_3C = unk;
+    track->sampleOffset = sampleOffset;
     track->cmdPtr += 4;
 }
 
@@ -1693,7 +1713,7 @@ void SetPokemonCryPanpot(s8 val)
 
 void SetPokemonCryPitch(s16 val)
 {
-    s16 b = val + 0x80;
+    s16 b = val + (C_V << 1);
     u8 a = gPokemonCrySong.tuneValue2 - gPokemonCrySong.tuneValue;
     gPokemonCrySong.tieKeyValue = (b >> 8) & 0x7F;
     gPokemonCrySong.tuneValue = (b >> 1) & 0x7F;
@@ -1702,7 +1722,7 @@ void SetPokemonCryPitch(s16 val)
 
 void SetPokemonCryLength(u16 val)
 {
-    gPokemonCrySong.unkCmd0CParam = val;
+    gPokemonCrySong.length = val;
 }
 
 void SetPokemonCryRelease(u8 val)
@@ -1710,9 +1730,9 @@ void SetPokemonCryRelease(u8 val)
     gPokemonCrySong.releaseValue = val;
 }
 
-void SetPokemonCryProgress(u32 val)
+void SetPokemonCryProgress(u32 sampleOffset)
 {
-    gPokemonCrySong.unkCmd0DParam = val;
+    gPokemonCrySong.sampleOffset = sampleOffset;
 }
 
 bool32 IsPokemonCryPlaying(struct MusicPlayerInfo *mplayInfo)

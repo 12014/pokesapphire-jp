@@ -1,16 +1,8 @@
-//
-
-//
-
-#ifndef POKERUBY_DAYCARE_H
-#define POKERUBY_DAYCARE_H
-
 #define EGG_MOVES_SPECIES_OFFSET 20000
+#define EGG_MOVES_TERMINATOR 0xFFFF
 #define egg_moves(species, moves...) (SPECIES_##species + EGG_MOVES_SPECIES_OFFSET), moves
 
-#endif //POKERUBY_DAYCARE_H
-
-const u16 sEggMoveData[] __attribute__((section(".rodata.sEggMoveData"))) = {
+const u16 gEggMoves[] = {
     egg_moves(BULBASAUR,
               MOVE_LIGHT_SCREEN,
               MOVE_SKULL_BASH,
@@ -1314,5 +1306,5 @@ const u16 sEggMoveData[] __attribute__((section(".rodata.sEggMoveData"))) = {
               MOVE_HYPNOSIS,
               MOVE_DREAM_EATER),
 
-    0xFFFF
+    EGG_MOVES_TERMINATOR
 };

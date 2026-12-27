@@ -1,8 +1,8 @@
-Route104_MrBrineysHouse_Text_191A82::
+Route104_MrBrineysHouse_Text_WaitUpPeeko:
 	.string "ハギ『こらこら！\n"
 	.string "まて　まて　ピーコちゃん！$"
 
-Route104_MrBrineysHouse_Text_191AAD::
+Route104_MrBrineysHouse_Text_ItsYouLetsSailToDewford:
 	.string "おや？　きみは　たしか　ピーコちゃんを\n"
 	.string "たすけて　くれた　{PLAYER}{KUN}！\l"
 	.string "そのせつは　せわに　なったのう！\p"
@@ -15,17 +15,17 @@ Route104_MrBrineysHouse_Text_191AAD::
 	.string "わしに　まかせて　おきなさい！\l"
 	.string "では　まず　ムロに　むかうとするか！$"
 
-Route104_MrBrineysHouse_Text_191BFD::
+Route104_MrBrineysHouse_Text_SetSailForDewford:
 	.string "ハギ『ムロタウン　か\p"
 	.string "よっしゃ！　いくぞ　ピーコちゃん！$"
 
-Route104_MrBrineysHouse_Text_191C57::
+Route104_MrBrineysHouse_Text_DeclineDeliverySail:
 	.string "ハギ『そうかね\n"
 	.string "たのまれごとは　いいのかね？\p"
 	.string "まあ　ふねに　のる　ひつようが　あるときは\n"
 	.string "いつでも　えんりょなく　いっておくれ！$"
 
-Route104_MrBrineysHouse_Text_191CC3::
+Route104_MrBrineysHouse_Text_NeedToMakeDeliveriesSailToDewford:
 	.string "ハギ『きみの　いいたいことは　わかっとる！\p"
 	.string "ムロに　てがみを　とどけて\n"
 	.string "カイナへ　にもつを　とどけるんだろう\p"
@@ -33,7 +33,7 @@ Route104_MrBrineysHouse_Text_191CC3::
 	.string "わしに　まかせて　おきなさい！\l"
 	.string "では　まず　ムロに　むかうとするか！$"
 
-Route104_MrBrineysHouse_Text_191DA6::
+Route104_MrBrineysHouse_Text_NeedToDeliverPackageSailToDewford:
 	.string "ハギ『きみの　いいたいことは　わかっとる！\p"
 	.string "カイナの　クスノキさんに\n"
 	.string "にもつを　とどけるんだろう\p"
@@ -41,22 +41,22 @@ Route104_MrBrineysHouse_Text_191DA6::
 	.string "わしに　まかせて　おきなさい！\l"
 	.string "では　まず　ムロに　むかうとするか！$"
 
-Route104_MrBrineysHouse_Text_191E80::
+Route104_MrBrineysHouse_Text_WhereAreWeBound:
 	.string "ハギ『やあ！　きみのため　なら\n"
 	.string "いつでも　ふねを　だそう！\p"
 	.string "きみが　いきたいのは　どこ　かな？$"
 
-Route104_MrBrineysHouse_Text_191EDB::
+Route104_MrBrineysHouse_Text_TellMeWheneverYouWantToSail:
 	.string "ハギ『そうか‥‥　きみは\n"
 	.string "ピーコちゃんの　いのちの　おんじんだ\p"
 	.string "ふねに　のる　ひつようが　あるときは\n"
 	.string "いつでも　えんりょなく　いっておくれ！$"
 
-sTextData074::
+Route104_MrBrineysHouse_Text_LandedInPetalburg:
 	.string "ハギ『ほい！　トウカに　とうちゃく！\p"
 	.string "ふねに　のる　ひつようが　あるときは\n"
 	.string "いつでも　えんりょなく　いっておくれ！$"
 
-Route104_MrBrineysHouse_Text_191FB9::
+Route104_MrBrineysHouse_Text_Peeko:
 	.string "ピーコちゃん『ピー　ピひょろー！$"
 

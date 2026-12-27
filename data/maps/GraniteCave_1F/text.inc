@@ -1,4 +1,4 @@
-GraniteCave_1F_Text_194917::
+GraniteCave_1F_Text_GetsDarkAheadHereYouGo:
 	.string "おい　おまえ\n"
 	.string "このさきは　くらいから\l"
 	.string "たんけん　するのも　たいへん　だぞ！\p"
@@ -10,7 +10,7 @@ GraniteCave_1F_Text_194917::
 	.string "あいてに　やさしく　するのが　モットー！\l"
 	.string "これを　ゆずってやると　するか！$"
 
-GraniteCave_1F_Text_194A3E::
+GraniteCave_1F_Text_ExplainFlash:
 	.string "ひでん　フラッシュを\n"
 	.string "ポケモンに　おぼえさせて　つかうとだな\p"
 	.string "まっくらな　どうくつも\n"

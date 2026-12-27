@@ -1,6 +1,8 @@
 #include "global.h"
-#include "gba/m4a_internal.h"
+#include "battle.h"
 #include "title_screen.h"
+#include "sprite.h"
+#include "gba/m4a_internal.h"
 #include "clear_save_data_menu.h"
 #include "decompress.h"
 #include "event_data.h"
@@ -12,345 +14,29 @@
 #include "palette.h"
 #include "reset_rtc_screen.h"
 #include "sound.h"
-#include "sprite.h"
 #include "task.h"
 #include "scanline_effect.h"
+#include "graphics.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
 
-#define VERSION_BANNER_X_GOAL 176
-#define VERSION_BANNER_X_STEP 2
-#define VERSION_BANNER_RIGHT_X_GOAL 224
-#define PRESS_START_BANNER_COUNT 5
-#define PRESS_START_BANNER_X_OFFSET 64
-#define COPYRIGHT_BANNER_ANIM_OFFSET 5
-#define TITLE_SCREEN_PALETTE_SIZE 0x120
-#define TITLE_SCREEN_RESERVED_PALETTES 9
-#define VERSION_BANNER_LEFT_X 48
-#define VERSION_BANNER_RIGHT_X 96
-#define VERSION_BANNER_START_Y 48
-#define VERSION_BANNER_LEFT_DATA0 64
-#define VERSION_BANNER_PRESS_START_X 128
-#define PRESS_START_ANIM_BASE 1
-#define VERSION_BANNER_RIGHT_SHAPE 0
-#define VERSION_BANNER_RIGHT_SIZE 2
-#define VERSION_BANNER_SHAPE 1
+enum {
+    TAG_VERSION = 1000,
+    TAG_PRESS_START_COPYRIGHT,
+    TAG_LOGO_SHINE,
+};
+
+#define VERSION_BANNER_SHAPE SPRITE_SHAPE(64x32)
+#define VERSION_BANNER_SIZE SPRITE_SIZE(64x32)
 #define VERSION_BANNER_RIGHT_TILEOFFSET 64
 #define VERSION_BANNER_BYTES 0x1000
-
-#define PRESS_START_ANIM_FRAME(index) ANIMCMD_FRAME(PRESS_START_ANIM_BASE + (index) * 4, 4)
-
-
-extern u8 gReservedSpritePaletteCount;
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-extern u16 gBattle_BG1_Y;
-extern u16 gBattle_BG1_X;
-extern const u8 gTitleScreenPokemonGfx[];
-extern const u16 gTitleScreenLogoPalette[];
-extern const u8 gTitleLogoMap[];
-extern const u8 gTitleVersionGraphics[];
-extern const u8 gTitleScreenPressStart_Gfx[];
-extern const u16 gTitleScreenLogoShinePalette[];
-
-const u16 gTitleScreenLogoShinePalette[] =
-    INCBIN_U16("graphics/title_screen/logo_shine.gbapal");
-const u8 gTitleScreenPressStart_Gfx[] =
-    INCBIN_U8("graphics/title_screen/press_start.4bpp.lz");
-const u8 gTitleLogoMap[] =
-    INCBIN_U8("graphics/title_screen/logo_sapphire_map.bin.lz");
-#ifdef SAPPHIRE
-const u16 gTitleScreenLogoPalette[] =
-    INCBIN_U16("graphics/title_screen/logo_sapphire.gbapal");
-const u8 gTitleScreenPokemonGfx[] =
-    INCBIN_U8("graphics/title_screen/pokemon_sapphire.8bpp.lz");
-const u8 gTitleVersionGraphics[] =
-    INCBIN_U8("graphics/title_screen/sapphireversion.8bpp.lz");
-
-const u16 sLegendaryMonPalettes[][16] =
-{
-    INCBIN_U16("graphics/title_screen/kyogre_dark.gbapal"),
-    INCBIN_U16("graphics/title_screen/kyogre_glow.gbapal"),
-};
-const u8 sLegendaryMonPixelData[] = INCBIN_U8("graphics/title_screen/kyogre.4bpp.lz");
-const u8 sLegendaryMonTilemap[] = INCBIN_U8("graphics/title_screen/kyogre_map.bin.lz");
-const u8 sBackdropTilemap[] = INCBIN_U8("graphics/title_screen/water_map.bin.lz");
-#else
-const u16 gTitleScreenLogoPalette[] =
-    INCBIN_U16("graphics/title_screen/logo_ruby.gbapal");
-const u8 gTitleScreenPokemonGfx[] =
-    INCBIN_U8("graphics/title_screen/pokemon_ruby.8bpp.lz");
-const u8 gTitleVersionGraphics[] =
-    INCBIN_U8("graphics/title_screen/rubyversion.8bpp.lz");
-
-const u16 sLegendaryMonPalettes[][16] =
-{
-    INCBIN_U16("graphics/title_screen/groudon_dark.gbapal"),
-    INCBIN_U16("graphics/title_screen/groudon_glow.gbapal"),
-};
-const u8 sLegendaryMonPixelData[] = INCBIN_U8("graphics/title_screen/groudon.4bpp.lz");
-const u8 sLegendaryMonTilemap[] = INCBIN_U8("graphics/title_screen/groudon_map.bin.lz");
-const u8 sBackdropTilemap[] = INCBIN_U8("graphics/title_screen/lava_map.bin.lz");
-#endif
-static const u8 sLogoShineTiles[] = INCBIN_U8("graphics/title_screen/logo_shine.4bpp.lz");
-const u16 sTitleScreenBlendAlphaTable[] =
-{
-    0x10,
-    0x110,
-    0x210,
-    0x310,
-    0x410,
-    0x510,
-    0x610,
-    0x710,
-    0x810,
-    0x910,
-    0xA10,
-    0xB10,
-    0xC10,
-    0xD10,
-    0xE10,
-    0xF10,
-    0x100F,
-    0x100E,
-    0x100D,
-    0x100C,
-    0x100B,
-    0x100A,
-    0x1009,
-    0x1008,
-    0x1007,
-    0x1006,
-    0x1005,
-    0x1004,
-    0x1003,
-    0x1002,
-    0x1001,
-    0x1000,
-};
-static const struct OamData sVersionBannerLeftOamData =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 1,
-    .shape = VERSION_BANNER_SHAPE,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 3,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData sVersionBannerRightOamData =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 1,
-    .shape = VERSION_BANNER_RIGHT_SHAPE,
-    .x = 0,
-    .matrixNum = 0,
-    .size = VERSION_BANNER_RIGHT_SIZE,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const union AnimCmd sVersionBannerLeftAnimSequence[] =
-{
-    ANIMCMD_FRAME(0, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sVersionBannerRightAnimSequence[] =
-{
-    ANIMCMD_FRAME(VERSION_BANNER_RIGHT_TILEOFFSET, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd *const sVersionBannerLeftAnimTable[] =
-{
-    sVersionBannerLeftAnimSequence,
-};
-static const union AnimCmd *const sVersionBannerRightAnimTable[] =
-{
-    sVersionBannerRightAnimSequence,
-};
-static const struct SpriteTemplate sVersionBannerLeftSpriteTemplate =
-{
-    .tileTag = 1000,
-    .paletteTag = 1000,
-    .oam = &sVersionBannerLeftOamData,
-    .anims = sVersionBannerLeftAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallback_VersionBannerLeft,
-};
-static const struct SpriteTemplate sVersionBannerRightSpriteTemplate =
-{
-    .tileTag = 1000,
-    .paletteTag = 1000,
-    .oam = &sVersionBannerRightOamData,
-    .anims = sVersionBannerRightAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallback_VersionBannerRight,
-};
-static const struct CompressedSpriteSheet sVersionBannerSpriteSheet[] =
-{
-    {gTitleVersionGraphics, VERSION_BANNER_BYTES, 1000},
-    {NULL},
-};
-static const struct OamData gOamData_AffineOff_ObjNormal_32x8_4 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 1,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 1,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const union AnimCmd gTitleScreenSpriteAnim001[] =
-{
-    PRESS_START_ANIM_FRAME(0),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim002[] =
-{
-    PRESS_START_ANIM_FRAME(1),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim003[] =
-{
-    PRESS_START_ANIM_FRAME(2),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim004[] =
-{
-    PRESS_START_ANIM_FRAME(3),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim005[] =
-{
-    PRESS_START_ANIM_FRAME(4),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim006[] =
-{
-    PRESS_START_ANIM_FRAME(5),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim007[] =
-{
-    PRESS_START_ANIM_FRAME(6),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim008[] =
-{
-    PRESS_START_ANIM_FRAME(7),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim009[] =
-{
-    PRESS_START_ANIM_FRAME(8),
-    ANIMCMD_END,
-};
-static const union AnimCmd gTitleScreenSpriteAnim010[] =
-{
-    PRESS_START_ANIM_FRAME(9),
-    ANIMCMD_END,
-};
-static const union AnimCmd *const sStartCopyrightBannerAnimTable[] =
-{
-    gTitleScreenSpriteAnim001,
-    gTitleScreenSpriteAnim002,
-    gTitleScreenSpriteAnim003,
-    gTitleScreenSpriteAnim004,
-    gTitleScreenSpriteAnim005,
-    gTitleScreenSpriteAnim006,
-    gTitleScreenSpriteAnim007,
-    gTitleScreenSpriteAnim008,
-    gTitleScreenSpriteAnim009,
-    gTitleScreenSpriteAnim010,
-};
-const struct SpriteTemplate sStartCopyrightBannerSpriteTemplate =
-{
-    .tileTag = 1001,
-    .paletteTag = 1001,
-    .oam = &gOamData_AffineOff_ObjNormal_32x8_4,
-    .anims = sStartCopyrightBannerAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallback_PressStartCopyrightBanner,
-};
-static const struct CompressedSpriteSheet sPressStartBannerSpriteSheet[] =
-{
-    {gTitleScreenPressStart_Gfx, 0x520, 1001},
-    {NULL},
-};
-const struct SpritePalette sPokemonLogoShinePalette[] =
-{
-    {gTitleScreenLogoShinePalette, 1001},
-    {NULL},
-};
-static const struct OamData sPokemonLogoShineOamData =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 3,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const union AnimCmd sPokemonLogoShineAnimSequence[] =
-{
-    ANIMCMD_FRAME(0, 4),
-    ANIMCMD_END,
-};
-static const union AnimCmd *const sPokemonLogoShineAnimTable[] =
-{
-    sPokemonLogoShineAnimSequence,
-};
-static const struct SpriteTemplate sPokemonLogoShineSpriteTemplate =
-{
-    .tileTag = 1002,
-    .paletteTag = 1001,
-    .oam = &sPokemonLogoShineOamData,
-    .anims = sPokemonLogoShineAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallback_PokemonLogoShine,
-};
-static const struct CompressedSpriteSheet sPokemonLogoShineSpriteSheet[] =
-{
-    {sLogoShineTiles, 0x800, 1002},
-    {NULL},
-};
-
-#define _RGB(r, g, b) ((((b) & 31) << 10) + (((g) & 31) << 5) + ((r) & 31))
-
-#ifdef SAPPHIRE
-//Red Kyogre markings
-#define LEGENDARY_MARKING_COLOR(c) RGB((c), 0, 0)
-#else
-//Blue Groundon markings
-#define LEGENDARY_MARKING_COLOR(c) RGB(0, 0, (c))
-#endif
-
-#define PLTT_BUFFER_INDEX 0
+#define VERSION_BANNER_LEFT_X 48
+#define VERSION_BANNER_RIGHT_X 96
+#define VERSION_BANNER_Y 48
+#define VERSION_BANNER_LEFT_X_GOAL 176
+#define VERSION_BANNER_RIGHT_X_GOAL 224
+#define VERSION_BANNER_X_STEP 2
+#define START_BANNER_X 128
 
 #define CLEAR_SAVE_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_UP)
 #define RESET_RTC_BUTTON_COMBO (B_BUTTON | SELECT_BUTTON | DPAD_LEFT)
@@ -366,28 +52,364 @@ static void CB2_GoToResetRtcScreen(void);
 static void CB2_GoToCopyrightScreen(void);
 static void UpdateLegendaryMarkingColor(u8);
 
-void SpriteCallback_VersionBannerLeft(struct Sprite *sprite)
+static void SpriteCB_VersionBannerLeft(struct Sprite *sprite);
+static void SpriteCB_VersionBannerRight(struct Sprite *sprite);
+static void SpriteCB_PressStartCopyrightBanner(struct Sprite *sprite);
+static void SpriteCB_PokemonLogoShine(struct Sprite *sprite);
+
+#ifdef SAPPHIRE
+static const u16 sTitleScreenLegendaryMonPalettes[][PLTT_ID(1)] =
 {
-    if (gTasks[sprite->data[1]].data[1] != 0)
+    INCGFX_U16("graphics/title_screen/kyogre_dark.pal", ".gbapal"),
+    INCGFX_U16("graphics/title_screen/kyogre_glow.pal", ".gbapal"),
+};
+static const u8 sTitleScreenLegendaryMonGfx[] = INCGFX_U8("graphics/title_screen/kyogre.png", ".4bpp.lz");
+static const u8 sTitleScreenLegendaryMonTilemap[] = INCGFX_U8("graphics/title_screen/kyogre.bin", ".lz");
+static const u8 sTitleScreenBackdropTilemap[] = INCGFX_U8("graphics/title_screen/water_map.bin", ".lz");
+#else
+static const u16 sTitleScreenLegendaryMonPalettes[][PLTT_ID(1)] =
+{
+    INCGFX_U16("graphics/title_screen/groudon_dark.pal", ".gbapal"),
+    INCGFX_U16("graphics/title_screen/groudon_glow.pal", ".gbapal"),
+};
+static const u8 sTitleScreenLegendaryMonGfx[] = INCGFX_U8("graphics/title_screen/groudon.png", ".4bpp.lz");
+static const u8 sTitleScreenLegendaryMonTilemap[] = INCGFX_U8("graphics/title_screen/groudon.bin", ".lz");
+static const u8 sTitleScreenBackdropTilemap[] = INCGFX_U8("graphics/title_screen/lava_map.bin", ".lz");
+#endif
+static const u32 sTitleScreenLogoShineGfx[] = INCGFX_U32("graphics/title_screen/logo_shine.png", ".4bpp.lz");
+
+// Used to fade in the version banner as it moves down.
+// Also used by the intro to blend the Game Freak name/logo in and out as they appear and disappear
+const u16 gTitleScreenAlphaBlend[32] =
+{
+    BLDALPHA_BLEND(16, 0),
+    BLDALPHA_BLEND(16, 1),
+    BLDALPHA_BLEND(16, 2),
+    BLDALPHA_BLEND(16, 3),
+    BLDALPHA_BLEND(16, 4),
+    BLDALPHA_BLEND(16, 5),
+    BLDALPHA_BLEND(16, 6),
+    BLDALPHA_BLEND(16, 7),
+    BLDALPHA_BLEND(16, 8),
+    BLDALPHA_BLEND(16, 9),
+    BLDALPHA_BLEND(16, 10),
+    BLDALPHA_BLEND(16, 11),
+    BLDALPHA_BLEND(16, 12),
+    BLDALPHA_BLEND(16, 13),
+    BLDALPHA_BLEND(16, 14),
+    BLDALPHA_BLEND(16, 15),
+    BLDALPHA_BLEND(15, 16),
+    BLDALPHA_BLEND(14, 16),
+    BLDALPHA_BLEND(13, 16),
+    BLDALPHA_BLEND(12, 16),
+    BLDALPHA_BLEND(11, 16),
+    BLDALPHA_BLEND(10, 16),
+    BLDALPHA_BLEND(9, 16),
+    BLDALPHA_BLEND(8, 16),
+    BLDALPHA_BLEND(7, 16),
+    BLDALPHA_BLEND(6, 16),
+    BLDALPHA_BLEND(5, 16),
+    BLDALPHA_BLEND(4, 16),
+    BLDALPHA_BLEND(3, 16),
+    BLDALPHA_BLEND(2, 16),
+    BLDALPHA_BLEND(1, 16),
+    BLDALPHA_BLEND(0, 16),
+};
+
+static const struct OamData sVersionBannerLeftOamData =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_8BPP,
+    .shape = VERSION_BANNER_SHAPE,
+    .x = 0,
+    .matrixNum = 0,
+    .size = VERSION_BANNER_SIZE,
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const struct OamData sVersionBannerRightOamData =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_8BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sVersionBannerLeftAnimSequence[] =
+{
+    ANIMCMD_FRAME(0, 30),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd sVersionBannerRightAnimSequence[] =
+{
+    ANIMCMD_FRAME(VERSION_BANNER_RIGHT_TILEOFFSET, 30),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sVersionBannerLeftAnimTable[] =
+{
+    sVersionBannerLeftAnimSequence,
+};
+
+static const union AnimCmd *const sVersionBannerRightAnimTable[] =
+{
+    sVersionBannerRightAnimSequence,
+};
+
+static const struct SpriteTemplate sVersionBannerLeftSpriteTemplate =
+{
+    .tileTag = TAG_VERSION,
+    .paletteTag = TAG_VERSION,
+    .oam = &sVersionBannerLeftOamData,
+    .anims = sVersionBannerLeftAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_VersionBannerLeft,
+};
+
+static const struct SpriteTemplate sVersionBannerRightSpriteTemplate =
+{
+    .tileTag = TAG_VERSION,
+    .paletteTag = TAG_VERSION,
+    .oam = &sVersionBannerRightOamData,
+    .anims = sVersionBannerRightAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_VersionBannerRight,
+};
+static const struct CompressedSpriteSheet sSpriteSheet_Version[] =
+{
     {
-        sprite->oam.objMode = 0;
-        sprite->x = VERSION_BANNER_X_GOAL;
+        .data = (const u32 *)gTitleScreenVersionGfx,
+        .size = VERSION_BANNER_BYTES,
+        .tag = TAG_VERSION
+    },
+    {},
+};
+
+static const struct OamData sOamData_CopyrightBanner =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x8),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sAnim_PressStart_0[] =
+{
+    ANIMCMD_FRAME(1, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_PressStart_1[] =
+{
+    ANIMCMD_FRAME(5, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_PressStart_2[] =
+{
+    ANIMCMD_FRAME(9, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_PressStart_3[] =
+{
+    ANIMCMD_FRAME(13, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_PressStart_4[] =
+{
+    ANIMCMD_FRAME(17, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_Copyright_0[] =
+{
+    ANIMCMD_FRAME(21, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_Copyright_1[] =
+{
+    ANIMCMD_FRAME(25, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_Copyright_2[] =
+{
+    ANIMCMD_FRAME(29, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_Copyright_3[] =
+{
+    ANIMCMD_FRAME(33, 4),
+    ANIMCMD_END,
+};
+static const union AnimCmd sAnim_Copyright_4[] =
+{
+    ANIMCMD_FRAME(37, 4),
+    ANIMCMD_END,
+};
+
+#define NUM_PRESS_START_FRAMES 5
+#define NUM_COPYRIGHT_FRAMES 5
+
+static const union AnimCmd *const sStartCopyrightBannerAnimTable[NUM_PRESS_START_FRAMES + NUM_COPYRIGHT_FRAMES] =
+{
+    sAnim_PressStart_0,
+    sAnim_PressStart_1,
+    sAnim_PressStart_2,
+    sAnim_PressStart_3,
+    sAnim_PressStart_4,
+    sAnim_Copyright_0,
+    sAnim_Copyright_1,
+    sAnim_Copyright_2,
+    sAnim_Copyright_3,
+    sAnim_Copyright_4,
+};
+
+static const struct SpriteTemplate sStartCopyrightBannerSpriteTemplate =
+{
+    .tileTag = TAG_PRESS_START_COPYRIGHT,
+    .paletteTag = TAG_PRESS_START_COPYRIGHT,
+    .oam = &sOamData_CopyrightBanner,
+    .anims = sStartCopyrightBannerAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_PressStartCopyrightBanner,
+};
+
+static const struct CompressedSpriteSheet sSpriteSheet_PressStart[] =
+{
+    {
+        .data = gTitleScreenPressStartGfx,
+        .size = 0x520,
+        .tag = TAG_PRESS_START_COPYRIGHT
+    },
+    {},
+};
+
+static const struct SpritePalette sSpritePalette_PressStart[] =
+{
+    {
+        .data = gTitleScreenPressStartPal,
+        .tag = TAG_PRESS_START_COPYRIGHT
+    },
+    {},
+};
+
+static const struct OamData sPokemonLogoShineOamData =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sPokemonLogoShineAnimSequence[] =
+{
+    ANIMCMD_FRAME(0, 4),
+    ANIMCMD_END,
+};
+
+static const union AnimCmd *const sPokemonLogoShineAnimTable[] =
+{
+    sPokemonLogoShineAnimSequence,
+};
+
+static const struct SpriteTemplate sPokemonLogoShineSpriteTemplate =
+{
+    .tileTag = TAG_LOGO_SHINE,
+    .paletteTag = TAG_PRESS_START_COPYRIGHT,
+    .oam = &sPokemonLogoShineOamData,
+    .anims = sPokemonLogoShineAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_PokemonLogoShine,
+};
+
+static const struct CompressedSpriteSheet sPokemonLogoShineSpriteSheet[] =
+{
+    {
+        .data = sTitleScreenLogoShineGfx,
+        .size = 0x800,
+        .tag = TAG_LOGO_SHINE
+    },
+    {},
+};
+
+#ifdef SAPPHIRE
+// Red Kyogre markings
+#define LEGENDARY_MARKING_COLOR(c) RGB((c), 0, 0)
+#else
+// Blue Groudon markings
+#define LEGENDARY_MARKING_COLOR(c) RGB(0, 0, (c))
+#endif
+
+#define PLTT_BUFFER_INDEX 0
+
+// Task data for the main title screen tasks (Task_TitleScreenPhase#)
+#define tCounter    data[0]
+#define tSkipToNext data[1]
+#define tBg2X       data[2]
+#define tBg2Y       data[3]
+#define tBg1Y       data[4]
+
+// Sprite data for sVersionBannerLeftSpriteTemplate / sVersionBannerRightSpriteTemplate
+#define sVersionBannerFadeTimer data[0]
+#define sParentTaskId           data[1]
+
+static void SpriteCB_VersionBannerLeft(struct Sprite *sprite)
+{
+    if (gTasks[sprite->sParentTaskId].tSkipToNext != FALSE)
+    {
+        sprite->oam.objMode = ST_OAM_OBJ_NORMAL;
+        sprite->x = VERSION_BANNER_LEFT_X_GOAL;
     }
     else
     {
-        if (sprite->x != VERSION_BANNER_X_GOAL)
+        if (sprite->x != VERSION_BANNER_LEFT_X_GOAL)
             sprite->x += VERSION_BANNER_X_STEP;
-        if (sprite->data[0] != 0)
-            sprite->data[0]--;
-        REG_BLDALPHA = sTitleScreenBlendAlphaTable[sprite->data[0] / 2];
+        if (sprite->sVersionBannerFadeTimer != 0)
+            sprite->sVersionBannerFadeTimer--;
+        REG_BLDALPHA = gTitleScreenAlphaBlend[sprite->sVersionBannerFadeTimer / 2];
     }
 }
 
-void SpriteCallback_VersionBannerRight(struct Sprite *sprite)
+static void SpriteCB_VersionBannerRight(struct Sprite *sprite)
 {
-    if (gTasks[sprite->data[1]].data[1] != 0)
+    if (gTasks[sprite->sParentTaskId].tSkipToNext != FALSE)
     {
-        sprite->oam.objMode = 0;
+        sprite->oam.objMode = ST_OAM_OBJ_NORMAL;
         sprite->x = VERSION_BANNER_RIGHT_X_GOAL;
     }
     else
@@ -397,19 +419,24 @@ void SpriteCallback_VersionBannerRight(struct Sprite *sprite)
     }
 }
 
-void SpriteCallback_PressStartCopyrightBanner(struct Sprite *sprite)
+// Sprite data for SpriteCB_PressStartCopyrightBanner
+#define sAnimate data[0]
+#define sTimer   data[1]
+
+static void SpriteCB_PressStartCopyrightBanner(struct Sprite *sprite)
 {
-    if (sprite->data[0] == 1)
+    if (sprite->sAnimate == TRUE)
     {
-        sprite->data[1]++;
-        //Alternate between hidden and shown every 16th frame
-        if (sprite->data[1] & 16)
+        // Alternate between hidden and shown every 16th frame
+        if (++sprite->sTimer & 16)
             sprite->invisible = FALSE;
         else
             sprite->invisible = TRUE;
     }
     else
+    {
         sprite->invisible = FALSE;
+    }
 }
 
 static void CreatePressStartBanner(s16 x, s16 y)
@@ -417,12 +444,12 @@ static void CreatePressStartBanner(s16 x, s16 y)
     u8 i;
     u8 spriteId;
 
-    x -= PRESS_START_BANNER_X_OFFSET;
-    for (i = 0; i < PRESS_START_BANNER_COUNT; i++, x += 32)
+    x -= 64;
+    for (i = 0; i < NUM_PRESS_START_FRAMES; i++, x += 32)
     {
         spriteId = CreateSprite(&sStartCopyrightBannerSpriteTemplate, x, y, 0);
         StartSpriteAnim(&gSprites[spriteId], i);
-        gSprites[spriteId].data[0] = 1;
+        gSprites[spriteId].sAnimate = TRUE;
     }
 }
 
@@ -432,45 +459,56 @@ static void CreateCopyrightBanner(s16 x, s16 y)
     u8 spriteId;
 
     x -= 64;
-    for (i = 0; i < 5; i++, x += 32)
+    for (i = 0; i < NUM_COPYRIGHT_FRAMES; i++, x += 32)
     {
         spriteId = CreateSprite(&sStartCopyrightBannerSpriteTemplate, x, y, 0);
-        StartSpriteAnim(&gSprites[spriteId], i + COPYRIGHT_BANNER_ANIM_OFFSET);
+        StartSpriteAnim(&gSprites[spriteId], i + NUM_PRESS_START_FRAMES);
     }
 }
 
-void SpriteCallback_PokemonLogoShine(struct Sprite *sprite)
+#undef sAnimate
+#undef sTimer
+
+// Defines for SpriteCB_PokemonLogoShine
+#define SHINE_SPEED  4
+
+#define sBgColor  data[1]
+#define sFlashBackground data[0]
+
+static void SpriteCB_PokemonLogoShine(struct Sprite *sprite)
 {
-    if (sprite->x < 272)
+    if (sprite->x < DISPLAY_WIDTH + 32)
     {
-        if (sprite->data[0]) //Flash background
+        if (sprite->sFlashBackground) // Flash background
         {
             u16 backgroundColor;
 
             if (sprite->x < DISPLAY_WIDTH / 2)
             {
-                //Brighten background color
-                if (sprite->data[1] < 31)
-                    sprite->data[1]++;
-                if (sprite->data[1] < 31)
-                    sprite->data[1]++;
+                // Brighten background color
+                if (sprite->sBgColor < 31)
+                    sprite->sBgColor++;
+                if (sprite->sBgColor < 31)
+                    sprite->sBgColor++;
             }
             else
             {
-                //Darken background color
-                if (sprite->data[1] != 0)
-                    sprite->data[1]--;
-                if (sprite->data[1] != 0)
-                    sprite->data[1]--;
+                // Darken background color
+                if (sprite->sBgColor != 0)
+                    sprite->sBgColor--;
+                if (sprite->sBgColor != 0)
+                    sprite->sBgColor--;
             }
+
             {
-                u16 intensity = sprite->data[1] & 31;
+                u16 intensity = sprite->sBgColor & 31;
 
                 backgroundColor = ((intensity << 10) + (intensity << 5)) | intensity;
             }
-            gPlttBufferFaded[0] = backgroundColor;
+            gPlttBufferFaded[PLTT_BUFFER_INDEX] = backgroundColor;
         }
-        sprite->x += 4;
+
+        sprite->x += SHINE_SPEED;
     }
     else
     {
@@ -484,9 +522,12 @@ static void StartPokemonLogoShine(bool8 flashBackground)
 {
     u8 spriteId = CreateSprite(&sPokemonLogoShineSpriteTemplate, 0, 68, 0);
 
-    gSprites[spriteId].oam.objMode = 2;
-    gSprites[spriteId].data[0] = flashBackground;
+    gSprites[spriteId].oam.objMode = ST_OAM_OBJ_WINDOW;
+    gSprites[spriteId].sFlashBackground = flashBackground;
 }
+
+#undef sBgColor
+#undef sFlashBackground
 
 static void VBlankCB(void)
 {
@@ -496,10 +537,6 @@ static void VBlankCB(void)
     TransferPlttBuffer();
     REG_BG1VOFS = gBattle_BG1_Y;
 }
-
-
-#define tCounter data[0]
-#define tSkipToNext data[1]
 
 void CB2_InitTitleScreen(void)
 {
@@ -522,30 +559,30 @@ void CB2_InitTitleScreen(void)
         REG_BG1VOFS = 0;
         REG_BG0HOFS = 0;
         REG_BG0VOFS = 0;
-        DmaFill16(3, 0, (void *)VRAM, 0x18000);
-        DmaFill32(3, 0, (void *)OAM, 0x400);
-        DmaFill16(3, 0, (void *)(PLTT + 2), 0x3FE);
+        DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
+        DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
+        DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
         ResetPaletteFade();
         gMain.state = 1;
         break;
     case 1:
-        LZ77UnCompVram(gTitleScreenPokemonGfx, (void *)VRAM);
-        LZ77UnCompVram(gTitleLogoMap, (void *)(VRAM + 0x4800));
-        LoadPalette(gTitleScreenLogoPalette, 0, TITLE_SCREEN_PALETTE_SIZE);
-        LZ77UnCompVram(sLegendaryMonPixelData, (void *)(VRAM + 0x8000));
-        LZ77UnCompVram(sLegendaryMonTilemap, (void *)(VRAM + 0xC000));
-        LZ77UnCompVram(sBackdropTilemap, (void *)(VRAM + 0xC800));
-        LoadPalette(sLegendaryMonPalettes, 0xE0, sizeof(sLegendaryMonPalettes));
+        LZ77UnCompVram(gTitleScreenPokemonLogoGfx, BG_CHAR_ADDR(0));
+        LZ77UnCompVram(gTitleScreenPokemonLogoTilemap, BG_SCREEN_ADDR(9));
+        LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 9 * PLTT_SIZE_4BPP);
+        LZ77UnCompVram(sTitleScreenLegendaryMonGfx, BG_CHAR_ADDR(2));
+        LZ77UnCompVram(sTitleScreenLegendaryMonTilemap, BG_SCREEN_ADDR(24));
+        LZ77UnCompVram(sTitleScreenBackdropTilemap, BG_SCREEN_ADDR(25));
+        LoadPalette(sTitleScreenLegendaryMonPalettes, BG_PLTT_ID(14), sizeof(sTitleScreenLegendaryMonPalettes));
         ScanlineEffect_Stop();
         ResetTasks();
         ResetSpriteData();
         FreeAllSpritePalettes();
-        gReservedSpritePaletteCount = TITLE_SCREEN_RESERVED_PALETTES;
-        LoadCompressedObjectPic(&sVersionBannerSpriteSheet[0]);
-        LoadCompressedObjectPic(&sPressStartBannerSpriteSheet[0]);
-        LoadCompressedObjectPic(&sPokemonLogoShineSpriteSheet[0]);
-        LoadPalette(gTitleScreenLogoPalette, 0x100, TITLE_SCREEN_PALETTE_SIZE);
-        LoadSpritePalette(&sPokemonLogoShinePalette[0]);
+        gReservedSpritePaletteCount = 9;
+        LoadCompressedSpriteSheet(&sSpriteSheet_Version[0]);
+        LoadCompressedSpriteSheet(&sSpriteSheet_PressStart[0]);
+        LoadCompressedSpriteSheet(&sPokemonLogoShineSpriteSheet[0]);
+        LoadPalette(gTitleScreenBgPalettes, OBJ_PLTT_ID(0), 9 * PLTT_SIZE_4BPP);
+        LoadSpritePalette(&sSpritePalette_PressStart[0]);
         gMain.state = 2;
         break;
     case 2:
@@ -554,13 +591,13 @@ void CB2_InitTitleScreen(void)
 
         gTasks[taskId].tCounter = 256;
         gTasks[taskId].tSkipToNext = FALSE;
-        gTasks[taskId].data[2] = -16;
-        gTasks[taskId].data[3] = -32;
+        gTasks[taskId].tBg2X = -16;
+        gTasks[taskId].tBg2Y = -32;
         gMain.state = 3;
         break;
     }
     case 3:
-        BeginNormalPaletteFade(0xFFFFFFFF, 1, 16, 0, FADE_COLOR_WHITE);
+        BeginNormalPaletteFade(PALETTES_ALL, 1, 16, 0, RGB_WHITEALPHA);
         SetVBlankCallback(VBlankCB);
         gMain.state = 4;
         break;
@@ -568,16 +605,16 @@ void CB2_InitTitleScreen(void)
     {
         u16 savedIme;
 
-        Intro_StateFunc029(0x78, 0x50, 0x100, 0);
+        PanFadeAndZoomScreen(DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0x100, 0);
         REG_BG2X = -16 * 256;
         REG_BG2Y = -32 * 256;
         REG_WIN0H = 0;
         REG_WIN0V = 0;
         REG_WIN1H = 0;
         REG_WIN1V = 0;
-        REG_WININ = 0x1F1F;
-        REG_WINOUT = 0x3F1F;
-        REG_BLDCNT = 0x84;
+        REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ;
+        REG_WINOUT = WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ | WINOUT_WINOBJ_ALL;
+        REG_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_LIGHTEN;
         REG_BLDALPHA = 0;
         REG_BLDY = 0x8;
         REG_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(24) | BGCNT_16COLOR | BGCNT_TXT256x256;
@@ -594,7 +631,7 @@ void CB2_InitTitleScreen(void)
                     | DISPCNT_OBJ_ON
                     | DISPCNT_WIN0_ON
                     | DISPCNT_OBJWIN_ON;
-        m4aSongNumStart(0x19D);
+        m4aSongNumStart(MUS_TITLE);
         gMain.state = 5;
         break;
     }
@@ -617,11 +654,11 @@ static void MainCB2(void)
     UpdatePaletteFade();
 }
 
-//Shine the Pokemon logo two more times, and fade in the version banner
+// Shine the Pokémon logo two more times, and fade in the version banner
 static void Task_TitleScreenPhase1(u8 taskId)
 {
-    //Skip to next phase when A, B, Start, or Select is pressed
-    if (JOY_NEW(A_B_START_SELECT) || gTasks[taskId].data[1] != 0)
+    // Skip to next phase when A, B, Start, or Select is pressed
+    if (JOY_NEW(A_B_START_SELECT) || gTasks[taskId].tSkipToNext != FALSE)
     {
         gTasks[taskId].tSkipToNext = TRUE;
         gTasks[taskId].tCounter = 0;
@@ -642,28 +679,29 @@ static void Task_TitleScreenPhase1(u8 taskId)
         REG_DISPCNT = DISPCNT_MODE_1 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
         REG_WININ = 0;
         REG_WINOUT = 0;
-        REG_BLDCNT = 0x3F50;
-        REG_BLDALPHA = 0x1F;
+        REG_BLDCNT = BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
+        REG_BLDALPHA = BLDALPHA_BLEND(31, 0);
         REG_BLDY = 0;
 
-        spriteId = CreateSprite(&sVersionBannerLeftSpriteTemplate,
-                                VERSION_BANNER_LEFT_X, VERSION_BANNER_START_Y, 0);
-        gSprites[spriteId].data[0] = VERSION_BANNER_LEFT_DATA0;
-        gSprites[spriteId].data[1] = taskId;
+        spriteId = CreateSprite(&sVersionBannerLeftSpriteTemplate, VERSION_BANNER_LEFT_X, VERSION_BANNER_Y, 0);
+        gSprites[spriteId].sVersionBannerFadeTimer = 64;
+        gSprites[spriteId].sParentTaskId = taskId;
 
-        spriteId = CreateSprite(&sVersionBannerRightSpriteTemplate,
-                                VERSION_BANNER_RIGHT_X, VERSION_BANNER_START_Y, 0);
-        gSprites[spriteId].data[1] = taskId;
+        spriteId = CreateSprite(&sVersionBannerRightSpriteTemplate, VERSION_BANNER_RIGHT_X, VERSION_BANNER_Y, 0);
+        gSprites[spriteId].sParentTaskId = taskId;
 
         gTasks[taskId].tCounter = 144;
         gTasks[taskId].func = Task_TitleScreenPhase2;
     }
 }
 
-//Create "Press Start" and copyright banners, and slide Pokemon logo up
+#undef sParentTaskId
+#undef sVersionBannerFadeTimer
+
+// Create "Press Start" and copyright banners, and slide the Pokémon logo into place
 static void Task_TitleScreenPhase2(u8 taskId)
 {
-    //Skip to next phase when A, B, Start, or Select is pressed
+    // Skip to next phase when A, B, Start, or Select is pressed
     if (JOY_NEW(A_B_START_SELECT) || gTasks[taskId].tSkipToNext)
     {
         gTasks[taskId].tSkipToNext = TRUE;
@@ -681,33 +719,33 @@ static void Task_TitleScreenPhase2(u8 taskId)
                     | DISPCNT_BG1_ON
                     | DISPCNT_BG2_ON
                     | DISPCNT_OBJ_ON;
-        CreatePressStartBanner(VERSION_BANNER_PRESS_START_X, 108);
-        CreateCopyrightBanner(VERSION_BANNER_PRESS_START_X, 148);
-        gTasks[taskId].data[4] = 0;
+        CreatePressStartBanner(START_BANNER_X, 108);
+        CreateCopyrightBanner(START_BANNER_X, 148);
+        gTasks[taskId].tBg1Y = 0;
         gTasks[taskId].func = Task_TitleScreenPhase3;
     }
 
-    if (!(gTasks[taskId].tCounter & 3) && gTasks[taskId].data[2] != 0)
-        gTasks[taskId].data[2]++;
-    if (!(gTasks[taskId].tCounter & 1) && gTasks[taskId].data[3] != 0)
-        gTasks[taskId].data[3]++;
+    if (!(gTasks[taskId].tCounter & 3) && gTasks[taskId].tBg2X != 0)
+        gTasks[taskId].tBg2X++;
+    if (!(gTasks[taskId].tCounter & 1) && gTasks[taskId].tBg2Y != 0)
+        gTasks[taskId].tBg2Y++;
 
-    //Slide Pokemon logo up
-    REG_BG2X = gTasks[taskId].data[2] * 256;
-    REG_BG2Y = gTasks[taskId].data[3] * 256;
+    // Slide the Pokémon logo into place.
+    REG_BG2X = gTasks[taskId].tBg2X * 256;
+    REG_BG2Y = gTasks[taskId].tBg2Y * 256;
 }
 
-//Show Kyogre/Groundon silhouette and process main title screen input
+// Show the Kyogre or Groudon silhouette and process main title screen input
 static void Task_TitleScreenPhase3(u8 taskId)
 {
-    REG_BLDCNT = 0x2142;
-    REG_BLDALPHA = 0x1F0F;
+    REG_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BD;
+    REG_BLDALPHA = BLDALPHA_BLEND(15, 31);
     REG_BLDY = 0;
 
     if (JOY_NEW(A_BUTTON) || JOY_NEW(START_BUTTON))
     {
         FadeOutBGM(4);
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, FADE_COLOR_WHITE);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
         SetMainCallback2(CB2_GoToMainMenu);
     }
     else
@@ -715,27 +753,26 @@ static void Task_TitleScreenPhase3(u8 taskId)
         if (JOY_HELD(CLEAR_SAVE_BUTTON_COMBO) == CLEAR_SAVE_BUTTON_COMBO)
             SetMainCallback2(CB2_GoToClearSaveDataScreen);
         if (JOY_HELD(RESET_RTC_BUTTON_COMBO) == RESET_RTC_BUTTON_COMBO
-          && CanResetRTC() == 1)
+          && CanResetRTC() == TRUE)
         {
             FadeOutBGM(4);
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
             SetMainCallback2(CB2_GoToResetRtcScreen);
         }
         else
         {
             REG_BG2X = 0;
             REG_BG2Y = 0;
-            gTasks[taskId].tCounter++;
-            if (gTasks[taskId].tCounter & 1)
+            if (++gTasks[taskId].tCounter & 1)
             {
-                gTasks[taskId].data[4]++;
-                gBattle_BG1_Y = gTasks[taskId].data[4];
+                gTasks[taskId].tBg1Y++;
+                gBattle_BG1_Y = gTasks[taskId].tBg1Y;
                 gBattle_BG1_X = 0;
             }
             UpdateLegendaryMarkingColor(gTasks[taskId].tCounter);
-            if ((gMPlayInfo_BGM.status & 0xFFFF) == 0)
+            if ((gMPlayInfo_BGM.status & MUSICPLAYER_STATUS_TRACK) == 0)
             {
-                BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, FADE_COLOR_WHITE);
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
                 SetMainCallback2(CB2_GoToCopyrightScreen);
             }
         }
@@ -747,7 +784,6 @@ static void CB2_GoToMainMenu(void)
     if (!UpdatePaletteFade())
         SetMainCallback2(CB2_InitMainMenu);
 }
-
 
 static void CB2_GoToCopyrightScreen(void)
 {
@@ -769,18 +805,17 @@ static void CB2_GoToResetRtcScreen(void)
 
 static void UpdateLegendaryMarkingColor(u8 frameNum)
 {
-    u16 palette;
+    u16 color;
 
-    if ((frameNum % 4) == 0) //Change color every 4th frame
+    if ((frameNum % 4) == 0) // Change color every 4th frame
     {
-        u8 colorIntensity = (frameNum >> 2) & 31; //Take bits 2-6 of frameNum the color intensity
+        u8 colorIntensity = (frameNum >> 2) & 31; // Bits 2-6 of frameNum give the color intensity.
         u8 fadeDarker = (frameNum >> 2) & 32;
 
         if (!fadeDarker)
-            palette = LEGENDARY_MARKING_COLOR(colorIntensity);
+            color = LEGENDARY_MARKING_COLOR(colorIntensity);
         else
-            palette = LEGENDARY_MARKING_COLOR(31 - colorIntensity);
-        LoadPalette(&palette, 0xEF, sizeof(palette));
+            color = LEGENDARY_MARKING_COLOR(31 - colorIntensity);
+        LoadPalette(&color, BG_PLTT_ID(14) + 15, sizeof(color));
    }
 }
-

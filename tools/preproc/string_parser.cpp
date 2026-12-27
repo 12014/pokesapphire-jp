@@ -100,9 +100,6 @@ std::string StringParser::ReadBracketedConstants()
 
     m_pos++; // Assume we're on the left curly bracket.
 
-    bool isRawEscape = false;
-    bool hasRawEscapeValue = false;
-
     while (m_buffer[m_pos] != '}')
     {
         SkipWhitespace();
@@ -116,24 +113,7 @@ std::string StringParser::ReadBracketedConstants()
             while (IsIdentifierChar(m_buffer[m_pos]))
                 m_pos++;
 
-            std::string identifier(&m_buffer[startPos], m_pos - startPos);
-
-            if (identifier == "ESCAPE")
-            {
-                long lookahead = m_pos;
-
-                while (m_buffer[lookahead] == ' ' || m_buffer[lookahead] == '\t')
-                    lookahead++;
-
-                if (IsAsciiDigit(m_buffer[lookahead]))
-                {
-                    isRawEscape = true;
-                    hasRawEscapeValue = false;
-                    continue;
-                }
-            }
-
-            std::string sequence = g_charmap->Constant(identifier);
+            std::string sequence = g_charmap->Constant(std::string(&m_buffer[startPos], m_pos - startPos));
 
             if (sequence.length() == 0)
             {
@@ -146,18 +126,6 @@ std::string StringParser::ReadBracketedConstants()
         else if (IsAsciiDigit(m_buffer[m_pos]))
         {
             Integer integer = ReadInteger();
-
-            if (isRawEscape && integer.size != 1)
-            {
-                RaiseError("raw ESCAPE value must be one byte");
-            }
-
-            if (isRawEscape && !hasRawEscapeValue)
-            {
-                if (integer.value != 0xFD)
-                    totalSequence += (unsigned char)0xFC;
-                hasRawEscapeValue = true;
-            }
 
             switch (integer.size)
             {
@@ -175,7 +143,6 @@ std::string StringParser::ReadBracketedConstants()
                 totalSequence += (unsigned char)(integer.value >> 24);
                 break;
             }
-
         }
         else if (m_buffer[m_pos] == 0)
         {
@@ -237,8 +204,10 @@ void StringParser::RaiseError(const char* format, ...)
 
     std::va_list args;
     va_start(args, format);
-    std::vsnprintf(buffer, bufferSize, format, args);
+    int n = std::vsnprintf(buffer, bufferSize, format, args);
     va_end(args);
+    if (n >= 0 && n < bufferSize)
+        std::snprintf(buffer + n, bufferSize - n, " before '%.10s'", &m_buffer[m_pos]);
 
     throw std::runtime_error(buffer);
 }

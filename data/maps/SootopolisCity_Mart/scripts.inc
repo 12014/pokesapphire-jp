@@ -1,18 +1,18 @@
-SootopolisCity_Mart_MapScripts:: @ 815B21A
+SootopolisCity_Mart_MapScripts::
 	.byte 0
 
-SootopolisCity_Mart_EventScript_Clerk:: @ 815B21B
+SootopolisCity_Mart_EventScript_Clerk::
 	lock
 	faceplayer
-	message Text_HowMayIServeYou
+	message gText_HowMayIServeYou
 	waitmessage
 	pokemart SootopolisCity_Mart_Pokemart
-	msgbox Text_PleaseComeAgain, MSGBOX_DEFAULT
+	msgbox gText_PleaseComeAgain, MSGBOX_DEFAULT
 	release
 	end
 
 	.align 2
-SootopolisCity_Mart_Pokemart:: @ 815B234
+SootopolisCity_Mart_Pokemart:
 	.2byte ITEM_ULTRA_BALL
 	.2byte ITEM_HYPER_POTION
 	.2byte ITEM_MAX_POTION
@@ -22,25 +22,23 @@ SootopolisCity_Mart_Pokemart:: @ 815B234
 	.2byte ITEM_X_ATTACK
 	.2byte ITEM_X_DEFEND
 	.2byte ITEM_SHADOW_MAIL
-	.2byte ITEM_NONE
-	release
-	end
+	pokemartlistend
 
-SootopolisCity_Mart_EventScript_FatMan:: @ 815B24A
+SootopolisCity_Mart_EventScript_FatMan::
 	lock
 	faceplayer
 	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_Mart_EventScript_FatManNoLegendary
 	goto_if_unset FLAG_LEGEND_ESCAPED_SEAFLOOR_CAVERN, SootopolisCity_Mart_EventScript_FatManNoLegendary
-	msgbox SootopolisCity_Mart_Text_TooScaryOutside, MSGBOX_DEFAULT
+	msgbox SootopolisCity_Mart_Text_WhatIsHappening, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_Mart_EventScript_FatManNoLegendary:: @ 815B268
+SootopolisCity_Mart_EventScript_FatManNoLegendary::
 	msgbox SootopolisCity_Mart_Text_PPUpIsGreat, MSGBOX_DEFAULT
 	release
 	end
 
-SootopolisCity_Mart_EventScript_Gentleman:: @ 815B272
+SootopolisCity_Mart_EventScript_Gentleman::
 	lock
 	faceplayer
 	goto_if_set FLAG_LEGENDARY_BATTLE_COMPLETED, SootopolisCity_Mart_EventScript_GentlemanNoLegendary
@@ -49,7 +47,7 @@ SootopolisCity_Mart_EventScript_Gentleman:: @ 815B272
 	release
 	end
 
-SootopolisCity_Mart_EventScript_GentlemanNoLegendary:: @ 815B290
+SootopolisCity_Mart_EventScript_GentlemanNoLegendary::
 	msgbox SootopolisCity_Mart_Text_FullRestoreItemOfDreams, MSGBOX_DEFAULT
 	release
 	end

@@ -1,67 +1,66 @@
-AbandonedShip_Rooms2_1F_Text_HalIntro::
+AbandonedShip_Rooms2_1F_Text_HalIntro:
 	.string "フミ『おたから　さがしていたら\n"
 	.string "トレーナー　はっけん！$"
 
-AbandonedShip_Rooms2_1F_Text_HalDefeat::
+AbandonedShip_Rooms2_1F_Text_HalDefeat:
 	.string "フミ『ぼくたち　ふたりの　ちからでも\n"
 	.string "かてなかったのか‥‥$"
 
-AbandonedShip_Rooms2_1F_Text_HalPostBattle::
+AbandonedShip_Rooms2_1F_Text_HalPostBattle:
 	.string "フミ『おたから　みつからないんだよね‥‥\n"
 	.string "もう　だれかが　もっていったのかな？$"
 
-AbandonedShip_Rooms2_1F_Text_HalNeedTwoPokemon::
+AbandonedShip_Rooms2_1F_Text_HalNotEnoughMons:
 	.string "フミ『ポケモン　2ひき　いないんだね\n"
 	.string "それだと　ぼくたちには　かてないよ！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisIntro::
+AbandonedShip_Rooms2_1F_Text_LoisIntro:
 	.string "アヤ『あら？　おたから　さがしていたのに\n"
 	.string "トレーナー　はっけん　しちゃった！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisDefeat::
+AbandonedShip_Rooms2_1F_Text_LoisDefeat:
 	.string "アヤ『つよいんだ！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisPostBattle::
+AbandonedShip_Rooms2_1F_Text_LoisPostBattle:
 	.string "アヤ『おたから　どこかな？\n"
 	.string "みつかったら　なに　かおうか　きめてるのよ！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisNeedTwoPokemon::
+AbandonedShip_Rooms2_1F_Text_LoisNotEnoughMons:
 	.string "アヤ『あら　ポケモン　2ひき　いないの？\n"
 	.string "じゃあ　しょうぶは　おあずけね！$"
 
-AbandonedShip_Rooms2_1F_Text_HalRematchIntro::
+AbandonedShip_Rooms2_1F_Text_HalRematchIntro:
 	.string "フミ『ずっと　おたから　さがしていて\n"
 	.string "ポケモンも　つよく　なったんだよねー！\l"
 	.string "ちょっと　あいて　してみてよ$"
 
-AbandonedShip_Rooms2_1F_Text_HalRematchDefeat::
+AbandonedShip_Rooms2_1F_Text_HalRematchDefeat:
 	.string "フミ『あいかわらず　つよいな！$"
 
-AbandonedShip_Rooms2_1F_Text_HalRematchPostBattle::
+AbandonedShip_Rooms2_1F_Text_HalPostRematch:
 	.string "フミ『おたからは　みつからないし\n"
 	.string "ポケモンは　まけるし　いえに　かえりたいよ\p"
 	.string "でも　そんなこと　いうと\n"
 	.string "かのじょ　おこりだすからな‥‥$"
 
-AbandonedShip_Rooms2_1F_Text_HalRematchNeedTwoPokemon::
+AbandonedShip_Rooms2_1F_Text_HalRematchNotEnoughMons:
 	.string "フミ『ポケモン　2ひき　いないんだね\n"
 	.string "それだと　ぼくたちには　かてないよ！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisRematchIntro::
+AbandonedShip_Rooms2_1F_Text_LoisRematchIntro:
 	.string "アヤ『あら？　また　であったわね！\n"
 	.string "あたしたちと　いっしょで　あきらめずに\l"
 	.string "おたから　さがしているのね！\p"
 	.string "しょうぶして　まけた　ほうは\n"
 	.string "あきらめることに　しない？$"
 
-AbandonedShip_Rooms2_1F_Text_LoisRematchDefeat::
+AbandonedShip_Rooms2_1F_Text_LoisRematchDefeat:
 	.string "アヤ『また　まけちゃった‥‥$"
 
-AbandonedShip_Rooms2_1F_Text_LoisRematchPostBattle::
+AbandonedShip_Rooms2_1F_Text_LoisPostRematch:
 	.string "アヤ『もっと　ポケモン　そだてて\n"
 	.string "おたから　みつけるまで　かえらないわよ！$"
 
-AbandonedShip_Rooms2_1F_Text_LoisRematchNeedTwoPokemon::
+AbandonedShip_Rooms2_1F_Text_LoisRematchNotEnoughMons:
 	.string "アヤ『あら　ポケモン　2ひき　いないの？\n"
 	.string "じゃあ　しょうぶは　おあずけね！$"
-

@@ -1,4 +1,4 @@
-Route116_TunnelersRestHouse_Text_192F33::
+Route116_TunnelersRestHouse_Text_WeHadToStopBoring:
 	.string "あの　カナシダトンネル‥‥\p"
 	.string "はじめは　たくさんの　にんげんと\n"
 	.string "さいしんの　キカイで　ほりすすんでいた\p"
@@ -8,7 +8,7 @@ Route116_TunnelersRestHouse_Text_192F33::
 	.string "で　おれら　どうしようもなく\n"
 	.string "ここで　ぼんやりと　しているわけさ$"
 
-Route116_TunnelersRestHouse_Text_193049::
+Route116_TunnelersRestHouse_Text_ManDiggingHisWayToVerdanturf:
 	.string "どうしても　シダケに　いきたい\n"
 	.string "やつが　じぶんの　ちから　だけで\l"
 	.string "トンネルを　ほっているよ\p"
@@ -17,13 +17,13 @@ Route116_TunnelersRestHouse_Text_193049::
 	.string "まわりの　しぜんにも　わるい　えいきょうを\l"
 	.string "あたえないで　すむって　いってな$"
 
-Route116_TunnelersRestHouse_Text_193135::
+Route116_TunnelersRestHouse_Text_GetToVerdanturfWithoutTunnel:
 	.string "トンネルを　つかわずに　ここから\n"
 	.string "シダケに　いくなら　うみを　わたり\l"
 	.string "ムロから　カイナ　そして\l"
 	.string "キンセツを　とおって　いくしか　ないな！$"
 
-Route116_TunnelersRestHouse_Text_1931C1::
+Route116_TunnelersRestHouse_Text_TunnelHasGoneThrough:
 	.string "なんでも　シダケ　までの\n"
 	.string "トンネルが　つうじた　らしいぞ！\p"
 	.string "ねがい　つづければ\n"

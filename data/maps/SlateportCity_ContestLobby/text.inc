@@ -14,7 +14,7 @@ SlateportCity_ContestLobby_Text_YouCanHavePokeblockCase::
 	.string "ふたつ　あるから\n"
 	.string "これ　ひとつ　あげる！$"
 
-SlateportCity_ContestLobby_Text_PutPokeblocksInThere::
+SlateportCity_ContestLobby_Text_MakePokeblocksDifferentBerries::
 	.string "ポロック　つくって　いれて！\p"
 	.string "でね　ポロック　つくる　ときは\n"
 	.string "みんなが　ちがう　きのみで\l"
@@ -24,4 +24,3 @@ SlateportCity_ContestLobby_Text_ContestWinnerPostersOnWall::
 	.string "コンテストで　ゆうしょう　すると\p"
 	.string "かべに　ポケモンの　にがおえを\n"
 	.string "なまえいりで　はって　もらえるのよ！$"
-

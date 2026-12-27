@@ -2,6 +2,7 @@
 #define GUARD_SAFARI_ZONE_H
 
 extern u8 gNumSafariBalls;
+// Used by the international Ruby debug menu.
 extern u16 gSafariZoneStepCounter;
 
 bool32 GetSafariZoneFlag(void);
@@ -13,12 +14,12 @@ void ExitSafariMode(void);
 
 bool8 SafariZoneTakeStep(void);
 void SafariZoneRetirePrompt(void);
+
 void CB2_EndSafariBattle(void);
 
-void SafariZoneGetPokeblockNameInFeeder(void);
-struct Pokeblock *GetSafariZoneFeederPokeblockWithinRange(void);
 struct Pokeblock *SafariZoneGetActivePokeblock(void);
-void SafariZoneActivatePokeblockFeeder(u8 pokeblock_index);
-bool32 GetSafariZoneFeederStepCount(void);
+void SafariZoneActivatePokeblockFeeder(u8 pkblId);
+// Used by the international Ruby debug menu.
+bool32 GetInFrontFeederPokeblockAndSteps(void);
 
 #endif // GUARD_SAFARI_ZONE_H

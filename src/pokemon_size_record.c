@@ -1,25 +1,25 @@
 #include "global.h"
-#include "pokemon_size_record.h"
 #include "data.h"
 #include "event_data.h"
 #include "pokedex.h"
-#include "constants/species.h"
+#include "pokemon.h"
+#include "pokemon_size_record.h"
 #include "string_util.h"
-#include "strings.h"
 #include "text.h"
+#include "constants/party_menu.h"
+#include "constants/pokemon_size_record.h"
+#include "constants/species.h"
 
-const u16 sPokemonSizeRecordState001[] = INCBIN_U16("graphics/unknown/unknown_3D17EC.gbapal");
+#define DEFAULT_MAX_SIZE 0x8100
 
-struct UnknownStruct
+struct MonSizeRange
 {
-    u16 unk0;
-    u8 unk2;
-    u16 unk4;
+    u16 baseScale;
+    u8 divisor;
+    u16 minHash;
 };
 
-extern u16 gSpecialVar_Result;
-
-static const struct UnknownStruct sBigMonSizeTable[] =
+static const struct MonSizeRange sBigMonSizeTable[] =
 {
     {  290,   1,      0 },
     {  300,   1,     10 },
@@ -39,11 +39,12 @@ static const struct UnknownStruct sBigMonSizeTable[] =
     { 1700,   1,  65510 },
 };
 
-const u8 gOtherText_Marco[] = _("コウジ");
+extern const u8 gText_Marco[];
 
+// These two-argument GetMonData calls read scalar fields. Without UBFIX,
+// GetMonData2 aliases a function with an incompatible signature (UB).
 static u32 GetMonSizeHash(struct Pokemon *pkmn)
 {
-    // UB: Too few arguments for function 'GetMonData'
     u16 personality = GetMonData(pkmn, MON_DATA_PERSONALITY);
     u16 hpIV = GetMonData(pkmn, MON_DATA_HP_IV) & 0xF;
     u16 attackIV = GetMonData(pkmn, MON_DATA_ATK_IV) & 0xF;
@@ -57,58 +58,57 @@ static u32 GetMonSizeHash(struct Pokemon *pkmn)
     return (hibyte << 8) + lobyte;
 }
 
-static u8 TranslateBigMonSizeTableIndex(u16 a)
+static u8 TranslateBigMonSizeTableIndex(u16 sizeHash)
 {
     u8 i;
 
-    for (i = 1; i < 15; i++)
+    for (i = 1; i < (int)ARRAY_COUNT(sBigMonSizeTable) - 1; i++)
     {
-        if (a < sBigMonSizeTable[i].unk4)
+        if (sizeHash < sBigMonSizeTable[i].minHash)
             return i - 1;
     }
     return i;
 }
 
-static u32 GetMonSize(u16 species, u16 b)
+static u32 GetMonSize(u16 species, u16 sizeHash)
 {
-    u64 unk2;
-    u64 unk4;
-    u64 unk0;
+    u64 divisor;
+    u64 minHash;
+    u64 scale;
     u32 height;
-    u32 var;
+    u32 rangeIndex;
 
     height = GetPokedexHeightWeight(SpeciesToNationalPokedexNum(species), 0);
-    var = TranslateBigMonSizeTableIndex(b);
-    unk0 = sBigMonSizeTable[var].unk0;
-    unk2 = sBigMonSizeTable[var].unk2;
-    unk4 = sBigMonSizeTable[var].unk4;
-    unk0 += (b - unk4) / unk2;
-    return height * unk0 / 10;
+    rangeIndex = TranslateBigMonSizeTableIndex(sizeHash);
+    scale = sBigMonSizeTable[rangeIndex].baseScale;
+    divisor = sBigMonSizeTable[rangeIndex].divisor;
+    minHash = sBigMonSizeTable[rangeIndex].minHash;
+    scale += (sizeHash - minHash) / divisor;
+    return height * scale / 10;
 }
 
 static void FormatMonSizeRecord(u8 *string, u32 size)
 {
     u8 decimalPoint[] = _("、");
 
-    string = ConvertIntToDecimalStringN(string, size / 10, 0, 8);
+    string = ConvertIntToDecimalStringN(string, size / 10, STR_CONV_MODE_LEFT_ALIGN, 8);
     string = StringAppend(string, decimalPoint);
-    ConvertIntToDecimalStringN(string, size % 10, 0, 1);
+    ConvertIntToDecimalStringN(string, size % 10, STR_CONV_MODE_LEFT_ALIGN, 1);
 }
 
 static u8 CompareMonSize(u16 species, u16 *sizeRecord)
 {
-    if (gSpecialVar_Result == 0xFF)
+    if (gSpecialVar_Result == PARTY_NOTHING_CHOSEN)
     {
-        return 0;
+        return COMPARE_SIZE_NONE;
     }
     else
     {
         struct Pokemon *pkmn = &gPlayerParty[gSpecialVar_Result];
 
-        // UB: Too few arguments for function 'GetMonData'
         if (GetMonData(pkmn, MON_DATA_IS_EGG) == TRUE || GetMonData(pkmn, MON_DATA_SPECIES) != species)
         {
-            return 1;
+            return COMPARE_SIZE_INCORRECT_SPECIES;
         }
         else
         {
@@ -122,33 +122,33 @@ static u8 CompareMonSize(u16 species, u16 *sizeRecord)
             FormatMonSizeRecord(gStringVar2, newSize);
             if (newSize <= oldSize)
             {
-                return 2;
+                return COMPARE_SIZE_SMALLER;
             }
             else
             {
                 *sizeRecord = sizeParams;
-                return 3;
+                return COMPARE_SIZE_LARGER;
             }
         }
     }
 }
 
-//Stores species name in gStringVar1, trainer's name in gStringVar2, and size in gStringVar3
+// Stores species name in gStringVar1, trainer's name in gStringVar2, and size in gStringVar3
 static void GetMonSizeRecordInfo(u16 species, u16 *sizeRecord)
 {
     u32 size = GetMonSize(species, *sizeRecord);
 
     FormatMonSizeRecord(gStringVar3, size);
     StringCopy(gStringVar1, gSpeciesNames[species]);
-    if (*sizeRecord == 0x8100)
-        StringCopy(gStringVar2, gOtherText_Marco);
+    if (*sizeRecord == DEFAULT_MAX_SIZE)
+        StringCopy(gStringVar2, gText_Marco);
     else
         StringCopy(gStringVar2, gSaveBlock2.playerName);
 }
 
 void InitShroomishSizeRecord(void)
 {
-    VarSet(VAR_SHROOMISH_SIZE_RECORD, 0x8100);
+    VarSet(VAR_SHROOMISH_SIZE_RECORD, DEFAULT_MAX_SIZE);
 }
 
 void GetShroomishSizeRecordInfo(void)
@@ -167,7 +167,7 @@ void CompareShroomishSize(void)
 
 void InitBarboachSizeRecord(void)
 {
-    VarSet(VAR_BARBOACH_SIZE_RECORD, 0x8100);
+    VarSet(VAR_BARBOACH_SIZE_RECORD, DEFAULT_MAX_SIZE);
 }
 
 void GetBarboachSizeRecordInfo(void)

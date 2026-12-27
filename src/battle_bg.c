@@ -1,134 +1,27 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_bg.h"
+#include "battle_main.h"
+#include "battle_message.h"
+#include "battle_setup.h"
+#include "data.h"
+#include "battle_gfx_sfx_util.h"
 #include "decompress.h"
 #include "ewram.h"
 #include "graphics.h"
 #include "link.h"
 #include "main.h"
+#include "overworld.h"
 #include "palette.h"
+#include "sound.h"
 #include "task.h"
 #include "text.h"
 #include "text_window.h"
 #include "trig.h"
-#include "sound.h"
 #include "constants/map_types.h"
+#include "constants/rgb.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
-
-extern u16 gBattleTypeFlags;
-extern u8 gBattleOutcome;
-
-extern struct Window gWindowTemplate_Contest_MoveDescription;
-
-extern u8 gBattleText_Win[];
-extern u8 gBattleText_Loss[];
-extern u8 gBattleText_Tie[];
-
-extern void FillAroundBattleWindows(void);
-
-#define GetCurrentMapBattleScene sav1_map_get_battletype
-//extern u8 GetCurrentMapBattleScene(void);
-
-extern u16 gBattleTypeFlags;
-extern struct Trainer gTrainers[];
-extern u16 gTrainerBattleOpponent;
-
-extern u8 gBattleEnvironment;
-
-extern u16 gBattleEnvironmentPalette_Groudon[];
-extern u16 gBattleEnvironmentPalette_Kyogre[];
-extern u16 gBattleEnvironmentPalette_BuildingLeader[];
-extern u16 gBattleEnvironmentPalette_StadiumSteven[];
-extern u16 gBattleEnvironmentPalette_BuildingGym[];
-extern u16 gBattleEnvironmentPalette_StadiumMagma[];
-extern u16 gBattleEnvironmentPalette_StadiumAqua[];
-extern u16 gBattleEnvironmentPalette_StadiumSidney[];
-extern u16 gBattleEnvironmentPalette_StadiumPhoebe[];
-extern u16 gBattleEnvironmentPalette_StadiumGlacia[];
-extern u16 gBattleEnvironmentPalette_StadiumDrake[];
-extern u16 gBattleEnvironmentPalette_BattleTower[];
-
-extern u8 gVersusFrameGfx[];
-extern u16 gVersusFrameTilemap[];
-extern u16 gVersusFramePal[];
-
-extern u16 gBattle_BG1_X;
-extern u16 gBattle_BG1_Y;
-extern u16 gBattle_BG2_X;
-extern u16 gBattle_BG2_Y;
-
-extern u8 sav1_map_get_battletype(void);
-
-struct LinkResultWindow {
-    struct Window *window;
-    u16 offset;
-    u8 left;
-    u8 top;
-    u8 *dest;
-};
-
-#define gLinkResultWindows gBattleBgData002
-extern const struct LinkResultWindow gLinkResultWindows[];
-extern struct Window gLinkBattlePlayerNameWindow;
-extern struct Window gLinkBattleOpponentNameWindow;
-#define TextInitLinkBattleResultWindow(win, text, start, left, top) \
-    Text_SetMessage((struct TextPrinterWindow *)(win), (text), (start), (left), (top))
-
-extern struct SpriteTemplate gBattleBgSpriteTemplate003;
-
-const struct OamData gOamData_AffineDouble_ObjNormal_64x64 = {
-    .affineMode = ST_OAM_AFFINE_DOUBLE,
-    .size = 3
-};
-
-const struct OamData gOamData_AffineDouble_ObjNormal_64x64_2 = {
-    .affineMode = ST_OAM_AFFINE_DOUBLE,
-    .size = 3,
-    .tileNum = 64
-};
-
-const union AffineAnimCmd gBattleBgSpriteAffineAnim001[] = {
-    AFFINEANIMCMD_FRAME(0x80, 0x80, 0, 0),
-    AFFINEANIMCMD_END
-};
-
-const union AffineAnimCmd gBattleBgSpriteAffineAnim002[] = {
-    AFFINEANIMCMD_FRAME(0x80, 0x80, 0, 0),
-    AFFINEANIMCMD_FRAME(0x18, 0x18, 0, -128),
-    AFFINEANIMCMD_FRAME(0x18, 0x18, 0, -128),
-    AFFINEANIMCMD_END
-};
-
-const union AffineAnimCmd *const gBattleBgSpriteAffineAnimTable001[] = {
-    gBattleBgSpriteAffineAnim001,
-    gBattleBgSpriteAffineAnim002
-};
-
-const struct SpriteTemplate gBattleBgSpriteTemplate001 = {
-    .tileTag = 10000,
-    .paletteTag = 10000,
-    .oam = &gOamData_AffineDouble_ObjNormal_64x64,
-    .anims = gDummySpriteAnimTable,
-    .images = NULL,
-    .affineAnims = gBattleBgSpriteAffineAnimTable001,
-    .callback = nullsub_36
-};
-
-const struct SpriteTemplate gBattleBgSpriteTemplate002 = {
-    .tileTag = 10000,
-    .paletteTag = 10000,
-    .oam = &gOamData_AffineDouble_ObjNormal_64x64_2,
-    .anims = gDummySpriteAnimTable,
-    .images = NULL,
-    .affineAnims = gBattleBgSpriteAffineAnimTable001,
-    .callback = nullsub_36
-};
-
-extern const u8 gBattleTransitionVersusGfx[];
-
-const struct CompressedSpriteSheet sBattleBackgroundSpriteSheets[] = {
-    {gBattleTransitionVersusGfx, 4096, 0x2710},
-};
 
 struct BattleBackground
 {
@@ -137,6 +30,88 @@ struct BattleBackground
     const void *entryTileset;
     const void *entryTilemap;
     const void *palette;
+};
+
+// .rodata
+static const struct OamData sVsLetter_V_OamData =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_DOUBLE,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const struct OamData sVsLetter_S_OamData =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_DOUBLE,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 64,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AffineAnimCmd sVsLetterAffineAnimCmds0[] =
+{
+    AFFINEANIMCMD_FRAME(0x0080, 0x0080, 0x00, 0x00),
+    AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd sVsLetterAffineAnimCmds1[] =
+{
+    AFFINEANIMCMD_FRAME(0x0080, 0x0080, 0x00, 0x00),
+    AFFINEANIMCMD_FRAME(0x0018, 0x0018, 0x00, 0x80),
+    AFFINEANIMCMD_FRAME(0x0018, 0x0018, 0x00, 0x80),
+    AFFINEANIMCMD_END,
+};
+
+static const union AffineAnimCmd *const sVsLetterAffineAnimTable[] =
+{
+    sVsLetterAffineAnimCmds0,
+    sVsLetterAffineAnimCmds1,
+};
+
+static const struct SpriteTemplate sVsLetter_V_SpriteTemplate =
+{
+    .tileTag = TAG_VS_LETTERS,
+    .paletteTag = TAG_VS_LETTERS,
+    .oam = &sVsLetter_V_OamData,
+    .anims = gDummySpriteAnimTable,
+    .images = NULL,
+    .affineAnims = sVsLetterAffineAnimTable,
+    .callback = SpriteCB_VsLetterDummy
+};
+
+static const struct SpriteTemplate sVsLetter_S_SpriteTemplate =
+{
+    .tileTag = TAG_VS_LETTERS,
+    .paletteTag = TAG_VS_LETTERS,
+    .oam = &sVsLetter_S_OamData,
+    .anims = gDummySpriteAnimTable,
+    .images = NULL,
+    .affineAnims = sVsLetterAffineAnimTable,
+    .callback = SpriteCB_VsLetterDummy
+};
+
+static const struct CompressedSpriteSheet sVsLettersSpriteSheet =
+{
+    gVsLettersGfx, 0x1000, TAG_VS_LETTERS
 };
 
 static const struct BattleBackground sBattleEnvironmentTable[] =
@@ -232,18 +207,19 @@ static const struct BattleBackground sBattleEnvironmentTable[] =
     },
 };
 
-static void CB2_UnusedBattleInit(void);
+static void CB2_RunDebugBattleTransition(void);
 
-void CB2_CreateUnusedBattleBgSprite(void)
+void CB2_InitDebugBattleTransition(void)
 {
     u8 spriteId;
+
     ResetSpriteData();
-    spriteId = CreateSprite(&gBattleBgSpriteTemplate003, 0, 0, 0);
+    spriteId = CreateSprite(&gDebugBattleTransitionSprite, 0, 0, 0);
     gSprites[spriteId].invisible = TRUE;
-    SetMainCallback2(CB2_UnusedBattleInit);
+    SetMainCallback2(CB2_RunDebugBattleTransition);
 }
 
-static void CB2_UnusedBattleInit(void)
+static void CB2_RunDebugBattleTransition(void)
 {
     AnimateSprites();
     BuildOamBuffer();
@@ -256,26 +232,26 @@ void InitBattleBgsVideo(void)
     REG_IE |= INTR_FLAG_VBLANK;
     REG_IME = ime;
     REG_DISPSTAT = DISPSTAT_VBLANK_INTR;
-    REG_BG0CNT = 0x9800;
-    REG_BG1CNT = 0x9c04;
-    REG_BG2CNT = 0x5e05;
-    REG_BG3CNT = 0x5a0b;
+    REG_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(24) | BGCNT_TXT256x512;
+    REG_BG1CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT256x512;
+    REG_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(30) | BGCNT_TXT512x256;
+    REG_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(2) | BGCNT_16COLOR | BGCNT_SCREENBASE(26) | BGCNT_TXT512x256;
     REG_BLDCNT = 0;
     REG_BLDALPHA = 0;
     REG_BLDY = 0;
-    REG_DISPCNT = 0xbf40;
+    REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_OBJWIN_ON;
 }
 
-void ApplyPlayerChosenFrameToBattleMenu(void)
+void LoadBattleMenuWindowGfx(void)
 {
     TextWindow_SetBaseTileNum(0x12);
-    TextWindow_LoadStdFrameGraphicsOverridePal((struct TextPrinterWindow *)&gWindowTemplate_Contest_MoveDescription, 1);
+    TextWindow_LoadStdFrameGraphicsOverridePal(&gSharedTextWindow, 1);
     TextWindow_SetBaseTileNum(0x22);
-    TextWindow_LoadStdFrameGraphicsOverridePal((struct TextPrinterWindow *)&gWindowTemplate_Contest_MoveDescription, 1);
-    gPlttBufferUnfaded[93] = 0x2529;
-    gPlttBufferUnfaded[94] = 0x7fff;
-    gPlttBufferUnfaded[95] = 0x675a;
-    CpuSet(&gPlttBufferUnfaded[93], &gPlttBufferFaded[93], 3);
+    TextWindow_LoadStdFrameGraphicsOverridePal(&gSharedTextWindow, 1);
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 13] = RGB(9, 9, 9);
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 14] = RGB_WHITE;
+    gPlttBufferUnfaded[BG_PLTT_ID(5) + 15] = RGB(26, 26, 25);
+    CpuSet(&gPlttBufferUnfaded[BG_PLTT_ID(5) + 13], &gPlttBufferFaded[BG_PLTT_ID(5) + 13], PLTT_SIZEOF(3) / sizeof(u16));
     FillAroundBattleWindows();
 }
 
@@ -283,42 +259,42 @@ void DrawMainBattleBackground(void)
 {
     if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_EREADER_TRAINER /*| BATTLE_TYPE_x2000000*/))
     {
-        LZDecompressVram(gBattleEnvironmentTiles_Building, (void*)(BG_CHAR_ADDR(2)));
-        LZDecompressVram(gBattleEnvironmentTilemap_Building, (void*)(BG_SCREEN_ADDR(26)));
-        LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, 0x20, 0x60);
+        LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
+        LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
+        LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE_GROUDON)
     {
         if (gGameVersion == VERSION_RUBY)
         {
-            LZDecompressVram(gBattleEnvironmentTiles_Cave, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Cave, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_Groudon, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Cave, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Cave, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_Groudon, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
         }
         else
         {
-            LZDecompressVram(gBattleEnvironmentTiles_Water, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Water, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_Kyogre, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Water, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Water, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_Kyogre, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
         }
     }
     else
     {
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
         {
-            u8 trainerClass = gTrainers[gTrainerBattleOpponent].trainerClass;
+            u8 trainerClass = gTrainers[gTrainerBattleOpponent_A].trainerClass;
             if (trainerClass == TRAINER_CLASS_LEADER)
             {
-                LZDecompressVram(gBattleEnvironmentTiles_Building, (void*)(BG_CHAR_ADDR(2)));
-                LZDecompressVram(gBattleEnvironmentTilemap_Building, (void*)(BG_SCREEN_ADDR(26)));
-                LoadCompressedPalette(gBattleEnvironmentPalette_BuildingLeader, 0x20, 0x60);
+                LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
+                LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
+                LoadCompressedPalette(gBattleEnvironmentPalette_BuildingLeader, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                 return;
             }
             else if (trainerClass == TRAINER_CLASS_CHAMPION)
             {
-                LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-                LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-                LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSteven, 0x20, 0x60);
+                LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+                LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+                LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSteven, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                 return;
             }
         }
@@ -326,49 +302,49 @@ void DrawMainBattleBackground(void)
         switch (GetCurrentMapBattleScene())
         {
         case MAP_BATTLE_SCENE_NORMAL:
-            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tilemap, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, 0x20, 0x60);
+            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tilemap, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_GYM:
-            LZDecompressVram(gBattleEnvironmentTiles_Building, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Building, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_MAGMA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumMagma, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumMagma, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_AQUA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumAqua, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumAqua, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_SIDNEY:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSidney, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSidney, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_PHOEBE:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumPhoebe, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumPhoebe, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_GLACIA:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumGlacia, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumGlacia, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_DRAKE:
-            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumDrake, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_StadiumDrake, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         case MAP_BATTLE_SCENE_BATTLE_TOWER:
-            LZDecompressVram(gBattleEnvironmentTiles_Building, (void*)(BG_CHAR_ADDR(2)));
-            LZDecompressVram(gBattleEnvironmentTilemap_Building, (void*)(BG_SCREEN_ADDR(26)));
-            LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, 0x20, 0x60);
+            LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
+            LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
+            LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         }
     }
@@ -376,67 +352,75 @@ void DrawMainBattleBackground(void)
 
 void LoadBattleTextboxAndBackground(void)
 {
-    LZDecompressVram(gBattleTextboxTiles, (void*)(BG_VRAM));
-    LZDecompressVram(gBattleTextboxTilemap, (void *)(VRAM + 0xC000));
-    LoadCompressedPalette(gBattleTextboxPalette, 0, 0x40);
-    ApplyPlayerChosenFrameToBattleMenu();
-
+    LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
+    LZDecompressVram(gBattleTextboxTilemap, (void *)(BG_SCREEN_ADDR(24)));
+    LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+    LoadBattleMenuWindowGfx();
     DrawMainBattleBackground();
 
 }
 
-static void DrawLinkBattleParticipantPokeballs(u8 taskId, u8 windowId, u8 *dest)
+static void DrawLinkBattleParticipantPokeballs(u8 taskId, u8 multiplayerId, u8 *dest)
 {
-    int i;
-    u16 r4 = 0;
-    u16 src[6];
+    s32 i;
+    u16 pokeballStatuses = 0;
+    u16 tiles[PARTY_SIZE];
 
-    if (gBattleTypeFlags & BATTLE_TYPE_MULTI) {
-        if (gTasks[taskId].data[5]) {
-            switch (windowId) {
+    if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
+    {
+        if (gTasks[taskId].data[5] != 0)
+        {
+            switch (multiplayerId)
+            {
             case 0:
-                r4 = gTasks[taskId].data[3] & 0x3f;
+                pokeballStatuses = 0x3F & gTasks[taskId].data[3];
                 break;
             case 1:
-                r4 = (gTasks[taskId].data[4] & 0xfc0) >> 6;
+                pokeballStatuses = (0xFC0 & gTasks[taskId].data[4]) >> 6;
                 break;
             case 2:
-                r4 = (gTasks[taskId].data[3] & 0xfc0) >> 6;
+                pokeballStatuses = (0xFC0 & gTasks[taskId].data[3]) >> 6;
                 break;
             case 3:
-                r4 = gTasks[taskId].data[4] & 0x3f;
-                break;
-            }
-        } else {
-            switch (windowId) {
-            case 0:
-                r4 = gTasks[taskId].data[3] & 0x3f;
-                break;
-            case 1:
-                r4 = gTasks[taskId].data[4] & 0x3f;
-                break;
-            case 2:
-                r4 = (gTasks[taskId].data[3] & 0xfc0) >> 6;
-                break;
-            case 3:
-                r4 = (gTasks[taskId].data[4] & 0xfc0) >> 6;
+                pokeballStatuses = 0x3F & gTasks[taskId].data[4];
                 break;
             }
         }
-        for (i = 0; i < 3; i++) {
-            src[i] = ((r4 & (3 << (i * 2))) >> (i * 2)) + 0x6001;
+        else
+        {
+            switch (multiplayerId)
+            {
+            case 0:
+                pokeballStatuses = 0x3F & gTasks[taskId].data[3];
+                break;
+            case 1:
+                pokeballStatuses = 0x3F & gTasks[taskId].data[4];
+                break;
+            case 2:
+                pokeballStatuses = (0xFC0 & gTasks[taskId].data[3]) >> 6;
+                break;
+            case 3:
+                pokeballStatuses = (0xFC0 & gTasks[taskId].data[4]) >> 6;
+                break;
+            }
         }
-        CpuSet(src, dest, 3);
-    } else {
-        if (windowId == gBattleStruct->multiplayerId) {
-            r4 = gTasks[taskId].data[3];
-        } else {
-            r4 = gTasks[taskId].data[4];
-        }
-        for (i = 0; i < 6; i++) {
-            src[i] = ((r4 & (3 << (i * 2))) >> (i * 2)) + 0x6001;
-        }
-        CpuSet(src, dest, 6);
+
+        for (i = 0; i < PARTY_SIZE / 2; i++)
+            tiles[i] = ((pokeballStatuses & (3 << (i * 2))) >> (i * 2)) + 0x6001;
+
+        CpuSet(tiles, dest, PARTY_SIZE / 2);
+    }
+    else
+    {
+        if (multiplayerId == gBattleStruct->multiplayerId)
+            pokeballStatuses = gTasks[taskId].data[3];
+        else
+            pokeballStatuses = gTasks[taskId].data[4];
+
+        for (i = 0; i < PARTY_SIZE; i++)
+            tiles[i] = ((pokeballStatuses & (3 << (i * 2))) >> (i * 2)) + 0x6001;
+
+        CpuSet(tiles, dest, PARTY_SIZE);
     }
 }
 
@@ -450,19 +434,18 @@ static void DrawLinkBattleParticipantPokeballs(u8 taskId, u8 windowId, u8 *dest)
 
 #define PRINT_MESSAGE(text, tileDataStartOffset, x)                             \
 {                                                                               \
-    Text_SetMessage((struct TextPrinterWindow *)&gWindowTemplate_Contest_MoveDescription, text, tileDataStartOffset, x, MESSAGE_Y); \
-    Text_PutMessage((struct TextPrinterWindow *)&gWindowTemplate_Contest_MoveDescription);                    \
+    Text_InitWindow(&gSharedTextWindow, text, tileDataStartOffset, x, MESSAGE_Y);    \
+    Text_PrintWindowToEnd(&gSharedTextWindow);                                            \
 }
 
 #define PRINT_MESSAGE_LEFT(text, tileDataStartOffset)       PRINT_MESSAGE(text, tileDataStartOffset, LEFT_MESSAGE_X)
 #define PRINT_MESSAGE_RIGHT(text, tileDataStartOffset)      PRINT_MESSAGE(text, tileDataStartOffset, RIGHT_MESSAGE_X)
 
-static void PrintLinkBattleWinLossTie(void)
+static void DrawLinkBattleVsScreenOutcomeText(void)
 {
-
-    if (gBattleOutcome == 3)
+    if (gBattleOutcome == B_OUTCOME_DREW)
     {
-        PRINT_MESSAGE(gBattleText_Tie, TILE_OFFSET_WIN, CENTER_MESSAGE_X);
+        PRINT_MESSAGE(gText_Draw, TILE_OFFSET_WIN, CENTER_MESSAGE_X);
         return;
     }
 
@@ -470,7 +453,7 @@ static void PrintLinkBattleWinLossTie(void)
     {
         // Double battle?
 
-        if (gBattleOutcome == 1)
+        if (gBattleOutcome == B_OUTCOME_WON)
         {
 
             // id = player position?
@@ -478,14 +461,14 @@ static void PrintLinkBattleWinLossTie(void)
             {
             case 0:
             case 2:
-                PRINT_MESSAGE_LEFT(gBattleText_Win, TILE_OFFSET_WIN);
-                PRINT_MESSAGE_RIGHT(gBattleText_Loss, TILE_OFFSET_LOSS);
+                PRINT_MESSAGE_LEFT(gText_Win, TILE_OFFSET_WIN);
+                PRINT_MESSAGE_RIGHT(gText_Loss, TILE_OFFSET_LOSS);
                 return;
 
             case 1:
             case 3:
-                PRINT_MESSAGE_RIGHT(gBattleText_Win, TILE_OFFSET_WIN)
-                PRINT_MESSAGE_LEFT(gBattleText_Loss, TILE_OFFSET_LOSS)
+                PRINT_MESSAGE_RIGHT(gText_Win, TILE_OFFSET_WIN)
+                PRINT_MESSAGE_LEFT(gText_Loss, TILE_OFFSET_LOSS)
                 return;
             }
         }
@@ -496,14 +479,14 @@ static void PrintLinkBattleWinLossTie(void)
             {
             case 1:
             case 3:
-                PRINT_MESSAGE_LEFT(gBattleText_Win, TILE_OFFSET_WIN);
-                PRINT_MESSAGE_RIGHT(gBattleText_Loss, TILE_OFFSET_LOSS);
+                PRINT_MESSAGE_LEFT(gText_Win, TILE_OFFSET_WIN);
+                PRINT_MESSAGE_RIGHT(gText_Loss, TILE_OFFSET_LOSS);
                 return;
 
             case 0:
             case 2:
-                PRINT_MESSAGE_RIGHT(gBattleText_Win, TILE_OFFSET_WIN);
-                PRINT_MESSAGE_LEFT(gBattleText_Loss, TILE_OFFSET_LOSS);
+                PRINT_MESSAGE_RIGHT(gText_Win, TILE_OFFSET_WIN);
+                PRINT_MESSAGE_LEFT(gText_Loss, TILE_OFFSET_LOSS);
                 return;
             }
         }
@@ -512,120 +495,129 @@ static void PrintLinkBattleWinLossTie(void)
     }
 
 
-    if (gBattleOutcome == 1)
+    if (gBattleOutcome == B_OUTCOME_WON)
     {
         if (gLinkPlayers[gBattleStruct->multiplayerId].id != 0)
         {
-            PRINT_MESSAGE_RIGHT(gBattleText_Win, TILE_OFFSET_WIN);
-            PRINT_MESSAGE_LEFT(gBattleText_Loss, TILE_OFFSET_LOSS);
+            PRINT_MESSAGE_RIGHT(gText_Win, TILE_OFFSET_WIN);
+            PRINT_MESSAGE_LEFT(gText_Loss, TILE_OFFSET_LOSS);
         }
         else
         {
-            PRINT_MESSAGE_LEFT(gBattleText_Win, TILE_OFFSET_WIN);
-            PRINT_MESSAGE_RIGHT(gBattleText_Loss, TILE_OFFSET_LOSS);
+            PRINT_MESSAGE_LEFT(gText_Win, TILE_OFFSET_WIN);
+            PRINT_MESSAGE_RIGHT(gText_Loss, TILE_OFFSET_LOSS);
         }
     }
     else
     {
         if (gLinkPlayers[gBattleStruct->multiplayerId].id != 0)
         {
-            PRINT_MESSAGE_LEFT(gBattleText_Win, TILE_OFFSET_WIN);
-            PRINT_MESSAGE_RIGHT(gBattleText_Loss, TILE_OFFSET_LOSS);
+            PRINT_MESSAGE_LEFT(gText_Win, TILE_OFFSET_WIN);
+            PRINT_MESSAGE_RIGHT(gText_Loss, TILE_OFFSET_LOSS);
         }
         else
         {
-            PRINT_MESSAGE_RIGHT(gBattleText_Win, TILE_OFFSET_WIN);
-            PRINT_MESSAGE_LEFT(gBattleText_Loss, TILE_OFFSET_LOSS);
+            PRINT_MESSAGE_RIGHT(gText_Win, TILE_OFFSET_WIN);
+            PRINT_MESSAGE_LEFT(gText_Loss, TILE_OFFSET_LOSS);
         }
     }
 }
 
-
 void InitLinkBattleVsScreen(u8 taskId)
 {
-    int i;
+    s32 i;
     u8 playerId = 0;
     u8 opponentId = 0;
-    u8 palette = 0;
+    u8 palId = 0;
 
-    switch (gTasks[taskId].data[0]) {
-
+    switch (gTasks[taskId].data[0])
+    {
     case 0:
-        if (gBattleTypeFlags & BATTLE_TYPE_MULTI) {
-            for (i = 0; i < 4; i++) {
+        if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
+        {
+            for (i = 0; i < MAX_LINK_PLAYERS; i++)
+            {
                 switch (gLinkPlayers[i].id)
                 {
                 case 0:
-                    TextInitLinkBattleResultWindow(&gLinkBattlePlayerNameWindow, gLinkPlayers[i].name, 0x20, 2, 2);
-                    Text_PutMessage((struct TextPrinterWindow *)&gLinkBattlePlayerNameWindow);
+                    Text_InitWindow(&gBattleWindowBg1, gLinkPlayers[i].name, 0x20, 2, 2);
+                    Text_PrintWindowToEnd(&gBattleWindowBg1);
                     DrawLinkBattleParticipantPokeballs(taskId, gLinkPlayers[i].id, (u8 *)(BG_VRAM + 0xE104));
                     break;
                 case 1:
-                    TextInitLinkBattleResultWindow(&gLinkBattleOpponentNameWindow, gLinkPlayers[i].name, 0x40, 2, 2);
-                    Text_PutMessage((struct TextPrinterWindow *)&gLinkBattleOpponentNameWindow);
+                    Text_InitWindow(&gBattleWindowBg2, gLinkPlayers[i].name, 0x40, 2, 2);
+                    Text_PrintWindowToEnd(&gBattleWindowBg2);
                     DrawLinkBattleParticipantPokeballs(taskId, gLinkPlayers[i].id, (u8 *)(BG_VRAM + 0xF104));
                     break;
                 case 2:
-                    TextInitLinkBattleResultWindow(&gLinkBattlePlayerNameWindow, gLinkPlayers[i].name, 0x60, 2, 6);
-                    Text_PutMessage((struct TextPrinterWindow *)&gLinkBattlePlayerNameWindow);
+                    Text_InitWindow(&gBattleWindowBg1, gLinkPlayers[i].name, 0x60, 2, 6);
+                    Text_PrintWindowToEnd(&gBattleWindowBg1);
                     DrawLinkBattleParticipantPokeballs(taskId, gLinkPlayers[i].id, (u8 *)(BG_VRAM + 0xE204));
                     break;
                 case 3:
-                    TextInitLinkBattleResultWindow(&gLinkBattleOpponentNameWindow, gLinkPlayers[i].name, 0x80, 2, 6);
-                    Text_PutMessage((struct TextPrinterWindow *)&gLinkBattleOpponentNameWindow);
+                    Text_InitWindow(&gBattleWindowBg2, gLinkPlayers[i].name, 0x80, 2, 6);
+                    Text_PrintWindowToEnd(&gBattleWindowBg2);
                     DrawLinkBattleParticipantPokeballs(taskId, gLinkPlayers[i].id, (u8 *)(BG_VRAM + 0xF204));
                     break;
                 }
             }
-        } else {
+        }
+        else
+        {
             playerId = gBattleStruct->multiplayerId;
-            opponentId = playerId ^ 1;
+            opponentId = playerId ^ BIT_SIDE;
 
-            if (gLinkPlayers[playerId].id) {
+            if (gLinkPlayers[playerId].id)
+            {
                 opponentId = gBattleStruct->multiplayerId;
-                playerId = opponentId ^ 1;
+                playerId = opponentId ^ BIT_SIDE;
             }
 
-            TextInitLinkBattleResultWindow(&gLinkBattlePlayerNameWindow, gLinkPlayers[playerId].name, 0x20, 2, 3);
-            Text_PutMessage((struct TextPrinterWindow *)&gLinkBattlePlayerNameWindow);
+            Text_InitWindow(&gBattleWindowBg1, gLinkPlayers[playerId].name, 0x20, 2, 3);
+            Text_PrintWindowToEnd(&gBattleWindowBg1);
             DrawLinkBattleParticipantPokeballs(taskId, playerId, (u8 *)(BG_VRAM + 0xE1C4));
 
-            TextInitLinkBattleResultWindow(&gLinkBattleOpponentNameWindow, gLinkPlayers[opponentId].name, 0x40, 2, 3);
-            Text_PutMessage((struct TextPrinterWindow *)&gLinkBattleOpponentNameWindow);
+            Text_InitWindow(&gBattleWindowBg2, gLinkPlayers[opponentId].name, 0x40, 2, 3);
+            Text_PrintWindowToEnd(&gBattleWindowBg2);
             DrawLinkBattleParticipantPokeballs(taskId, opponentId, (u8 *)(BG_VRAM + 0xF1C4));
         }
         gTasks[taskId].data[0]++;
         break;
-
     case 1:
-        palette = AllocSpritePalette(10000);
-        gPlttBufferUnfaded[palette * 16 + 0x10f] = gPlttBufferFaded[palette * 16 + 0x10f] = 0x7fff;
-        gBattleStruct->linkBattleVsSpriteId_V = CreateSprite(&gBattleBgSpriteTemplate001, 108, 80, 0);
-        gBattleStruct->linkBattleVsSpriteId_S = CreateSprite(&gBattleBgSpriteTemplate002, 132, 80, 0);
+        palId = AllocSpritePalette(TAG_VS_LETTERS);
+        gPlttBufferUnfaded[OBJ_PLTT_ID(palId) + 15] = gPlttBufferFaded[OBJ_PLTT_ID(palId) + 15] = RGB_WHITE;
+        gBattleStruct->linkBattleVsSpriteId_V = CreateSprite(&sVsLetter_V_SpriteTemplate, 108, 80, 0);
+        gBattleStruct->linkBattleVsSpriteId_S = CreateSprite(&sVsLetter_S_SpriteTemplate, 132, 80, 0);
         gSprites[gBattleStruct->linkBattleVsSpriteId_V].invisible = TRUE;
         gSprites[gBattleStruct->linkBattleVsSpriteId_S].invisible = TRUE;
         gTasks[taskId].data[0]++;
         break;
-
     case 2:
-        if (gTasks[taskId].data[5]) {
-            gBattle_BG1_X = (-20) - (Sin2(gTasks[taskId].data[1]) / 32);
-            gBattle_BG2_X = (-140) - (Sin2(gTasks[taskId].data[2]) / 32);
+        if (gTasks[taskId].data[5] != 0)
+        {
+            gBattle_BG1_X = -(20) - (Sin2(gTasks[taskId].data[1]) / 32);
+            gBattle_BG2_X = -(140) - (Sin2(gTasks[taskId].data[2]) / 32);
             gBattle_BG1_Y = -36;
             gBattle_BG2_Y = -36;
-        } else {
-            gBattle_BG1_X = (-20) - (Sin2(gTasks[taskId].data[1]) / 32);
-            gBattle_BG1_Y = (-164) + (Cos2(gTasks[taskId].data[1]) / 32);
-            gBattle_BG2_X = (-140) - (Sin2(gTasks[taskId].data[2]) / 32);
-            gBattle_BG2_Y = (-164) + (Cos2(gTasks[taskId].data[2]) / 32);
         }
-        if (gTasks[taskId].data[2]) {
+        else
+        {
+            gBattle_BG1_X = -(20) - (Sin2(gTasks[taskId].data[1]) / 32);
+            gBattle_BG1_Y = (Cos2(gTasks[taskId].data[1]) / 32) - 164;
+            gBattle_BG2_X = -(140) - (Sin2(gTasks[taskId].data[2]) / 32);
+            gBattle_BG2_Y = (Cos2(gTasks[taskId].data[2]) / 32) - 164;
+        }
+
+        if (gTasks[taskId].data[2] != 0)
+        {
             gTasks[taskId].data[2] -= 2;
             gTasks[taskId].data[1] += 2;
-        } else {
-            if (gTasks[taskId].data[5]) {
-                PrintLinkBattleWinLossTie();
-            }
+        }
+        else
+        {
+            if (gTasks[taskId].data[5] != 0)
+                DrawLinkBattleVsScreenOutcomeText();
+
             PlaySE(SE_M_HARDEN);
             DestroyTask(taskId);
             gSprites[gBattleStruct->linkBattleVsSpriteId_V].invisible = FALSE;
@@ -646,80 +638,81 @@ void DrawBattleEntryBackground(void)
 {
     if (gBattleTypeFlags & BATTLE_TYPE_LINK)
     {
-        LZDecompressVram(gVersusFrameGfx, (void *)(VRAM + 0x4000));
-        LZDecompressVram(gVersusFrameTilemap, (void *)(VRAM + 0xE000));
-        LZDecompressVram(gVersusFrameTilemap, (void *)(VRAM + 0xF000));
-        LZDecompressVram(gBattleTransitionVersusGfx, (void *)(VRAM + 0x10000));
-        LoadCompressedPalette(gVersusFramePal, 0x60, 0x20);
-        REG_BG1CNT = 0x5c04;
-        REG_WININ = 0x36;
-        REG_WINOUT = 0x36;
-        gBattle_BG1_Y = 0xff5c;
-        gBattle_BG2_Y = 0xff5c;
-        LoadCompressedObjectPic(sBattleBackgroundSpriteSheets);
+        LZDecompressVram(gBattleVSFrame_Gfx, (void *)(BG_CHAR_ADDR(1)));
+        LZDecompressVram(gBattleVSFrame_Tilemap, (void *)(BG_SCREEN_ADDR(28)));
+        LZDecompressVram(gBattleVSFrame_Tilemap, (void *)(BG_SCREEN_ADDR(30)));
+        LZDecompressVram(gVsLettersGfx, (void *)OBJ_VRAM0);
+        LoadCompressedPalette(gBattleVSFrame_Pal, BG_PLTT_ID(6), PLTT_SIZE_4BPP);
+        REG_BG1CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(28) | BGCNT_TXT512x256;
+        REG_WININ = WININ_WIN0_BG1 | WININ_WIN0_BG2 | WININ_WIN0_OBJ | WININ_WIN0_CLR;
+        REG_WINOUT = WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR;
+        gBattle_BG1_Y = 0xFF5C;
+        gBattle_BG2_Y = 0xFF5C;
+        LoadCompressedSpriteSheet(&sVsLettersSpriteSheet);
     }
     else if (gBattleTypeFlags & (BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_LINK))
     {
-        LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(VRAM + 0x4000));
-        LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(VRAM + 0xE000));
+        LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(BG_CHAR_ADDR(1)));
+        LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(BG_SCREEN_ADDR(28)));
     }
     else if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE_GROUDON)
     {
         if (gGameVersion == VERSION_RUBY)
         {
-            LZDecompressVram(gBattleEnvironmentAnimTiles_Cave, (void *)(VRAM + 0x4000));
-            LZDecompressVram(gBattleEnvironmentAnimTilemap_Cave, (void *)(VRAM + 0xE000));
+            LZDecompressVram(gBattleEnvironmentAnimTiles_Cave, (void *)(BG_CHAR_ADDR(1)));
+            LZDecompressVram(gBattleEnvironmentAnimTilemap_Cave, (void *)(BG_SCREEN_ADDR(28)));
         }
         else
         {
-            LZDecompressVram(gBattleEnvironmentAnimTiles_Underwater, (void *)(VRAM + 0x4000));
-            LZDecompressVram(gBattleEnvironmentAnimTilemap_Underwater, (void *)(VRAM + 0xE000));
+            LZDecompressVram(gBattleEnvironmentAnimTiles_Underwater, (void *)(BG_CHAR_ADDR(1)));
+            LZDecompressVram(gBattleEnvironmentAnimTilemap_Underwater, (void *)(BG_SCREEN_ADDR(28)));
         }
     }
     else
     {
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
         {
-            if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x19)
+            if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_LEADER)
             {
-                LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(VRAM + 0x4000));
-                LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(VRAM + 0xE000));
+                LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(BG_CHAR_ADDR(1)));
+                LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(BG_SCREEN_ADDR(28)));
                 return;
             }
-            else if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x20)
+            else if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_CHAMPION)
             {
-                LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(VRAM + 0x4000));
-                LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(VRAM + 0xE000));
+                LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(BG_CHAR_ADDR(1)));
+                LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(BG_SCREEN_ADDR(28)));
                 return;
             }
         }
-        if (sav1_map_get_battletype() == 0)
+
+        if (GetCurrentMapBattleScene() == MAP_BATTLE_SCENE_NORMAL)
         {
-            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].entryTileset, (void *)(VRAM + 0x4000));
-            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].entryTilemap, (void *)(VRAM + 0xE000));
+            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].entryTileset, (void *)(BG_CHAR_ADDR(1)));
+            LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].entryTilemap, (void *)(BG_SCREEN_ADDR(28)));
         }
         else
         {
-            LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(VRAM + 0x4000));
-            LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(VRAM + 0xE000));
+            LZDecompressVram(gBattleEnvironmentAnimTiles_Building, (void *)(BG_CHAR_ADDR(1)));
+            LZDecompressVram(gBattleEnvironmentAnimTilemap_Building, (void *)(BG_SCREEN_ADDR(28)));
         }
     }
 }
 
-int LoadChosenBattleElement(u8 caseId)
+bool8 LoadChosenBattleElement(u8 caseId)
 {
-    int ret = FALSE;
+    bool8 ret = FALSE;
 
     switch (caseId)
     {
     case 0:
-        LZDecompressVram(&gBattleTextboxTiles, (void *)VRAM);
+        LZDecompressVram(gBattleTextboxTiles, (void *)(BG_CHAR_ADDR(0)));
         break;
     case 1:
-        LZDecompressVram(gBattleTextboxTilemap, (void *)(VRAM + 0xC000));
+        LZDecompressVram(gBattleTextboxTilemap, (void *)(BG_SCREEN_ADDR(24)));
         break;
     case 2:
-        LoadCompressedPalette(gBattleTextboxPalette, 0, 0x40);
+        LoadCompressedPalette(gBattleTextboxPalette, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
         break;
     case 3: // tiles
         if (!(gBattleTypeFlags & (BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_BATTLE_TOWER | BATTLE_TYPE_LINK)))
@@ -741,42 +734,42 @@ int LoadChosenBattleElement(u8 caseId)
             {
                 if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 {
-                    if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x19)
+                    if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_LEADER)
                     {
                         LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
                         break;
                     }
-                    else if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x20)
+                    else if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_CHAMPION)
                     {
                         LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                         break;
                     }
                 }
-                switch (sav1_map_get_battletype())
+                switch (GetCurrentMapBattleScene())
                 {
-                case 0:
+                case MAP_BATTLE_SCENE_NORMAL:
                     LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tileset, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 2:
+                case MAP_BATTLE_SCENE_MAGMA:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 3:
+                case MAP_BATTLE_SCENE_AQUA:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 4:
+                case MAP_BATTLE_SCENE_SIDNEY:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 5:
+                case MAP_BATTLE_SCENE_PHOEBE:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 6:
+                case MAP_BATTLE_SCENE_GLACIA:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 7:
+                case MAP_BATTLE_SCENE_DRAKE:
                     LZDecompressVram(gBattleEnvironmentTiles_Stadium, (void *)(BG_CHAR_ADDR(2)));
                     break;
-                case 1:
-                case 8:
+                case MAP_BATTLE_SCENE_GYM:
+                case MAP_BATTLE_SCENE_BATTLE_TOWER:
                     LZDecompressVram(gBattleEnvironmentTiles_Building, (void *)(BG_CHAR_ADDR(2)));
                     break;
                 }
@@ -793,7 +786,7 @@ int LoadChosenBattleElement(u8 caseId)
         {
             if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE_GROUDON)
             {
-                if (gGameVersion == 2)
+                if (gGameVersion == VERSION_RUBY)
                 {
                     LZDecompressVram(gBattleEnvironmentTilemap_Cave, (void *)(BG_SCREEN_ADDR(26)));
                     break;
@@ -808,42 +801,42 @@ int LoadChosenBattleElement(u8 caseId)
             {
                 if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 {
-                    if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x19)
+                    if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_LEADER)
                     {
                         LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
                         break;
                     }
-                    else if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x20)
+                    else if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_CHAMPION)
                     {
                         LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                         break;
                     }
                 }
-                switch (sav1_map_get_battletype())
+                switch (GetCurrentMapBattleScene())
                 {
-                case 0:
+                case MAP_BATTLE_SCENE_NORMAL:
                     LZDecompressVram(sBattleEnvironmentTable[gBattleEnvironment].tilemap, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 2:
+                case MAP_BATTLE_SCENE_MAGMA:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 3:
+                case MAP_BATTLE_SCENE_AQUA:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 4:
+                case MAP_BATTLE_SCENE_SIDNEY:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 5:
+                case MAP_BATTLE_SCENE_PHOEBE:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 6:
+                case MAP_BATTLE_SCENE_GLACIA:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 7:
+                case MAP_BATTLE_SCENE_DRAKE:
                     LZDecompressVram(gBattleEnvironmentTilemap_Stadium, (void *)(BG_SCREEN_ADDR(26)));
                     break;
-                case 1:
-                case 8:
+                case MAP_BATTLE_SCENE_GYM:
+                case MAP_BATTLE_SCENE_BATTLE_TOWER:
                     LZDecompressVram(gBattleEnvironmentTilemap_Building, (void *)(BG_SCREEN_ADDR(26)));
                     break;
                 }
@@ -860,14 +853,14 @@ int LoadChosenBattleElement(u8 caseId)
         {
             if (gBattleTypeFlags & BATTLE_TYPE_KYOGRE_GROUDON)
             {
-                if (gGameVersion == 2)
+                if (gGameVersion == VERSION_RUBY)
                 {
-                    LoadCompressedPalette(gBattleEnvironmentPalette_Groudon, 0x20, 0x60);
+                    LoadCompressedPalette(gBattleEnvironmentPalette_Groudon, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
                 }
                 else
                 {
-                    LoadCompressedPalette(gBattleEnvironmentPalette_Kyogre, 0x20, 0x60);
+                    LoadCompressedPalette(gBattleEnvironmentPalette_Kyogre, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
                 }
             }
@@ -875,45 +868,45 @@ int LoadChosenBattleElement(u8 caseId)
             {
                 if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 {
-                    if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x19)
+                    if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_LEADER)
                     {
-                        LoadCompressedPalette(gBattleEnvironmentPalette_BuildingLeader, 0x20, 0x60);
+                        LoadCompressedPalette(gBattleEnvironmentPalette_BuildingLeader, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                         break;
                     }
-                    else if (gTrainers[gTrainerBattleOpponent].trainerClass == 0x20)
+                    else if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_CHAMPION)
                     {
-                        LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSteven, 0x20, 0x60);
+                        LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSteven, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                         break;
                     }
                 }
-                switch (sav1_map_get_battletype())
+                switch (GetCurrentMapBattleScene())
                 {
-                case 0:
-                    LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_NORMAL:
+                    LoadCompressedPalette(sBattleEnvironmentTable[gBattleEnvironment].palette, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 1:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_GYM:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_BuildingGym, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 2:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumMagma, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_MAGMA:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumMagma, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 3:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumAqua, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_AQUA:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumAqua, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 4:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSidney, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_SIDNEY:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumSidney, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 5:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumPhoebe, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_PHOEBE:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumPhoebe, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 6:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumGlacia, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_GLACIA:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumGlacia, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 7:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumDrake, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_DRAKE:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_StadiumDrake, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
-                case 8:
-                    LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, 0x20, 0x60);
+                case MAP_BATTLE_SCENE_BATTLE_TOWER:
+                    LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
                     break;
                 }
                 break;
@@ -921,15 +914,16 @@ int LoadChosenBattleElement(u8 caseId)
         }
         else
         {
-            LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, 0x20, 0x60);
+            LoadCompressedPalette(gBattleEnvironmentPalette_BattleTower, BG_PLTT_ID(2), 3 * PLTT_SIZE_4BPP);
             break;
         }
     case 6:
-        ApplyPlayerChosenFrameToBattleMenu();
+        LoadBattleMenuWindowGfx();
         break;
     default:
         ret = TRUE;
         break;
     }
+
     return ret;
 }

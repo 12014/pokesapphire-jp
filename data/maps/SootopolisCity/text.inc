@@ -1,7 +1,7 @@
-ClosedSootopolisDoorText::
+SootopolisCity_Text_DoorIsClosed:
 	.string "とびらは　とざされて　いる！$"
 
-SootopolisCity_Text_CaveOfOriginPleaseLeave::
+SootopolisCity_Text_CaveOfOriginPleaseLeave:
 	.string "あなたは　なんですかな？\p"
 	.string "ここは　めざめのほこら‥‥\p"
 	.string "おくりびやまで　しずめられた\n"
@@ -9,26 +9,26 @@ SootopolisCity_Text_CaveOfOriginPleaseLeave::
 	.string "よみがえると　いわれる　ばしょ‥‥\p"
 	.string "どうか　おひきとり　ください$"
 
-SootopolisCity_Text_PhysicallyFitLivingHere::
+SootopolisCity_Text_PhysicallyFitLivingHere:
 	.string "うみに　もぐったり\n"
 	.string "かいだんを　のぼったり　おりたり‥‥\p"
 	.string "このまちで　くらして　いると\n"
 	.string "けっこう　たくましく　なるんだよね$"
 
-SootopolisCity_Text_WonderWhatWorldIsLike::
+SootopolisCity_Text_WonderWhatWorldIsLike:
 	.string "ぼく‥‥　まだ　いちども　このまちから\n"
 	.string "そとに　でたこと　ないんだ\p"
 	.string "あの　まあるい　そらの　むこうには\n"
 	.string "どんな　せかいが　あるのかな？$"
 
-SootopolisCity_Text_NoOrdinaryTourist1::
+SootopolisCity_Text_NoOrdinaryTourist:
 	.string "ほう！\n"
 	.string "わざわざ　ルネに　やってくるとは\l"
 	.string "ただの　かんこうきゃく　じゃ　ないな！\p"
 	.string "だからといって　おかねを　はらった\n"
 	.string "かんこうきゃく　でも　ないな‥‥$"
 
-SootopolisCity_Text_SootopolisSkyBeautiful::
+SootopolisCity_Text_SootopolisSkyBeautiful:
 	.string "ルネは　かざんの\n"
 	.string "かこうの　なかに　できた　まち\p"
 	.string "うえを　みあげると\n"
@@ -99,7 +99,6 @@ SootopolisCity_Text_YoullBeOkaySapphire::
 	.string "ボクは　そう　しんじている$"
 
 SootopolisCity_Text_YouCameInScorchingSun::
-sTextData108::
 	.string "ダイゴ『{PLAYER}{KUN}\n"
 	.string "きみも　きたのか\l"
 	.string "こんな　ひどい　ひでり　なのに‥‥\p"
@@ -107,7 +106,6 @@ sTextData108::
 	.string "かれの　はなしを　きいてくれ$"
 
 SootopolisCity_Text_MyNameIsWallaceSunshine::
-sTextData109::
 	.string "わたしは　ミクリ\n"
 	.string "この　まちの　ジムリーダー\p"
 	.string "そして\n"
@@ -116,13 +114,11 @@ sTextData109::
 	.string "ちからに　よって　おこされています$"
 
 SootopolisCity_Text_ThatIsTheRedOrb::
-sTextData110::
 	.string "それは　べにいろのたま\p"
 	.string "わかりました\n"
 	.string "わたしに　ついて　きなさい$"
 
 SootopolisCity_Text_PeopleNeedSunlightToLive::
-sTextData111::
 	.string "ダイゴ『ひとが‥‥　ポケモンが‥‥\n"
 	.string "いきていくのに　ひつような　ひかり　なのに\p"
 	.string "どうして　ボクたちを\n"
@@ -133,7 +129,6 @@ sTextData111::
 	.string "このままでは‥‥$"
 
 SootopolisCity_Text_CaveOfOriginWithRedOrb::
-sTextData112::
 	.string "ミクリ『この　さきが　めざめのほこら\p"
 	.string "わたしたち　ルネの　にんげんは\n"
 	.string "この　めざめのほこらの　なかに\l"
@@ -144,7 +139,6 @@ sTextData112::
 	.string "なにが　まっていようとも$"
 
 SootopolisCity_Text_NeverExpectedHoldingRedOrb::
-sTextData113::
 	.string "ダイゴ『{PLAYER}{KUN}　きみが\n"
 	.string "べにいろのたまを　もっていた　とはね\p"
 	.string "だいじょうぶ！\n"
@@ -153,14 +147,12 @@ sTextData113::
 	.string "ボクは　そう　しんじている$"
 
 SootopolisCity_Text_YouMustGoWithRedOrb::
-sTextData114::
 	.string "ミクリ『きみは　いかねば　ならない\n"
 	.string "その　べにいろのたまと　ともに\p"
 	.string "ほこらの　なかで　なにが　おころうとも\n"
 	.string "なにが　まっていようとも$"
 
 SootopolisCity_Text_YoullBeOkayRuby::
-sTextData115::
 	.string "ダイゴ『だいじょうぶ！\n"
 	.string "きみと　きみの　ポケモンなら\l"
 	.string "なにが　おきても　うまくやれる\p"
@@ -211,7 +203,7 @@ SootopolisCity_Text_NoOrdinaryTourist2::
 	.string "だからといって　おかねを　はらった\n"
 	.string "かんこうきゃく　でも　ないな‥‥$"
 
-SootopolisCity_Text_NightSkyFavoriteScenery::
+SootopolisCity_Text_NightSkyFavoriteScenery:
 	.string "かざんの　かこう　という\n"
 	.string "わっかに　かこまれた　まるい　よぞら\p"
 	.string "その　なかでは　たくさんの　ほしが\n"
@@ -221,12 +213,11 @@ SootopolisCity_Text_NightSkyFavoriteScenery::
 SootopolisCity_Text_WhereIsMyHouse::
 	.string "あれ？　ぼくんち　どこだっけ？$"
 
-SootopolisCity_Text_GymSign::
+SootopolisCity_Text_GymSign:
 	.string "ルネ　シティ　ポケモンジム\n"
 	.string "リーダー　ミクリ\l"
 	.string "みずを　あいする　アーティスト！$"
 
-SootopolisCity_Text_CitySign::
+SootopolisCity_Text_CitySign:
 	.string "ここは　ルネ　シティ\n"
 	.string "れきしが　ねむる　しんぴの　まち$"
-

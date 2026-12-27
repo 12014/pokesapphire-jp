@@ -1,17 +1,8 @@
-#ifndef GUARD_credits_H
-#define GUARD_credits_H
+#ifndef GUARD_CREDITS_H
+#define GUARD_CREDITS_H
 
-// Exported type declarations
+extern bool8 gHasHallOfFameRecords;
 
-// Exported RAM declarations
-
-// Exported ROM declarations
 void CB2_StartCreditsSequence(void);
 
-
-// Compatibility names for dependent modules not owned by this session.
-
-
-#endif //GUARD_credits_H
-
-// Compatibility aliases for dependent modules.
+#endif // GUARD_CREDITS_H

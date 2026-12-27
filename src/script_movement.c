@@ -1,19 +1,21 @@
 #include "global.h"
-#include "ewram.h"
 #include "script_movement.h"
 #include "event_object_movement.h"
 #include "task.h"
 #include "util.h"
+#include "constants/event_object_movement.h"
 
-static void ScriptMovement_StartMoveObjects(u8);
+static void ScriptMovement_StartMoveObjects(u8 priority);
 static u8 GetMoveObjectsTaskId(void);
-static bool8 ScriptMovement_TryAddNewMovement(u8, u8, const u8 *);
-static u8 GetMovementScriptIdFromObjectEventId(u8, u8);
-static bool8 IsMovementScriptFinished(u8, u8);
-static void ScriptMovement_AddNewMovement(u8, u8, u8, const u8 *);
-static void UnfreezeObjects(u8);
-static void Task_RunScriptMovement(u8);
-static void ScriptMovement_TakeStep(u8, u8, u8, const u8 *);
+static bool8 ScriptMovement_TryAddNewMovement(u8 taskId, u8 objEventId, const u8 *movementScript);
+static u8 GetMovementScriptIdFromObjectEventId(u8 taskId, u8 objEventId);
+static bool8 IsMovementScriptFinished(u8 taskId, u8 moveScrId);
+static void ScriptMovement_AddNewMovement(u8 taskId, u8 moveScrId, u8 objEventId, const u8 *movementScript);
+static void ScriptMovement_UnfreezeActiveObjects(u8 taskId);
+static void ScriptMovement_MoveObjects(u8 taskId);
+static void ScriptMovement_TakeStep(u8 taskId, u8 moveScrId, u8 objEventId, const u8 *movementScript);
+
+static EWRAM_DATA const u8 *sMovementScripts[OBJECT_EVENTS_COUNT] = {0};
 
 bool8 ScriptMovement_StartObjectMovementScript(u8 localId, u8 mapNum, u8 mapGroup, const u8 *movementScript)
 {
@@ -21,24 +23,24 @@ bool8 ScriptMovement_StartObjectMovementScript(u8 localId, u8 mapNum, u8 mapGrou
 
     if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapGroup, &objEventId))
         return TRUE;
-    if (!FuncIsActiveTask(Task_RunScriptMovement))
+    if (!FuncIsActiveTask(ScriptMovement_MoveObjects))
         ScriptMovement_StartMoveObjects(50);
     return ScriptMovement_TryAddNewMovement(GetMoveObjectsTaskId(), objEventId, movementScript);
 }
 
-bool8 ScriptMovement_IsObjectMovementFinished(u8 localId, u8 mapNum, u8 mapBank)
+bool8 ScriptMovement_IsObjectMovementFinished(u8 localId, u8 mapNum, u8 mapGroup)
 {
     u8 objEventId;
-    u8 r4;
-    u8 r1;
+    u8 taskId;
+    u8 moveScrId;
 
-    if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapBank, &objEventId))
+    if (TryGetObjectEventIdByLocalIdAndMap(localId, mapNum, mapGroup, &objEventId))
         return TRUE;
-    r4 = GetMoveObjectsTaskId();
-    r1 = GetMovementScriptIdFromObjectEventId(r4, objEventId);
-    if (r1 == 16)
+    taskId = GetMoveObjectsTaskId();
+    moveScrId = GetMovementScriptIdFromObjectEventId(taskId, objEventId);
+    if (moveScrId == OBJECT_EVENTS_COUNT)
         return TRUE;
-    return IsMovementScriptFinished(r4, r1);
+    return IsMovementScriptFinished(taskId, moveScrId);
 }
 
 void ScriptMovement_UnfreezeObjectEvents(void)
@@ -46,9 +48,9 @@ void ScriptMovement_UnfreezeObjectEvents(void)
     u8 taskId;
 
     taskId = GetMoveObjectsTaskId();
-    if (taskId != 0xFF)
+    if (taskId != TASK_NONE)
     {
-        UnfreezeObjects(taskId);
+        ScriptMovement_UnfreezeActiveObjects(taskId);
         DestroyTask(taskId);
     }
 }
@@ -58,173 +60,170 @@ static void ScriptMovement_StartMoveObjects(u8 priority)
     u8 taskId;
     u8 i;
 
-    taskId = CreateTask(Task_RunScriptMovement, priority);
-    for (i = 1; i < 16; i++)
+    taskId = CreateTask(ScriptMovement_MoveObjects, priority);
+
+    for (i = 1; i < NUM_TASK_DATA; i++)
         gTasks[taskId].data[i] = 0xFFFF;
 }
 
 static u8 GetMoveObjectsTaskId(void)
 {
-    return FindTaskIdByFunc(Task_RunScriptMovement);
+    return FindTaskIdByFunc(ScriptMovement_MoveObjects);
 }
 
 static bool8 ScriptMovement_TryAddNewMovement(u8 taskId, u8 objEventId, const u8 *movementScript)
 {
-    u8 r4;
+    u8 moveScrId;
 
-    r4 = GetMovementScriptIdFromObjectEventId(taskId, objEventId);
-    if (r4 != 16)
+    moveScrId = GetMovementScriptIdFromObjectEventId(taskId, objEventId);
+    if (moveScrId != OBJECT_EVENTS_COUNT)
     {
-        if (IsMovementScriptFinished(taskId, r4) == 0)
+        if (IsMovementScriptFinished(taskId, moveScrId) == FALSE)
         {
             return TRUE;
         }
         else
         {
-            ScriptMovement_AddNewMovement(taskId, r4, objEventId, movementScript);
+            ScriptMovement_AddNewMovement(taskId, moveScrId, objEventId, movementScript);
             return FALSE;
         }
     }
-    r4 = GetMovementScriptIdFromObjectEventId(taskId, 0xFF);
-    if (r4 == 16)
+    moveScrId = GetMovementScriptIdFromObjectEventId(taskId, 0xFF);
+    if (moveScrId == OBJECT_EVENTS_COUNT)
     {
         return TRUE;
     }
     else
     {
-        ScriptMovement_AddNewMovement(taskId, r4, objEventId, movementScript);
+        ScriptMovement_AddNewMovement(taskId, moveScrId, objEventId, movementScript);
         return FALSE;
     }
 }
 
-static u8 GetMovementScriptIdFromObjectEventId(u8 taskId, u8 b)
+static u8 GetMovementScriptIdFromObjectEventId(u8 taskId, u8 objEventId)
 {
-    u8 *ptr;
+    u8 *moveScriptId;
     u8 i;
 
-    ptr = (u8 *)&gTasks[taskId].data[1];
-    for (i = 0; i < 16; i++, ptr++)
+    moveScriptId = (u8 *)&gTasks[taskId].data[1];
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++, moveScriptId++)
     {
-        if (*ptr == b)
+        if (*moveScriptId == objEventId)
             return i;
     }
-    return 16;
+    return OBJECT_EVENTS_COUNT;
 }
 
-static void LoadObjectEventIdPtrFromMovementScript(u8 taskId, u8 b, u8 **c)
+static void LoadObjectEventIdPtrFromMovementScript(u8 taskId, u8 moveScrId, u8 **pObjEventId)
 {
     u8 i;
 
-    *c = (u8 *)&gTasks[taskId].data[1];
-    for (i = 0; i < b; i++, (*c)++)
+    *pObjEventId = (u8 *)&gTasks[taskId].data[1];
+    for (i = 0; i < moveScrId; i++, (*pObjEventId)++)
         ;
 }
 
-static void SetObjectEventIdAtMovementScript(u8 taskId, u8 b, u8 c)
+static void SetObjectEventIdAtMovementScript(u8 taskId, u8 moveScrId, u8 objEventId)
 {
     u8 *ptr;
 
-    LoadObjectEventIdPtrFromMovementScript(taskId, b, &ptr);
-    *ptr = c;  //what is this supposed to do?
+    LoadObjectEventIdPtrFromMovementScript(taskId, moveScrId, &ptr);
+    *ptr = objEventId;
 }
 
-static void LoadObjectEventIdFromMovementScript(u8 taskId, u8 b, u8 *c)
+static void LoadObjectEventIdFromMovementScript(u8 taskId, u8 moveScrId, u8 *objEventId)
 {
     u8 *ptr;
 
-    LoadObjectEventIdPtrFromMovementScript(taskId, b, &ptr);
-    *c = *ptr;
+    LoadObjectEventIdPtrFromMovementScript(taskId, moveScrId, &ptr);
+    *objEventId = *ptr;
 }
 
-static void ClearMovementScriptFinished(u8 a, u8 b)
+static void ClearMovementScriptFinished(u8 taskId, u8 moveScrId)
 {
-    u16 var = ~gBitTable[b];
+    u16 mask = ~gBitTable[moveScrId];
 
-    gTasks[a].data[0] &= var;
+    gTasks[taskId].data[0] &= mask;
 }
 
-static void SetMovementScriptFinished(u8 taskId, u8 b)
+static void SetMovementScriptFinished(u8 taskId, u8 moveScrId)
 {
-    gTasks[taskId].data[0] |= gBitTable[b];
+    gTasks[taskId].data[0] |= gBitTable[moveScrId];
 }
 
-static bool8 IsMovementScriptFinished(u8 taskId, u8 b)
+static bool8 IsMovementScriptFinished(u8 taskId, u8 moveScrId)
 {
-    u16 var = (u16)gTasks[taskId].data[0] & gBitTable[b];
+    u16 moveScriptFinished = (u16)gTasks[taskId].data[0] & gBitTable[moveScrId];
 
-    if (var != 0)
+    if (moveScriptFinished != 0)
         return TRUE;
     else
         return FALSE;
 }
 
-static void npc_obj_offscreen_culling_and_flag_update(u8 a, const u8 *movementScript)
+static void SetMovementScript(u8 moveScrId, const u8 *movementScript)
 {
-    const u8 **pointers = eScriptMovementPointers;
-
-    pointers[a] = movementScript;
+    sMovementScripts[moveScrId] = movementScript;
 }
 
-static const u8 *GetMovementScript(u8 a)
+static const u8 *GetMovementScript(u8 moveScrId)
 {
-    const u8 **pointers = eScriptMovementPointers;
-
-    return pointers[a];
+    return sMovementScripts[moveScrId];
 }
 
-static void ScriptMovement_AddNewMovement(u8 taskId, u8 b, u8 objEventId, const u8 *movementScript)
+static void ScriptMovement_AddNewMovement(u8 taskId, u8 moveScrId, u8 objEventId, const u8 *movementScript)
 {
-    ClearMovementScriptFinished(taskId, b);
-    npc_obj_offscreen_culling_and_flag_update(b, movementScript);
-    SetObjectEventIdAtMovementScript(taskId, b, objEventId);
+    ClearMovementScriptFinished(taskId, moveScrId);
+    SetMovementScript(moveScrId, movementScript);
+    SetObjectEventIdAtMovementScript(taskId, moveScrId, objEventId);
 }
 
-static void UnfreezeObjects(u8 taskId)
+static void ScriptMovement_UnfreezeActiveObjects(u8 taskId)
 {
     u8 *pObjEventId;
     u8 i;
 
     pObjEventId = (u8 *)&gTasks[taskId].data[1];
-    for (i = 0; i < 16; i++, pObjEventId++)
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++, pObjEventId++)
     {
         if (*pObjEventId != 0xFF)
             UnfreezeObjectEvent(&gObjectEvents[*pObjEventId]);
     }
 }
 
-static void Task_RunScriptMovement(u8 taskId)
+static void ScriptMovement_MoveObjects(u8 taskId)
 {
     u8 i;
-    u8 var;
+    u8 objEventId;
 
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
-        LoadObjectEventIdFromMovementScript(taskId, i, &var);
-        if (var != 0xFF)
-            ScriptMovement_TakeStep(taskId, i, var, GetMovementScript(i));
+        LoadObjectEventIdFromMovementScript(taskId, i, &objEventId);
+        if (objEventId != 0xFF)
+            ScriptMovement_TakeStep(taskId, i, objEventId, GetMovementScript(i));
     }
 }
 
-static void ScriptMovement_TakeStep(u8 taskId, u8 b, u8 objEventId, const u8 *d)
+static void ScriptMovement_TakeStep(u8 taskId, u8 moveScrId, u8 objEventId, const u8 *movementScript)
 {
-    u8 var;
+    u8 nextMoveActionId;
 
     if (ObjectEventIsHeldMovementActive(&gObjectEvents[objEventId])
      && !ObjectEventClearHeldMovementIfFinished(&gObjectEvents[objEventId]))
         return;
 
-    var = *d;
-    if (var == 0xFE)
+    nextMoveActionId = *movementScript;
+    if (nextMoveActionId == MOVEMENT_ACTION_STEP_END)
     {
-        SetMovementScriptFinished(taskId, b);
+        SetMovementScriptFinished(taskId, moveScrId);
         FreezeObjectEvent(&gObjectEvents[objEventId]);
     }
     else
     {
-        if (!ObjectEventSetHeldMovement(&gObjectEvents[objEventId], var))
+        if (!ObjectEventSetHeldMovement(&gObjectEvents[objEventId], nextMoveActionId))
         {
-            d++;
-            npc_obj_offscreen_culling_and_flag_update(b, d);
+            movementScript++;
+            SetMovementScript(moveScrId, movementScript);
         }
     }
 }

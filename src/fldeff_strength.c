@@ -1,41 +1,39 @@
 #include "global.h"
 #include "braille_puzzles.h"
+#include "event_data.h"
+#include "event_scripts.h"
 #include "field_effect.h"
+#include "fldeff.h"
+#include "overworld.h"
 #include "party_menu.h"
 #include "pokemon.h"
-#include "pokemon_menu.h"
-#include "fldeff.h"
 #include "script.h"
+#include "string_util.h"
 #include "task.h"
-#include "text.h"
-#include "constants/field_effects.h"
 #include "constants/event_objects.h"
+#include "constants/field_effects.h"
 
+// static functions
 static void FieldCallback_Strength(void);
-static void HandleFieldEffectStart(void);
+static void SetUpPuzzleEffectRegirock(void);
 static void StartStrengthFieldEffect(void);
 
-extern u8 gLastFieldPokeMenuOpened;
-extern u16 gSpecialVar_Result;
-extern void (*gFieldCallback)(void);
-extern void (*gPostMenuFieldCallback)(void);
-
-extern u8 S_UseStrength[];
-
-
+// text
 bool8 SetUpFieldMove_Strength(void)
 {
-    if (ShouldDoBrailleStrengthEffect())
+    // In Ruby and Sapphire, Regirock's tomb is opened by using Strength. In Emerald,
+    // it is opened by using Rock Smash.
+    if (ShouldDoBrailleRegirockEffect())
     {
-        gSpecialVar_Result = gLastFieldPokeMenuOpened;
+        gSpecialVar_Result = gMonMenuSelection;
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
-        gPostMenuFieldCallback = HandleFieldEffectStart;
+        gPostMenuFieldCallback = SetUpPuzzleEffectRegirock;
     }
     else
     {
         if (CheckObjectGraphicsInFrontOfPlayer(OBJ_EVENT_GFX_PUSHABLE_BOULDER) != TRUE)
-            return 0;
-        gSpecialVar_Result = gLastFieldPokeMenuOpened;
+            return FALSE;
+        gSpecialVar_Result = gMonMenuSelection;
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_Strength;
     }
@@ -45,20 +43,19 @@ bool8 SetUpFieldMove_Strength(void)
 
 static void FieldCallback_Strength(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
-    ScriptContext_SetupScript(S_UseStrength);
+    gFieldEffectArguments[0] = gMonMenuSelection;
+    ScriptContext_SetupScript(EventScript_UseStrength);
 }
 
-static void HandleFieldEffectStart(void)
+static void SetUpPuzzleEffectRegirock(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
+    gFieldEffectArguments[0] = gMonMenuSelection;
     FieldEffectStart(FLDEFF_USE_STRENGTH);
 }
 
 bool8 FldEff_UseStrength(void)
 {
-    u8 taskId = oei_task_add();
-
+    u8 taskId = CreateFieldMoveTask();
     gTasks[taskId].data[8] = (u32)StartStrengthFieldEffect >> 16;
     gTasks[taskId].data[9] = (u32)StartStrengthFieldEffect;
     GetMonNickname(&gPlayerParty[gFieldEffectArguments[0]], gStringVar1);
@@ -67,13 +64,14 @@ bool8 FldEff_UseStrength(void)
 
 static void StartStrengthFieldEffect(void)
 {
-    if (ShouldDoBrailleStrengthEffect())
+    if (ShouldDoBrailleRegirockEffect())
     {
-        DoBrailleStrengthEffect();
+        DoBrailleRegirockEffect();
     }
     else
     {
-        FieldEffectActiveListRemove(40);
+        // Resume EventScript_UseStrength or EventScript_StrengthBoulder after waitstate.
+        FieldEffectActiveListRemove(FLDEFF_USE_STRENGTH);
         ScriptContext_Enable();
     }
 }

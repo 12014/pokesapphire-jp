@@ -1,4 +1,4 @@
-gText_NurseJoy_Welcome:: @ 81A0A7D
+gText_WouldYouLikeToRestYourPkmn::
 	.string "おつかれさまです！\n"
 	.string "ポケモン　センター　です\p"
 	.string "ここでは　ポケモンの\n"
@@ -6,23 +6,23 @@ gText_NurseJoy_Welcome:: @ 81A0A7D
 	.string "あなたの　ポケモンを\n"
 	.string "やすませて　あげますか？$"
 
-gText_NurseJoy_WeHopeToSeeYouAgain:: @ 81A0AFA
+gText_WeHopeToSeeYouAgain::
 	.string "またの\n"
 	.string "ごりようを　おまち　してます！$"
 
-gText_NurseJoy_ThankYouForWaiting:: @ 81A0B14
+gText_RestoredPkmnToFullHealth::
 	.string "おまちどおさま！\p"
 	.string "おあずかり　した　ポケモンは\n"
 	.string "みんな　げんきに　なりましたよ！$"
 
-sPkmnCenterNurseData001: @ 81A0B57
+Text_CableClubTradeCenterWelcome:
 	.string "ポケモン　つうしん　クラブ\p"
 	.string "トレードセンターに　ようこそ！$"
 
-sPkmnCenterNurseData002: @ 81A0B87
+Text_CableClubColosseumWelcome:
 	.string "ポケモン　つうしん　クラブ\p"
 	.string "コロシアムに　ようこそ！$"
 
-sPkmnCenterNurseData003: @ 81A0BB4
+Text_CableClubTimeCapsuleWelcome:
 	.string "ポケモン　つうしん　クラブ\p"
 	.string "タイムカプセルに　ようこそ！$"

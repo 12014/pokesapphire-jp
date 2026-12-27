@@ -1,8 +1,10 @@
 #include "global.h"
-#include "field_camera.h"
 #include "berry.h"
+#include "bike.h"
+#include "field_camera.h"
 #include "field_player_avatar.h"
 #include "fieldmap.h"
+#include "event_object_movement.h"
 #include "rotating_gate.h"
 #include "sprite.h"
 #include "text.h"
@@ -18,28 +20,27 @@ struct FieldCameraOffset
     bool8 copyBGToVRAM;
 };
 
-static struct FieldCameraOffset sFieldCameraOffset;
-static u16 sHorizontalCameraPan;
-static s16 sVerticalCameraPan;
-static u8 sBikeCameraPanFlag;
-static void (*sFieldCameraPanningCallback)(void);
-
-struct FieldCamera gFieldCamera;
-u16 gTotalCameraPixelOffsetY;
-u16 gTotalCameraPixelOffsetX;
-
-static void RedrawMapSliceNorth(struct FieldCameraOffset*, const struct MapLayout*);
-static void RedrawMapSliceSouth(struct FieldCameraOffset*, const struct MapLayout*);
-static void RedrawMapSliceEast(struct FieldCameraOffset*, const struct MapLayout*);
-static void RedrawMapSliceWest(struct FieldCameraOffset*, const struct MapLayout*);
-static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset*, s32, s32);
-
-static void DrawWholeMapViewInternal(int x, int y, const struct MapLayout*);
-static void DrawMetatileAt(const struct MapLayout*, u16, int, int);
-static void DrawMetatile(s32, const u16*, u16);
+static void RedrawMapSliceNorth(struct FieldCameraOffset *, const struct MapLayout *);
+static void RedrawMapSliceSouth(struct FieldCameraOffset *, const struct MapLayout *);
+static void RedrawMapSliceEast(struct FieldCameraOffset *, const struct MapLayout *);
+static void RedrawMapSliceWest(struct FieldCameraOffset *, const struct MapLayout *);
+static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *, s32, s32);
+static void DrawWholeMapViewInternal(int x, int y, const struct MapLayout *);
+static void DrawMetatileAt(const struct MapLayout *, u16, int, int);
+static void DrawMetatile(s32, const u16 *, u16);
 static void CameraPanningCB_PanAhead(void);
 
-static void move_tilemap_camera_to_upper_left_corner_(struct FieldCameraOffset *cameraOffset)
+static struct FieldCameraOffset sFieldCameraOffset;
+static s16 sHorizontalCameraPan;
+static s16 sVerticalCameraPan;
+static bool8 sBikeCameraPanFlag;
+static void (*sFieldCameraPanningCallback)(void);
+
+COMMON_DATA struct CameraObject gFieldCamera = {0};
+COMMON_DATA u16 gTotalCameraPixelOffsetY = 0;
+COMMON_DATA u16 gTotalCameraPixelOffsetX = 0;
+
+static void ResetCameraOffset(struct FieldCameraOffset *cameraOffset)
 {
     cameraOffset->xTileOffset = 0;
     cameraOffset->yTileOffset = 0;
@@ -48,26 +49,26 @@ static void move_tilemap_camera_to_upper_left_corner_(struct FieldCameraOffset *
     cameraOffset->copyBGToVRAM = TRUE;
 }
 
-static void tilemap_move_something(struct FieldCameraOffset *cameraOffset, u32 b, u32 c)
+static void AddCameraTileOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
 {
-    cameraOffset->xTileOffset += b;
+    cameraOffset->xTileOffset += xOffset;
     cameraOffset->xTileOffset %= 32;
-    cameraOffset->yTileOffset += c;
+    cameraOffset->yTileOffset += yOffset;
     cameraOffset->yTileOffset %= 32;
 }
 
-static void coords8_add(struct FieldCameraOffset *cameraOffset, u32 b, u32 c)
+static void AddCameraPixelOffset(struct FieldCameraOffset *cameraOffset, u32 xOffset, u32 yOffset)
 {
-    cameraOffset->xPixelOffset += b;
-    cameraOffset->yPixelOffset += c;
+    cameraOffset->xPixelOffset += xOffset;
+    cameraOffset->yPixelOffset += yOffset;
 }
 
-void move_tilemap_camera_to_upper_left_corner(void)
+void ResetFieldCamera(void)
 {
-    move_tilemap_camera_to_upper_left_corner_(&sFieldCameraOffset);
-    CpuFill16(0, gBGTilemapBuffers[2], 0x800);
-    CpuFill16(0, gBGTilemapBuffers[1], 0x800);
-    CpuFill16(0x3014, gBGTilemapBuffers[3], 0x800);
+    ResetCameraOffset(&sFieldCameraOffset);
+    CpuFill16(0, gBGTilemapBuffers[2], BG_SCREEN_SIZE);
+    CpuFill16(0, gBGTilemapBuffers[1], BG_SCREEN_SIZE);
+    CpuFill16(0x3014, gBGTilemapBuffers[3], BG_SCREEN_SIZE);
 }
 
 void FieldUpdateBgTilemapScroll(void)
@@ -81,17 +82,17 @@ void FieldUpdateBgTilemapScroll(void)
 
     if (sFieldCameraOffset.copyBGToVRAM)
     {
-        DmaCopy16(3, gBGTilemapBuffers[1], (void *)(VRAM + 0xE800), 0x800);
-        DmaCopy16(3, gBGTilemapBuffers[2], (void *)(VRAM + 0xE000), 0x800);
-        DmaCopy16(3, gBGTilemapBuffers[3], (void *)(VRAM + 0xF000), 0x800);
+        DmaCopy16(3, gBGTilemapBuffers[1], BG_SCREEN_ADDR(29), BG_SCREEN_SIZE);
+        DmaCopy16(3, gBGTilemapBuffers[2], BG_SCREEN_ADDR(28), BG_SCREEN_SIZE);
+        DmaCopy16(3, gBGTilemapBuffers[3], BG_SCREEN_ADDR(30), BG_SCREEN_SIZE);
         sFieldCameraOffset.copyBGToVRAM = FALSE;
     }
 }
 
-void GetCameraOffsetWithPan(u16 *a, u16 *b)
+void GetCameraOffsetWithPan(s16 *x, s16 *y)
 {
-    *a = sFieldCameraOffset.xPixelOffset + sHorizontalCameraPan;
-    *b = sFieldCameraOffset.yPixelOffset + sVerticalCameraPan + 8;
+    *x = sFieldCameraOffset.xPixelOffset + sHorizontalCameraPan;
+    *y = sFieldCameraOffset.yPixelOffset + sVerticalCameraPan + 8;
 }
 
 void DrawWholeMapView(void)
@@ -104,21 +105,21 @@ static void DrawWholeMapViewInternal(int x, int y, const struct MapLayout *mapLa
 {
     u8 i;
     u8 j;
-    u32 r6;
-    u8 temp;
+    u32 rowOffset;
+    u8 tileOffset;
 
     for (i = 0; i < 32; i += 2)
     {
-        temp = sFieldCameraOffset.yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        r6 = temp * 32;
+        tileOffset = sFieldCameraOffset.yTileOffset + i;
+        if (tileOffset >= 32)
+            tileOffset -= 32;
+        rowOffset = tileOffset * 32;
         for (j = 0; j < 32; j += 2)
         {
-            temp = sFieldCameraOffset.xTileOffset + j;
-            if (temp >= 32)
-                temp -= 32;
-            DrawMetatileAt(mapLayout, r6 + temp, x + j / 2, y + i / 2);
+            tileOffset = sFieldCameraOffset.xTileOffset + j;
+            if (tileOffset >= 32)
+                tileOffset -= 32;
+            DrawMetatileAt(mapLayout, rowOffset + tileOffset, x + j / 2, y + i / 2);
         }
     }
 }
@@ -141,66 +142,66 @@ static void RedrawMapSlicesForCameraUpdate(struct FieldCameraOffset *cameraOffse
 static void RedrawMapSliceNorth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r7;
+    u8 tileOffset;
+    u32 rowOffset;
 
-    temp = cameraOffset->yTileOffset + 28;
-    if (temp >= 32)
-        temp -= 32;
-    r7 = temp * 32;
+    tileOffset = cameraOffset->yTileOffset + 28;
+    if (tileOffset >= 32)
+        tileOffset -= 32;
+    rowOffset = tileOffset * 32;
     for (i = 0; i < 32; i += 2)
     {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlock1.pos.x + i / 2, gSaveBlock1.pos.y + 14);
+        tileOffset = cameraOffset->xTileOffset + i;
+        if (tileOffset >= 32)
+            tileOffset -= 32;
+        DrawMetatileAt(mapLayout, rowOffset + tileOffset, gSaveBlock1.pos.x + i / 2, gSaveBlock1.pos.y + 14);
     }
 }
 
 static void RedrawMapSliceSouth(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r7 = cameraOffset->yTileOffset * 32;
+    u8 tileOffset;
+    u32 rowOffset = cameraOffset->yTileOffset * 32;
 
     for (i = 0; i < 32; i += 2)
     {
-        temp = cameraOffset->xTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, r7 + temp, gSaveBlock1.pos.x + i / 2, gSaveBlock1.pos.y);
+        tileOffset = cameraOffset->xTileOffset + i;
+        if (tileOffset >= 32)
+            tileOffset -= 32;
+        DrawMetatileAt(mapLayout, rowOffset + tileOffset, gSaveBlock1.pos.x + i / 2, gSaveBlock1.pos.y);
     }
 }
 
 static void RedrawMapSliceEast(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u32 r6 = cameraOffset->xTileOffset;
+    u8 tileOffset;
+    u32 columnOffset = cameraOffset->xTileOffset;
 
     for (i = 0; i < 32; i += 2)
     {
-        temp = cameraOffset->yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, temp * 32 + r6, gSaveBlock1.pos.x, gSaveBlock1.pos.y + i / 2);
+        tileOffset = cameraOffset->yTileOffset + i;
+        if (tileOffset >= 32)
+            tileOffset -= 32;
+        DrawMetatileAt(mapLayout, tileOffset * 32 + columnOffset, gSaveBlock1.pos.x, gSaveBlock1.pos.y + i / 2);
     }
 }
 
 static void RedrawMapSliceWest(struct FieldCameraOffset *cameraOffset, const struct MapLayout *mapLayout)
 {
     u8 i;
-    u8 temp;
-    u8 r5 = cameraOffset->xTileOffset + 28;
+    u8 tileOffset;
+    u8 columnOffset = cameraOffset->xTileOffset + 28;
 
-    if (r5 >= 32)
-        r5 -= 32;
+    if (columnOffset >= 32)
+        columnOffset -= 32;
     for (i = 0; i < 32; i += 2)
     {
-        temp = cameraOffset->yTileOffset + i;
-        if (temp >= 32)
-            temp -= 32;
-        DrawMetatileAt(mapLayout, temp * 32 + r5, gSaveBlock1.pos.x + 14, gSaveBlock1.pos.y + i / 2);
+        tileOffset = cameraOffset->yTileOffset + i;
+        if (tileOffset >= 32)
+            tileOffset -= 32;
+        DrawMetatileAt(mapLayout, tileOffset * 32 + columnOffset, gSaveBlock1.pos.x + 14, gSaveBlock1.pos.y + i / 2);
     }
 }
 
@@ -215,25 +216,24 @@ void CurrentMapDrawMetatileAt(int x, int y)
     }
 }
 
-void DrawDoorMetatileAt(int x, int y, u16 *arr)
+void DrawDoorMetatileAt(int x, int y, u16 *tiles)
 {
     int offset = MapPosToBgTilemapOffset(&sFieldCameraOffset, x, y);
 
     if (offset >= 0)
     {
-        DrawMetatile(1, arr, offset);
+        DrawMetatile(METATILE_LAYER_TYPE_COVERED, tiles, offset);
         sFieldCameraOffset.copyBGToVRAM = TRUE;
     }
 }
 
 static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x, int y)
 {
-    const u16 *metatiles;
     u16 metatileId = MapGridGetMetatileIdAt(x, y);
+    const u16 *metatiles;
 
     if (metatileId > NUM_METATILES_TOTAL)
         metatileId = 0;
-
     if (metatileId < NUM_METATILES_IN_PRIMARY)
     {
         metatiles = mapLayout->primaryTileset->metatiles;
@@ -243,20 +243,19 @@ static void DrawMetatileAt(const struct MapLayout *mapLayout, u16 offset, int x,
         metatiles = mapLayout->secondaryTileset->metatiles;
         metatileId -= NUM_METATILES_IN_PRIMARY;
     }
-
-    DrawMetatile(MapGridGetMetatileLayerTypeAt(x, y), metatiles + metatileId * 8, offset);
+    DrawMetatile(MapGridGetMetatileLayerTypeAt(x, y), metatiles + metatileId * NUM_TILES_PER_METATILE, offset);
 }
 
-static void DrawMetatile(s32 metatileLayerType, const u16 *metatiles, u16 offset)
+static void DrawMetatile(s32 metatileLayerType, const u16 *tiles, u16 offset)
 {
     switch (metatileLayerType)
     {
-    case 2: // LAYER_TYPE_
+    case METATILE_LAYER_TYPE_SPLIT:
         // Draw metatile's bottom layer to the bottom background layer.
-        gBGTilemapBuffers[3][offset] = metatiles[0];
-        gBGTilemapBuffers[3][offset + 1] = metatiles[1];
-        gBGTilemapBuffers[3][offset + 0x20] = metatiles[2];
-        gBGTilemapBuffers[3][offset + 0x21] = metatiles[3];
+        gBGTilemapBuffers[3][offset] = tiles[0];
+        gBGTilemapBuffers[3][offset + 1] = tiles[1];
+        gBGTilemapBuffers[3][offset + 0x20] = tiles[2];
+        gBGTilemapBuffers[3][offset + 0x21] = tiles[3];
 
         // Draw transparent tiles to the middle background layer.
         gBGTilemapBuffers[2][offset] = 0;
@@ -265,23 +264,23 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *metatiles, u16 offset
         gBGTilemapBuffers[2][offset + 0x21] = 0;
 
         // Draw metatile's top layer to the top background layer.
-        gBGTilemapBuffers[1][offset] = metatiles[4];
-        gBGTilemapBuffers[1][offset + 1] = metatiles[5];
-        gBGTilemapBuffers[1][offset + 0x20] = metatiles[6];
-        gBGTilemapBuffers[1][offset + 0x21] = metatiles[7];
+        gBGTilemapBuffers[1][offset] = tiles[4];
+        gBGTilemapBuffers[1][offset + 1] = tiles[5];
+        gBGTilemapBuffers[1][offset + 0x20] = tiles[6];
+        gBGTilemapBuffers[1][offset + 0x21] = tiles[7];
         break;
-    case 1: // LAYER_TYPE_COVERED_BY_OBJECTS
+    case METATILE_LAYER_TYPE_COVERED:
         // Draw metatile's bottom layer to the bottom background layer.
-        gBGTilemapBuffers[3][offset] = metatiles[0];
-        gBGTilemapBuffers[3][offset + 1] = metatiles[1];
-        gBGTilemapBuffers[3][offset + 0x20] = metatiles[2];
-        gBGTilemapBuffers[3][offset + 0x21] = metatiles[3];
+        gBGTilemapBuffers[3][offset] = tiles[0];
+        gBGTilemapBuffers[3][offset + 1] = tiles[1];
+        gBGTilemapBuffers[3][offset + 0x20] = tiles[2];
+        gBGTilemapBuffers[3][offset + 0x21] = tiles[3];
 
         // Draw metatile's top layer to the middle background layer.
-        gBGTilemapBuffers[2][offset] = metatiles[4];
-        gBGTilemapBuffers[2][offset + 1] = metatiles[5];
-        gBGTilemapBuffers[2][offset + 0x20] = metatiles[6];
-        gBGTilemapBuffers[2][offset + 0x21] = metatiles[7];
+        gBGTilemapBuffers[2][offset] = tiles[4];
+        gBGTilemapBuffers[2][offset + 1] = tiles[5];
+        gBGTilemapBuffers[2][offset + 0x20] = tiles[6];
+        gBGTilemapBuffers[2][offset + 0x21] = tiles[7];
 
         // Draw transparent tiles to the top background layer.
         gBGTilemapBuffers[1][offset] = 0;
@@ -289,7 +288,7 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *metatiles, u16 offset
         gBGTilemapBuffers[1][offset + 0x20] = 0;
         gBGTilemapBuffers[1][offset + 0x21] = 0;
         break;
-    case 0: // LAYER_TYPE_NORMAL
+    case METATILE_LAYER_TYPE_NORMAL:
         // Draw garbage to the bottom background layer.
         gBGTilemapBuffers[3][offset] = 0x3014;
         gBGTilemapBuffers[3][offset + 1] = 0x3014;
@@ -297,16 +296,16 @@ static void DrawMetatile(s32 metatileLayerType, const u16 *metatiles, u16 offset
         gBGTilemapBuffers[3][offset + 0x21] = 0x3014;
 
         // Draw metatile's bottom layer to the middle background layer.
-        gBGTilemapBuffers[2][offset] = metatiles[0];
-        gBGTilemapBuffers[2][offset + 1] = metatiles[1];
-        gBGTilemapBuffers[2][offset + 0x20] = metatiles[2];
-        gBGTilemapBuffers[2][offset + 0x21] = metatiles[3];
+        gBGTilemapBuffers[2][offset] = tiles[0];
+        gBGTilemapBuffers[2][offset + 1] = tiles[1];
+        gBGTilemapBuffers[2][offset + 0x20] = tiles[2];
+        gBGTilemapBuffers[2][offset + 0x21] = tiles[3];
 
         // Draw metatile's top layer to the top background layer, which covers object event sprites.
-        gBGTilemapBuffers[1][offset] = metatiles[4];
-        gBGTilemapBuffers[1][offset + 1] = metatiles[5];
-        gBGTilemapBuffers[1][offset + 0x20] = metatiles[6];
-        gBGTilemapBuffers[1][offset + 0x21] = metatiles[7];
+        gBGTilemapBuffers[1][offset] = tiles[4];
+        gBGTilemapBuffers[1][offset + 1] = tiles[5];
+        gBGTilemapBuffers[1][offset + 0x20] = tiles[6];
+        gBGTilemapBuffers[1][offset + 0x21] = tiles[7];
         break;
     }
 }
@@ -331,12 +330,12 @@ static s32 MapPosToBgTilemapOffset(struct FieldCameraOffset *cameraOffset, s32 x
     return y * 32 + x;
 }
 
-static void CameraUpdateCallback(struct FieldCamera *fieldCamera)
+static void CameraUpdateCallback(struct CameraObject *fieldCamera)
 {
-    if (fieldCamera->trackedSpriteId != 0)
+    if (fieldCamera->spriteId != 0)
     {
-        fieldCamera->movementSpeedX = gSprites[fieldCamera->trackedSpriteId].data[2];
-        fieldCamera->movementSpeedY = gSprites[fieldCamera->trackedSpriteId].data[3];
+        fieldCamera->movementSpeedX = gSprites[fieldCamera->spriteId].sCamera_MoveX;
+        fieldCamera->movementSpeedY = gSprites[fieldCamera->spriteId].sCamera_MoveY;
     }
 }
 
@@ -346,16 +345,15 @@ void ResetCameraUpdateInfo(void)
     gFieldCamera.movementSpeedY = 0;
     gFieldCamera.curMovementOffsetX = 0;
     gFieldCamera.curMovementOffsetY = 0;
-    gFieldCamera.trackedSpriteId = 0;
+    gFieldCamera.spriteId = 0;
     gFieldCamera.callback = NULL;
 }
 
 u32 InitCameraUpdateCallback(u8 trackedSpriteId)
 {
-    if (gFieldCamera.trackedSpriteId != 0)
-        DestroySprite(&gSprites[gFieldCamera.trackedSpriteId]);
-
-    gFieldCamera.trackedSpriteId = AddCameraObject(trackedSpriteId);
+    if (gFieldCamera.spriteId != 0)
+        DestroySprite(&gSprites[gFieldCamera.spriteId]);
+    gFieldCamera.spriteId = AddCameraObject(trackedSpriteId);
     gFieldCamera.callback = CameraUpdateCallback;
     return 0;
 }
@@ -409,26 +407,26 @@ void CameraUpdate(void)
     }
 
     gFieldCamera.curMovementOffsetX += movementSpeedX;
-    gFieldCamera.curMovementOffsetX = gFieldCamera.curMovementOffsetX - 16 * (gFieldCamera.curMovementOffsetX / 16);
+    gFieldCamera.curMovementOffsetX %= 16;
     gFieldCamera.curMovementOffsetY += movementSpeedY;
-    gFieldCamera.curMovementOffsetY = gFieldCamera.curMovementOffsetY - 16 * (gFieldCamera.curMovementOffsetY / 16);
+    gFieldCamera.curMovementOffsetY %= 16;
 
     if (deltaX != 0 || deltaY != 0)
     {
         CameraMove(deltaX, deltaY);
         UpdateObjectEventsForCameraUpdate(deltaX, deltaY);
         RotatingGatePuzzleCameraUpdate(deltaX, deltaY);
-        ResetBerryTreeSparkleFlags();
-        tilemap_move_something(&sFieldCameraOffset, deltaX * 2, deltaY * 2);
+        SetBerryTreesSeen();
+        AddCameraTileOffset(&sFieldCameraOffset, deltaX * 2, deltaY * 2);
         RedrawMapSlicesForCameraUpdate(&sFieldCameraOffset, deltaX * 2, deltaY * 2);
     }
 
-    coords8_add(&sFieldCameraOffset, movementSpeedX, movementSpeedY);
+    AddCameraPixelOffset(&sFieldCameraOffset, movementSpeedX, movementSpeedY);
     gTotalCameraPixelOffsetX -= movementSpeedX;
     gTotalCameraPixelOffsetY -= movementSpeedY;
 }
 
-void MoveCameraAndRedrawMap(int deltaX, int deltaY)
+void MoveCameraAndRedrawMap(int deltaX, int deltaY) //unused
 {
     CameraMove(deltaX, deltaY);
     UpdateObjectEventsForCameraUpdate(deltaX, deltaY);
@@ -442,16 +440,16 @@ void SetCameraPanningCallback(void (*callback)(void))
     sFieldCameraPanningCallback = callback;
 }
 
-void SetCameraPanning(s16 a, s16 b)
+void SetCameraPanning(s16 horizontal, s16 vertical)
 {
-    sHorizontalCameraPan = a;
-    sVerticalCameraPan = b + 32;
+    sHorizontalCameraPan = horizontal;
+    sVerticalCameraPan = vertical + 32;
 }
 
 void InstallCameraPanAheadCallback(void)
 {
     sFieldCameraPanningCallback = CameraPanningCB_PanAhead;
-    sBikeCameraPanFlag = 0;
+    sBikeCameraPanFlag = FALSE;
     sHorizontalCameraPan = 0;
     sVerticalCameraPan = 32;
 }
@@ -475,25 +473,25 @@ static void CameraPanningCB_PanAhead(void)
     }
     else
     {
-        // this code is never reached.
+        // this code is never reached
         if (gPlayerAvatar.tileTransitionState == T_TILE_TRANSITION)
         {
             sBikeCameraPanFlag ^= 1;
-            if (sBikeCameraPanFlag == 0)
+            if (sBikeCameraPanFlag == FALSE)
                 return;
         }
         else
         {
-            sBikeCameraPanFlag = 0;
+            sBikeCameraPanFlag = FALSE;
         }
 
         var = GetPlayerMovementDirection();
-        if (var == 2)
+        if (var == DIR_NORTH)
         {
             if (sVerticalCameraPan > -8)
                 sVerticalCameraPan -= 2;
         }
-        else if (var == 1)
+        else if (var == DIR_SOUTH)
         {
             if (sVerticalCameraPan < 72)
                 sVerticalCameraPan += 2;

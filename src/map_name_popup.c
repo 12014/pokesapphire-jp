@@ -1,123 +1,147 @@
 #include "global.h"
-#include "map_name_popup.h"
 #include "event_data.h"
-#include "item_menu.h"
 #include "menu.h"
+#include "map_name_popup.h"
 #include "region_map.h"
 #include "string_util.h"
 #include "task.h"
+#include "constants/region_map_sections.h"
 
-#define sTaskId gBagPromptState.taskId
+// static functions
+static void Task_MapNamePopUpWindow(u8 taskId);
+static void ShowMapNamePopUpWindow(void);
 
-static void Task_MapNamePopup(u8);
-static void DrawMapNamePopup(void);
+// EWRAM
+static EWRAM_DATA u8 sPopupTaskId = 0;
 
-bool8 ShowMapNamePopupFromMenu(void)
+static bool8 UNUSED StartMenu_ShowMapNamePopup(void)
 {
     CloseMenu();
     ShowMapNamePopup();
-    return 1;
+    return TRUE;
 }
+
+// States and data defines for Task_MapNamePopUpWindow
+enum {
+    STATE_SLIDE_IN,
+    STATE_WAIT,
+    STATE_SLIDE_OUT,
+    STATE_ERASE = 4,
+};
+
+#define POPUP_OFFSCREEN_Y  32
+#define POPUP_SLIDE_SPEED  2
+
+#define tState         data[0]
+#define tOnscreenTimer data[1]
+#define tYOffset       data[2]
+#define tIncomingPopUp data[3]
 
 void ShowMapNamePopup(void)
 {
     if (FlagGet(FLAG_HIDE_MAP_NAME_POPUP) != TRUE)
     {
-        if (!FuncIsActiveTask(Task_MapNamePopup))
+        if (!FuncIsActiveTask(Task_MapNamePopUpWindow))
         {
-            sTaskId = CreateTask(Task_MapNamePopup, 90);
-            REG_BG0VOFS = 32;
-            DrawMapNamePopup();
-            gTasks[sTaskId].data[0] = 0;
-            gTasks[sTaskId].data[2] = 32;
+            // New pop up window
+            sPopupTaskId = CreateTask(Task_MapNamePopUpWindow, 90);
+            REG_BG0VOFS = POPUP_OFFSCREEN_Y;
+            ShowMapNamePopUpWindow();
+            gTasks[sPopupTaskId].tState = STATE_SLIDE_IN;
+            gTasks[sPopupTaskId].tYOffset = POPUP_OFFSCREEN_Y;
         }
         else
         {
-            if (gTasks[sTaskId].data[0] != 2)
-                gTasks[sTaskId].data[0] = 2;
-            gTasks[sTaskId].data[3] = 1;
+            // There's already a pop up window running.
+            // Hurry the old pop up offscreen so the new one can appear.
+            if (gTasks[sPopupTaskId].tState != STATE_SLIDE_OUT)
+                gTasks[sPopupTaskId].tState = STATE_SLIDE_OUT;
+            gTasks[sPopupTaskId].tIncomingPopUp = TRUE;
         }
     }
 }
 
-void Task_MapNamePopup(u8 taskId)
+static void Task_MapNamePopUpWindow(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
-    case 0:
-        task->data[2] -= 2;
-        if (task->data[2] <= 0 )
+    case STATE_SLIDE_IN:
+        // Slide the window onscreen.
+        task->tYOffset -= POPUP_SLIDE_SPEED;
+        if (task->tYOffset <= 0 )
         {
-            task->data[0] = 1;
-            gTasks[sTaskId].data[1] = 0;
+            task->tState = STATE_WAIT;
+            gTasks[sPopupTaskId].tOnscreenTimer = 0;
         }
         break;
-    case 1:
-        task->data[1]++;
-        if (task->data[1] > 120 )
+    case STATE_WAIT:
+        // Wait while the window is fully onscreen.
+        if (++task->tOnscreenTimer > 120)
         {
-            task->data[1] = 0;
-            task->data[0] = 2;
+            task->tOnscreenTimer = 0;
+            task->tState = STATE_SLIDE_OUT;
         }
         break;
-    case 2:
-        task->data[2] += 2;
-        if (task->data[2] > 31)
+    case STATE_SLIDE_OUT:
+        // Slide the window offscreen.
+        task->tYOffset += POPUP_SLIDE_SPEED;
+        if (task->tYOffset >= POPUP_OFFSCREEN_Y)
         {
-            if (task->data[3])
+            if (task->tIncomingPopUp)
             {
-                DrawMapNamePopup();
-                task->data[0] = 0;
-                task->data[3] = 0;
+                // Draw the incoming pop up before sliding it onscreen.
+                ShowMapNamePopUpWindow();
+                task->tState = STATE_SLIDE_IN;
+                task->tIncomingPopUp = FALSE;
             }
             else
             {
-                task->data[0] = 4;
+                task->tState = STATE_ERASE;
                 return;
             }
         }
         break;
-    case 4:
-        HideMapNamePopup();
+    case STATE_ERASE:
+        HideMapNamePopUpWindow();
         return;
     }
 
-    REG_BG0VOFS = task->data[2];
+    REG_BG0VOFS = task->tYOffset;
 }
 
-void HideMapNamePopup(void)
+void HideMapNamePopUpWindow(void)
 {
-    if (FuncIsActiveTask(Task_MapNamePopup))
+    if (FuncIsActiveTask(Task_MapNamePopUpWindow))
     {
         Menu_LoadStdFrameGraphics();
         Menu_EraseWindowRect(0, 0, 11, 3);
         REG_BG0VOFS = 0;
-        DestroyTask(sTaskId);
+        DestroyTask(sPopupTaskId);
     }
 }
 
-void DrawMapNamePopup(void)
+static void ShowMapNamePopUpWindow(void)
 {
-    u8 name[20];
+    u8 mapDisplayHeader[20];
     u16 length;
     u16 xOffset;
 
-    GetMapSectionName(name, gMapHeader.regionMapSectionId, 0);
+    GetMapName(mapDisplayHeader, gMapHeader.regionMapSectionId, 0);
     Menu_LoadStdFrameGraphicsOverrideStyle(0);
     Menu_DrawStdWindowFrame(0, 0, 11, 3);
-    if (gMapHeader.regionMapSectionId != 66)
+    if (gMapHeader.regionMapSectionId != MAPSEC_EVIL_TEAM_HIDEOUT)
     {
-        length = StringLength(name);
+        length = StringLength(mapDisplayHeader);
         xOffset = (10 - length) / 2;
-        GetMapSectionName(name + xOffset, gMapHeader.regionMapSectionId, 10 - xOffset);
+        GetMapName(mapDisplayHeader + xOffset, gMapHeader.regionMapSectionId, 10 - xOffset);
         while (xOffset != 0)
-            name[--xOffset] = 0;
+            mapDisplayHeader[--xOffset] = CHAR_SPACE;
     }
     else
     {
-        GetMapSectionName(name, gMapHeader.regionMapSectionId, 0);
+        GetMapName(mapDisplayHeader, gMapHeader.regionMapSectionId, 0);
     }
-    Menu_PrintText(name, 1, 1);
+    Menu_PrintText(mapDisplayHeader, 1, 1);
 }

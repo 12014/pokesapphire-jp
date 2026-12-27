@@ -1,52 +1,50 @@
-InsideOfTruck_MapScripts:: @ 815FBFF
-	map_script MAP_SCRIPT_ON_LOAD, InsideOfTruck_MapScript1_15FC0A
-	map_script MAP_SCRIPT_ON_RESUME, InsideOfTruck_MapScript1_15FC26
+InsideOfTruck_MapScripts::
+	map_script MAP_SCRIPT_ON_LOAD, InsideOfTruck_OnLoad
+	map_script MAP_SCRIPT_ON_RESUME, InsideOfTruck_OnResume
 	.byte 0
 
-InsideOfTruck_MapScript1_15FC0A:: @ 815FC0A
-	setmetatile 4, 1, METATILE_InsideOfTruck_ExitLight_Top, 0
-	setmetatile 4, 2, METATILE_InsideOfTruck_ExitLight_Mid, 0
-	setmetatile 4, 3, METATILE_InsideOfTruck_ExitLight_Bottom, 0
+InsideOfTruck_OnLoad:
+	setmetatile 4, 1, METATILE_InsideOfTruck_ExitLight_Top, FALSE
+	setmetatile 4, 2, METATILE_InsideOfTruck_ExitLight_Mid, FALSE
+	setmetatile 4, 3, METATILE_InsideOfTruck_ExitLight_Bottom, FALSE
 	end
 
-InsideOfTruck_MapScript1_15FC26:: @ 815FC26
-	setstepcallback 5
+InsideOfTruck_OnResume:
+	setstepcallback STEP_CB_TRUCK
 	end
 
-InsideOfTruck_EventScript_15FC29:: @ 815FC29
+InsideOfTruck_EventScript_SetIntroFlags::
 	lockall
 	setflag FLAG_HIDE_MAP_NAME_POPUP
 	checkplayergender
-	compare VAR_RESULT, 0
-	goto_if_eq InsideOfTruck_EventScript_15FC45
-	compare VAR_RESULT, 1
-	goto_if_eq InsideOfTruck_EventScript_15FC68
+	goto_if_eq VAR_RESULT, MALE, InsideOfTruck_EventScript_SetIntroFlagsMale
+	goto_if_eq VAR_RESULT, FEMALE, InsideOfTruck_EventScript_SetIntroFlagsFemale
 	end
 
-InsideOfTruck_EventScript_15FC45:: @ 815FC45
+InsideOfTruck_EventScript_SetIntroFlagsMale::
 	setrespawn HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F
 	setvar VAR_LITTLEROOT_INTRO_STATE, 1
-	setflag FLAG_HIDE_MAY_MOM_DOWNSTAIRS
-	setflag FLAG_HIDE_MOVING_TRUCK_MAY
-	setflag FLAG_HIDE_BRENDAN_MOM
-	setflag FLAG_HIDE_BRENDAN_UPSTAIRS
-	setvar VAR_LITTLEROOT_HOUSES_STATE_2, 1
-	setdynamicwarp MAP_LITTLEROOT_TOWN, 255, 3, 10
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_MOM
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_TRUCK
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_MOM
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_BEDROOM
+	setvar VAR_LITTLEROOT_HOUSES_STATE_BRENDAN, 1
+	setdynamicwarp MAP_LITTLEROOT_TOWN, WARP_ID_NONE, 3, 10
 	releaseall
 	end
 
-InsideOfTruck_EventScript_15FC68:: @ 815FC68
+InsideOfTruck_EventScript_SetIntroFlagsFemale::
 	setrespawn HEAL_LOCATION_LITTLEROOT_TOWN_MAYS_HOUSE_2F
 	setvar VAR_LITTLEROOT_INTRO_STATE, 2
-	setflag FLAG_HIDE_BRENDAN_MOM_DOWNSTAIRS
-	setflag FLAG_HIDE_MOVING_TRUCK_BRENDAN
-	setflag FLAG_HIDE_MAY_MOM
-	setflag FLAG_HIDE_MAY_UPSTAIRS
-	setvar VAR_LITTLEROOT_HOUSES_STATE, 1
-	setdynamicwarp MAP_LITTLEROOT_TOWN, 255, 12, 10
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_MOM
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_TRUCK
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_MOM
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_BEDROOM
+	setvar VAR_LITTLEROOT_HOUSES_STATE_MAY, 1
+	setdynamicwarp MAP_LITTLEROOT_TOWN, WARP_ID_NONE, 12, 10
 	releaseall
 	end
 
-InsideOfTruck_EventScript_15FC8B:: @ 815FC8B
-	msgbox InsideOfTruck_Text_198FAD, MSGBOX_SIGN
+InsideOfTruck_EventScript_MovingBox::
+	msgbox InsideOfTruck_Text_BoxPrintedWithMonLogo, MSGBOX_SIGN
 	end

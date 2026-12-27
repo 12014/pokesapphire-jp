@@ -1,37 +1,28 @@
 #include "global.h"
-#include "script_pokemon_util.h"
 #include "battle.h"
 #include "berry.h"
-#include "choose_party.h"
-#include "constants/items.h"
-#include "constants/species.h"
-#include "contest.h"
-#include "contest_util.h"
-#include "contest_painting.h"
 #include "data.h"
 #include "daycare.h"
-#include "debug.h"
 #include "decompress.h"
 #include "event_data.h"
-#include "ewram.h"
 #include "link.h"
 #include "load_save.h"
 #include "main.h"
 #include "menu.h"
 #include "overworld.h"
+#include "party_menu.h"
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "script_pokemon_util.h"
 #include "string_util.h"
-#include "task.h"
-#include "constants/event_objects.h"
+#include "constants/items.h"
+#include "constants/species.h"
 
-extern u8 gSelectedOrderFromParty[];
+static void CB2_ReturnFromChooseHalfParty(void);
+static void CB2_ReturnFromChooseBattleTowerParty(void);
 
-extern u16 gSpecialVar_ContestCategory;
-extern u16 gSpecialVar_ContestRank;
-
-void ScrSpecial_HealPlayerParty(void)
+void HealPlayerParty(void)
 {
     u8 i, j;
     u8 ppBonuses;
@@ -47,7 +38,7 @@ void ScrSpecial_HealPlayerParty(void)
         ppBonuses = GetMonData(&gPlayerParty[i], MON_DATA_PP_BONUSES);
 
         // restore PP.
-        for(j = 0; j < 4; j++)
+        for(j = 0; j < MAX_MON_MOVES; j++)
         {
             arg[0] = CalculatePPWithBonus(GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j), ppBonuses, j);
             SetMonData(&gPlayerParty[i], MON_DATA_PP1 + j, arg);
@@ -69,19 +60,20 @@ u8 ScriptGiveMon(u16 species, u8 level, u16 item, u32 unused1, u32 unused2, u8 u
     u8 heldItem[2];
     struct Pokemon mon;
 
-    CreateMon(&mon, species, level, 32, 0, 0, 0, 0);
+    CreateMon(&mon, species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
     heldItem[0] = item;
     heldItem[1] = item >> 8;
     SetMonData(&mon, MON_DATA_HELD_ITEM, heldItem);
     sentToPc = GiveMonToPlayer(&mon);
     nationalDexNum = SpeciesToNationalPokedexNum(species);
 
+    // Don't set Pokédex flag for MON_CANT_GIVE
     switch(sentToPc)
     {
-    case 0:
-    case 1:
-        GetSetPokedexFlag(nationalDexNum, 2);
-        GetSetPokedexFlag(nationalDexNum, 3);
+    case MON_GIVEN_TO_PARTY:
+    case MON_GIVEN_TO_PC:
+        GetSetPokedexFlag(nationalDexNum, FLAG_SET_SEEN);
+        GetSetPokedexFlag(nationalDexNum, FLAG_SET_CAUGHT);
         break;
     }
     return sentToPc;
@@ -115,24 +107,23 @@ void HasEnoughMonsForDoubleBattle(void)
     }
 }
 
-bool8 CheckPartyMonHasHeldItem(u16 item)
+static bool8 CheckPartyMonHasHeldItem(u16 item)
 {
     int i;
 
-    for(i = 0; i < 6; i++)
+    for(i = 0; i < PARTY_SIZE; i++)
     {
-        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES2);
-        if(species != SPECIES_NONE && species != SPECIES_EGG && GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM) == item)
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
+        if (species != SPECIES_NONE && species != SPECIES_EGG && GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM) == item)
             return TRUE;
     }
     return FALSE;
 }
 
-bool8 GetNameOfEnigmaBerryInPlayerParty(void)
+bool8 DoesPartyHaveEnigmaBerry(void)
 {
     bool8 hasItem = CheckPartyMonHasHeldItem(ITEM_ENIGMA_BERRY);
-
-    if(hasItem == TRUE)
+    if (hasItem == TRUE)
         GetBerryNameByBerryType(ItemIdToBerryType(ITEM_ENIGMA_BERRY), gStringVar1);
 
     return hasItem;
@@ -143,9 +134,8 @@ void CreateScriptedWildMon(u16 species, u8 level, u16 item)
     u8 heldItem[2];
 
     ZeroEnemyPartyMons();
-    CreateMon(&gEnemyParty[0], species, level, 0x20, 0, 0, 0, 0);
-
-    if(item)
+    CreateMon(&gEnemyParty[0], species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    if (item)
     {
         heldItem[0] = item;
         heldItem[1] = item >> 8;
@@ -155,77 +145,79 @@ void CreateScriptedWildMon(u16 species, u8 level, u16 item)
 
 void ScriptSetMonMoveSlot(u8 monIndex, u16 move, u8 slot)
 {
-    if(monIndex > 6)
+// A party index equal to PARTY_SIZE is one past the end of gPlayerParty.
+#ifdef BUGFIX
+    if (monIndex >= PARTY_SIZE)
+#else
+    if (monIndex > PARTY_SIZE)
+#endif
         monIndex = gPlayerPartyCount - 1;
 
     SetMonMoveSlot(&gPlayerParty[monIndex], move, slot);
 }
 
-void MainCallbackMonIndex(void)
+// Note: When control returns to the event script, gSpecialVar_Result will be
+// TRUE if the party selection was successful.
+void ChooseHalfPartyForBattle(void)
 {
-    gMain.savedCallback = MainCallbackSelectedOrderFromParty;
-    ClearPartySelectionInitialize();
+    gMain.savedCallback = CB2_ReturnFromChooseHalfParty;
+    InitChooseHalfPartyForBattle();
 }
 
-void MainCallbackSelectedOrderFromParty(void)
+static void CB2_ReturnFromChooseHalfParty(void)
 {
-    u8 var = gSelectedOrderFromParty[0];
-
-    switch(var)
+    switch (gSelectedOrderFromParty[0])
     {
     case 0:
-        gSpecialVar_Result = 0;
+        gSpecialVar_Result = FALSE;
         break;
     default:
-        gSpecialVar_Result = 1;
+        gSpecialVar_Result = TRUE;
         break;
     }
 
     SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
 
-void ChooseBattleTowerPlayerParty(void)
+void ChoosePartyForBattleTower(void)
 {
-    gMain.savedCallback = SetBattleTowerPlayerParty;
-    ClearPartySelectionUpdate();
+    gMain.savedCallback = CB2_ReturnFromChooseBattleTowerParty;
+    InitChooseBattleTowerParty();
 }
 
-void SetBattleTowerPlayerParty(void)
+static void CB2_ReturnFromChooseBattleTowerParty(void)
 {
-    u8 var = gSelectedOrderFromParty[0];
-
-    switch(var)
+    switch (gSelectedOrderFromParty[0])
     {
-    case 0: // player quit battle tower?
+    case 0: // Restore the saved party if selection was canceled.
         LoadPlayerParty();
-        gSpecialVar_Result = 0;
+        gSpecialVar_Result = FALSE;
         break;
-    default: // load battle tower.
-        ReducePlayerPartyToThree();
-        gSpecialVar_Result = 1;
+    default:
+        ReducePlayerPartyToSelectedMons();
+        gSpecialVar_Result = TRUE;
         break;
     }
 
     SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
 
-void ReducePlayerPartyToThree(void)
+void ReducePlayerPartyToSelectedMons(void)
 {
-    struct Pokemon party[3];
+    struct Pokemon party[BATTLE_TOWER_PARTY_SIZE];
     int i;
 
     CpuFill32(0, party, sizeof party);
 
-    // copy the selected pokemon according to the order.
-    for(i = 0; i < 3; i++)
-        if(gSelectedOrderFromParty[i]) // as long as the order keeps going (did the player select 1 mon? 2? 3?), do not stop
-            party[i] = gPlayerParty[gSelectedOrderFromParty[i] - 1]; // index is 0 based, not literal
+    // copy the selected Pokémon according to the order.
+    for (i = 0; i < BATTLE_TOWER_PARTY_SIZE; i++)
+        if (gSelectedOrderFromParty[i])
+            party[i] = gPlayerParty[gSelectedOrderFromParty[i] - 1]; // Selected slots are 1-based.
 
-    // delete the last 3 pokemon
     CpuFill32(0, gPlayerParty, sizeof gPlayerParty);
 
-    // overwrite the first 3 with the order copied to.
-    for(i = 0; i < 3; i++)
+    // Restore the selected party in the first three slots.
+    for (i = 0; i < BATTLE_TOWER_PARTY_SIZE; i++)
         gPlayerParty[i] = party[i];
 
     CalculatePlayerPartyCount();

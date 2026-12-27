@@ -12,6 +12,7 @@
   "connections": null,
   "object_events": [
     {
+      "local_id": "LOCALID_MAGMA_HIDEOUT_TABITHA",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 8,
       "y": 19,
@@ -21,8 +22,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MagmaHideout_B2F_EventScript_15D8E1",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "MagmaHideout_B2F_EventScript_Tabitha",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
@@ -34,10 +35,11 @@
       "movement_range_y": 4,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "MagmaHideout_B2F_EventScript_15D962",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "MagmaHideout_B2F_EventScript_Grunt4",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
+      "local_id": "LOCALID_MAGMA_HIDEOUT_SUBMARINE",
       "graphics_id": "OBJ_EVENT_GFX_SUBMARINE_SHADOW",
       "x": 12,
       "y": 20,
@@ -47,8 +49,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_SUBMARINE_SHADOW_HIDEOUT"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_B2F_SUBMARINE_SHADOW"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_2",
@@ -60,8 +62,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "MagmaHideout_B2F_EventScript_15D987",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "MagmaHideout_B2F_EventScript_Grunt6",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -73,8 +75,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MagmaHideout_B2F_EventScript_1B19E9",
-      "flag": "FLAG_ITEM_MAGMA_HIDEOUT_B2F_1"
+      "script": "MagmaHideout_B2F_EventScript_ItemNestBall",
+      "flag": "FLAG_ITEM_MAGMA_HIDEOUT_B2F_NEST_BALL"
     }
   ],
   "warp_events": [
@@ -143,7 +145,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_1",
       "var_value": "0",
-      "script": "MagmaHideout_B2F_EventScript_15D8BD"
+      "script": "MagmaHideout_B2F_EventScript_TabithaNoticePlayer"
     },
     {
       "type": "trigger",
@@ -152,7 +154,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_1",
       "var_value": "0",
-      "script": "MagmaHideout_B2F_EventScript_15D8BD"
+      "script": "MagmaHideout_B2F_EventScript_TabithaNoticePlayer"
     },
     {
       "type": "trigger",
@@ -161,7 +163,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_1",
       "var_value": "0",
-      "script": "MagmaHideout_B2F_EventScript_15D8BD"
+      "script": "MagmaHideout_B2F_EventScript_TabithaNoticePlayer"
     },
     {
       "type": "trigger",
@@ -170,7 +172,7 @@
       "elevation": 3,
       "var": "VAR_TEMP_1",
       "var_value": "0",
-      "script": "MagmaHideout_B2F_EventScript_15D8BD"
+      "script": "MagmaHideout_B2F_EventScript_TabithaNoticePlayer"
     }
   ],
   "bg_events": []

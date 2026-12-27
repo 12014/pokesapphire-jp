@@ -1,20 +1,20 @@
-Text_BootUpPC: @ 81A09EC
+Text_BootUpPC:
 	.string "{PLAYER}は\n"
 	.string "パソコンの　スイッチを　いれた！$"
 
-Text_WhichPCShouldBeAccessed:: @ 81A0A01
+gText_WhichPCShouldBeAccessed::
 	.string "どこの　パソコンに　せつぞく　して\n"
 	.string "つうしん　しますか？$"
 
-Text_AccessedSomeonesPC: @ 81A0A1E
+gText_AccessedSomeonesPC::
 	.string "だれかの　パソコンに　せつぞく　した！$"
 
-Text_StorageSystemOpened: @ 81A0A35
+gText_StorageSystemOpened::
 	.string "ポケモンの　あずかり　システムを\n"
 	.string "よびだした！$"
 
-Text_AccessedPlayersPC: @ 81A0A54
+gText_AccessedPlayersPC::
 	.string "{PLAYER}の　パソコンに　せつぞくした！$"
 
-Text_AccessedLanettesPC: @ 81A0A66
+gText_AccessedLanettesPC::
 	.string "マユミの　パソコンに　せつぞく　した！$"

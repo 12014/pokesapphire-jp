@@ -2,13 +2,13 @@
 	.byte 0
 	.endm
 
-	.macro me_checkcompat word, v1, v2, v3, v4
+	.macro me_checkcompat scriptBase, languageMask16, languageMask32, compatibilityMask, version
 	.byte 1
-	.4byte \word
-	.2byte \v1
-	.4byte \v2
-	.2byte \v3
-	.4byte \v4
+	.4byte \scriptBase
+	.2byte \languageMask16
+	.4byte \languageMask32
+	.2byte \compatibilityMask
+	.4byte \version
 	.endm
 
 	.macro me_end
@@ -57,9 +57,9 @@
 	.byte \word
 	.endm
 
-	.macro me_setrecordmixinggift unk, quantity, itemId
+	.macro me_setrecordmixinggift giftMarker, quantity, itemId
 	.byte 11
-	.byte \unk, \quantity
+	.byte \giftMarker, \quantity
 	.2byte \itemId
 	.endm
 

@@ -21,8 +21,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_1B17FB",
-      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_1"
+      "script": "MeteorFalls_1F_1R_EventScript_ItemTMIronTail",
+      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_TM_IRON_TAIL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -34,8 +34,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_1B1815",
-      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_3"
+      "script": "MeteorFalls_1F_1R_EventScript_ItemMoonStone",
+      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_MOON_STONE"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -47,8 +47,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_1B1808",
-      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_2"
+      "script": "MeteorFalls_1F_1R_EventScript_ItemFullHeal",
+      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_FULL_HEAL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -60,10 +60,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_1B1822",
-      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_4"
+      "script": "MeteorFalls_1F_1R_EventScript_ItemPPUP",
+      "flag": "FLAG_ITEM_METEOR_FALLS_1F_1R_PP_UP"
     },
     {
+      "local_id": "LOCALID_METEOR_FALLS_EVIL_GRUNT_1",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 12,
       "y": 20,
@@ -73,10 +74,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_GRUNTS_METEOR_FALLS_1F"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_EVIL_GRUNTS"
     },
     {
+      "local_id": "LOCALID_METEOR_FALLS_EVIL_GRUNT_2",
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
       "x": 14,
       "y": 21,
@@ -86,10 +88,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_GRUNTS_METEOR_FALLS_1F"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_EVIL_GRUNTS"
     },
     {
+      "local_id": "LOCALID_METEOR_FALLS_GOOD_LEADER",
       "graphics_id": "OBJ_EVENT_GFX_VAR_7",
       "x": 6,
       "y": 20,
@@ -99,10 +102,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_OTHER_TEAM_METEOR_FALLS_1F"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_GOOD_TEAM"
     },
     {
+      "local_id": "LOCALID_METEOR_FALLS_GOOD_GRUNT_1",
       "graphics_id": "OBJ_EVENT_GFX_VAR_4",
       "x": 6,
       "y": 20,
@@ -112,10 +116,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_OTHER_TEAM_METEOR_FALLS_1F"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_GOOD_TEAM"
     },
     {
+      "local_id": "LOCALID_METEOR_FALLS_GOOD_GRUNT_2",
       "graphics_id": "OBJ_EVENT_GFX_VAR_4",
       "x": 6,
       "y": 21,
@@ -125,8 +130,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_OTHER_TEAM_METEOR_FALLS_1F"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_GOOD_TEAM"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_SCIENTIST_1",
@@ -138,8 +143,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_15C656",
-      "flag": "FLAG_HIDE_PROF_COSMO_METEOR_FALLS"
+      "script": "MeteorFalls_1F_1R_EventScript_ProfCozmo",
+      "flag": "FLAG_HIDE_METEOR_FALLS_1F_1R_COZMO"
     }
   ],
   "warp_events": [
@@ -187,7 +192,7 @@
       "elevation": 4,
       "var": "VAR_METEOR_FALLS_STATE",
       "var_value": "0",
-      "script": "MeteorFalls_1F_1R_EventScript_15C49C"
+      "script": "MeteorFalls_1F_1R_EventScript_EvilTeamStealsMeteoriteScene"
     }
   ],
   "bg_events": [
@@ -205,7 +210,7 @@
       "y": 58,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "0x0"
+      "script": "NULL"
     }
   ]
 }

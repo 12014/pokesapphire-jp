@@ -1,73 +1,68 @@
-gSafariZoneData005:: @ 81C340A
+SafariZone_EventScript_OutOfBallsMidBattle::
 	setvar VAR_SAFARI_ZONE_STATE, 1
 	special ExitSafariMode
-	setwarp MAP_ROUTE121_SAFARI_ZONE_ENTRANCE, 255, 2, 5
+	setwarp MAP_ROUTE121_SAFARI_ZONE_ENTRANCE, WARP_ID_NONE, 2, 5
 	end
 
-EventScript_1C341B: @ 81C341B
+SafariZone_EventScript_Exit::
 	setvar VAR_SAFARI_ZONE_STATE, 1
 	special ExitSafariMode
-	warp MAP_ROUTE121_SAFARI_ZONE_ENTRANCE, 255, 2, 5
+	warp MAP_ROUTE121_SAFARI_ZONE_ENTRANCE, WARP_ID_NONE, 2, 5
 	waitstate
 	end
 
-gSafariZoneData006:: @ 81C342D
+SafariZone_EventScript_RetirePrompt::
 	lockall
-	msgbox sSafariZoneData001, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq EventScript_1C3443
+	msgbox SafariZone_Text_WouldYouLikeToExit, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, SafariZone_EventScript_Retire
 	releaseall
 	end
 
-EventScript_1C3443:
-	goto EventScript_1C341B
+SafariZone_EventScript_Retire::
+	goto SafariZone_EventScript_Exit
 
-gSafariZoneData007:: @ 81C3448
+SafariZone_EventScript_TimesUp::
 	lockall
 	playse SE_DING_DONG
-	message sSafariZoneData002
+	message SafariZone_Text_TimesUp
 	waitmessage
 	waitbuttonpress
 	releaseall
-	goto EventScript_1C341B
+	goto SafariZone_EventScript_Exit
 
-gSafariZoneData008:: @ 81C3459
+SafariZone_EventScript_OutOfBalls::
 	lockall
 	playse SE_DING_DONG
-	message sSafariZoneData003
+	message SafariZone_Text_OutOfBalls
 	waitmessage
 	waitbuttonpress
 	releaseall
-	goto EventScript_1C341B
+	goto SafariZone_EventScript_Exit
 
-gFieldControlAvatarData014:: @ 81C346A
+EventScript_PokeBlockFeeder::
 	lockall
-	special SafariZoneGetPokeblockNameInFeeder
-	compare VAR_RESULT, 0xFFFF
-	goto_if_ne EventScript_1C34A9
-	msgbox sSafariZoneData004, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq EventScript_1C348E
+	special GetPokeblockFeederInFront
+	goto_if_ne VAR_RESULT, 0xFFFF, SafariZone_EventScript_PokeblockPresent
+	msgbox SafariZone_Text_PlacePokeblockOnFeeder, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, SafariZone_EventScript_ChoosePokeblock
 	releaseall
 	end
 
-EventScript_1C348E:
+SafariZone_EventScript_ChoosePokeblock::
 	fadescreen FADE_TO_BLACK
 	special OpenPokeblockCaseOnFeeder
-	waitstate
-	compare VAR_RESULT, 0xFFFF
-	goto_if_ne EventScript_1C34A0
+	goto_if_ne VAR_RESULT, 0xFFFF, SafariZone_EventScript_PokeblockPlaced
 	end
 
-EventScript_1C34A0:
-	message sSafariZoneData006
+SafariZone_EventScript_PokeblockPlaced::
+	message SafariZone_Text_PokeblockWasPlaced
 	waitmessage
 	waitbuttonpress
 	releaseall
 	end
 
-EventScript_1C34A9:
-	message sSafariZoneData005
+SafariZone_EventScript_PokeblockPresent::
+	message SafariZone_Text_PokeblockStillHere
 	waitmessage
 	waitbuttonpress
 	releaseall

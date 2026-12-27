@@ -1,10 +1,9 @@
-LilycoveCity_MoveDeletersHouse_MapScripts:: @ 8159AAD
+LilycoveCity_MoveDeletersHouse_MapScripts::
 	.byte 0
 
-LilycoveCity_MoveDeletersHouse_EventScript_MoveDeleter:: @ 8159AAE
+LilycoveCity_MoveDeletersHouse_EventScript_MoveDeleter::
 	lockall
-	applymovement 1, Common_Movement_FacePlayer
-	waitmovement 0
+	applywaitmovement LOCALID_MOVE_DELETER, Common_Movement_FacePlayer
 	msgbox LilycoveCity_MoveDeletersHouse_Text_ICanMakeMonForgetMove, MSGBOX_YESNO
 	switch VAR_RESULT
 	case YES, LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget
@@ -12,25 +11,20 @@ LilycoveCity_MoveDeletersHouse_EventScript_MoveDeleter:: @ 8159AAE
 	releaseall
 	end
 
-LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget:: @ 8159ADE
+LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget::
 	msgbox LilycoveCity_MoveDeletersHouse_Text_WhichMonShouldForget, MSGBOX_DEFAULT
-	special SelectMonForNPCTrade
-	waitstate
-	compare VAR_0x8004, 255
-	goto_if_eq LilycoveCity_MoveDeletersHouse_EventScript_ComeAgain
+	special ChoosePartyMon
+	goto_if_eq VAR_0x8004, PARTY_NOTHING_CHOSEN, LilycoveCity_MoveDeletersHouse_EventScript_ComeAgain
 	special IsSelectedMonEgg
-	compare VAR_RESULT, 1
-	goto_if_eq LilycoveCity_MoveDeletersHouse_EventScript_EggCantForgetMoves
-	special ScrSpecial_CountPokemonMoves
-	compare VAR_RESULT, 1
-	goto_if_eq LilycoveCity_MoveDeletersHouse_EventScript_MonOnlyKnowsOneMove
+	goto_if_eq VAR_RESULT, TRUE, LilycoveCity_MoveDeletersHouse_EventScript_EggCantForgetMoves
+	special GetNumMovesSelectedMonHas
+	goto_if_eq VAR_RESULT, 1, LilycoveCity_MoveDeletersHouse_EventScript_MonOnlyKnowsOneMove
 	msgbox LilycoveCity_MoveDeletersHouse_Text_WhichMoveShouldBeForgotten, MSGBOX_DEFAULT
 	fadescreen FADE_TO_BLACK
-	special SelectMove
+	special MoveDeleterChooseMoveToForget
 	fadescreen FADE_FROM_BLACK
-	compare VAR_0x8005, 4
-	goto_if_eq LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget
-	special ScrSpecial_GetPokemonNicknameAndMoveName
+	goto_if_eq VAR_0x8005, MAX_MON_MOVES, LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget
+	special BufferMoveDeleterNicknameAndMove
 	msgbox LilycoveCity_MoveDeletersHouse_Text_MonsMoveShouldBeForgotten, MSGBOX_YESNO
 	switch VAR_RESULT
 	case YES, LilycoveCity_MoveDeletersHouse_EventScript_TryForgetMove
@@ -38,26 +32,26 @@ LilycoveCity_MoveDeletersHouse_EventScript_ChooseMonAndMoveToForget:: @ 8159ADE
 	releaseall
 	end
 
-LilycoveCity_MoveDeletersHouse_EventScript_TryForgetMove:: @ 8159B53
-	special DeleteMonMove
+LilycoveCity_MoveDeletersHouse_EventScript_TryForgetMove::
+	special MoveDeleterForgetMove
 	playfanfare MUS_MOVE_DELETED
 	waitfanfare
 	msgbox LilycoveCity_MoveDeletersHouse_Text_MonHasForgottenMove, MSGBOX_DEFAULT
 	releaseall
 	end
 
-LilycoveCity_MoveDeletersHouse_EventScript_MonOnlyKnowsOneMove:: @ 8159B64
-	special ScrSpecial_GetPokemonNicknameAndMoveName
+LilycoveCity_MoveDeletersHouse_EventScript_MonOnlyKnowsOneMove::
+	special BufferMoveDeleterNicknameAndMove
 	msgbox LilycoveCity_MoveDeletersHouse_Text_MonOnlyKnowsOneMove, MSGBOX_DEFAULT
 	releaseall
 	end
 
-LilycoveCity_MoveDeletersHouse_EventScript_EggCantForgetMoves:: @ 8159B71
+LilycoveCity_MoveDeletersHouse_EventScript_EggCantForgetMoves::
 	msgbox LilycoveCity_MoveDeletersHouse_Text_EggCantForgetMoves, MSGBOX_DEFAULT
 	releaseall
 	end
 
-LilycoveCity_MoveDeletersHouse_EventScript_ComeAgain:: @ 8159B7B
+LilycoveCity_MoveDeletersHouse_EventScript_ComeAgain::
 	msgbox LilycoveCity_MoveDeletersHouse_Text_ComeAgain, MSGBOX_DEFAULT
 	releaseall
 	end

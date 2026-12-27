@@ -1,0 +1,13 @@
+const u8 gText_RainDance[] = _("あまごい");
+const u8 gText_Rage[] = _("いかり");
+const u8 gText_FocusEnergy[] = _("きあいだめ");
+const u8 gText_Hypnosis[] = _("さいみんじゅつ");
+const u8 gText_Softboiled[] = _("タマゴうみ");
+const u8 gText_HornAttack[] = _("つのでつく");
+const u8 gText_SwordsDance[] = _("つるぎのまい");
+const u8 gText_Conversion[] = _("テクスチャー");
+const u8 gText_SunnyDay[] = _("にほんばれ");
+const u8 gText_Rest2[] = _("ねむる");
+const u8 gText_Vicegrip[] = _("はさむ");
+const u8 gText_DefenseCurl[] = _("まるくなる");
+const u8 gText_LockOn[] = _("ロックオン");

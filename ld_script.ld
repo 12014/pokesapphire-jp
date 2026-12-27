@@ -3,67 +3,50 @@ ENTRY(Start)
 gNumMusicPlayers = 4;
 gMaxLines = 60;
 
-MEMORY
-{
-    EWRAM (rwx) : ORIGIN = 0x02000000, LENGTH = 256K
-    IWRAM (rwx) : ORIGIN = 0x03000000, LENGTH = 32K
-    ROM   (rx)  : ORIGIN = 0x08000000, LENGTH = 8M
-}
+INCLUDE "memory.ld"
+
+__gfx_load_address = 0x867D000;
 
 SECTIONS {
-    . = 0x2000000;
 
-    ewram (NOLOAD) :
+    ewram 0x2000000 (NOLOAD) :
     ALIGN(4)
     {
         INCLUDE "sym_ewram.ld"
+        src/*.o(ewram_data);
+        . = ALIGN(4);
+        src/party_menu.o(ewram_data_tail);
 
         . = 0x40000;
     } > EWRAM
 
-    . = 0x3000000;
-
-    iwram (NOLOAD) :
+    iwram 0x3000000 (NOLOAD) :
     ALIGN(4)
     {
         /* .bss starts at 0x3000000 */
         INCLUDE "sym_bss.ld"
-        EXCLUDE_FILE(
-            *dp-bit.o *fp-bit.o *m4a.o
-            src/main.o src/sprite.o src/text.o src/string_util.o src/link.o
-        ) *(.bss);
-        EXCLUDE_FILE(*dp-bit.o *fp-bit.o *m4a.o) *(.bss.*);
+        src/*.o(.bss);
+        data/*.o(.bss);
 
-        src/main.o(.bss);
-        src/sprite.o(.bss);
-        src/text.o(iwram_text_state);
-        src/text.o(.bss);
-        src/string_util.o(.bss);
-        src/link.o(.bss);
-
-        . = ALIGN(4);
-        *libgcc.a:dp-bit.o(.bss);
-        . = ALIGN(8);
-        *libgcc.a:fp-bit.o(.bss);
-
-        /* .bss.code contains the 0x800-byte m4a RAM buffer. */
-        . = ALIGN(4);
+        /* .bss.code follows the version-specific .bss layout. */
         src/m4a.o(.bss.code);
-        . = ALIGN(16);
 
-        /* COMMON starts at 0x3001760 */
+        /* COMMON follows the sound driver buffer. */
+        . = ALIGN(16);
         INCLUDE "sym_common.ld"
+        src/*.o(COMMON);
         *libc.a:sbrkr.o(COMMON);
-        *(COMMON);
         end = .;
         . = 0x8000;
     } > IWRAM
 
+    /* BEGIN ROM DATA */
     . = 0x8000000;
 
     .text :
     ALIGN(4)
     {
+        src/rom_header.o(.text);
         src/crt0.o(.text);
         src/main.o(.text);
         src/sprite.o(.text);
@@ -83,11 +66,8 @@ SECTIONS {
         src/battle_controller_opponent.o(.text);
         src/battle_ai_switch_items.o(.text);
         src/battle_controller_link_opponent.o(.text);
-        src/pokemon_1.o(.text);
-        src/calculate_base_damage.o(.text);
+        src/pokemon.o(.text);
         src/pokemon_2.o(.text);
-        src/pokemon_item_effect.o(.text);
-        src/pokemon_3.o(.text);
         src/trig.o(.text);
         src/random.o(.text);
         src/util.o(.text);
@@ -111,6 +91,7 @@ SECTIONS {
         src/field_message_box.o(.text);
         src/event_object_lock.o(.text);
         src/text_window.o(.text);
+        src/script_vm.o(.text);
         src/script.o(.text);
         src/scrcmd.o(.text);
         src/field_control_avatar.o(.text);
@@ -147,7 +128,7 @@ SECTIONS {
         src/trainer_card.o(.text);
         src/save_menu_util.o(.text);
         src/battle_party_menu.o(.text);
-        src/font3_latin.o(.text);
+        src/font3_japanese.o(.text);
         src/pokemon_storage_system.o(.text);
         src/pokemon_storage_system_3.o(.text);
         src/pokemon_icon.o(.text);
@@ -215,7 +196,7 @@ SECTIONS {
         src/mauville_old_man.o(.text);
         src/mail.o(.text);
         src/menu_helpers.o(.text);
-        src/script_pokemon_util_80F99CC.o(.text);
+        src/script_party_menu.o(.text);
         src/dewford_trend.o(.text);
         src/heal_location.o(.text);
         src/region_map.o(.text);
@@ -250,12 +231,12 @@ SECTIONS {
         src/choose_party.o(.text);
         src/cable_car.o(.text);
         src/palette_util.o(.text);
-        src/unused_8124F94.o(.text);
+        src/unused_tile_palette_loader.o(.text);
         src/save.o(.text);
         src/mystery_event_script.o(.text);
         src/field_effect_helpers.o(.text);
         src/contest_ai.o(.text);
-        src/unused_81258BC.o(.text);
+        src/mystery_event_script_util.o(.text);
         src/battle_anim_sound_tasks.o(.text);
         src/battle_controller_safari.o(.text);
         src/fldeff_sweetscent.o(.text);
@@ -285,26 +266,16 @@ SECTIONS {
         src/evolution_graphics.o(.text);
         src/bard_music.o(.text);
         src/fldeff_teleport.o(.text);
-        src/debug/unknown_debug_menu.o(.text);
-        src/battle/anim/note_rain.o(.text);
+        src/debug/sogabe_debug_menu.o(.text);
         src/data.o(.text);
-        src/data/battle_moves.o(.text);
         src/graphics.o(.text);
         src/mystery_event_msg.o(.text);
         src/strings.o(.text);
     } > ROM =0
 
-    remaining_text :
-    ALIGN(4)
-    {
-        EXCLUDE_FILE(src/agb_flash*.o *libagbsyscall.a:* src/libgcnmultiboot.o src/libisagbprn.o src/m4a*.o src/siirtc.o *libgcc.a:* *libc.a:*) *(.text);
-        EXCLUDE_FILE(src/agb_flash*.o *libagbsyscall.a:* src/libgcnmultiboot.o src/libisagbprn.o src/m4a*.o src/siirtc.o *libgcc.a:* *libc.a:*) *(.text.*);
-    } > ROM =0
-
     script_data :
     ALIGN(4)
     {
-        data/event_scripts.o(.rodata);
         data/event_scripts.o(script_data);
         data/battle_anim_scripts.o(script_data);
         data/battle_scripts_1.o(script_data);
@@ -314,7 +285,6 @@ SECTIONS {
         data/battle_ai_scripts.o(script_data);
         data/contest_ai_scripts.o(script_data);
         data/mystery_event_script_cmd_table.o(script_data);
-        data/debug_mystery_event_scripts.o(script_data);
     } > ROM =0
 
     lib_text :
@@ -404,89 +374,255 @@ SECTIONS {
     ALIGN(4)
     {
         src/main.o(.rodata);
-        PROVIDE(gGameLanguage = gGameRevisionMetadata + 1);
         src/sprite.o(.rodata);
         . += 0x8; /* Why the gap? */
-        src/text.o(.rodata.* .rodata);
+        src/text.o(.rodata.g* .rodata.sInitialPrinterWindow .rodata.sFont* .rodata.sBlankTile);
+        src/graphics.o(.rodata.gFont*);
+        src/text.o(.rodata*);
         src/string_util.o(.rodata);
         src/link.o(.rodata);
         src/rtc.o(.rodata);
         src/main_menu.o(.rodata);
-		src/battle_controllers.o(.rodata);
-        data/mon_attrs.o(.rodata);
+        src/battle_controllers.o(.rodata);
         src/decompress.o(.rodata);
         src/data.o(.rodata);
         src/battle_bg.o(.rodata);
-        data/btl_attrs.o(.rodata.btl_attrs_before_ability);
-		src/battle_main.o(.rodata);
-        data/btl_attrs.o(.rodata.btl_attrs_after_ability);
+        src/battle_main.o(.rodata);
+        src/battle_main_data.o(.rodata);
+        src/battle_util.o(.rodata);
         src/battle_script_commands.o(.rodata);
         src/battle_controller_player.o(.rodata);
-        data/smokescreen.o(.rodata); /* why is smokescreen rodata way up here and not in the correct location? */
-        data/battle_7.o(.rodata);
+        src/battle_anim_smokescreen.o(.rodata);
         src/battle_controller_opponent.o(.rodata);
         src/battle_ai_switch_items.o(.rodata);
         src/battle_controller_link_opponent.o(.rodata);
-        src/data/battle_moves.o(.rodata);
-        src/battle_util.o(.rodata);
-        src/pokemon_1.o(.rodata);
-        src/pokemon_1.o(.data); /* gEvolutionTable needs to be non-const to match */
-        src/calculate_base_damage.o(.rodata);
+        src/pokemon.o(.rodata);
+        src/pokemon.o(.data); /* Declaring gEvolutionTable const changes the code generated for CreateShedinja. */
         src/pokemon_2.o(.rodata);
-        src/pokemon_item_effect.o(.rodata);
-        src/pokemon_3.o(.rodata);
         . = ALIGN(4);
         src/trig.o(.rodata);
         src/random.o(.rodata);
         src/util.o(.rodata);
-        src/daycare.o(.rodata.sEggMoveData);
-        src/daycare.o(.rodata.* .rodata);
+        src/daycare.o(.rodata.gEggMoves);
+        src/strings2.o(.rodata.gDaycare*);
+        src/daycare.o(.rodata.sCompatibilityMessages);
+        src/strings2.o(.rodata.gText_NewLine2 .rodata.gText_DaycareCancel);
+        src/daycare.o(.rodata*);
         src/egg_hatch.o(.rodata.eggHatchAssets);
-        src/egg_hatch.o(.rodata);
-        src/battle_interface.o(.rodata.* .rodata);
+        src/egg_hatch.o(
+            .rodata.sOam*
+            .rodata.sSprite*
+            .rodata.sEggHatch_Sheet
+            .rodata.sEggShards_Sheet
+            .rodata.sEgg_SpritePalette
+        );
+        src/strings2.o(.rodata.gText_HatchedFromEgg .rodata.gText_NicknameHatchPrompt);
+        src/egg_hatch.o(.rodata*);
+        src/battle_gfx_sfx_util.o(.rodata);
+        src/battle_interface.o(.rodata);
+        src/graphics.o(.rodata.gStatusIconColors);
         src/pokeball.o(.rodata);
-        src/trade.o(.rodata.* .rodata);
-        src/battle_anim_smokescreen.o(.rodata);
+        src/trade.o(.rodata.sUnusedStructSizes);
+        src/graphics.o(.rodata.gTradeMenu_* .rodata.gTradeCursor_Pal);
+        src/trade.o(.rodata.sTradeMovesBoxTilemap .rodata.sTradePartyBoxTilemap .rodata.sTradeStripes*);
+        src/graphics.o(.rodata.gTradeMenuMonBox_Tilemap .rodata.gTradeCursor_Gfx .rodata.gTradeUnused_Tilemap);
+        src/trade.o(
+            .rodata.sOamData_MenuText
+            .rodata.sAnim_Menu*
+            .rodata.sAnims_MenuText
+            .rodata.sMenuText_Pal
+            .rodata.UnrefTradeScreenTextPalette
+            .rodata.sTradeMenuTextSpriteSheets
+            .rodata.sSpritePalette_MenuText
+            .rodata.sSpriteTemplate_MenuText
+            .rodata.sOamData_Cursor
+            .rodata.sAnim_Cursor*
+            .rodata.sAnims_Cursor
+            .rodata.sCursor_*
+            .rodata.sSpriteTemplate_Cursor
+        );
+        src/strings2.o(
+            .rodata.sText_Cancel
+            .rodata.sText_ChooseAPkmn
+            .rodata.sText_Summary
+            .rodata.sText_Trade
+            .rodata.sText_CancelTrade
+            .rodata.gText_PressBToExit
+        );
+        src/trade.o(
+            .rodata.sActionTexts
+            .rodata.sCursorMoveDestinations
+            .rodata.sTradeMon*
+            .rodata.sTradeMenuNameSpriteCoords
+        );
+        src/strings2.o(
+            .rodata.sText_Summary2
+            .rodata.sText_Trade2
+            .rodata.sText_CommunicationStandby
+            .rodata.sText_TheTradeHasBeenCanceled
+            .rodata.sText_OnlyPkmnForBattle
+            .rodata.gText_OtherTrainersPkmnCantBeTraded
+            .rodata.sText_WaitingForYourFriend
+            .rodata.sText_YourFriendWantsToTrade
+        );
+        src/trade.o(.rodata.sMessages .rodata.sTradeMessageWindowRects .rodata.sText_TradeWith);
+        src/strings2.o(.rodata.sText_IsThisTradeOkay);
+        src/trade.o(
+            .rodata.sSelectTradeMonActions
+            .rodata.sTradePartyWindowColumnBounds
+            .rodata.sTradeSelectedMonTextCoords
+            .rodata.sText_EmptyString
+            .rodata.gText_MaleSymbol4
+            .rodata.gText_FemaleSymbol4
+            .rodata.gText_GenderlessSymbol
+            .rodata.sText_TradeMoves
+            .rodata.sText_NewLine
+            .rodata.sText_Slash
+        );
+        src/strings2.o(.rodata.sText_Lv .rodata.sText_ThreeDashes .rodata.sText_FourQuestionMarks);
+        src/trade.o(
+            .rodata.g*
+            .rodata.sSelectedMonLevelGenderCoords
+            .rodata.sPokeball*
+            .rodata.sGba*
+            .rodata.sCable*
+            .rodata.sUnused*
+            .rodata.sLink*
+            .rodata.sOam*
+            .rodata.sAnim*
+            .rodata.sAffine*
+            .rodata.sPokeBall*
+            .rodata.sSprite*
+            .rodata.sIngame*
+            .rodata.sText_WaitingForCompletion
+        );
+        src/strings2.o(.rodata.gText_X* .rodata.gText_ByeByeVar1 .rodata.gText_TakeGoodCareOfX);
+        src/trade.o(.rodata*);
         src/load_save.o(.rodata);
-        src/berry_blender.o(.rodata);
-        src/play_time.o(.rodata);
+        . = ALIGN(4);
+        src/berry_blender.o(.rodata.sBlenderCenter* .rodata.sBlenderOuter_Pal .rodata.sUnused_Pal .rodata.sEmpty_Pal);
+        src/graphics.o(
+            .rodata.gBerryBlenderMiscPalette
+            .rodata.gBerryBlenderArrowPalette
+            .rodata.gBerryBlenderBetaArrow_Gfx
+            .rodata.gBerryBlenderScoreSymbols_Gfx
+            .rodata.gBerryBlenderParticles_Gfx
+            .rodata.s*
+            .rodata.gBerryBlenderCountdownNumbers_Gfx
+            .rodata.gBerryBlenderStart_Gfx
+            .rodata.gBerryBlenderUnknownData
+            .rodata.gBerryBlenderPlayerArrow_Gfx
+        );
+        src/strings2.o(.rodata.gText_BerryBlenderYesNo);
+        src/berry_blender.o(.rodata.sText_RightArrow .rodata.sText_Space2);
+        src/strings2.o(
+            .rodata.gText_BerryBlenderTerminating
+            .rodata.gText_LinkPartnerNotFound
+            .rodata.sText_BerryBlenderStart
+        );
+        src/berry_blender.o(
+            .rodata.sJPText_Cool
+            .rodata.sJPText_Cute
+            .rodata.sJPText_Beautiful
+            .rodata.sJPText_Smart
+            .rodata.sJPText_Tough
+            .rodata.sText_NewParagraph
+        );
+        src/strings2.o(.rodata.sText_WasMade);
+        src/berry_blender.o(
+            .rodata.sJ*
+            .rodata.sBlender*
+            .rodata.sText_1P
+            .rodata.sText_2P
+            .rodata.sText_3P
+            .rodata.sText_4P
+            .rodata.sText_ColorRed
+        );
+        src/strings2.o(
+            .rodata.sText_PressAToStart
+            .rodata.sText_PleaseWaitAWhile
+            .rodata.gText_BerryBlenderLinkStandby
+            .rodata.sText_WouldLikeToBlendAnotherBerry
+            .rodata.sText_RunOutOfBerriesForBlending
+            .rodata.sText_YourPokeblockCaseIsFull
+            .rodata.sText_HasNoBerriesToPut
+            .rodata.sText_PokeblockCaseFullSuffix
+            .rodata.sText_BlendingResults
+            .rodata.sText_BerryUsed
+            .rodata.sText_BerryNameSuffix
+            .rodata.sText_Time
+            .rodata.sText_Min
+            .rodata.sText_Sec
+            .rodata.sText_MaximumSpeed
+            .rodata.sText_RPM
+            .rodata.sText_BlenderSeparator
+        );
+        src/berry_blender.o(.rodata.sText_NewLine .rodata.sText_Space3);
+        src/strings2.o(.rodata.sText_Ranking .rodata.sText_TheLevelIs .rodata.sText_TheFeelIs .rodata.sText_PokeblockResultSuffix);
+        src/berry_blender.o(
+            .rodata.sPlayer*
+            .rodata.sArrow*
+            .rodata.sLocalOpponentTasks
+            .rodata.sOam*
+            .rodata.sAnim*
+            .rodata.sSprite*
+            .rodata.sBerrySpriteData
+            .rodata.sOpponentBerrySets
+            .rodata.sNumPlayersToSpeedDivisor
+            .rodata.sBlackPokeblockFlavorFlags
+            .rodata.sUnusedFlavorFlags
+        );
+        src/strings2.o(.rodata.gText_SavingDontTurnOff2);
+        src/berry_blender.o(.rodata*);
+        src/strings2.o(.rodata.gText_BlenderMaxSpeedRecord .rodata.gText_234Players);
+        src/new_game.o(.rodata);
         src/overworld.o(.rodata);
+        src/graphics.o(.rodata.gTileset*General);
         src/tilesets.o(.rodata);
-        data/tilesets.o(.rodata);
         data/maps.o(.rodata);
         src/fieldmap.o(.rodata);
+        src/metatile_behavior.o(.rodata);
         src/field_camera.o(.rodata);
         src/field_door.o(.rodata);
         src/field_player_avatar.o(.rodata);
+        src/strings2.o(.rodata.gText_PokemonOnHook .rodata.gText_NotEvenANibble .rodata.gText_ItGotAway);
         src/event_object_movement.o(.rodata);
         src/event_object_lock.o(.rodata);
+        . = ALIGN(4);
+        src/graphics.o(.rodata.gTextWindowFrame* .rodata.gMessageBox_Gfx);
         src/text_window.o(.rodata);
-        src/script.o(.rodata);
+        src/script_vm.o(.rodata);
+        src/scrcmd.o(.rodata);
         src/field_control_avatar.o(.rodata);
         src/event_data.o(.rodata);
         src/coord_event_weather.o(.rodata);
         src/clock.o(.rodata);
         src/field_tasks.o(.rodata);
-        src/reset_rtc_screen.o(.rodata);
+        src/strings2.o(.rodata.gText_Day);
+        src/reset_rtc_screen.o(.rodata.gText_Colon3);
+        src/strings2.o(.rodata.gText_Confirm2);
+        src/reset_rtc_screen.o(.rodata*);
         src/party_menu.o(.rodata);
+        . = ALIGN(4);
+        src/strings2.o(.rodata.gText_Menu* .rodata.gText_SafariBallStock);
         src/start_menu.o(.rodata);
         src/menu.o(.rodata);
         src/tileset_anims.o(.rodata);
         src/palette.o(.rodata);
         src/sound.o(.rodata);
         src/battle_anim.o(.rodata);
-        src/new_game.o(.rodata);
-        src/scrcmd.o(.rodata);
-        src/metatile_behavior.o(.rodata);
         src/battle_anim_mons.o(.rodata);
         data/map_events.o(.rodata);
         src/battle_anim_status_effects_data.o(.rodata);
+        src/task.o(.rodata);
         src/battle_anim_status_effects.o(.rodata);
+        src/graphics.o(.rodata.gTitleScreen*);
         src/title_screen.o(.rodata);
         src/field_weather.o(.rodata);
         src/field_weather_effect.o(.rodata);
         src/field_screen_effect.o(.rodata);
         src/battle_setup.o(.rodata);
+        src/strings2.o(.rodata.gText_NumPlayerLink);
         src/cable_club.o(.rodata);
         src/debug/mori_debug_menu.o(.rodata);
         src/trainer_see.o(.rodata);
@@ -496,20 +632,110 @@ SECTIONS {
         src/save_menu_util.o(.rodata);
         src/pokemon_menu.o(.rodata);
         src/option_menu.o(.rodata);
-        src/pokedex.o(.rodata);
-        src/trainer_card.o(.rodata);
+        src/strings2.o(
+            .rodata.gText_Option*
+            .rodata.gText_TextSpeed*
+            .rodata.gText_BattleScene*
+            .rodata.gText_BattleStyle*
+            .rodata.gText_Sound*
+            .rodata.gText_Frame*
+            .rodata.gText_Button*
+        );
+        . = ALIGN(4);
+        src/graphics.o(.rodata.gPokedexBgHoenn_Pal);
+        src/pokedex.o(.rodata.gPokedexMenu2_Pal .rodata.gPokedexSearchResults_Pal .rodata.gPokedexBgNational_Pal);
+        src/graphics.o(.rodata.gPokedexStart*);
+        src/pokedex.o(.rodata.sPokedexMenuZeroBytes);
+        src/graphics.o(.rodata.gPokedexList* .rodata.gPokedexInfoScreen_Tilemap);
+        src/pokedex.o(.rodata.gPokedexCryScreen_Tilemap .rodata.gPokedexSizeScreen_Tilemap);
+        src/graphics.o(.rodata.gPokedexScreen*);
+        src/pokedex.o(.rodata.sCaughtBall_Gfx);
+        src/graphics.o(.rodata.gPokedexMenu_Gfx .rodata.gPokedexInterface_Gfx);
+        src/pokedex.o(
+            .rodata.g*
+            .rodata.sOam*
+            .rodata.sSprite*
+            .rodata.sScroll*
+            .rodata.sInterface*
+            .rodata.sRotatingPokeBallSpriteTemplate
+            .rodata.sSeenOwnTextSpriteTemplate
+            .rodata.sDexSeenOwnNumberSpriteTemplate
+            .rodata.sDexListStartMenuCursorSpriteTemplate
+            .rodata.sPokedexTextZeroBytes
+            .rodata.sExpandedPlaceholder_PokedexDescription
+            .rodata.s*PokedexText_*
+            .rodata.sSizeScreenSilhouette_Pal
+            .rodata.sMon*
+        );
+        src/graphics.o(.rodata.gPokedexSearch*);
+        src/pokedex.o(.rodata*);
+        src/graphics.o(.rodata.gHoennTrainerCard_Gfx);
+        src/trainer_card.o(
+            .rodata.sHoennTrainerCardBadges_Gfx
+            .rodata.sData
+            .rodata.sTrainerCardStateMachine
+            .rodata.sTrainerCardPlayTimeSeparators
+            .rodata.sTrainerCardFlipTasks
+            .rodata.sTrainerCardTilemaps
+            .rodata.gTrainerCardBackNameLabel
+            .rodata.gTrainerCardBackHallOfFameLabel
+            .rodata.gText_TrainerCardHofTimeSeparator
+            .rodata.gTrainerCardBackLink*
+            .rodata.gTrainerCardBackBattleTowerLabel
+            .rodata.gTrainerCardBackPokemonTradesLabel
+            .rodata.gText_TrainerCardBoy
+            .rodata.gText_TrainerCardGirl
+            .rodata.gTrainerCardBadgeCountInitial
+            .rodata.gSave*
+        );
+        src/graphics.o(
+            .rodata.gHoennTrainerCardGreen_Pal
+            .rodata.gHoennTrainerCardBronze_Pal
+            .rodata.gHoennTrainerCardCopper_Pal
+            .rodata.gHoennTrainerCardSilver_Pal
+            .rodata.gHoennTrainerCardGold_Pal
+        );
+        src/trainer_card.o(.rodata*);
+        src/graphics.o(
+            .rodata.gHoennTrainerCardFront*
+            .rodata.gHoennTrainerCardBack_Tilemap
+            .rodata.gHoennTrainerCardBg_Tilemap
+        );
         src/battle_party_menu.o(.rodata);
         src/pokemon_storage_system.o(.rodata);
         src/pokemon_storage_system_3.o(.rodata);
+        src/graphics.o(.rodata.gMonIconPalettes);
         src/pokemon_icon.o(.rodata);
-        src/pokemon_summary_screen.o(.rodata);
+        src/pokemon_summary_screen.o(.rodata.gMoveDescriptions .rodata.s*NatureName .rodata.gNatureNamePointers);
+        src/strings2.o(
+            .rodata.gText_TrainerMemo_*
+            .rodata.gText_OddEggFoundByCouple
+            .rodata.gText_PeculiarEgg*
+            .rodata.gText_EggFromHotSprings
+        );
+        src/pokemon_summary_screen.o(
+            .rodata.sSummaryScreenHeaderAlignment
+            .rodata.sPageHeaderTexts
+            .rodata.sUnused*
+            .rodata.sOam*
+            .rodata.sSprite*
+            .rodata.sMove*
+            .rodata.sStatus*
+            .rodata.sMarkings_Pal
+            .rodata.sSummaryScreenTextTilemap
+            .rodata.gSummaryBattleMoveAnimationTilemap
+            .rodata.gSummaryContestMoveAnimationTilemap
+        );
+        src/graphics.o(.rodata.gSummaryScreen_MoveEffect_Cancel_Tilemap);
+        src/pokemon_summary_screen.o(.rodata*);
         src/fldeff_cut.o(.rodata);
         src/fldeff_teleport.o(.rodata);
         src/fldeff_sweetscent.o(.rodata);
         src/fldeff_strength.o(.rodata);
         src/field_message_box.o(.rodata);
-        src/item_menu.o(.rodata.bagMenu);
-        src/item_menu.o(.rodata);
+        src/item_menu.o(.rodata.gBagPockets);
+        src/graphics.o(.rodata.gBagScreenPocketNames_Tilemap);
+        src/item_menu.o(.rodata*);
         src/item_menu_icons.o(.rodata);
         src/battle_anim_mon_movement.o(.rodata);
         src/item.o(.rodata);
@@ -519,16 +745,33 @@ SECTIONS {
         src/fldeff_escalator.o(.rodata);
         src/berry.o(.rodata);
         src/script_menu.o(.rodata);
+        src/graphics.o(.rodata.gNamingScreen*_Gfx);
         src/naming_screen.o(.rodata);
+        src/graphics.o(.rodata.gNamingScreenMenu_Pal);
+        src/naming_screen.o(.rodata.sSpritePalettes);
+        src/graphics.o(.rodata.gNamingScreenBackground_Tilemap);
+        src/naming_screen.o(.rodata.keyboard_tilemaps);
         src/money.o(.rodata);
         src/contest_effect.o(.rodata);
         src/record_mixing.o(.data);
+        src/strings2.o(.rodata.gText_MixingRecords .rodata.gText_RecordMixingComplete);
         src/record_mixing.o(.rodata);
         src/debug/sound_check_menu.o(.rodata);
         src/secret_base.o(.rodata);
         src/tv.o(.rodata);
-        src/contest_util.o(.rodata);
-        src/pokemon_size_record.o(.rodata);
+        src/contest_util.o(.rodata.s*);
+        src/graphics.o(.rodata.gContestResultsTitleWords_Tilemap);
+        src/strings2.o(
+            .rodata.gText_AnnouncingResults
+            .rodata.gText_PreliminaryResults
+            .rodata.gText_Round2Results
+            .rodata.gText_ContestantsMonWon
+            .rodata.gText_CommunicationStandby
+        );
+        src/contest_util.o(.rodata*);
+        src/pokemon_size_record.o(.rodata.sBigMonSizeTable);
+        src/strings2.o(.rodata.gText_Marco);
+        src/pokemon_size_record.o(.rodata*);
         src/give_gift_ribbon_to_party.o(.rodata);
         src/pc_screen_effect.o(.rodata);
         src/fldeff_misc.o(.rodata);
@@ -538,7 +781,7 @@ SECTIONS {
         src/battle_anim_effects_1.o(.rodata);
         src/battle_anim_effects_2.o(.rodata);
         src/reshow_battle_screen.o(.rodata);
-        src/font3_latin.o(.rodata);
+        src/font3_japanese.o(.rodata);
         src/map_name_popup.o(.rodata);
         src/battle_anim_water.o(.rodata);
         src/battle_anim_fire.o(.rodata);
@@ -561,18 +804,82 @@ SECTIONS {
         src/bike.o(.rodata);
         src/bike.o(.rodata.bike_speeds_before_tricks);
         src/bike.o(.rodata.sAcroBikeTrickData);
-        src/easy_chat.o(.rodata.gMysteryEventPhrase);
-        src/easy_chat.o(.rodata.gBerryMasterWifePhrases);
-        src/easy_chat.o(.rodata.gEasyChatStruct);
-        src/easy_chat.o(.rodata.gEasyChatWindowTilemapOffsets);
-        src/easy_chat.o(.rodata.gEasyChatPromptTexts);
-        src/easy_chat.o(.rodata.gEasyChatData014);
         src/easy_chat.o(.rodata);
-        src/easy_chat_2.o(.rodata.InterviewPalette_0);
-        src/easy_chat_2.o(.rodata.InterviewPalette_1);
+        src/easy_chat_2.o(.rodata.cursor_palettes);
+        src/graphics.o(.rodata.gEasyChatRectangleCursor_Gfx);
+        src/easy_chat_2.o(.rodata.cursor_tiles);
+        src/graphics.o(.rodata.gEasyChatMode_*);
         src/easy_chat_2.o(.rodata);
-        src/pokenav_before.o(.rodata);
-        src/mon_markings.o(.rodata.*);
+        src/strings2.o(.rodata.gEasyChatGroupName_*);
+        src/easy_chat_2.o(.rodata.sEasyChatGroupNamePointers);
+        src/strings2.o(.rodata.gText_ThreeQuestionMarks);
+        src/pokenav_before.o(.rodata.gPokenavState);
+        src/graphics.o(.rodata.gPokenavHeader*);
+        src/pokenav_before.o(
+            .rodata.gPokenavBottom*
+            .rodata.gPokenavMessage*
+            .rodata.gPokenavBg*
+            .rodata.gMonFrame_Pal
+            .rodata.gPokenavRibbonsMonFrame_Pal
+        );
+        src/graphics.o(.rodata.gMonFrame* .rodata.gPokenavCondition_Pal);
+        src/pokenav_before.o(.rodata.gPokenavConditionInterface_Pal .rodata.gPokenavConditionOverlay_Pal);
+        src/graphics.o(.rodata.gPokenavCondition_Gfx .rodata.gPokenavCondition_Tilemap);
+        src/pokenav_before.o(
+            .rodata.gPokenavConditionName_Tilemap
+            .rodata.gPokenavOptions_Tilemap
+            .rodata.gUsePokeblockNatureWin_Tilemap
+            .rodata.gConditionGraphData_Pal
+        );
+        src/graphics.o(.rodata.gGraphData_Tilemap);
+        src/pokenav_before.o(.rodata.gMonRibbonListFramePal .rodata.gConditionSearchResultFramePal);
+        src/graphics.o(.rodata.gPokenavTrainerEyesListBg_Pal);
+        src/pokenav_before.o(.rodata.gPokenavListBackground_Pal .rodata.gPokenavListText* .rodata.gTrainerEyesList_Pal);
+        src/graphics.o(
+            .rodata.gConditionSearchResultTiles
+            .rodata.gPokenavListBackground_Tilemap
+            .rodata.gPokenavListInfo_Tilemap
+            .rodata.gPokenavTrainerEyesListBottom_Tilemap
+            .rodata.gPokenavTrainerEyesListTop_Tilemap
+        );
+        src/pokenav_before.o(
+            .rodata.gTrainerEyesPokeball*
+            .rodata.gTrainerEyesRematchIcon_Tilemap
+            .rodata.gTrainerEyesBlankRematchIcon_Tilemap
+        );
+        src/graphics.o(.rodata.gPokenavRibbonsSummaryBg_Pal);
+        src/pokenav_before.o(.rodata.gPokenavRibbonsSummary_Pal .rodata.gPokenavRibbonInterface*);
+        src/graphics.o(.rodata.gPokenavRibbonsSummaryBg_Gfx .rodata.gPokenavRibbonsSummaryBg_Tilemap);
+        src/pokenav_before.o(.rodata.gPokenavRibbonNameTilemap .rodata.gRibbonIconsSmall_Gfx .rodata.gPokenavDevice*);
+        src/graphics.o(.rodata.gPokenavRegion* .rodata.gRegion*);
+        src/pokenav_before.o(
+            .rodata.gPokenavCity*
+            .rodata.gRibbonDescription*
+            .rodata.gGift*
+            .rodata.T*
+            .rodata.gTrainerEyeDescriptions
+            .rodata.gPokenavMainMenuDescriptions
+            .rodata.gPokenavCondition*
+            .rodata.gPokenavListRowPrinters
+            .rodata.sSpinningPokenav_Pal
+            .rodata.gSpinningPokenav_Gfx
+        );
+        src/graphics.o(
+            .rodata.gPokenavOptions*
+            .rodata.gPokenavConditionMenu*
+            .rodata.gPokenavConditionSearch*
+            .rodata.gPokenavLeft*
+            .rodata.gPokenavConditionPokeball_Pal
+            .rodata.gPokenavConditionCancelUnselected_Pal
+        );
+        src/pokenav_before.o(.rodata.sConditionPokeball*);
+        src/graphics.o(.rodata.gPokenavConditionCancel_Gfx);
+        src/pokenav_before.o(.rodata.sCondition*);
+        src/graphics.o(.rodata.gPokenavListArrows* .rodata.gPokenavRightArrow_Gfx);
+        src/pokenav_before.o(.rodata*);
+        src/trainers_eye.o(.rodata);
+        src/graphics.o(.rodata.gMonMarkingsMenu_*);
+        src/mon_markings.o(.rodata);
         src/mauville_old_man.o(.rodata);
         src/mail_data.o(.rodata);
         src/mail.o(.rodata);
@@ -581,64 +888,137 @@ SECTIONS {
         src/region_map.o(.rodata);
         src/image_processing_effects.o(.rodata);
         src/decoration.o(.rodata);
+        src/graphics.o(.rodata.gSlotMachine*Tiles .rodata.gSlotMachinePikaPowerBolt
+            .rodata.gSlotMachineReelTime*[0-9] .rodata.gSlotMachineReelTimeDuck .rodata.gSlotMachineReelTimeSmoke
+            .rodata.gSlotMachineReelTimeShadow .rodata.gSlotMachineReelTimePikaAura
+            .rodata.gSlotMachineReelBackground_Tilemap .rodata.gSlotMachineReelTimeNumberGap_Gfx);
         src/slot_machine.o(.rodata);
+        src/graphics.o(.rodata.gSlotMachine*_Pal);
+        src/slot_machine.o(.rodata.slot_machine_palettes);
+        src/graphics.o(.rodata.gSlotMachineDigitalDisplay_Gfx);
+        src/slot_machine.o(.rodata.sReelTimeGfx);
+        src/graphics.o(.rodata.gSlotMachineMenu_*);
+        src/slot_machine.o(.rodata.sReelTimeWindow_Tilemap);
+        src/graphics.o(.rodata.gSlotMachineInfoBox_Tilemap);
+        src/strings2.o(.rodata.gText_QuitTheGame .rodata.gText_YouveGot9999Coins .rodata.gText_YouveRunOutOfCoins
+            .rodata.gText_YouDontHaveThreeCoins .rodata.gText_ReelTimeHelp);
         src/contest_painting.o(.rodata);
         src/battle_ai_script_commands.o(.rodata);
         src/trader.o(.rodata);
         src/starter_choose.o(.rodata);
-        src/wallclock.o(.rodata);
+        src/graphics.o(.rodata.gWallClock*);
+        src/wallclock.o(.rodata.sHand_Gfx);
+        src/strings2.o(.rodata.gText_IsThisTheCorrectTime);
+        src/wallclock.o(.rodata*);
         src/pokeblock.o(.rodata);
         src/fldeff_flash.o(.rodata);
         src/time_events.o(.rodata);
         src/field_specials.o(.rodata);
-        src/battle_records.o(.rodata);
+        src/strings2.o(
+            .rodata.gText_PlayersBattleResults
+            .rodata.gText_TotalRecordWLD
+            .rodata.gText_WinLoseDraw
+            .rodata.sText_DashesNoPlayer
+            .rodata.sText_DashesNoScore
+            .rodata.gText_BattleTowerResults
+            .rodata.gText_Lv502
+            .rodata.gText_Lv1002
+            .rodata.gText_WinStreak
+            .rodata.gText_Current
+            .rodata.gText_Record
+            .rodata.gText_Prev
+        );
         src/pokedex_area_screen.o(.rodata);
-        src/link.o(.rodata.gOtherText_LinkStandby2);
-        src/evolution_scene.o(.rodata.sTradeTextBase);
-        src/strings2.o(.rodata.gOtherText_YesNoAndPlayer);
+        src/graphics.o(.rodata.gPokedexAreaScreenAreaUnknown_*);
+        src/strings2.o(.rodata.gText_CommunicationStandby5);
+        src/strings2.o(.rodata.gText_YesNo);
         src/evolution_scene.o(.rodata);
+        src/roulette.o(.rodata.roulette_tables);
+        src/strings2.o(.rodata.gText_RouletteCoins);
         src/roulette.o(.rodata);
         src/pokedex_cry_screen.o(.rodata);
         src/landmark.o(.rodata);
-        src/battle_transition.o(.rodata.sBigPokeball_Tileset) src/battle_transition.o(.rodata.sPokeballTrail_Tileset) src/battle_transition.o(.rodata.sPokeball_Gfx) src/battle_transition.o(.rodata.sEliteFour_Tileset) src/battle_transition.o(.rodata.sUnusedBrendan_Gfx) src/battle_transition.o(.rodata.sUnusedLass_Gfx) src/battle_transition.o(.rodata.sShrinkingBoxTileset) src/battle_transition.o(.rodata.ui_scene_gap_0030) src/battle_transition.o(.rodata.sPhase1_Tasks) src/battle_transition.o(.rodata.sPhase2_Tasks) src/battle_transition.o(.rodata.sMainTransitionPhases) src/battle_transition.o(.rodata.sPhase2_Transition_Blur_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Swirl_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Shuffle_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_BigPokeball_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_PokeballsTrail_Funcs) src/battle_transition.o(.rodata.sPokeballsTrail_StartXCoords) src/battle_transition.o(.rodata.sPokeballsTrail_Delays) src/battle_transition.o(.rodata.sPokeballsTrail_Speeds) src/battle_transition.o(.rodata.sPhase2_Transition_Clockwise_BlackFade_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Ripple_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Wave_Funcs) src/battle_transition.o(.rodata.sPhase2_Mugshot_Transition_Funcs) src/battle_transition.o(.rodata.sMugshotsTrainerPicIDsTable) src/battle_transition.o(.rodata.sMugshotsOpponentRotationScales) src/battle_transition.o(.rodata.sMugshotsOpponentCoords) src/battle_transition.o(.rodata.sMugshotTrainerPicFuncs) src/battle_transition.o(.rodata.sTrainerPicSlideSpeeds) src/battle_transition.o(.rodata.sTrainerPicSlideAccels) src/battle_transition.o(.rodata.sPhase2_Transition_Slice_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_WhiteFade_Funcs) src/battle_transition.o(.rodata.sWhiteBarsFade_StartDelays) src/battle_transition.o(.rodata.sPhase2_Transition_GridSquares_Funcs) src/battle_transition.o(.rodata.sPhase2_Transition_Shards_Funcs) src/battle_transition.o(.rodata.sAngledWipes_MoveData) src/battle_transition.o(.rodata.sAngledWipes_EndDelays) src/battle_transition.o(.rodata.sPhase1_TransitionAll_Funcs) src/battle_transition.o(.rodata.sSpriteImage_Pokeball) src/battle_transition.o(.rodata.sSpriteAnim_Pokeball) src/battle_transition.o(.rodata.sSpriteAnimTable_Pokeball) src/battle_transition.o(.rodata.sSpriteAffineAnim_Pokeball1) src/battle_transition.o(.rodata.sSpriteAffineAnim_Pokeball2) src/battle_transition.o(.rodata.sSpriteAffineAnimTable_Pokeball) src/battle_transition.o(.rodata.sSpriteTemplate_Pokeball) src/battle_transition.o(.rodata.scattered_gap_117) src/battle_transition.o(.rodata.gFieldEffectObjectPalette10) src/battle_transition.o(.rodata.gFieldEffectObjectPaletteInfo10) src/battle_transition.o(.rodata.sMugshotPal_Sydney) src/battle_transition.o(.rodata.sMugshotPal_Phoebe) src/battle_transition.o(.rodata.sMugshotPal_Glacia) src/battle_transition.o(.rodata.sMugshotPal_Drake) src/battle_transition.o(.rodata.sMugshotPal_Steven) src/battle_transition.o(.rodata.sMugshotPal_Brendan) src/battle_transition.o(.rodata.sMugshotPal_May) src/battle_transition.o(.rodata.sOpponentMugshotsPals) src/battle_transition.o(.rodata.sPlayerMugshotsPals) src/battle_transition.o(.rodata.sFieldEffectPal_Pokeball) src/battle_transition.o(.rodata.gSpritePalette_Pokeball) src/battle_transition.o(.rodata.sBigPokeball_Tilemap) src/battle_transition.o(.rodata.sMugshotsTilemap);
-        src/slot_machine.o(.rodata.slot_machine_anims);
+        src/battle_transition.o(.rodata);
         src/battle_controller_link_partner.o(.rodata);
+        src/battle_message.o(.rodata.sText_* .rodata.gText_PkmnShroudedInMist .rodata.gText_PkmnGettingPumped
+            .rodata.gText_PkmnsXPreventsSwitching .rodata.gText_StatRose .rodata.gText_DefendersStatRose);
+        src/battle_message.o(.rodata.gStatNamesTable);
+        src/battle_message.o(.rodata.pokeblock);
+        src/battle_message.o(.rodata.gPokeblockWasTooXStringTable);
+        src/battle_message.o(.rodata.items .rodata.gText_EmptyString3);
+        src/battle_message.o(.rodata.gBattleStringsTable .rodata.g*StringIds .rodata.gTrappingMoves);
+        src/battle_message.o(.rodata.gText_*Evolv* .rodata.gText_WhatWill* .rodata.gText_LinkStandby .rodata.gText_BattleMenu
+            .rodata.gText_SafariZoneMenu .rodata.gText_MoveInterface* .rodata.gText_WhichMoveToForget4
+            .rodata.gText_BattleYesNoChoice .rodata.gText_BattleSwitchWhich* .rodata.gText_BattleRightArrow
+            .rodata.gText_Plus .rodata.gText_Dash .rodata.menu);
+        src/battle_message.o(.rodata.gStatNamesTable2);
         src/battle_message.o(.rodata*);
         src/choose_party.o(.rodata);
         src/cable_car.o(.rodata);
-        src/save.o(.rodata.s*);
-        src/field_effect_helpers.o(.rodata.sBridgeReflectionVerticalOffsets .rodata.gShadowEffectTemplateIds .rodata.gShadowVerticalOffsets .rodata.gFadeFootprintsTireTracksFuncs .rodata.gAshFieldEffectFuncs .rodata.gSurfBlobDirectionAnims .rodata.gFieldEffectHeightChangeIntervals);
+        src/save.o(.rodata.s* .rodata.gSpecialSaveSectors);
+        . = ALIGN(4);
+        src/field_effect_helpers.o(.rodata);
         src/contest_ai.o(.rodata);
         src/battle_controller_safari.o(.rodata);
         src/battle_anim_effects_3.o(.rodata);
-        src/move_relearner.o(.rodata);
+        src/move_relearner.o(.rodata.sU* .rodata.gMoveTutorMenuWindowFrameDimensions);
+        src/strings2.o(
+            .rodata.gText_MoveRelearnerBattleMoves
+            .rodata.gText_MoveRelearnerContestMovesTitle
+            .rodata.gText_MoveRelearnerType
+            .rodata.gText_MoveRelearnerPP
+            .rodata.gText_MoveRelearnerPower
+            .rodata.gText_MoveRelearnerAccuracy
+            .rodata.gText_MoveRelearnerAppeal
+            .rodata.gText_MoveRelearnerJam
+        );
+        src/move_relearner.o(.rodata.gMoveTutorMoveInfoHeaders);
+        src/strings2.o(
+            .rodata.gText_TeachWhichMoveToPkmn
+            .rodata.gText_MoveRelearnerTeachMoveConfirm
+            .rodata.gText_MoveRelearnerPkmn*
+            .rodata.gText_MoveRelearnerStopTryingToTeachMove
+            .rodata.gText_MoveRelearnerAndPoof
+            .rodata.gText_MoveRelearnedPkmnDidNotLearnMove
+            .rodata.gText_MoveRelearnerGiveUp
+            .rodata.gText_MoveRelearnerWhichMoveToForget
+        );
+        src/move_relearner.o(.rodata*);
         src/decoration_inventory.o(.rodata);
         src/roamer.o(.rodata);
         src/battle_tower.o(.rodata);
         src/use_pokeblock.o(.rodata);
         src/battle_controller_wally.o(.rodata);
         src/player_pc.o(.rodata);
+        . = ALIGN(4);
+        src/graphics.o(.rodata.gIntroCopyright_*);
         src/intro.o(.rodata);
+        src/strings2.o(.rodata.gText_Hoenn);
         src/battle_anim_throw.o(.rodata*);
+        src/graphics.o(.rodata.gHallOfFame_*);
         src/hall_of_fame.o(.rodata);
-        src/credits.o(.rodata);
+        src/credits.o(.rodata.sCredits_Pal .rodata.gCreditsAmpersand_Gfx);
+        src/graphics.o(.rodata.gCreditsCopyrightEnd_Gfx);
+        src/credits.o(.rodata*);
         src/lottery_corner.o(.rodata);
         src/diploma.o(.rodata);
         src/strings.o(.rodata);
-        src/contest.o(.rodata.ContestString_Beauty2 .rodata.ContestString_Cuteness .rodata.ContestString_Smartness .rodata.ContestString_Toughness);
-        src/strings2.o(.rodata);
         src/berry_tag_screen.o(.rodata);
-        src/strings2.o(.strings_late);
+        src/strings2.o(
+            .rodata.gText_LinkStandby2
+            .rodata.gText_Load*
+            .rodata.gText_PressAToLoadEvent
+            .rodata.gText_DontRemoveCableTurnOff
+            .rodata.gText_EventSafelyLoaded
+            .rodata.sSystemText_*
+        );
         src/save_failed_screen.o(.rodata);
-        src/pokeblock_feed.o(.rodata.sPokeblockFeedLayout);
-        src/pokeblock_feed.o(.rodata.sMonPokeblockAnims);
         src/pokeblock_feed.o(.rodata);
-        src/pokeblock_feed.o(.rodata.sPokeblockFeedTrailing);
-        src/strings2.o(.rodata.savePrompts);
+        src/strings2.o(.rodata.gText_Clear*);
         src/intro_credits_graphics.o(.rodata);
         src/evolution_graphics.o(.rodata);
         src/bard_music.o(.rodata);
-        src/debug/unknown_debug_menu.o(.rodata);
+        src/debug/sogabe_debug_menu.o(.rodata);
         src/mystery_event_msg.o(.rodata);
         src/m4a_tables.o(.rodata);
         data/sound_data.o(.rodata);
@@ -929,7 +1309,7 @@ SECTIONS {
         sound/songs/midi/mus_abandoned_ship.o(.rodata);
         sound/songs/midi/mus_fortree.o(.rodata);
         sound/songs/midi/mus_birch_lab.o(.rodata);
-        sound/songs/midi/mus_b_tower.o(.rodata);
+        sound/songs/midi/mus_b_tower_rs.o(.rodata);
         sound/songs/midi/mus_encounter_swimmer.o(.rodata);
         sound/songs/midi/mus_cave_of_origin.o(.rodata);
         sound/songs/midi/mus_obtain_berry.o(.rodata);
@@ -1015,9 +1395,9 @@ SECTIONS {
     } > ROM =0
 
     lib_rodata :
-    ALIGN(4)
+    SUBALIGN(4)
     {
-		src/m4a.o(.rodata);
+        src/m4a.o(.rodata);
         src/agb_flash.o(.rodata);
         src/agb_flash_1m.o(.rodata);
         src/agb_flash_mx.o(.rodata);
@@ -1027,69 +1407,40 @@ SECTIONS {
         *libc.a(.rodata);
         *libc.a(.data);
         src/libisagbprn.o(.rodata);
-        src/script_movement.o(.rodata);
-        src/debug/crash.o(.rodata);
-        src/pc_screen_effect.o(.data);
-        src/script_pokemon_util.o(.rodata);
-        src/field_poison.o(.rodata);
-        src/safari_zone.o(.rodata);
-        src/contest_link.o(.rodata);
-        src/easy_chat_2.o(.data);
-        src/pokenav.o(.rodata);
-        src/trainers_eye.o(.rodata);
-        src/script_pokemon_util_80F99CC.o(.rodata);
-        src/dewford_trend.o(.rodata);
-        src/fldeff_rocksmash.o(.rodata);
-        src/post_battle_event_funcs.o(.rodata);
-        src/birch_pc.o(.rodata);
-        src/hof_pc.o(.rodata);
-        src/coins.o(.rodata);
-        src/evolution_scene.o(.rodata);
-        src/pokedex_cry_screen.o(.data);
-        src/palette_util.o(.rodata);
-        src/unused_8124F94.o(.rodata);
-        src/mystery_event_script.o(.rodata);
-        src/unused_81258BC.o(.rodata);
-        src/battle_anim_sound_tasks.o(.rodata);
-        src/fldeff_softboiled.o(.rodata);
-        src/field_region_map.o(.rodata);
-        src/mystery_event_menu.o(.rodata);
-        src/braille_puzzles.o(.rodata);
-        src/clear_save_data_screen.o(.rodata);
-        data/debug_mystery_event_scripts.o(.rodata);
-        src/libisagbprn.o(.rodata);
-        src/m4a.o(.rodata);
     } > ROM =0
 
-    remaining_data :
+    gfx_data __gfx_load_address :
     ALIGN(4)
     {
-        *(.data);
-        *(.data.*);
+        src/graphics.o(.rodata*);
     } > ROM =0
 
-    remaining_rodata :
+    extra :
     ALIGN(4)
     {
-        EXCLUDE_FILE(src/graphics.o sound/songs/midi/song_2*.o) *(.rodata);
-        EXCLUDE_FILE(src/graphics.o sound/songs/midi/song_2*.o) *(.rodata.*);
-    } > ROM =0
+        src/*.o(.text);
+        src/*.o(.rodata);
+        data/*.o(.rodata);
+    } > ROM = 0
 
-    /* Packed graphics assets. */
-    graphic 0x0867d000 :
-    {
-        src/graphics.o(.rodata.* .rodata);
-    } > ROM
+    /* DWARF debug sections.
+       Symbols in the DWARF debugging sections are relative to the beginning
+       of the section so we begin them at 0.  */
 
-    gfx_data :
-    ALIGN(4)
-    {
-    } > ROM =0
+    /* DWARF 1 */
+    .debug          0 : { *(.debug) }
+    .line           0 : { *(.line) }
 
-    /* DWARF 2 sections */
+    /* GNU DWARF 1 extensions */
+    .debug_srcinfo  0 : { *(.debug_srcinfo) }
+    .debug_sfnames  0 : { *(.debug_sfnames) }
+
+    /* DWARF 1.1 and DWARF 2 */
     .debug_aranges  0 : { *(.debug_aranges) }
     .debug_pubnames 0 : { *(.debug_pubnames) }
-    .debug_info     0 : { *(.debug_info) }
+
+    /* DWARF 2 */
+    .debug_info     0 : { *(.debug_info .gnu.linkonce.wi.*) }
     .debug_abbrev   0 : { *(.debug_abbrev) }
     .debug_line     0 : { *(.debug_line) }
     .debug_frame    0 : { *(.debug_frame) }

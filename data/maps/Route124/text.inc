@@ -1,3 +1,3 @@
-Route124_Text_171ED1::
+Route124_Text_HuntersHouse:
 	.string "「トレジャーハンターの　こや」$"
 

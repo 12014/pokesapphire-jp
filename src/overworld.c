@@ -4,30 +4,28 @@
 #include "berry.h"
 #include "cable_club.h"
 #include "clock.h"
-#include "constants/map_types.h"
-#include "constants/maps.h"
-#include "constants/songs.h"
-#include "constants/species.h"
-#include "script_pokemon_util.h"
+#include "debug.h"
 #include "event_data.h"
 #include "event_object_movement.h"
+#include "event_scripts.h"
 #include "field_camera.h"
 #include "field_control_avatar.h"
 #include "field_effect.h"
-#include "field_screen_effect.h"
 #include "field_message_box.h"
 #include "field_player_avatar.h"
+#include "field_screen_effect.h"
 #include "field_special_scene.h"
 #include "field_specials.h"
 #include "field_tasks.h"
 #include "field_weather.h"
 #include "fieldmap.h"
-#include "fldeff_flash.h"
+#include "fldeff.h"
 #include "heal_location.h"
+#include "io_reg.h"
 #include "link.h"
 #include "load_save.h"
-#include "m4a.h"
 #include "main.h"
+#include "m4a.h"
 #include "map_name_popup.h"
 #include "menu.h"
 #include "metatile_behavior.h"
@@ -38,8 +36,8 @@
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "safari_zone.h"
-#include "scanline_effect.h"
 #include "script.h"
+#include "script_pokemon_util.h"
 #include "secret_base.h"
 #include "sound.h"
 #include "start_menu.h"
@@ -47,7 +45,24 @@
 #include "tileset_anims.h"
 #include "time_events.h"
 #include "tv.h"
+#include "scanline_effect.h"
 #include "wild_encounter.h"
+#include "constants/map_types.h"
+#include "constants/maps.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
+#include "constants/species.h"
+#include "constants/weather.h"
+
+struct CableClubPlayer
+{
+    u8 playerId;
+    u8 isLocalPlayer;
+    u8 movementMode;
+    u8 facing;
+    struct MapPosition pos;
+    u16 metatileBehavior;
+};
 
 #ifdef SAPPHIRE
 #define LEGENDARY_MUSIC MUS_WEATHER_KYOGRE  // Heavy Rain
@@ -55,162 +70,236 @@
 #define LEGENDARY_MUSIC MUS_WEATHER_GROUDON // Drought
 #endif
 
-extern u8 gDebugModeEnabled;
-extern u16 gTotalCameraPixelOffsetY;
-extern u16 gTotalCameraPixelOffsetX;
+#define PLAYER_LINK_STATE_IDLE 0x80
+#define PLAYER_LINK_STATE_BUSY 0x81
+#define PLAYER_LINK_STATE_READY 0x82
+#define PLAYER_LINK_STATE_EXITING_ROOM 0x83
 
-extern u8 EventScript_WhiteOut[];
-extern u8 EventScript_ResetMrBriney[];
-extern u8 SingleBattleColosseum_EventScript_1A436F[];
-extern u8 SingleBattleColosseum_EventScript_1A4379[];
-extern u8 DoubleBattleColosseum_EventScript_1A4383[];
-extern u8 DoubleBattleColosseum_EventScript_1A439E[];
-extern u8 DoubleBattleColosseum_EventScript_1A43B9[];
-extern u8 DoubleBattleColosseum_EventScript_1A43D4[];
-extern u8 TradeCenter_EventScript_1A43F0[];
-extern u8 TradeCenter_EventScript_1A43FA[];
-extern u8 RecordCorner_EventScript_1A4418[];
-extern u8 RecordCorner_EventScript_1A442D[];
-extern u8 RecordCorner_EventScript_1A4442[];
-extern u8 RecordCorner_EventScript_1A4457[];
-extern u8 TradeRoom_ReadTrainerCard1[];
-extern u8 TradeRoom_ReadTrainerCard2[];
-extern u8 TradeRoom_TooBusyToNotice[];
-extern u8 TradeRoom_PromptToCancelLink[];
-extern u8 TradeRoom_TerminateLink[];
-extern u8 gOverworldData018[];
+#define FACING_NONE 0
+#define FACING_UP 1
+#define FACING_DOWN 2
+#define FACING_LEFT 3
+#define FACING_RIGHT 4
+#define FACING_FORCED_UP 7
+#define FACING_FORCED_DOWN 8
+#define FACING_FORCED_LEFT 9
+#define FACING_FORCED_RIGHT 10
 
-extern struct MapLayout * const gMapLayouts[];
-extern struct MapHeader * const * const gMapGroups[];
-extern s32 gMaxFlashLevel;
+extern const struct MapLayout *const gMapLayouts[];
+extern const struct MapHeader *const *const gMapGroups[];
 
-u16 sPlayerKeyInterceptCallbackId;
-void (*gFieldCallback)(void);
-u8 gLocalLinkPlayerId;
-u8 gFieldLinkPlayerCount;
-
-EWRAM_DATA struct WarpData gLastUsedWarp = {0};
-EWRAM_DATA struct WarpData gWarpDestination = {0};
-EWRAM_DATA struct WarpData gFixedDiveWarp = {0};
-EWRAM_DATA struct WarpData gFixedHoleWarp = {0};
-EWRAM_DATA struct InitialPlayerAvatarState gInitialPlayerAvatarState = {0};
-EWRAM_DATA static u16 sAmbientCrySpecies = 0;
-EWRAM_DATA static bool8 sIsAmbientCryWaterMon = FALSE;
-EWRAM_DATA struct LinkPlayerObjectEvent gLinkPlayerObjectEvents[4] = {0};
-
-static u8 sPlayerLinkStates[4];
-static u16 (*sPlayerKeyInterceptCallback)(u32);
-static u8 sReceivingFromLink;
-
-static void CB2_Overworld(void);
-static u8 GetAdjustedInitialTransitionFlags(struct InitialPlayerAvatarState*, u16, u8);
-static u8 GetAdjustedInitialDirection(struct InitialPlayerAvatarState*, u8, u16, u8);
-static bool32 LoadMapInStepsLink(u8*);
-static void CB2_ReturnToFieldCableClubInternal(void);
 static void Overworld_ResetStateAfterWhiteOut(void);
-static void InitOverworldGraphicsRegisters(void);
-static void ChooseAmbientCrySpecies(void);
-static void SetFieldVBlankCallback(void);
+static void CB2_ReturnToFieldLocal(void);
+static void CB2_ReturnToFieldLink(void);
+static void CB2_LoadMapOnReturnToFieldCableClub(void);
+static void CB2_LoadMap2(void);
 static void VBlankCB_Field(void);
+static void SpriteCB_LinkPlayer(struct Sprite *);
+static void ChooseAmbientCrySpecies(void);
+static void DoMapLoadLoop(u8 *state);
+static bool32 LoadMapInStepsLocal(u8 *state, bool32 returningToContestHall);
+static bool32 LoadMapInStepsLink(u8 *);
+static bool32 ReturnToFieldLocal(u8 *state);
+static bool32 ReturnToFieldLink(u8 *state);
+static void InitObjectEventsLink(void);
+static void InitObjectEventsLocal(void);
+static void InitOverworldGraphicsRegisters(void);
+static u8 GetSpriteForLinkedPlayer(u8 linkPlayerId);
+static void ResetScreenForMapLoad(void);
+static void OffsetCameraFocusByLinkPlayerId(void);
+static void SpawnLinkPlayers(void);
+static void SetCameraToTrackGuestPlayer(void);
+static void ResumeMap(bool32 skipFieldTasks);
+static void SetCameraToTrackPlayer(void);
+static void InitObjectEventsReturnToField(void);
+static void InitViewGraphics(void);
+static void SetCameraToTrackGuestPlayer_2(void);
+static void CreateLinkPlayerSprites(void);
+static void ResetAllPlayerLinkStates(void);
+static void UpdateHeldKeyCode(u16 key);
+static void UpdateAllLinkPlayers(u16 *keys, s32 selfId);
+static u8 FlipVerticalAndClearForced(u8, u8);
+static u8 LinkPlayerGetCollision(u8, u8, s16, s16);
+static void CreateLinkPlayerSprite(u8);
+static void GetLinkPlayerCoords(u8 linkPlayerId, u16 *x, u16 *y);
+static u8 GetLinkPlayerFacingDirection(u8 linkPlayerId);
+static u8 GetLinkPlayerElevation(u8 linkPlayerId);
+static u8 GetLinkPlayerIdAt(s16, s16);
+static void SetPlayerFacingDirection(u8 linkPlayerId, u8 facing);
 static void SpawnLinkPlayerObjectEvent(u8, s16, s16, u8);
 static void InitLinkPlayerObjectEventPos(struct ObjectEvent *, s16, s16);
-static u8 GetLinkPlayerIdAt(s16, s16);
-static u8 npc_something3(u8, u8);
-static u8 LinkPlayerDetectCollision(u8, u8, s16, s16);
-static void CreateLinkPlayerSprite(u8);
-static void SpriteCB_LinkPlayer(struct Sprite *);
-static u16 HandleStateInkStates(const u8 *);
+static void RunTerminateLinkScript(void);
+static const u8 *TryInteractWithPlayer(struct CableClubPlayer *player);
+static u16 GetDirectionForEventScript(const u8 *);
+static void InitLinkPlayerQueueScript(void);
+static void InitLinkRoomStartMenuScript(void);
 static void RunInteractLocalPlayerScript(const u8 *);
+static void RunConfirmLeaveCableClubScript(void);
 static void InitMenuBasedScript(const u8 *);
+static void LoadCableClubPlayer(s32 linkPlayerId, s32 myPlayerId, struct CableClubPlayer *trainer);
+static bool32 IsCableClubPlayerUnfrozen(struct CableClubPlayer *player);
+static bool32 CanCableClubPlayerPressStart(struct CableClubPlayer *player);
+static const u8 *TryGetTileEventScript(struct CableClubPlayer *player);
+static bool32 PlayerIsAtSouthExit(struct CableClubPlayer *player);
+static u16 KeyInterCB_DeferToRecvQueue(u32 key);
+static u16 KeyInterCB_DeferToSendQueue(u32 key);
+static void ResetPlayerHeldKeys(u16 *keys);
+static u16 KeyInterCB_SelfIdle(u32 key);
+static u16 KeyInterCB_DeferToEventScript(u32 key);
+static u16 GetDirectionForDpadKey(u16 key);
+static void CB1_OverworldLink(void);
+static void SetKeyInterceptCallback(u16 (*func)(u32));
+static void SetFieldVBlankCallback(void);
+static void FieldClearVBlankHBlankCallbacks(void);
+static void TransitionMapMusic(void);
+static u8 GetAdjustedInitialTransitionFlags(struct InitialPlayerAvatarState *, u16, u8);
+static u8 GetAdjustedInitialDirection(struct InitialPlayerAvatarState *, u8, u16, u8);
+static u16 GetCenterScreenMetatileBehavior(void);
+static u16 KeyInterCB_Idle(u32 key);
+static u16 KeyInterCB_ExitingSeat(u32 key);
+static u16 KeyInterCB_Ready(u32 linkPlayerId);
+static u16 KeyInterCB_WaitForPlayersToExit(u32 unused);
+static void HandleLinkPlayerKeyInput(u32 playerId, u16 key, struct CableClubPlayer *trainer, u16 *forceFacing);
 
-const struct WarpData sDummyWarpData =
+COMMON_DATA u16 gHeldKeyCodeToSend = LINK_KEY_CODE_NULL;
+COMMON_DATA void (*gFieldCallback)(void) = NULL;
+COMMON_DATA u8 gLocalLinkPlayerId = 0; // This is our player id in a multiplayer mode.
+COMMON_DATA u8 gFieldLinkPlayerCount = 0;
+
+EWRAM_DATA struct WarpData gLastUsedWarp = {0};
+EWRAM_DATA static struct WarpData sWarpDestination = {0};  // new warp position
+EWRAM_DATA static struct WarpData sFixedDiveWarp = {0};
+EWRAM_DATA static struct WarpData sFixedHoleWarp = {0};
+EWRAM_DATA static struct InitialPlayerAvatarState sInitialPlayerAvatarState = {0};
+EWRAM_DATA static u16 sAmbientCrySpecies = SPECIES_NONE;
+EWRAM_DATA static bool8 sIsAmbientCryWaterMon = FALSE;
+EWRAM_DATA struct LinkPlayerObjectEvent gLinkPlayerObjectEvents[MAX_LINK_PLAYERS] = {0};
+
+static u8 sPlayerLinkStates[MAX_LINK_PLAYERS];
+static u16 (*sPlayerKeyInterceptCallback)(u32);
+static bool8 sReceivingFromLink;
+
+static const struct WarpData sDummyWarpData =
 {
-    .mapGroup = -1,
-    .mapNum = -1,
-    .warpId = -1,
+    .mapGroup = MAP_GROUP(MAP_UNDEFINED),
+    .mapNum = MAP_NUM(MAP_UNDEFINED),
+    .warpId = WARP_ID_NONE,
     .x = -1,
     .y = -1,
 };
 
-static const s32 sFieldClusterUnusedData[8] =
+static const u32 sUnusedData[] =
 {
-    1200,
-    3600,
-    1200,
-    2400,
-    50,
-    80,
-    -44,
-    44,
+    1200, 3600, 1200, 2400, 50, 80, -44, 44
 };
 
 const struct UCoords32 gDirectionToVectors[] =
 {
-    { 0,  0}, // DIR_NONE
-    { 0,  1}, // DIR_SOUTH
-    { 0, -1}, // DIR_NORTH
-    {-1,  0}, // DIR_WEST
-    { 1,  0}, // DIR_EAST
-    {-1,  1}, // DIR_SOUTHWEST
-    { 1,  1}, // DIR_SOUTHEAST
-    {-1, -1}, // DIR_NORTHWEST
-    { 1, -1}, // DIR_NORTHEAST
+    [DIR_NONE] =
+    {
+        .x =  0,
+        .y =  0,
+    },
+    [DIR_SOUTH] =
+    {
+        .x =  0,
+        .y =  1,
+    },
+    [DIR_NORTH] =
+    {
+        .x =  0,
+        .y = -1,
+    },
+    [DIR_WEST] =
+    {
+        .x = -1,
+        .y =  0,
+    },
+    [DIR_EAST] =
+    {
+        .x =  1,
+        .y =  0,
+    },
+    [DIR_SOUTHWEST] =
+    {
+        .x = -1,
+        .y =  1,
+    },
+    [DIR_SOUTHEAST] =
+    {
+        .x =  1,
+        .y =  1,
+    },
+    [DIR_NORTHWEST] =
+    {
+        .x = -1,
+        .y = -1,
+    },
+    [DIR_NORTHEAST] =
+    {
+        .x =  1,
+        .y = -1,
+    },
 };
 
-const struct ScanlineEffectParams sFlashEffectParams =
+static const struct ScanlineEffectParams sFlashEffectParams =
 {
-    (void *)REG_ADDR_WIN0H,
+    &REG_WIN0H,
     ((DMA_ENABLE | DMA_START_HBLANK | DMA_REPEAT | DMA_DEST_RELOAD) << 16) | 1,
     1,
     0,
 };
 
 static u8 MovementEventModeCB_Normal(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
-static u8 GetLinkPlayerMovementModes(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
+static u8 MovementEventModeCB_Ignored(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
 static u8 MovementEventModeCB_Scripted(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
 
-u8 (*const sLinkPlayerMovementModes[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8) =
+static u8 (*const sLinkPlayerMovementModes[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8) =
 {
-    MovementEventModeCB_Normal,
-    GetLinkPlayerMovementModes,
-    MovementEventModeCB_Scripted,
+    [MOVEMENT_MODE_FREE]     = MovementEventModeCB_Normal,
+    [MOVEMENT_MODE_FROZEN]   = MovementEventModeCB_Ignored,
+    [MOVEMENT_MODE_SCRIPTED] = MovementEventModeCB_Scripted,
 };
 
-static u8 GetLinkPlayerFacingHandlers(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
-static u8 FacingHandler_DpadMovement(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
-static u8 HandleNpcSomething(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
+static bool8 FacingHandler_DoNothing(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
+static bool8 FacingHandler_DpadMovement(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
+static bool8 FacingHandler_ForcedFacingChange(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8);
 
-u8 (*const sLinkPlayerFacingHandlers[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8) =
+static bool8 (*const sLinkPlayerFacingHandlers[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *, u8) =
 {
-    GetLinkPlayerFacingHandlers,
+    FacingHandler_DoNothing,
     FacingHandler_DpadMovement,
     FacingHandler_DpadMovement,
     FacingHandler_DpadMovement,
     FacingHandler_DpadMovement,
-    GetLinkPlayerFacingHandlers,
-    GetLinkPlayerFacingHandlers,
-    HandleNpcSomething,
-    HandleNpcSomething,
-    HandleNpcSomething,
-    HandleNpcSomething,
+    FacingHandler_DoNothing,
+    FacingHandler_DoNothing,
+    FacingHandler_ForcedFacingChange,
+    FacingHandler_ForcedFacingChange,
+    FacingHandler_ForcedFacingChange,
+    FacingHandler_ForcedFacingChange,
 };
 
-static void HandleStateLinkPlayerMode(struct LinkPlayerObjectEvent *, struct ObjectEvent *);
+static void MovementStatusHandler_EnterFreeMode(struct LinkPlayerObjectEvent *, struct ObjectEvent *);
 static void MovementStatusHandler_TryAdvanceScript(struct LinkPlayerObjectEvent *, struct ObjectEvent *);
 
-void (*const sLinkPlayerModeCallbacks[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *) =
+// These handlers are run after an attempted movement.
+static void (*const sMovementStatusHandler[])(struct LinkPlayerObjectEvent *, struct ObjectEvent *) =
 {
-    HandleStateLinkPlayerMode,
+    // FALSE:
+    MovementStatusHandler_EnterFreeMode,
+    // TRUE:
     MovementStatusHandler_TryAdvanceScript,
 };
 
-static void DoWhiteOut(void)
+
+void DoWhiteOut(void)
 {
     RunScriptImmediately(EventScript_WhiteOut);
     gSaveBlock1.money /= 2;
-    ScrSpecial_HealPlayerParty();
+    HealPlayerParty();
     Overworld_ResetStateAfterWhiteOut();
-    Overworld_SetWarpDestToLastHealLoc();
+    SetWarpDestinationToLastHealLocation();
     WarpIntoMap();
 }
 
@@ -283,18 +372,18 @@ void IncrementGameStat(u8 index)
     }
 }
 
-u32 GetGameStat(u8 stat)
+u32 GetGameStat(u8 index)
 {
-    if (stat >= NUM_GAME_STATS)
+    if (index >= NUM_GAME_STATS)
         return 0;
 
-    return gSaveBlock1.gameStats[stat];
+    return gSaveBlock1.gameStats[index];
 }
 
-void SetGameStat(u8 stat, u32 value)
+void SetGameStat(u8 index, u32 value)
 {
-    if (stat < NUM_GAME_STATS)
-        gSaveBlock1.gameStats[stat] = value;
+    if (index < NUM_GAME_STATS)
+        gSaveBlock1.gameStats[index] = value;
 }
 
 void LoadObjEventTemplatesFromHeader(void)
@@ -308,21 +397,23 @@ void LoadObjEventTemplatesFromHeader(void)
               gMapHeader.events->objectEventCount * sizeof(struct ObjectEventTemplate));
 }
 
-static void LoadSaveblockObjEventScripts(void)
+void LoadSaveblockObjEventScripts(void)
 {
-    struct ObjectEventTemplate *objectEventTemplates = gSaveBlock1.objectEventTemplates;
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1.objectEventTemplates;
     s32 i;
 
-    for (i = 0; i < 64; i++)
-        objectEventTemplates[i].script = gMapHeader.events->objectEvents[i].script;
+    for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
+        savObjTemplates[i].script = gMapHeader.events->objectEvents[i].script;
 }
 
-void Overworld_SetObjEventTemplateCoords(u8 localId, s16 x, s16 y)
+void SetObjEventTemplateCoords(u8 localId, s16 x, s16 y)
 {
     s32 i;
-    for (i = 0; i < 64; i++)
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1.objectEventTemplates;
+
+    for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
-        struct ObjectEventTemplate *objectEventTemplate = &gSaveBlock1.objectEventTemplates[i];
+        struct ObjectEventTemplate *objectEventTemplate = &savObjTemplates[i];
         if (objectEventTemplate->localId == localId)
         {
             objectEventTemplate->x = x;
@@ -332,13 +423,14 @@ void Overworld_SetObjEventTemplateCoords(u8 localId, s16 x, s16 y)
     }
 }
 
-void Overworld_SetObjEventTemplateMovementType(u8 localId, u8 movementType)
+void SetObjEventTemplateMovementType(u8 localId, u8 movementType)
 {
     s32 i;
 
-    for (i = 0; i < 64; i++)
+    struct ObjectEventTemplate *savObjTemplates = gSaveBlock1.objectEventTemplates;
+    for (i = 0; i < OBJECT_EVENT_TEMPLATES_COUNT; i++)
     {
-        struct ObjectEventTemplate *objectEventTemplate = &gSaveBlock1.objectEventTemplates[i];
+        struct ObjectEventTemplate *objectEventTemplate = &savObjTemplates[i];
         if (objectEventTemplate->localId == localId)
         {
             objectEventTemplate->movementType = movementType;
@@ -347,16 +439,16 @@ void Overworld_SetObjEventTemplateMovementType(u8 localId, u8 movementType)
     }
 }
 
-static void mapdata_load_assets_to_gpu_and_full_redraw(void)
+static void InitMapView(void)
 {
-    move_tilemap_camera_to_upper_left_corner();
+    ResetFieldCamera();
     CopyMapTilesetsToVram(gMapHeader.mapLayout);
     LoadMapTilesetPalettes(gMapHeader.mapLayout);
     DrawWholeMapView();
-    cur_mapheader_run_tileset_funcs_after_some_cpuset();
+    InitTilesetAnimations();
 }
 
-static struct MapLayout *GetMapLayout(void)
+const struct MapLayout *GetMapLayout(void)
 {
     u16 mapLayoutId = gSaveBlock1.mapLayoutId;
     if (mapLayoutId)
@@ -364,12 +456,12 @@ static struct MapLayout *GetMapLayout(void)
     return NULL;
 }
 
-static void ApplyCurrentWarp(void)
+void ApplyCurrentWarp(void)
 {
     gLastUsedWarp = gSaveBlock1.location;
-    gSaveBlock1.location = gWarpDestination;
-    gFixedDiveWarp = sDummyWarpData;
-    gFixedHoleWarp = sDummyWarpData;
+    gSaveBlock1.location = sWarpDestination;
+    sFixedDiveWarp = sDummyWarpData;
+    sFixedHoleWarp = sDummyWarpData;
 }
 
 static void SetWarpData(struct WarpData *warp, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
@@ -383,27 +475,28 @@ static void SetWarpData(struct WarpData *warp, s8 mapGroup, s8 mapNum, s8 warpId
 
 static bool32 IsDummyWarp(struct WarpData *warp)
 {
-    if (warp->mapGroup != -1)
+    if (warp->mapGroup != (s8)MAP_GROUP(MAP_UNDEFINED))
         return FALSE;
-    if (warp->mapNum != -1)
+    else if (warp->mapNum != (s8)MAP_NUM(MAP_UNDEFINED))
         return FALSE;
-    if (warp->warpId != -1)
+    else if (warp->warpId != WARP_ID_NONE)
         return FALSE;
-    if (warp->x != -1)
+    else if (warp->x != -1)
         return FALSE;
-    if (warp->y != -1)
+    else if (warp->y != -1)
         return FALSE;
-    return TRUE;
+    else
+        return TRUE;
 }
 
-struct MapHeader *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum)
+struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum)
 {
     return gMapGroups[mapGroup][mapNum];
 }
 
-struct MapHeader *const GetDestinationWarpMapHeader(void)
+struct MapHeader const *const GetDestinationWarpMapHeader(void)
 {
-    return Overworld_GetMapHeaderByGroupAndId(gWarpDestination.mapGroup, gWarpDestination.mapNum);
+    return Overworld_GetMapHeaderByGroupAndId(sWarpDestination.mapGroup, sWarpDestination.mapNum);
 }
 
 static void LoadCurrentMapData(void)
@@ -445,113 +538,112 @@ void WarpIntoMap(void)
     SetPlayerCoordsFromWarp();
 }
 
-void Overworld_SetWarpDestination(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
+void SetWarpDestination(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gWarpDestination, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&sWarpDestination, mapGroup, mapNum, warpId, x, y);
 }
 
-void warp1_set_2(s8 mapGroup, s8 mapNum, s8 warpId)
+void SetWarpDestinationToMapWarp(s8 mapGroup, s8 mapNum, s8 warpId)
 {
-    Overworld_SetWarpDestination(mapGroup, mapNum, warpId, -1, -1);
+    SetWarpDestination(mapGroup, mapNum, warpId, -1, -1);
 }
 
-void saved_warp2_set(int unused, s8 mapGroup, s8 mapNum, s8 warpId)
+void SetDynamicWarp(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId)
 {
     SetWarpData(&gSaveBlock1.dynamicWarp, mapGroup, mapNum, warpId, gSaveBlock1.pos.x, gSaveBlock1.pos.y);
 }
 
-void saved_warp2_set_2(int unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
+void SetDynamicWarpWithCoords(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
     SetWarpData(&gSaveBlock1.dynamicWarp, mapGroup, mapNum, warpId, x, y);
 }
 
-void copy_saved_warp2_bank_and_enter_x_to_warp1(u8 unused)
+void SetWarpDestinationToDynamicWarp(u8 unusedWarpId)
 {
-    gWarpDestination = gSaveBlock1.dynamicWarp;
+    sWarpDestination = gSaveBlock1.dynamicWarp;
 }
 
-void SetWarpDestinationToHealLocation(u8 a1)
+void SetWarpDestinationToHealLocation(u8 healLocationId)
 {
-    const struct HealLocation *warp = GetHealLocation(a1);
-
-    if (warp)
-        Overworld_SetWarpDestination(warp->mapGroup, warp->mapNum, -1, warp->x, warp->y);
+    const struct HealLocation *healLocation = GetHealLocation(healLocationId);
+    if (healLocation)
+        SetWarpDestination(healLocation->mapGroup, healLocation->mapNum, WARP_ID_NONE, healLocation->x, healLocation->y);
 }
 
-void Overworld_SetWarpDestToLastHealLoc(void)
+void SetWarpDestinationToLastHealLocation(void)
 {
-    gWarpDestination = gSaveBlock1.lastHealLocation;
+    sWarpDestination = gSaveBlock1.lastHealLocation;
 }
 
-void Overworld_SetHealLocationWarp(u8 healLocationId)
+void SetLastHealLocationWarp(u8 healLocationId)
 {
     const struct HealLocation *healLocation = GetHealLocation(healLocationId);
 
     if (healLocation != NULL)
-        SetWarpData(&gSaveBlock1.lastHealLocation, healLocation->mapGroup, healLocation->mapNum, -1, healLocation->x, healLocation->y);
+        SetWarpData(&gSaveBlock1.lastHealLocation, healLocation->mapGroup, healLocation->mapNum, WARP_ID_NONE, healLocation->x, healLocation->y);
 }
 
-void UpdateEscapeWarp(s16 a1, s16 a2)
+void UpdateEscapeWarp(s16 x, s16 y)
 {
-    u8 currMapType = Overworld_GetMapTypeOfSaveblockLocation();
-    u8 destMapType = GetMapTypeByGroupAndId(gWarpDestination.mapGroup, gWarpDestination.mapNum);
-    if (is_map_type_1_2_3_5_or_6(currMapType) && is_map_type_1_2_3_5_or_6(destMapType) != TRUE)
-        SetEscapeWarp(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum, -1, a1 - 7, a2 - 6);
+    u8 currMapType = GetCurrentMapType();
+    u8 destMapType = GetMapTypeByGroupAndId(sWarpDestination.mapGroup, sWarpDestination.mapNum);
+    if (IsMapTypeOutdoors(currMapType) && IsMapTypeOutdoors(destMapType) != TRUE)
+        SetEscapeWarp(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum, WARP_ID_NONE, x - MAP_OFFSET, y - MAP_OFFSET + 1);
 }
 
 void SetEscapeWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gSaveBlock1.warp4, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&gSaveBlock1.escapeWarp, mapGroup, mapNum, warpId, x, y);
 }
 
-void InitWarpDestination(void)
+void SetWarpDestinationToEscapeWarp(void)
 {
-    gWarpDestination = gSaveBlock1.warp4;
+    sWarpDestination = gSaveBlock1.escapeWarp;
 }
 
 void SetFixedDiveWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gFixedDiveWarp, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&sFixedDiveWarp, mapGroup, mapNum, warpId, x, y);
 }
 
-static void SetFixedDiveWarpAsDestination(void)
+static void SetWarpDestinationToDiveWarp(void)
 {
-    gWarpDestination = gFixedDiveWarp;
+    sWarpDestination = sFixedDiveWarp;
 }
 
 void SetFixedHoleWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gFixedHoleWarp, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&sFixedHoleWarp, mapGroup, mapNum, warpId, x, y);
 }
 
-void SetFixedHoleWarpAsDestination(s16 x, s16 y)
+void SetWarpDestinationToFixedHoleWarp(s16 x, s16 y)
 {
-    if (IsDummyWarp(&gFixedHoleWarp) == TRUE)
-        gWarpDestination = gLastUsedWarp;
+    if (IsDummyWarp(&sFixedHoleWarp) == TRUE)
+        sWarpDestination = gLastUsedWarp;
     else
-        Overworld_SetWarpDestination(gFixedHoleWarp.mapGroup, gFixedHoleWarp.mapNum, -1, x, y);
+        SetWarpDestination(sFixedHoleWarp.mapGroup, sFixedHoleWarp.mapNum, WARP_ID_NONE, x, y);
 }
 
-void InitWarpDestinationInitialize(void)
+static void SetWarpDestinationToContinueGameWarp(void)
 {
-    gWarpDestination = gSaveBlock1.warp1;
+    sWarpDestination = gSaveBlock1.continueGameWarp;
 }
 
 void SetContinueGameWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y)
 {
-    SetWarpData(&gSaveBlock1.warp1, mapGroup, mapNum, warpId, x, y);
+    SetWarpData(&gSaveBlock1.continueGameWarp, mapGroup, mapNum, warpId, x, y);
 }
 
-void SetContinueGameWarpToHealLocation(u8 a1)
+void SetContinueGameWarpToHealLocation(u8 healLocationId)
 {
-    const struct HealLocation *warp = GetHealLocation(a1);
-    if (warp)
-        SetWarpData(&gSaveBlock1.warp1, warp->mapGroup, warp->mapNum, -1, warp->x, warp->y);
+    const struct HealLocation *healLocation = GetHealLocation(healLocationId);
+    if (healLocation)
+        SetWarpData(&gSaveBlock1.continueGameWarp, healLocation->mapGroup, healLocation->mapNum, WARP_ID_NONE, healLocation->x, healLocation->y);
 }
 
-void gpu_sync_bg_hide()
+void SetContinueGameWarpToDynamicWarp(int unused)
 {
-    gSaveBlock1.warp1 = gSaveBlock1.dynamicWarp;
+    gSaveBlock1.continueGameWarp = gSaveBlock1.dynamicWarp;
 }
 
 const struct MapConnection *GetMapConnection(u8 dir)
@@ -570,23 +662,21 @@ const struct MapConnection *GetMapConnection(u8 dir)
     return NULL;
 }
 
-static bool8 SetDiveWarp(u8 direction, u16 x, u16 y)
+static bool8 SetDiveWarp(u8 dir, u16 x, u16 y)
 {
-    const struct MapConnection *connection = GetMapConnection(direction);
+    const struct MapConnection *connection = GetMapConnection(dir);
 
     if (connection != NULL)
     {
-        Overworld_SetWarpDestination(connection->mapGroup, connection->mapNum, -1, x, y);
+        SetWarpDestination(connection->mapGroup, connection->mapNum, WARP_ID_NONE, x, y);
     }
     else
     {
         RunOnDiveWarpMapScript();
-        if (IsDummyWarp(&gFixedDiveWarp))
+        if (IsDummyWarp(&sFixedDiveWarp))
             return FALSE;
-
-        SetFixedDiveWarpAsDestination();
+        SetWarpDestinationToDiveWarp();
     }
-
     return TRUE;
 }
 
@@ -604,7 +694,7 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
 {
     s32 paletteIndex;
 
-    Overworld_SetWarpDestination(mapGroup, mapNum, -1, -1, -1);
+    SetWarpDestination(mapGroup, mapNum, WARP_ID_NONE, -1, -1);
     TransitionMapMusic();
     ApplyCurrentWarp();
     LoadCurrentMapData();
@@ -614,7 +704,7 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
     RestartWildEncounterImmunitySteps();
     TryUpdateRandomTrainerRematches(mapGroup, mapNum);
     DoTimeBasedEvents();
-    SetSav1WeatherFromCurrMapHeader();
+    SetSavedWeatherFromCurrMapHeader();
     ChooseAmbientCrySpecies();
     SetDefaultFlashLevel();
     Overworld_ClearSavedMusic();
@@ -623,10 +713,10 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
     CopySecondaryTilesetToVram(gMapHeader.mapLayout);
     LoadSecondaryTilesetPalette(gMapHeader.mapLayout);
 
-    for (paletteIndex = 6; paletteIndex < 12; paletteIndex++)
-        ApplyWeatherGammaShiftToPal(paletteIndex);
+    for (paletteIndex = NUM_PALS_IN_PRIMARY; paletteIndex < NUM_PALS_TOTAL; paletteIndex++)
+        ApplyWeatherColorMapToPal(paletteIndex);
 
-    StartTilesetAnimation();
+    InitSecondaryTilesetAnimation();
     UpdateLocationHistoryForRoamer();
     RoamerMove();
     DoCurrentWeather();
@@ -635,24 +725,24 @@ void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum)
     ShowMapNamePopup();
 }
 
-void LoadMapFromWarp(u32 a1)
+static void LoadMapFromWarp(bool32 skipTimeAndIndoorEvents)
 {
-    bool8 v2;
-    bool8 v3;
+    bool8 isOutdoors;
+    bool8 isIndoors;
 
     LoadCurrentMapData();
     LoadObjEventTemplatesFromHeader();
-    v2 = is_map_type_1_2_3_5_or_6(gMapHeader.mapType);
-    v3 = Overworld_MapTypeIsIndoors(gMapHeader.mapType);
+    isOutdoors = IsMapTypeOutdoors(gMapHeader.mapType);
+    isIndoors = IsMapTypeIndoors(gMapHeader.mapType);
     ClearTempFieldEventData();
     ResetCyclingRoadChallengeData();
     RestartWildEncounterImmunitySteps();
     TryUpdateRandomTrainerRematches(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum);
-    if (a1 != 1)
+    if (skipTimeAndIndoorEvents != TRUE)
         DoTimeBasedEvents();
-    SetSav1WeatherFromCurrMapHeader();
+    SetSavedWeatherFromCurrMapHeader();
     ChooseAmbientCrySpecies();
-    if (v2)
+    if (isOutdoors)
         FlagClear(FLAG_SYS_USE_FLASH);
     SetDefaultFlashLevel();
     Overworld_ClearSavedMusic();
@@ -660,7 +750,7 @@ void LoadMapFromWarp(u32 a1)
     UpdateLocationHistoryForRoamer();
     RoamerMoveToOtherLocationSet();
     InitMap();
-    if (a1 != 1 && v3)
+    if (skipTimeAndIndoorEvents != TRUE && isIndoors)
     {
         UpdateTVScreensOnMap(gBackupMapLayout.width, gBackupMapLayout.height);
         InitSecretBaseAppearance(TRUE);
@@ -669,82 +759,84 @@ void LoadMapFromWarp(u32 a1)
 
 void ResetInitialPlayerAvatarState(void)
 {
-    gInitialPlayerAvatarState.direction = DIR_SOUTH;
-    gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ON_FOOT;
+    sInitialPlayerAvatarState.direction = DIR_SOUTH;
+    sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ON_FOOT;
 }
 
 void StoreInitialPlayerAvatarState(void)
 {
-    gInitialPlayerAvatarState.direction = GetPlayerFacingDirection();
+    sInitialPlayerAvatarState.direction = GetPlayerFacingDirection();
 
     if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_MACH_BIKE))
-        gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_MACH_BIKE;
+        sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_MACH_BIKE;
     else if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_ACRO_BIKE))
-        gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ACRO_BIKE;
+        sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ACRO_BIKE;
     else if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
-        gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_SURFING;
+        sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_SURFING;
     else if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_UNDERWATER))
-        gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_UNDERWATER;
+        sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_UNDERWATER;
     else
-        gInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ON_FOOT;
+        sInitialPlayerAvatarState.transitionFlags = PLAYER_AVATAR_FLAG_ON_FOOT;
 }
 
 static struct InitialPlayerAvatarState *GetInitialPlayerAvatarState(void)
 {
     struct InitialPlayerAvatarState playerStruct;
-    u8 mapType = Overworld_GetMapTypeOfSaveblockLocation();
+    u8 mapType = GetCurrentMapType();
     u16 metatileBehavior = GetCenterScreenMetatileBehavior();
-    u8 transitionFlags = GetAdjustedInitialTransitionFlags(&gInitialPlayerAvatarState, metatileBehavior, mapType);
+    u8 transitionFlags = GetAdjustedInitialTransitionFlags(&sInitialPlayerAvatarState, metatileBehavior, mapType);
     playerStruct.transitionFlags = transitionFlags;
-    playerStruct.direction = GetAdjustedInitialDirection(&gInitialPlayerAvatarState, transitionFlags, metatileBehavior, mapType);
-    gInitialPlayerAvatarState = playerStruct;
-    return &gInitialPlayerAvatarState;
+    playerStruct.direction = GetAdjustedInitialDirection(&sInitialPlayerAvatarState, transitionFlags, metatileBehavior, mapType);
+    sInitialPlayerAvatarState = playerStruct;
+    return &sInitialPlayerAvatarState;
 }
 
 static u8 GetAdjustedInitialTransitionFlags(struct InitialPlayerAvatarState *playerStruct, u16 metatileBehavior, u8 mapType)
 {
     if (mapType != MAP_TYPE_INDOOR && FlagGet(FLAG_SYS_CRUISE_MODE))
         return PLAYER_AVATAR_FLAG_ON_FOOT;
-    if (mapType == MAP_TYPE_UNDERWATER)
+    else if (mapType == MAP_TYPE_UNDERWATER)
         return PLAYER_AVATAR_FLAG_UNDERWATER;
-    if (MetatileBehavior_IsSurfableWaterOrUnderwater(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsSurfableWaterOrUnderwater(metatileBehavior) == TRUE)
         return PLAYER_AVATAR_FLAG_SURFING;
-    if (Overworld_IsBikingAllowed() != TRUE)
+    else if (Overworld_IsBikingAllowed() != TRUE)
         return PLAYER_AVATAR_FLAG_ON_FOOT;
-    if (playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_MACH_BIKE)
+    else if (playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_MACH_BIKE)
         return PLAYER_AVATAR_FLAG_MACH_BIKE;
-    if (playerStruct->transitionFlags != PLAYER_AVATAR_FLAG_ACRO_BIKE)
+    else if (playerStruct->transitionFlags != PLAYER_AVATAR_FLAG_ACRO_BIKE)
         return PLAYER_AVATAR_FLAG_ON_FOOT;
-    return PLAYER_AVATAR_FLAG_ACRO_BIKE;
+    else
+        return PLAYER_AVATAR_FLAG_ACRO_BIKE;
 }
 
 static u8 GetAdjustedInitialDirection(struct InitialPlayerAvatarState *playerStruct, u8 transitionFlags, u16 metatileBehavior, u8 mapType)
 {
-    if (FlagGet(FLAG_SYS_CRUISE_MODE) && mapType == MAP_TYPE_6)
+    if (FlagGet(FLAG_SYS_CRUISE_MODE) && mapType == MAP_TYPE_OCEAN_ROUTE)
         return DIR_EAST;
-    if (MetatileBehavior_IsDeepSouthWarp(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsDeepSouthWarp(metatileBehavior) == TRUE)
         return DIR_NORTH;
-    if (MetatileBehavior_IsNonAnimDoor(metatileBehavior) == TRUE || MetatileBehavior_IsDoor(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsNonAnimDoor(metatileBehavior) == TRUE || MetatileBehavior_IsDoor(metatileBehavior) == TRUE)
         return DIR_SOUTH;
-    if (MetatileBehavior_IsSouthArrowWarp(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsSouthArrowWarp(metatileBehavior) == TRUE)
         return DIR_NORTH;
-    if (MetatileBehavior_IsNorthArrowWarp(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsNorthArrowWarp(metatileBehavior) == TRUE)
         return DIR_SOUTH;
-    if (MetatileBehavior_IsWestArrowWarp(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsWestArrowWarp(metatileBehavior) == TRUE)
         return DIR_EAST;
-    if (MetatileBehavior_IsEastArrowWarp(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsEastArrowWarp(metatileBehavior) == TRUE)
         return DIR_WEST;
-    if ((playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_UNDERWATER && transitionFlags == PLAYER_AVATAR_FLAG_SURFING)
-     || (playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_SURFING && transitionFlags == PLAYER_AVATAR_FLAG_UNDERWATER))
+    else if ((playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_UNDERWATER  && transitionFlags == PLAYER_AVATAR_FLAG_SURFING)
+          || (playerStruct->transitionFlags == PLAYER_AVATAR_FLAG_SURFING && transitionFlags == PLAYER_AVATAR_FLAG_UNDERWATER))
         return playerStruct->direction;
-    if (MetatileBehavior_IsLadder(metatileBehavior) == TRUE)
+    else if (MetatileBehavior_IsLadder(metatileBehavior) == TRUE)
         return playerStruct->direction;
-    return DIR_SOUTH;
+    else
+        return DIR_SOUTH;
 }
 
-u16 GetCenterScreenMetatileBehavior(void)
+static u16 GetCenterScreenMetatileBehavior(void)
 {
-    return MapGridGetMetatileBehaviorAt(gSaveBlock1.pos.x + 7, gSaveBlock1.pos.y + 7);
+    return MapGridGetMetatileBehaviorAt(gSaveBlock1.pos.x + MAP_OFFSET, gSaveBlock1.pos.y + MAP_OFFSET);
 }
 
 bool32 Overworld_IsBikingAllowed(void)
@@ -784,14 +876,14 @@ void SetDefaultFlashLevel(void)
         gSaveBlock1.flashLevel = gMaxFlashLevel;
 }
 
-void Overworld_SetFlashLevel(s32 flashLevel)
+void SetFlashLevel(s32 flashLevel)
 {
     if (flashLevel < 0 || flashLevel > gMaxFlashLevel)
         flashLevel = 0;
     gSaveBlock1.flashLevel = flashLevel;
 }
 
-u8 Overworld_GetFlashLevel(void)
+u8 GetFlashLevel(void)
 {
     return gSaveBlock1.flashLevel;
 }
@@ -830,15 +922,16 @@ static bool16 IsInfiltratedWeatherInstitute(struct WarpData *warp)
 {
     if (VarGet(VAR_WEATHER_INSTITUTE_STATE))
         return FALSE;
-    if (warp->mapGroup != MAP_GROUP(MAP_ROUTE119_WEATHER_INSTITUTE_1F))
+    else if (warp->mapGroup != MAP_GROUP(MAP_ROUTE119_WEATHER_INSTITUTE_1F))
         return FALSE;
-    if (warp->mapNum == MAP_NUM(MAP_ROUTE119_WEATHER_INSTITUTE_1F)
+    else if (warp->mapNum == MAP_NUM(MAP_ROUTE119_WEATHER_INSTITUTE_1F)
      || warp->mapNum == MAP_NUM(MAP_ROUTE119_WEATHER_INSTITUTE_2F))
         return TRUE;
-    return FALSE;
+    else
+        return FALSE;
 }
 
-static u16 GetLocationMusic(struct WarpData *warp)
+u16 GetLocationMusic(struct WarpData *warp)
 {
     if (ShouldLegendaryMusicPlayAtLocation(warp) == TRUE)
         return LEGENDARY_MUSIC;
@@ -855,11 +948,11 @@ u16 GetCurrLocationDefaultMusic(void)
     // Play the desert music only when the sandstorm is active on Route 111.
     if (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_ROUTE111)
      && gSaveBlock1.location.mapNum == MAP_NUM(MAP_ROUTE111)
-     && GetSav1Weather() == 8)
-        return MUS_ROUTE111;
+     && GetSavedWeather() == WEATHER_SANDSTORM)
+        return MUS_DESERT;
 
     music = GetLocationMusic(&gSaveBlock1.location);
-    if (music != 0x7FFF)
+    if (music != MUS_ROUTE118)
     {
         return music;
     }
@@ -874,8 +967,8 @@ u16 GetCurrLocationDefaultMusic(void)
 
 u16 GetWarpDestinationMusic(void)
 {
-    u16 music = GetLocationMusic(&gWarpDestination);
-    if (music != 0x7FFF)
+    u16 music = GetLocationMusic(&sWarpDestination);
+    if (music != MUS_ROUTE118)
     {
         return music;
     }
@@ -902,7 +995,7 @@ void Overworld_PlaySpecialMapMusic(void)
     {
         if (gSaveBlock1.savedMusic)
             music = gSaveBlock1.savedMusic;
-        else if (Overworld_GetMapTypeOfSaveblockLocation() == MAP_TYPE_UNDERWATER)
+        else if (GetCurrentMapType() == MAP_TYPE_UNDERWATER)
             music = MUS_UNDERWATER;
         else if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
             music = MUS_SURF;
@@ -919,10 +1012,10 @@ void Overworld_SetSavedMusic(u16 songNum)
 
 void Overworld_ClearSavedMusic(void)
 {
-    gSaveBlock1.savedMusic = 0;
+    gSaveBlock1.savedMusic = MUS_DUMMY;
 }
 
-void TransitionMapMusic(void)
+static void TransitionMapMusic(void)
 {
     if (FlagGet(FLAG_DONT_TRANSITION_MUSIC) != TRUE)
     {
@@ -962,7 +1055,7 @@ void Overworld_ChangeMusicTo(u16 newMusic)
 u8 GetMapMusicFadeoutSpeed(void)
 {
     const struct MapHeader *mapHeader = GetDestinationWarpMapHeader();
-    if (Overworld_MapTypeIsIndoors(mapHeader->mapType) == TRUE)
+    if (IsMapTypeIndoors(mapHeader->mapType) == TRUE)
         return 2;
     else
         return 4;
@@ -970,8 +1063,8 @@ u8 GetMapMusicFadeoutSpeed(void)
 
 void TryFadeOutOldMapMusic(void)
 {
-    u16 music = GetWarpDestinationMusic();
-    if (FlagGet(FLAG_DONT_TRANSITION_MUSIC) != TRUE && music != GetCurrentMapMusic())
+    u16 warpMusic = GetWarpDestinationMusic();
+    if (FlagGet(FLAG_DONT_TRANSITION_MUSIC) != TRUE && warpMusic != GetCurrentMapMusic())
     {
         u8 speed = GetMapMusicFadeoutSpeed();
         FadeOutMapMusic(speed);
@@ -1000,36 +1093,45 @@ static void PlayAmbientCry(void)
         return;
     pan = (Random() % 88) + 212;
     volume = (Random() % 30) + 50;
-    PlayCry2(sAmbientCrySpecies, pan, volume, 1);
+    PlayCry_NormalNoDucking(sAmbientCrySpecies, pan, volume, CRY_PRIORITY_AMBIENT);
 }
+
+// States for UpdateAmbientCry
+enum {
+    AMB_CRY_INIT,
+    AMB_CRY_FIRST,
+    AMB_CRY_RESET,
+    AMB_CRY_WAIT,
+    AMB_CRY_IDLE,
+};
 
 void UpdateAmbientCry(s16 *state, u16 *delayCounter)
 {
     switch (*state)
     {
-    case 0:
+    case AMB_CRY_INIT:
         if (sAmbientCrySpecies == SPECIES_NONE)
-            *state = 4;
+            *state = AMB_CRY_IDLE;
         else
-            *state = 1;
+            *state = AMB_CRY_FIRST;
         break;
-    case 1:
+    case AMB_CRY_FIRST:
         *delayCounter = (Random() % 2400) + 1200;
-        *state = 3;
+        *state = AMB_CRY_WAIT;
         break;
-    case 2:
+    case AMB_CRY_RESET:
         *delayCounter = (Random() % 1200) + 1200;
-        *state = 3;
+        *state = AMB_CRY_WAIT;
         break;
-    case 3:
+    case AMB_CRY_WAIT:
         (*delayCounter)--;
         if (*delayCounter == 0)
         {
             PlayAmbientCry();
-            *state = 2;
+            *state = AMB_CRY_RESET;
         }
         break;
-    case 4:
+    case AMB_CRY_IDLE:
         break;
     }
 }
@@ -1061,7 +1163,7 @@ u8 GetMapTypeByWarpData(struct WarpData *warp)
     return GetMapTypeByGroupAndId(warp->mapGroup, warp->mapNum);
 }
 
-u8 Overworld_GetMapTypeOfSaveblockLocation(void)
+u8 GetCurrentMapType(void)
 {
     return GetMapTypeByWarpData(&gSaveBlock1.location);
 }
@@ -1071,13 +1173,13 @@ u8 GetLastUsedWarpMapType(void)
     return GetMapTypeByWarpData(&gLastUsedWarp);
 }
 
-bool8 is_map_type_1_2_3_5_or_6(u8 mapType)
+bool8 IsMapTypeOutdoors(u8 mapType)
 {
     if (mapType == MAP_TYPE_ROUTE
      || mapType == MAP_TYPE_TOWN
      || mapType == MAP_TYPE_UNDERWATER
      || mapType == MAP_TYPE_CITY
-     || mapType == MAP_TYPE_6)
+     || mapType == MAP_TYPE_OCEAN_ROUTE)
         return TRUE;
     else
         return FALSE;
@@ -1087,14 +1189,14 @@ bool8 Overworld_MapTypeAllowsTeleportAndFly(u8 mapType)
 {
     if (mapType == MAP_TYPE_ROUTE
      || mapType == MAP_TYPE_TOWN
-     || mapType == MAP_TYPE_6
+     || mapType == MAP_TYPE_OCEAN_ROUTE
      || mapType == MAP_TYPE_CITY)
         return TRUE;
     else
         return FALSE;
 }
 
-bool8 Overworld_MapTypeIsIndoors(u8 mapType)
+bool8 IsMapTypeIndoors(u8 mapType)
 {
     if (mapType == MAP_TYPE_INDOOR
      || mapType == MAP_TYPE_SECRET_BASE)
@@ -1103,30 +1205,29 @@ bool8 Overworld_MapTypeIsIndoors(u8 mapType)
         return FALSE;
 }
 
-u8 GetDynamicWarpRegionMapSection(void)
+mapsec_u8_t GetSavedWarpRegionMapSectionId(void)
 {
     return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1.dynamicWarp.mapGroup, gSaveBlock1.dynamicWarp.mapNum)->regionMapSectionId;
 }
 
-u8 sav1_map_get_name(void)
+mapsec_u8_t GetCurrentRegionMapSectionId(void)
 {
     return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum)->regionMapSectionId;
 }
 
-u8 sav1_map_get_battletype(void)
+u8 GetCurrentMapBattleScene(void)
 {
     return Overworld_GetMapHeaderByGroupAndId(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum)->battleType;
 }
 
-
-void ResetSafariZoneFlag_(void)
+static void ResetSafariZoneFlag_(void)
 {
     ResetSafariZoneFlag();
 }
 
-bool32 is_c1_link_related_active(void)
+bool32 IsOverworldLinkActive(void)
 {
-    if (gMain.callback1 == HandlePlayerKeyInterceptCallback)
+    if (gMain.callback1 == CB1_OverworldLink)
         return TRUE;
     else
         return FALSE;
@@ -1134,26 +1235,26 @@ bool32 is_c1_link_related_active(void)
 
 static void DoCB1_Overworld(u16 newKeys, u16 heldKeys)
 {
-    struct FieldInput fieldInput;
+    struct FieldInput inputStruct;
 
     UpdatePlayerAvatarTransitionState();
-    ClearPlayerFieldInput(&fieldInput);
-    GetPlayerFieldInput(&fieldInput, newKeys, heldKeys);
+    FieldClearPlayerInput(&inputStruct);
+    FieldGetPlayerInput(&inputStruct, newKeys, heldKeys);
     if (!ArePlayerFieldControlsLocked())
     {
-        if (ProcessPlayerFieldInput(&fieldInput) == 1)
+        if (ProcessPlayerFieldInput(&inputStruct) == TRUE)
         {
             LockPlayerFieldControls();
-            HideMapNamePopup();
+            HideMapNamePopUpWindow();
         }
         else
         {
-            player_step(fieldInput.dpadDirection, newKeys, heldKeys);
+            PlayerStep(inputStruct.dpadDirection, newKeys, heldKeys);
         }
     }
 }
 
-static void CB1_Overworld(void)
+void CB1_Overworld(void)
 {
     if (gMain.callback2 == CB2_Overworld)
         DoCB1_Overworld(gMain.newKeys, gMain.heldKeys);
@@ -1168,7 +1269,7 @@ static void OverworldBasic(void)
     UpdateCameraPanning();
     BuildOamBuffer();
     UpdatePaletteFade();
-    HandleTilesetAnimCallback();
+    UpdateTilesetAnimations();
 }
 
 // This CB2 is used when starting
@@ -1177,9 +1278,9 @@ void CB2_OverworldBasic(void)
     OverworldBasic();
 }
 
-static void CB2_Overworld(void)
+void CB2_Overworld(void)
 {
-    int fading = (gPaletteFade.active != 0);
+    int fading = (gPaletteFade.active != FALSE);
     if (fading)
         SetVBlankCallback(NULL);
     OverworldBasic();
@@ -1192,9 +1293,9 @@ void SetMainCallback1(MainCallback cb)
     gMain.callback1 = cb;
 }
 
-void InitPlayerKeyIntercept(u16 (*a1)(u32))
+static void SetKeyInterceptCallback(u16 (*func)(u32))
 {
-    sPlayerKeyInterceptCallback = a1;
+    sPlayerKeyInterceptCallback = func;
 }
 
 static void RunFieldCallback(void)
@@ -1202,7 +1303,7 @@ static void RunFieldCallback(void)
     if (gFieldCallback != NULL)
         gFieldCallback();
     else
-        mapldr_default();
+        FieldCB_DefaultWarpExit();
     gFieldCallback = NULL;
 }
 
@@ -1217,16 +1318,15 @@ void CB2_NewGame(void)
     ScriptContext_Init();
     UnlockPlayerFieldControls();
     gFieldCallback = ExecuteTruckSequence;
-    do_load_map_stuff_loop(&gMain.state);
+    DoMapLoadLoop(&gMain.state);
     SetFieldVBlankCallback();
     SetMainCallback1(CB1_Overworld);
     SetMainCallback2(CB2_Overworld);
 }
 
-
 void CB2_WhiteOut(void)
 {
-    u8 val;
+    u8 state;
     gMain.state++;
     if (gMain.state >= 120)
     {
@@ -1237,9 +1337,9 @@ void CB2_WhiteOut(void)
         ResetInitialPlayerAvatarState();
         ScriptContext_Init();
         UnlockPlayerFieldControls();
-        gFieldCallback = HandleOverworldPlaySpecialMapInitialize;
-        val = 0;
-        do_load_map_stuff_loop(&val);
+        gFieldCallback = FieldCB_WarpExitFadeFromBlack;
+        state = 0;
+        DoMapLoadLoop(&state);
         SetFieldVBlankCallback();
         SetMainCallback1(CB1_Overworld);
         SetMainCallback2(CB2_Overworld);
@@ -1256,9 +1356,9 @@ void CB2_LoadMap(void)
     gMain.savedCallback = CB2_LoadMap2;
 }
 
-void CB2_LoadMap2(void)
+static void CB2_LoadMap2(void)
 {
-    do_load_map_stuff_loop(&gMain.state);
+    DoMapLoadLoop(&gMain.state);
     SetFieldVBlankCallback();
     SetMainCallback1(CB1_Overworld);
     SetMainCallback2(CB2_Overworld);
@@ -1273,7 +1373,7 @@ void CB2_ReturnToFieldContestHall(void)
         UnlockPlayerFieldControls();
         SetMainCallback1(NULL);
     }
-    if (LoadMapInStepsLocal(&gMain.state, 1))
+    if (LoadMapInStepsLocal(&gMain.state, TRUE))
     {
         SetFieldVBlankCallback();
         SetMainCallback1(CB1_Overworld);
@@ -1284,24 +1384,24 @@ void CB2_ReturnToFieldContestHall(void)
 void CB2_ReturnToFieldCableClub(void)
 {
     FieldClearVBlankHBlankCallbacks();
-    gFieldCallback = HandlePaletteBgFillBlackInitialize;
-    SetMainCallback2(CB2_ReturnToFieldCableClubInternal);
+    gFieldCallback = FieldCB_ReturnToFieldCableClub;
+    SetMainCallback2(CB2_LoadMapOnReturnToFieldCableClub);
 }
 
-static void CB2_ReturnToFieldCableClubInternal(void)
+static void CB2_LoadMapOnReturnToFieldCableClub(void)
 {
     if (LoadMapInStepsLink(&gMain.state))
     {
         SetFieldVBlankCallback();
-        SetMainCallback1(HandlePlayerKeyInterceptCallback);
-        InitPlayerKeyIntercept(KeyInterCB_SelfIdle);
+        SetMainCallback1(CB1_OverworldLink);
+        SetKeyInterceptCallback(KeyInterCB_SelfIdle);
         SetMainCallback2(CB2_Overworld);
     }
 }
 
 void CB2_ReturnToField(void)
 {
-    if (is_c1_link_related_active() == TRUE)
+    if (IsOverworldLinkActive() == TRUE)
     {
         SetMainCallback2(CB2_ReturnToFieldLink);
     }
@@ -1312,7 +1412,7 @@ void CB2_ReturnToField(void)
     }
 }
 
-void CB2_ReturnToFieldLocal(void)
+static void CB2_ReturnToFieldLocal(void)
 {
     if (ReturnToFieldLocal(&gMain.state))
     {
@@ -1321,58 +1421,58 @@ void CB2_ReturnToFieldLocal(void)
     }
 }
 
-void CB2_ReturnToFieldLink(void)
+static void CB2_ReturnToFieldLink(void)
 {
     if (!Overworld_IsRecvQueueAtMax() && ReturnToFieldLink(&gMain.state))
         SetMainCallback2(CB2_Overworld);
 }
 
-void CB2_ReturnToFieldFromTrade(void)
+void CB2_ReturnToFieldFromMultiplayer(void)
 {
     FieldClearVBlankHBlankCallbacks();
     StopMapMusic();
     ResetAllPlayerLinkStates();
-    SetMainCallback1(HandlePlayerKeyInterceptCallback);
-    InitPlayerKeyIntercept(KeyInterCB_SelfIdle);
-    gFieldCallback = HandlePaletteBgFillBlack;
+    SetMainCallback1(CB1_OverworldLink);
+    SetKeyInterceptCallback(KeyInterCB_SelfIdle);
+    gFieldCallback = FieldCB_ReturnToFieldCableLink;
     ScriptContext_Init();
     UnlockPlayerFieldControls();
     CB2_ReturnToField();
 }
 
-void CB2_ReturnToFieldContinueScriptPlayMapMusicCompat(void)
+void CB2_ReturnToFieldWithOpenMenu(void)
 {
     FieldClearVBlankHBlankCallbacks();
-    gFieldCallback = CreateStartMenuTaskInitialize;
+    gFieldCallback = ReturnToFieldOpenStartMenu;
     CB2_ReturnToField();
 }
 
 void CB2_ReturnToFieldContinueScript(void)
 {
     FieldClearVBlankHBlankCallbacks();
-    gFieldCallback = HandlePalFillBlack;
+    gFieldCallback = FieldCB_ContinueScript;
     CB2_ReturnToField();
 }
 
 void CB2_ReturnToFieldContinueScriptPlayMapMusic(void)
 {
     FieldClearVBlankHBlankCallbacks();
-    gFieldCallback = HandleOverworldPlaySpecialMap;
+    gFieldCallback = FieldCB_ContinueScriptHandleMusic;
     CB2_ReturnToField();
 }
 
 void CB2_ReturnToFieldFadeFromBlack(void)
 {
     FieldClearVBlankHBlankCallbacks();
-    gFieldCallback = HandleOverworldPlaySpecialMapInitialize;
+    gFieldCallback = FieldCB_WarpExitFadeFromBlack;
     CB2_ReturnToField();
 }
 
-void FieldCB_FadeTryShowMapPopup(void)
+static void FieldCB_FadeTryShowMapPopup(void)
 {
-    if (gMapHeader.flags == 1 && SecretBase_IsMapReadyForInit() == 1)
+    if (gMapHeader.showMapName == TRUE && SecretBaseMapPopupEnabled() == TRUE)
         ShowMapNamePopup();
-    HandleOverworldPlaySpecialMapInitialize();
+    FieldCB_WarpExitFadeFromBlack();
 }
 
 void CB2_ContinueSavedGame(void)
@@ -1389,10 +1489,10 @@ void CB2_ContinueSavedGame(void)
     PlayTimeCounter_Start();
     ScriptContext_Init();
     UnlockPlayerFieldControls();
-    if (GetSecretBase2Field_9() == 1)
+    if (UseContinueGameWarp() == TRUE)
     {
-        ClearSecretBase2Field_9();
-        InitWarpDestinationInitialize();
+        ClearContinueGameWarpStatus();
+        SetWarpDestinationToContinueGameWarp();
         WarpIntoMap();
         SetMainCallback2(CB2_LoadMap);
     }
@@ -1404,7 +1504,7 @@ void CB2_ContinueSavedGame(void)
     }
 }
 
-void FieldClearVBlankHBlankCallbacks(void)
+static void FieldClearVBlankHBlankCallbacks(void)
 {
     u16 savedIme = REG_IME;
     REG_IME = 0;
@@ -1427,12 +1527,12 @@ static void VBlankCB_Field(void)
     ScanlineEffect_InitHBlankDmaTransfer();
     FieldUpdateBgTilemapScroll();
     TransferPlttBuffer();
-    HandleDmaCopy16();
+    TransferTilesetAnimsBuffer();
 }
 
 static void InitCurrentFlashLevelScanlineEffect(void)
 {
-    u8 flashLevel = Overworld_GetFlashLevel();
+    u8 flashLevel = GetFlashLevel();
     if (flashLevel)
     {
         WriteFlashScanlineEffectBuffer(flashLevel);
@@ -1453,11 +1553,11 @@ static bool32 LoadMapInStepsLink(u8 *state)
         (*state)++;
         break;
     case 1:
-        LoadMapFromWarp(1);
+        LoadMapFromWarp(TRUE);
         (*state)++;
         break;
     case 2:
-        ResumeMap(1);
+        ResumeMap(TRUE);
         (*state)++;
         break;
     case 3:
@@ -1475,7 +1575,7 @@ static bool32 LoadMapInStepsLink(u8 *state)
         (*state)++;
         break;
     case 5:
-        move_tilemap_camera_to_upper_left_corner();
+        ResetFieldCamera();
         (*state)++;
         break;
     case 6:
@@ -1495,7 +1595,7 @@ static bool32 LoadMapInStepsLink(u8 *state)
         (*state)++;
         break;
     case 10:
-        cur_mapheader_run_tileset_funcs_after_some_cpuset();
+        InitTilesetAnimations();
         (*state)++;
         break;
     case 12:
@@ -1506,18 +1606,19 @@ static bool32 LoadMapInStepsLink(u8 *state)
         (*state)++;
         break;
     case 13:
-        return 1;
+        return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-bool32 LoadMapInStepsLocal(u8 *state, u32 a2)
+static bool32 LoadMapInStepsLocal(u8 *state, bool32 returningToContestHall)
 {
     switch (*state)
     {
     case 0:
         FieldClearVBlankHBlankCallbacks();
-        LoadMapFromWarp(a2);
+        LoadMapFromWarp(returningToContestHall);
         (*state)++;
         break;
     case 1:
@@ -1525,11 +1626,11 @@ bool32 LoadMapInStepsLocal(u8 *state, u32 a2)
         (*state)++;
         break;
     case 2:
-        ResumeMap(a2);
+        ResumeMap(returningToContestHall);
         (*state)++;
         break;
     case 3:
-        mli4_mapscripts_and_other();
+        InitObjectEventsLocal();
         SetCameraToTrackPlayer();
         (*state)++;
         break;
@@ -1541,7 +1642,7 @@ bool32 LoadMapInStepsLocal(u8 *state, u32 a2)
         (*state)++;
         break;
     case 5:
-        move_tilemap_camera_to_upper_left_corner();
+        ResetFieldCamera();
         (*state)++;
         break;
     case 6:
@@ -1561,11 +1662,11 @@ bool32 LoadMapInStepsLocal(u8 *state, u32 a2)
         (*state)++;
         break;
     case 10:
-        cur_mapheader_run_tileset_funcs_after_some_cpuset();
+        InitTilesetAnimations();
         (*state)++;
         break;
     case 11:
-        if (gMapHeader.flags == 1 && SecretBase_IsMapReadyForInit() == 1)
+        if (gMapHeader.showMapName == TRUE && SecretBaseMapPopupEnabled() == TRUE)
             ShowMapNamePopup();
         (*state)++;
         break;
@@ -1574,18 +1675,19 @@ bool32 LoadMapInStepsLocal(u8 *state, u32 a2)
         (*state)++;
         break;
     case 13:
-        return 1;
+        return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-bool32 ReturnToFieldLocal(u8 *state)
+static bool32 ReturnToFieldLocal(u8 *state)
 {
     switch (*state)
     {
     case 0:
         ResetScreenForMapLoad();
-        ResumeMap(0);
+        ResumeMap(FALSE);
         InitObjectEventsReturnToField();
         SetCameraToTrackPlayer();
         (*state)++;
@@ -1599,12 +1701,13 @@ bool32 ReturnToFieldLocal(u8 *state)
         (*state)++;
         break;
     case 3:
-        return 1;
+        return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-bool32 ReturnToFieldLink(u8 *state)
+static bool32 ReturnToFieldLink(u8 *state)
 {
     switch (*state)
     {
@@ -1614,7 +1717,7 @@ bool32 ReturnToFieldLink(u8 *state)
         (*state)++;
         break;
     case 1:
-        ResumeMap(1);
+        ResumeMap(TRUE);
         (*state)++;
         break;
     case 2:
@@ -1631,7 +1734,7 @@ bool32 ReturnToFieldLink(u8 *state)
         (*state)++;
         break;
     case 4:
-        move_tilemap_camera_to_upper_left_corner();
+        ResetFieldCamera();
         (*state)++;
         break;
     case 5:
@@ -1651,7 +1754,7 @@ bool32 ReturnToFieldLink(u8 *state)
         (*state)++;
         break;
     case 9:
-        cur_mapheader_run_tileset_funcs_after_some_cpuset();
+        InitTilesetAnimations();
         (*state)++;
         break;
     case 12:
@@ -1665,65 +1768,65 @@ bool32 ReturnToFieldLink(u8 *state)
     case 13:
         SetFieldVBlankCallback();
         (*state)++;
-        return 1;
+        return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-void do_load_map_stuff_loop(u8 *a1)
+static void DoMapLoadLoop(u8 *state)
 {
-    while (!LoadMapInStepsLocal(a1, 0))
-        ;
+    while (!LoadMapInStepsLocal(state, FALSE));
 }
 
-void ResetScreenForMapLoad(void)
+static void ResetScreenForMapLoad(void)
 {
     REG_DISPCNT = 0;
 
     ScanlineEffect_Stop();
 
     DmaClear16(3, PLTT + 2, PLTT_SIZE - 2);
-    DmaFill16Large(3, 0, (void *)(VRAM + 0x0), 0x18000, 0x1000);
+    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
     ResetOamRange(0, 128);
     LoadOam();
 }
 
-void InitViewGraphics(void)
+static void InitViewGraphics(void)
 {
     InitCurrentFlashLevelScanlineEffect();
     InitOverworldGraphicsRegisters();
     Text_LoadWindowTemplate(0);
     InitMenuWindow(6);
-    mapdata_load_assets_to_gpu_and_full_redraw();
+    InitMapView();
 }
 
 static void InitOverworldGraphicsRegisters(void)
 {
     REG_MOSAIC = 0;
-    REG_WININ = 7967;
-    REG_WINOUT = 257;
-    REG_WIN0H = 255;
-    REG_WIN0V = 255;
-    REG_WIN1H = -1;
-    REG_WIN1V = -1;
-    REG_BLDCNT = sBgBlendControlBits[1] | sBgBlendControlBits[2] | sBgBlendControlBits[3] | 0x1040;
-    REG_BLDALPHA = 1805;
+    REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ;
+    REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WINOBJ_BG0;
+    REG_WIN0H = 0xFF;
+    REG_WIN0V = 0xFF;
+    REG_WIN1H = 0xFFFF;
+    REG_WIN1V = 0xFFFF;
+    REG_BLDCNT = gOverworldBackgroundLayerFlags[1] | gOverworldBackgroundLayerFlags[2] | gOverworldBackgroundLayerFlags[3] | BLDCNT_TGT2_OBJ | BLDCNT_EFFECT_BLEND;
+    REG_BLDALPHA = BLDALPHA_BLEND(13, 7);
     *gBGHOffsetRegs[0] = 0;
     *gBGVOffsetRegs[0] = 0;
     *gBGControlRegs[0] = 0;
     *gBGHOffsetRegs[1] = 0;
     *gBGVOffsetRegs[1] = 0;
-    *gBGControlRegs[1] = 7489;
+    *gBGControlRegs[1] = BGCNT_PRIORITY(1) | BGCNT_MOSAIC | BGCNT_SCREENBASE(29);
     *gBGHOffsetRegs[2] = 0;
     *gBGVOffsetRegs[2] = 0;
-    *gBGControlRegs[2] = 7234;
+    *gBGControlRegs[2] = BGCNT_PRIORITY(2) | BGCNT_MOSAIC | BGCNT_SCREENBASE(28);
     *gBGHOffsetRegs[3] = 0;
     *gBGVOffsetRegs[3] = 0;
-    *gBGControlRegs[3] = 7747;
-    REG_DISPCNT = sBgDisplayControlBits[1] | 0x7060 | sBgDisplayControlBits[2] | sBgDisplayControlBits[0] | sBgDisplayControlBits[3];
+    *gBGControlRegs[3] = BGCNT_PRIORITY(3) | BGCNT_MOSAIC | BGCNT_SCREENBASE(30);
+    REG_DISPCNT = gBgLayerDisplayFlags[1] | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON | DISPCNT_OBJ_1D_MAP | DISPCNT_HBLANK_INTERVAL | gBgLayerDisplayFlags[2] | gBgLayerDisplayFlags[0] | gBgLayerDisplayFlags[3];
 }
 
-void ResumeMap(u32 a1)
+static void ResumeMap(bool32 skipFieldTasks)
 {
     ResetTasks();
     ResetSpriteData();
@@ -1735,13 +1838,13 @@ void ResumeMap(u32 a1)
     FieldEffectActiveListClear();
     InitFieldMessageBox();
     StartWeather();
-    GetSavWeather();
-    if (!a1)
+    ResumePausedWeather();
+    if (!skipFieldTasks)
         SetUpFieldTasks();
     RunOnResumeMapScript();
 }
 
-void InitObjectEventsLink(void)
+static void InitObjectEventsLink(void)
 {
     gTotalCameraPixelOffsetX = 0;
     gTotalCameraPixelOffsetY = 0;
@@ -1750,7 +1853,7 @@ void InitObjectEventsLink(void)
     TryRunOnWarpIntoMapScript();
 }
 
-void mli4_mapscripts_and_other(void)
+static void InitObjectEventsLocal(void)
 {
     s16 x, y;
     struct InitialPlayerAvatarState *initialPlayerAvatarState;
@@ -1763,40 +1866,41 @@ void mli4_mapscripts_and_other(void)
     SetPlayerAvatarTransitionFlags(initialPlayerAvatarState->transitionFlags);
     ResetInitialPlayerAvatarState();
     TrySpawnObjectEvents(0, 0);
-    ResetBerryTreeSparkleFlags();
+    SetBerryTreesSeen();
     TryRunOnWarpIntoMapScript();
 }
 
-void InitObjectEventsReturnToField(void)
+static void InitObjectEventsReturnToField(void)
 {
     SpawnObjectEventsOnReturnToField(0, 0);
     RotatingGate_InitPuzzleAndGraphics();
 }
 
-void SetCameraToTrackPlayer(void)
+static void SetCameraToTrackPlayer(void)
 {
-    gObjectEvents[gPlayerAvatar.objectEventId].trackedByCamera = 1;
+    gObjectEvents[gPlayerAvatar.objectEventId].trackedByCamera = TRUE;
     InitCameraUpdateCallback(gPlayerAvatar.spriteId);
 }
 
-void SetCameraToTrackGuestPlayer(void)
+static void SetCameraToTrackGuestPlayer(void)
 {
     InitCameraUpdateCallback(GetSpriteForLinkedPlayer(gLocalLinkPlayerId));
 }
 
-void SetCameraToTrackGuestPlayer_2(void)
+static void SetCameraToTrackGuestPlayer_2(void)
 {
     InitCameraUpdateCallback(GetSpriteForLinkedPlayer(gLocalLinkPlayerId));
 }
 
-void OffsetCameraFocusByLinkPlayerId(void)
+static void OffsetCameraFocusByLinkPlayerId(void)
 {
     u16 x, y;
     GetCameraFocusCoords(&x, &y);
+    // SpawnLinkPlayers subtracts the local ID to find the first player's position.
     SetCameraFocusCoords(x + gLocalLinkPlayerId, y);
 }
 
-void SpawnLinkPlayers(void)
+static void SpawnLinkPlayers(void)
 {
     u16 i;
     u16 x, y;
@@ -1810,127 +1914,128 @@ void SpawnLinkPlayers(void)
         CreateLinkPlayerSprite(i);
     }
 
-    HandleStateStateCBFade(sPlayerKeyInterceptData);
+    ResetPlayerHeldKeys(gLinkPartnersHeldKeys);
 }
 
-void CreateLinkPlayerSprites(void)
+static void CreateLinkPlayerSprites(void)
 {
     u16 i;
     for (i = 0; i < gFieldLinkPlayerCount; i++)
         CreateLinkPlayerSprite(i);
 }
 
-void ResetAllPlayerLinkStates(void)
+static void ResetAllPlayerLinkStates(void)
 {
-    int i;
-    for (i = 0; i < 4; i++)
-        sPlayerLinkStates[i] = 0x80;
+    s32 i;
+    for (i = 0; i < MAX_LINK_PLAYERS; i++)
+        sPlayerLinkStates[i] = PLAYER_LINK_STATE_IDLE;
 }
 
-bool32 AreAllPlayersInLinkState(u16 a1)
+static bool32 AreAllPlayersInLinkState(u16 state)
 {
-    int i;
-    int count = gFieldLinkPlayerCount;
+    s32 i;
+    s32 count = gFieldLinkPlayerCount;
 
     for (i = 0; i < count; i++)
-        if (sPlayerLinkStates[i] != a1)
+        if (sPlayerLinkStates[i] != state)
             return FALSE;
     return TRUE;
 }
 
-bool32 IsAnyPlayerInLinkState(u16 a1)
+static bool32 IsAnyPlayerInLinkState(u16 state)
 {
-    int i;
-    int count = gFieldLinkPlayerCount;
+    s32 i;
+    s32 count = gFieldLinkPlayerCount;
 
     for (i = 0; i < count; i++)
-        if (sPlayerLinkStates[i] == a1)
+        if (sPlayerLinkStates[i] == state)
             return TRUE;
     return FALSE;
 }
 
-void HandleLinkPlayerKeyInput(u32 a1, u16 a2, struct sOverworldData001 *a3, u16 *a4)
+static void HandleLinkPlayerKeyInput(u32 playerId, u16 key, struct CableClubPlayer *trainer, u16 *forceFacing)
 {
     const u8 *script;
 
-    if (sPlayerLinkStates[a1] == 0x80)
+    if (sPlayerLinkStates[playerId] == PLAYER_LINK_STATE_IDLE)
     {
-        script = TryGetTileEventScript(a3);
+        script = TryGetTileEventScript(trainer);
         if (script)
         {
-            *a4 = HandleStateInkStates(script);
-            sPlayerLinkStates[a1] = 0x81;
-            if (a3->b)
+            *forceFacing = GetDirectionForEventScript(script);
+            sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+            if (trainer->isLocalPlayer)
             {
-                InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+                SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
                 RunInteractLocalPlayerScript(script);
             }
             return;
         }
-        if (IsAnyPlayerInLinkState(0x83) == 1)
+        if (IsAnyPlayerInLinkState(PLAYER_LINK_STATE_EXITING_ROOM) == TRUE)
         {
-            sPlayerLinkStates[a1] = 0x81;
-            if (a3->b)
+            sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+            if (trainer->isLocalPlayer)
             {
-                InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+                SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
                 RunTerminateLinkScript();
             }
             return;
         }
-        switch (a2)
+
+        switch (key)
         {
-        case 24:
-            if (CanCableClubPlayerPressStart(a3))
+        case LINK_KEY_CODE_START_BUTTON:
+            if (CanCableClubPlayerPressStart(trainer))
             {
-                sPlayerLinkStates[a1] = 0x81;
-                if (a3->b)
+                sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+                if (trainer->isLocalPlayer)
                 {
-                    InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+                    SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
                     InitLinkRoomStartMenuScript();
                 }
             }
             break;
-        case 18:
-            if (PlayerIsAtSouthExit(a3) == 1)
+        case LINK_KEY_CODE_DPAD_DOWN:
+            if (PlayerIsAtSouthExit(trainer) == TRUE)
             {
-                sPlayerLinkStates[a1] = 0x81;
-                if (a3->b)
+                sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+                if (trainer->isLocalPlayer)
                 {
-                    InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+                    SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
                     RunConfirmLeaveCableClubScript();
                 }
             }
             break;
-        case 25:
-            script = TryInteractWithPlayer(a3);
+        case LINK_KEY_CODE_A_BUTTON:
+            script = TryInteractWithPlayer(trainer);
             if (script)
             {
-                sPlayerLinkStates[a1] = 0x81;
-                if (a3->b)
+                sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+                if (trainer->isLocalPlayer)
                 {
-                    InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+                    SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
                     InitMenuBasedScript(script);
                 }
             }
             break;
-        case 27:
-            if (IsCableClubPlayerUnfrozen(a3))
+        case LINK_KEY_CODE_HANDLE_RECV_QUEUE:
+            if (IsCableClubPlayerUnfrozen(trainer))
             {
-                sPlayerLinkStates[a1] = 0x81;
-                if (a3->b)
+                sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+                if (trainer->isLocalPlayer)
                 {
-                    InitPlayerKeyIntercept(KeyInterCB_DeferToRecvQueue);
+                    SetKeyInterceptCallback(KeyInterCB_DeferToRecvQueue);
                     InitLinkPlayerQueueScript();
                 }
             }
             break;
-        case 28:
-            if (IsCableClubPlayerUnfrozen(a3))
+        case LINK_KEY_CODE_HANDLE_SEND_QUEUE:
+            if (IsCableClubPlayerUnfrozen(trainer))
             {
-                sPlayerLinkStates[a1] = 0x81;
-                if (a3->b)
+                sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
+                if (trainer->isLocalPlayer)
                 {
-                    InitPlayerKeyIntercept(KeyInterCB_DeferToSendQueue);
+                    SetKeyInterceptCallback(KeyInterCB_DeferToSendQueue);
                     InitLinkPlayerQueueScript();
                 }
             }
@@ -1938,371 +2043,359 @@ void HandleLinkPlayerKeyInput(u32 a1, u16 a2, struct sOverworldData001 *a3, u16 
         }
     }
 
-    switch (a2)
+    switch (key)
     {
-    case 23:
-        sPlayerLinkStates[a1] = 0x83;
+    case LINK_KEY_CODE_EXIT_ROOM:
+        sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_EXITING_ROOM;
         break;
-    case 22:
-        sPlayerLinkStates[a1] = 0x82;
+    case LINK_KEY_CODE_READY:
+        sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_READY;
         break;
-    case 26:
-        sPlayerLinkStates[a1] = 0x80;
-        if (a3->b)
-            InitPlayerKeyIntercept(KeyInterCB_SelfIdle);
+    case LINK_KEY_CODE_IDLE:
+        sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_IDLE;
+        if (trainer->isLocalPlayer)
+            SetKeyInterceptCallback(KeyInterCB_SelfIdle);
         break;
-    case 29:
-        if (sPlayerLinkStates[a1] == 0x82)
-            sPlayerLinkStates[a1] = 0x81;
+    case LINK_KEY_CODE_EXIT_SEAT:
+        if (sPlayerLinkStates[playerId] == PLAYER_LINK_STATE_READY)
+            sPlayerLinkStates[playerId] = PLAYER_LINK_STATE_BUSY;
         break;
     }
 }
 
-void UpdateAllLinkPlayers(u16 *a1, int a2)
+static void UpdateAllLinkPlayers(u16 *keys, s32 selfId)
 {
-    struct sOverworldData001 st;
-    int i;
-    for (i = 0; i < 4; i++)
+    struct CableClubPlayer trainer;
+    s32 i;
+
+    for (i = 0; i < MAX_LINK_PLAYERS; i++)
     {
-        u16 v5 = a1[i];
-        u16 v8 = 0;
-        LoadCableClubPlayer(i, a2, &st);
-        HandleLinkPlayerKeyInput(i, v5, &st, &v8);
-        if (sPlayerLinkStates[i] == 0x80)
-            v8 = HandleStatePlayerLinkStates(v5);
-        SetPlayerFacingDirection(i, v8);
+        u16 key = keys[i];
+        u16 setFacing = FACING_NONE;
+        LoadCableClubPlayer(i, selfId, &trainer);
+        HandleLinkPlayerKeyInput(i, key, &trainer, &setFacing);
+        if (sPlayerLinkStates[i] == PLAYER_LINK_STATE_IDLE)
+            setFacing = GetDirectionForDpadKey(key);
+        SetPlayerFacingDirection(i, setFacing);
     }
 }
 
-void InitPlayerKeyInterceptId(u16 a1)
+static void UpdateHeldKeyCode(u16 key)
 {
-    if (a1 >= 17 && a1 < 30)
-        sPlayerKeyInterceptCallbackId = a1;
+    if (key >= LINK_KEY_CODE_EMPTY && key < LINK_KEY_CODE_END)
+        gHeldKeyCodeToSend = key;
     else
-        sPlayerKeyInterceptCallbackId = 17;
+        gHeldKeyCodeToSend = LINK_KEY_CODE_EMPTY;
 }
 
-u16 KeyInterCB_ReadButtons(u32 a1)
+static u16 KeyInterCB_ReadButtons(u32 key)
 {
     if (JOY_HELD(DPAD_UP))
-    {
-        return 19;
-    }
-    else if (JOY_HELD(DPAD_DOWN))
-    {
-        return 18;
-    }
-    else if (JOY_HELD(DPAD_LEFT))
-    {
-        return 20;
-    }
-    else if (JOY_HELD(DPAD_RIGHT))
-    {
-        return 21;
-    }
-    else if (JOY_NEW(START_BUTTON))
-    {
-        return 24;
-    }
-    else if (JOY_NEW(A_BUTTON))
-    {
-        return 25;
-    }
-    else
-    {
-        return 17;
-    }
+        return LINK_KEY_CODE_DPAD_UP;
+    if (JOY_HELD(DPAD_DOWN))
+        return LINK_KEY_CODE_DPAD_DOWN;
+    if (JOY_HELD(DPAD_LEFT))
+        return LINK_KEY_CODE_DPAD_LEFT;
+    if (JOY_HELD(DPAD_RIGHT))
+        return LINK_KEY_CODE_DPAD_RIGHT;
+    if (JOY_NEW(START_BUTTON))
+        return LINK_KEY_CODE_START_BUTTON;
+    if (JOY_NEW(A_BUTTON))
+        return LINK_KEY_CODE_A_BUTTON;
+    return LINK_KEY_CODE_EMPTY;
 }
 
-u16 HandleStatePlayerLinkStates(u16 a1)
+static u16 GetDirectionForDpadKey(u16 key)
 {
-    switch (a1)
+    switch (key)
     {
-    case 21:
-        return 4;
-    case 20:
-        return 3;
-    case 19:
-        return 1;
-    case 18:
-        return 2;
+    case LINK_KEY_CODE_DPAD_RIGHT:
+        return FACING_RIGHT;
+    case LINK_KEY_CODE_DPAD_LEFT:
+        return FACING_LEFT;
+    case LINK_KEY_CODE_DPAD_UP:
+        return FACING_UP;
+    case LINK_KEY_CODE_DPAD_DOWN:
+        return FACING_DOWN;
     default:
-        return 0;
+        return FACING_NONE;
     }
 }
 
-void HandleStateStateCBFade(u16 *a1)
+static void ResetPlayerHeldKeys(u16 *keys)
 {
-    int i;
-    for (i = 0; i < 4; i++)
-        a1[i] = 17;
+    s32 i;
+    for (i = 0; i < MAX_LINK_PLAYERS; i++)
+        keys[i] = LINK_KEY_CODE_EMPTY;
 }
 
-void HandlePlayerKeyInterceptCallback(void)
+static void CB1_OverworldLink(void)
 {
-    u8 val = gLocalLinkPlayerId;
-    UpdateAllLinkPlayers(sPlayerKeyInterceptData, val);
-    InitPlayerKeyInterceptId(sPlayerKeyInterceptCallback(val));
-    HandleStateStateCBFade(sPlayerKeyInterceptData);
+    u8 selfId = gLocalLinkPlayerId;
+    UpdateAllLinkPlayers(gLinkPartnersHeldKeys, selfId);
+    UpdateHeldKeyCode(sPlayerKeyInterceptCallback(selfId));
+    ResetPlayerHeldKeys(gLinkPartnersHeldKeys);
 }
 
-u16 KeyInterCB_SelfIdle(u32 a1)
+static u16 KeyInterCB_SelfIdle(u32 key)
 {
-    if (ArePlayerFieldControlsLocked() == 1)
-        return 17;
+    if (ArePlayerFieldControlsLocked() == TRUE)
+        return LINK_KEY_CODE_EMPTY;
     if (gLink.recvQueue.count > 4)
-        return 27;
+        return LINK_KEY_CODE_HANDLE_RECV_QUEUE;
     if (gLink.sendQueue.count <= 4)
-        return KeyInterCB_ReadButtons(a1);
-    return 28;
+        return KeyInterCB_ReadButtons(key);
+    return LINK_KEY_CODE_HANDLE_SEND_QUEUE;
 }
 
-u16 GetSendQueue(u32 a1)
+static u16 KeyInterCB_Idle(u32 key)
 {
-    return 17;
+    return LINK_KEY_CODE_EMPTY;
 }
 
-u16 KeyInterCB_DeferToEventScript(u32 a1)
+static u16 KeyInterCB_DeferToEventScript(u32 key)
 {
     u16 retVal;
-    if (ArePlayerFieldControlsLocked() == 1)
+    if (ArePlayerFieldControlsLocked() == TRUE)
     {
-        retVal = 17;
+        retVal = LINK_KEY_CODE_EMPTY;
     }
     else
     {
-        retVal = 26;
-        InitPlayerKeyIntercept(GetSendQueue);
+        retVal = LINK_KEY_CODE_IDLE;
+        SetKeyInterceptCallback(KeyInterCB_Idle);
     }
     return retVal;
 }
 
-u16 KeyInterCB_DeferToRecvQueue(u32 a1)
+static u16 KeyInterCB_DeferToRecvQueue(u32 key)
 {
     u16 retVal;
-    if (gLink.recvQueue.count > 2)
+    if (gLink.recvQueue.count > OVERWORLD_RECV_QUEUE_MAX - 1)
     {
-        retVal = 17;
+        retVal = LINK_KEY_CODE_EMPTY;
     }
     else
     {
-        retVal = 26;
+        retVal = LINK_KEY_CODE_IDLE;
         UnlockPlayerFieldControls();
-        InitPlayerKeyIntercept(GetSendQueue);
+        SetKeyInterceptCallback(KeyInterCB_Idle);
     }
     return retVal;
 }
 
-u16 KeyInterCB_DeferToSendQueue(u32 a1)
+static u16 KeyInterCB_DeferToSendQueue(u32 key)
 {
     u16 retVal;
     if (gLink.sendQueue.count > 2)
     {
-        retVal = 17;
+        retVal = LINK_KEY_CODE_EMPTY;
     }
     else
     {
-        retVal = 26;
+        retVal = LINK_KEY_CODE_IDLE;
         UnlockPlayerFieldControls();
-        InitPlayerKeyIntercept(GetSendQueue);
+        SetKeyInterceptCallback(KeyInterCB_Idle);
     }
     return retVal;
 }
 
-u16 GetRetVal(u32 a1)
+static u16 KeyInterCB_ExitingSeat(u32 key)
 {
-    return 17;
+    return LINK_KEY_CODE_EMPTY;
 }
 
-u16 KeyInterCB_Ready(u32 linkPlayerId)
+static u16 KeyInterCB_Ready(u32 linkPlayerId)
 {
-    if (sPlayerLinkStates[linkPlayerId] == 0x82 && JOY_NEW(B_BUTTON))
+    if (sPlayerLinkStates[linkPlayerId] == PLAYER_LINK_STATE_READY && JOY_NEW(B_BUTTON))
     {
-        InitPlayerKeyIntercept(GetRetVal);
-        return 29;
+        SetKeyInterceptCallback(KeyInterCB_ExitingSeat);
+        return LINK_KEY_CODE_EXIT_SEAT;
     }
     else
     {
-        return 17;
+        return LINK_KEY_CODE_EMPTY;
     }
 }
 
-u16 HandleStateStatePrepare(u32 a1)
+static u16 KeyInterCB_SetReady(u32 key)
 {
-    InitPlayerKeyIntercept(KeyInterCB_Ready);
-    return 22;
+    SetKeyInterceptCallback(KeyInterCB_Ready);
+    return LINK_KEY_CODE_READY;
 }
 
-u16 GetState(u32 a1)
+static u16 KeyInterCB_SendNothing(u32 key)
 {
-    return 17;
+    return LINK_KEY_CODE_EMPTY;
 }
 
-u16 HandleScriptContextSetupScript(u32 a1)
+static u16 KeyInterCB_WaitForPlayersToExit(u32 unused)
 {
-    if (AreAllPlayersInLinkState(0x83) == TRUE)
+    if (AreAllPlayersInLinkState(PLAYER_LINK_STATE_EXITING_ROOM) == TRUE)
     {
-        ScriptContext_SetupScript(gOverworldData018);
-        InitPlayerKeyIntercept(GetState);
+        ScriptContext_SetupScript(EventScript_DoLinkRoomExit);
+        SetKeyInterceptCallback(KeyInterCB_SendNothing);
     }
-    return 17;
+    return LINK_KEY_CODE_EMPTY;
 }
 
-u16 HandleStateStateCleanup(u32 a1)
+static u16 KeyInterCB_SendExitRoomKey(u32 key)
 {
-    InitPlayerKeyIntercept(HandleScriptContextSetupScript);
-    return 23;
+    SetKeyInterceptCallback(KeyInterCB_WaitForPlayersToExit);
+    return LINK_KEY_CODE_EXIT_ROOM;
 }
 
 s32 GetCableClubPartnersReady(void)
 {
-    if (IsAnyPlayerInLinkState(0x83) == TRUE)
-        return 2;
-    if (sPlayerKeyInterceptCallback == KeyInterCB_Ready && sPlayerLinkStates[gLocalLinkPlayerId] != 0x82)
-        return 0;
-    if (sPlayerKeyInterceptCallback == GetRetVal && sPlayerLinkStates[gLocalLinkPlayerId] == 0x81)
-        return 2;
-    return AreAllPlayersInLinkState(0x82);
+    if (IsAnyPlayerInLinkState(PLAYER_LINK_STATE_EXITING_ROOM) == TRUE)
+        return CABLE_SEAT_FAILED;
+    if (sPlayerKeyInterceptCallback == KeyInterCB_Ready && sPlayerLinkStates[gLocalLinkPlayerId] != PLAYER_LINK_STATE_READY)
+        return CABLE_SEAT_WAITING;
+    if (sPlayerKeyInterceptCallback == KeyInterCB_ExitingSeat && sPlayerLinkStates[gLocalLinkPlayerId] == PLAYER_LINK_STATE_BUSY)
+        return CABLE_SEAT_FAILED;
+    return AreAllPlayersInLinkState(PLAYER_LINK_STATE_READY);
 }
 
-bool32 IsPlayerLinkStateActive(void)
+static bool32 UNUSED IsAnyPlayerExitingCableClub(void)
 {
-    return IsAnyPlayerInLinkState(0x83);
+    return IsAnyPlayerInLinkState(PLAYER_LINK_STATE_EXITING_ROOM);
 }
 
-u16 HandleStateStateInput(void)
+u16 SetInCableClubSeat(void)
 {
-    InitPlayerKeyIntercept(HandleStateStatePrepare);
+    SetKeyInterceptCallback(KeyInterCB_SetReady);
     return 0;
 }
 
-u16 HandleStateStateState(void)
+u16 SetLinkWaitingForScript(void)
 {
-    InitPlayerKeyIntercept(KeyInterCB_DeferToEventScript);
+    SetKeyInterceptCallback(KeyInterCB_DeferToEventScript);
     return 0;
 }
 
-u16 HandleStateCtionOverworld(void)
+u16 QueueExitLinkRoomKey(void)
 {
-    InitPlayerKeyIntercept(HandleStateStateCleanup);
+    SetKeyInterceptCallback(KeyInterCB_SendExitRoomKey);
     return 0;
 }
 
-void LoadCableClubPlayer(int linkPlayerId, int a2, struct sOverworldData001 *a3)
+static void LoadCableClubPlayer(s32 linkPlayerId, s32 myPlayerId, struct CableClubPlayer *trainer)
 {
     s16 x, y;
 
-    a3->a = linkPlayerId;
-    a3->b = (linkPlayerId == a2) ? 1 : 0;
-    a3->c = gLinkPlayerObjectEvents[linkPlayerId].mode;
-    a3->d = GetLinkPlayerFacingDirection(linkPlayerId);
+    trainer->playerId = linkPlayerId;
+    trainer->isLocalPlayer = (linkPlayerId == myPlayerId) ? TRUE : FALSE;
+    trainer->movementMode = gLinkPlayerObjectEvents[linkPlayerId].movementMode;
+    trainer->facing = GetLinkPlayerFacingDirection(linkPlayerId);
     GetLinkPlayerCoords(linkPlayerId, &x, &y);
-    a3->sub.x = x;
-    a3->sub.y = y;
-    a3->sub.height = GetLinkPlayerElevation(linkPlayerId);
-    a3->field_C = MapGridGetMetatileBehaviorAt(x, y);
+    trainer->pos.x = x;
+    trainer->pos.y = y;
+    trainer->pos.elevation = GetLinkPlayerElevation(linkPlayerId);
+    trainer->metatileBehavior = MapGridGetMetatileBehaviorAt(x, y);
 }
 
-bool32 IsCableClubPlayerUnfrozen(struct sOverworldData001 *a1)
+static bool32 IsCableClubPlayerUnfrozen(struct CableClubPlayer *player)
 {
-    u8 v1 = a1->c;
-    if (v1 == 2 || v1 == 0)
+    u8 mode = player->movementMode;
+    if (mode == MOVEMENT_MODE_SCRIPTED || mode == MOVEMENT_MODE_FREE)
         return TRUE;
     else
         return FALSE;
 }
 
-bool32 CanCableClubPlayerPressStart(struct sOverworldData001 *a1)
+static bool32 CanCableClubPlayerPressStart(struct CableClubPlayer *player)
 {
-    u8 v1 = a1->c;
-    if (v1 == 2 || v1 == 0)
+    u8 mode = player->movementMode;
+    if (mode == MOVEMENT_MODE_SCRIPTED || mode == MOVEMENT_MODE_FREE)
         return TRUE;
     else
         return FALSE;
 }
 
-const u8 *TryGetTileEventScript(struct sOverworldData001 *a1)
+static const u8 *TryGetTileEventScript(struct CableClubPlayer *player)
 {
-    if (a1->c != 2)
-        return 0;
-    return GetCoordEventScriptAtMapPosition(&a1->sub);
+    if (player->movementMode != MOVEMENT_MODE_SCRIPTED)
+        return NULL;
+    return GetCoordEventScriptAtMapPosition(&player->pos);
 }
 
-bool32 PlayerIsAtSouthExit(struct sOverworldData001 *a1)
+static bool32 PlayerIsAtSouthExit(struct CableClubPlayer *player)
 {
-    if (a1->c != 2 && a1->c != 0)
+    if (player->movementMode != MOVEMENT_MODE_SCRIPTED && player->movementMode != MOVEMENT_MODE_FREE)
         return FALSE;
-    if (!MetatileBehavior_IsSouthArrowWarp(a1->field_C))
+    else if (!MetatileBehavior_IsSouthArrowWarp(player->metatileBehavior))
         return FALSE;
-    if (a1->d != 1)
+    else if (player->facing != DIR_SOUTH)
         return FALSE;
-    return TRUE;
+    else
+        return TRUE;
 }
 
-const u8 *TryInteractWithPlayer(struct sOverworldData001 *a1)
+static const u8 *TryInteractWithPlayer(struct CableClubPlayer *player)
 {
-    struct MapPosition unkStruct;
+    struct MapPosition otherPlayerPos;
     u8 linkPlayerId;
 
-    if (a1->c && a1->c != 2)
-        return 0;
+    if (player->movementMode && player->movementMode != MOVEMENT_MODE_SCRIPTED)
+        return NULL;
 
-    unkStruct = a1->sub;
-    unkStruct.x += gDirectionToVectors[a1->d].x;
-    unkStruct.y += gDirectionToVectors[a1->d].y;
-    unkStruct.height = 0;
-    linkPlayerId = GetLinkPlayerIdAt(unkStruct.x, unkStruct.y);
+    otherPlayerPos = player->pos;
+    otherPlayerPos.x += gDirectionToVectors[player->facing].x;
+    otherPlayerPos.y += gDirectionToVectors[player->facing].y;
+    otherPlayerPos.elevation = ELEVATION_TRANSITION;
+    linkPlayerId = GetLinkPlayerIdAt(otherPlayerPos.x, otherPlayerPos.y);
 
-    if (linkPlayerId != 4)
+    if (linkPlayerId != MAX_LINK_PLAYERS)
     {
-        if (!a1->b)
-            return TradeRoom_TooBusyToNotice;
-        if (sPlayerLinkStates[linkPlayerId] != 0x80)
-            return TradeRoom_TooBusyToNotice;
+        if (!player->isLocalPlayer)
+            return CableClub_EventScript_TooBusyToNotice;
+        if (sPlayerLinkStates[linkPlayerId] != PLAYER_LINK_STATE_IDLE)
+            return CableClub_EventScript_TooBusyToNotice;
         if (!GetLinkTrainerCardColor(linkPlayerId))
-            return TradeRoom_ReadTrainerCard1;
+            return CableClub_EventScript_ReadTrainerCard;
         else
-            return TradeRoom_ReadTrainerCard2;
+            return CableClub_EventScript_ReadTrainerCardColored;
     }
 
-    return GetInteractedLinkPlayerScript(&unkStruct, a1->field_C, a1->d);
+    return GetInteractedLinkPlayerScript(&otherPlayerPos, player->metatileBehavior, player->facing);
 }
 
-static u16 HandleStateInkStates(const u8 *script)
+static u16 GetDirectionForEventScript(const u8 *script)
 {
-    if (script == DoubleBattleColosseum_EventScript_1A4383)
-        return 10;
-    if (script == DoubleBattleColosseum_EventScript_1A439E)
-        return 9;
-    if (script == DoubleBattleColosseum_EventScript_1A43B9)
-        return 10;
-    if (script == DoubleBattleColosseum_EventScript_1A43D4)
-        return 9;
-    if (script == RecordCorner_EventScript_1A4418)
-        return 10;
-    if (script == RecordCorner_EventScript_1A442D)
-        return 9;
-    if (script == RecordCorner_EventScript_1A4442)
-        return 10;
-    if (script == RecordCorner_EventScript_1A4457)
-        return 9;
-    if (script == SingleBattleColosseum_EventScript_1A436F)
-        return 10;
-    if (script == SingleBattleColosseum_EventScript_1A4379)
-        return 9;
-    if (script == TradeCenter_EventScript_1A43F0)
-        return 10;
-    if (script == TradeCenter_EventScript_1A43FA)
-        return 9;
-    return 0;
+    if (script == EventScript_BattleColosseum_4P_PlayerSpot0)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_BattleColosseum_4P_PlayerSpot1)
+        return FACING_FORCED_LEFT;
+    else if (script == EventScript_BattleColosseum_4P_PlayerSpot2)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_BattleColosseum_4P_PlayerSpot3)
+        return FACING_FORCED_LEFT;
+    else if (script == EventScript_RecordCenter_Spot0)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_RecordCenter_Spot1)
+        return FACING_FORCED_LEFT;
+    else if (script == EventScript_RecordCenter_Spot2)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_RecordCenter_Spot3)
+        return FACING_FORCED_LEFT;
+    else if (script == EventScript_BattleColosseum_2P_PlayerSpot0)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_BattleColosseum_2P_PlayerSpot1)
+        return FACING_FORCED_LEFT;
+    else if (script == EventScript_TradeCenter_Chair0)
+        return FACING_FORCED_RIGHT;
+    else if (script == EventScript_TradeCenter_Chair1)
+        return FACING_FORCED_LEFT;
+    else
+        return FACING_NONE;
 }
 
-void InitLinkPlayerQueueScript(void)
+static void InitLinkPlayerQueueScript(void)
 {
     LockPlayerFieldControls();
 }
 
-void InitLinkRoomStartMenuScript(void)
+static void InitLinkRoomStartMenuScript(void)
 {
     PlaySE(SE_WIN_OPEN);
     ShowStartMenu();
@@ -2316,10 +2409,10 @@ static void RunInteractLocalPlayerScript(const u8 *script)
     LockPlayerFieldControls();
 }
 
-void RunConfirmLeaveCableClubScript(void)
+static void RunConfirmLeaveCableClubScript(void)
 {
     PlaySE(SE_WIN_OPEN);
-    ScriptContext_SetupScript(TradeRoom_PromptToCancelLink);
+    ScriptContext_SetupScript(EventScript_ConfirmLeaveCableClubRoom);
     LockPlayerFieldControls();
 }
 
@@ -2330,20 +2423,20 @@ static void InitMenuBasedScript(const u8 *script)
     LockPlayerFieldControls();
 }
 
-void RunTerminateLinkScript(void)
+static void RunTerminateLinkScript(void)
 {
-    ScriptContext_SetupScript(TradeRoom_TerminateLink);
+    ScriptContext_SetupScript(EventScript_TerminateLink);
     LockPlayerFieldControls();
 }
 
 bool32 Overworld_IsRecvQueueAtMax(void)
 {
-    if (!is_c1_link_related_active())
-        return 0;
-    if (gLink.recvQueue.count >= 3)
-        sReceivingFromLink = 1;
+    if (!IsOverworldLinkActive())
+        return FALSE;
+    if (gLink.recvQueue.count >= OVERWORLD_RECV_QUEUE_MAX)
+        sReceivingFromLink = TRUE;
     else
-        sReceivingFromLink = 0;
+        sReceivingFromLink = FALSE;
     return sReceivingFromLink;
 }
 
@@ -2351,10 +2444,10 @@ bool32 Overworld_RecvKeysFromLinkIsRunning(void)
 {
     u8 temp;
 
-    if (is_c1_link_related_active() != TRUE)
+    if (IsOverworldLinkActive() != TRUE)
         return FALSE;
 
-    if (Link_IsCancelCallbackActive() != TRUE)
+    if (IsSendingKeysToLink() != TRUE)
         return FALSE;
 
     if (sPlayerKeyInterceptCallback == KeyInterCB_DeferToRecvQueue)
@@ -2364,7 +2457,7 @@ bool32 Overworld_RecvKeysFromLinkIsRunning(void)
         return FALSE;
 
     temp = sReceivingFromLink;
-    sReceivingFromLink = 0;
+    sReceivingFromLink = FALSE;
 
     if (temp == TRUE)
         return TRUE;
@@ -2377,10 +2470,10 @@ bool32 Overworld_RecvKeysFromLinkIsRunning(void)
 
 bool32 Overworld_SendKeysToLinkIsRunning(void)
 {
-    if (is_c1_link_related_active() != TRUE)
+    if (IsOverworldLinkActive() != TRUE)
         return FALSE;
 
-    if (Link_IsCancelCallbackActive() != TRUE)
+    if (IsSendingKeysToLink() != TRUE)
         return FALSE;
 
     if (sPlayerKeyInterceptCallback == KeyInterCB_DeferToSendQueue)
@@ -2389,14 +2482,14 @@ bool32 Overworld_SendKeysToLinkIsRunning(void)
     return FALSE;
 }
 
-bool32 IsLinkCancelCallbackActive(void)
+bool32 IsSendingKeysOverCable(void)
 {
-    if (!Link_IsCancelCallbackActive())
+    if (!IsSendingKeysToLink())
         return FALSE;
     return TRUE;
 }
 
-void ClearLinkPlayerObjectEvent(struct LinkPlayerObjectEvent *linkPlayerObjEvent)
+static void ZeroLinkPlayerObjectEvent(struct LinkPlayerObjectEvent *linkPlayerObjEvent)
 {
     memset(linkPlayerObjEvent, 0, sizeof(struct LinkPlayerObjectEvent));
 }
@@ -2406,29 +2499,33 @@ void ClearLinkPlayerObjectEvents(void)
     memset(gLinkPlayerObjectEvents, 0, sizeof(gLinkPlayerObjectEvents));
 }
 
-static void ClearObjectEvent(struct ObjectEvent *objEvent)
+static void ZeroObjectEvent(struct ObjectEvent *objEvent)
 {
     memset(objEvent, 0, sizeof(struct ObjectEvent));
 }
 
-static void SpawnLinkPlayerObjectEvent(u8 linkPlayerId, s16 x, s16 y, u8 a4)
+// Link players reuse object event movement fields for gender and direction.
+#define linkGender(obj) obj->singleMovementActive
+#define linkDirection(obj) obj->range.as_byte
+
+static void SpawnLinkPlayerObjectEvent(u8 linkPlayerId, s16 x, s16 y, u8 gender)
 {
     u8 objEventId = GetFirstInactiveObjectEventId();
     struct LinkPlayerObjectEvent *linkPlayerObjEvent = &gLinkPlayerObjectEvents[linkPlayerId];
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
 
-    ClearLinkPlayerObjectEvent(linkPlayerObjEvent);
-    ClearObjectEvent(objEvent);
+    ZeroLinkPlayerObjectEvent(linkPlayerObjEvent);
+    ZeroObjectEvent(objEvent);
 
-    linkPlayerObjEvent->active = 1;
+    linkPlayerObjEvent->active = TRUE;
     linkPlayerObjEvent->linkPlayerId = linkPlayerId;
     linkPlayerObjEvent->objEventId = objEventId;
-    linkPlayerObjEvent->mode = 0;
+    linkPlayerObjEvent->movementMode = MOVEMENT_MODE_FREE;
 
-    objEvent->active = 1;
-    objEvent->singleMovementActive = a4;
-    objEvent->range.as_byte = 2;
-    objEvent->spriteId = 64;
+    objEvent->active = TRUE;
+    linkGender(objEvent) = gender;
+    linkDirection(objEvent) = DIR_NORTH;
+    objEvent->spriteId = MAX_SPRITES;
 
     InitLinkPlayerObjectEventPos(objEvent, x, y);
 }
@@ -2441,38 +2538,38 @@ static void InitLinkPlayerObjectEventPos(struct ObjectEvent *objEvent, s16 x, s1
     objEvent->previousCoords.y = y;
     SetSpritePosToMapCoords(x, y, &objEvent->initialCoords.x, &objEvent->initialCoords.y);
     objEvent->initialCoords.x += 8;
-    ObjectEventUpdateZCoord(objEvent);
+    ObjectEventUpdateElevation(objEvent);
 }
 
-void SetLinkPlayerRange(u8 linkPlayerId, u8 a2)
+static void UNUSED SetLinkPlayerObjectRange(u8 linkPlayerId, u8 dir)
 {
     if (gLinkPlayerObjectEvents[linkPlayerId].active)
     {
         u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
         struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
-        objEvent->range.as_byte = a2;
+        linkDirection(objEvent) = dir;
     }
 }
 
-void DestroyLinkPlayerObjectEvent(u8 linkPlayerId)
+static void UNUSED DestroyLinkPlayerObject(u8 linkPlayerId)
 {
     struct LinkPlayerObjectEvent *linkPlayerObjEvent = &gLinkPlayerObjectEvents[linkPlayerId];
     u8 objEventId = linkPlayerObjEvent->objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
-    if (objEvent->spriteId != 64 )
+    if (objEvent->spriteId != MAX_SPRITES)
         DestroySprite(&gSprites[objEvent->spriteId]);
-    linkPlayerObjEvent->active = 0;
-    objEvent->active = 0;
+    linkPlayerObjEvent->active = FALSE;
+    objEvent->active = FALSE;
 }
 
-u8 GetSpriteForLinkedPlayer(u8 linkPlayerId)
+static u8 GetSpriteForLinkedPlayer(u8 linkPlayerId)
 {
     u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
     return objEvent->spriteId;
 }
 
-void GetLinkPlayerCoords(u8 linkPlayerId, u16 *x, u16 *y)
+static void GetLinkPlayerCoords(u8 linkPlayerId, u16 *x, u16 *y)
 {
     u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
@@ -2480,21 +2577,21 @@ void GetLinkPlayerCoords(u8 linkPlayerId, u16 *x, u16 *y)
     *y = objEvent->currentCoords.y;
 }
 
-u8 GetLinkPlayerFacingDirection(u8 linkPlayerId)
+static u8 GetLinkPlayerFacingDirection(u8 linkPlayerId)
 {
     u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
-    return objEvent->range.as_byte;
+    return linkDirection(objEvent);
 }
 
-u8 GetLinkPlayerElevation(u8 linkPlayerId)
+static u8 GetLinkPlayerElevation(u8 linkPlayerId)
 {
     u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
     return objEvent->currentElevation;
 }
 
-s32 GetLinkPlayerDirectionSequenceIndex(u8 linkPlayerId)
+static s32 UNUSED GetLinkPlayerObjectStepTimer(u8 linkPlayerId)
 {
     u8 objEventId = gLinkPlayerObjectEvents[linkPlayerId].objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
@@ -2504,121 +2601,125 @@ s32 GetLinkPlayerDirectionSequenceIndex(u8 linkPlayerId)
 static u8 GetLinkPlayerIdAt(s16 x, s16 y)
 {
     u8 i;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < MAX_LINK_PLAYERS; i++)
     {
         if (gLinkPlayerObjectEvents[i].active
-         && (gLinkPlayerObjectEvents[i].mode == 0 || gLinkPlayerObjectEvents[i].mode == 2))
+         && (gLinkPlayerObjectEvents[i].movementMode == MOVEMENT_MODE_FREE || gLinkPlayerObjectEvents[i].movementMode == MOVEMENT_MODE_SCRIPTED))
         {
             struct ObjectEvent *objEvent = &gObjectEvents[gLinkPlayerObjectEvents[i].objEventId];
             if (objEvent->currentCoords.x == x && objEvent->currentCoords.y == y)
                 return i;
         }
     }
-    return 4;
+    return MAX_LINK_PLAYERS;
 }
 
-void SetPlayerFacingDirection(u8 linkPlayerId, u8 a2)
+static void SetPlayerFacingDirection(u8 linkPlayerId, u8 facing)
 {
     struct LinkPlayerObjectEvent *linkPlayerObjEvent = &gLinkPlayerObjectEvents[linkPlayerId];
     u8 objEventId = linkPlayerObjEvent->objEventId;
     struct ObjectEvent *objEvent = &gObjectEvents[objEventId];
 
-    if (linkPlayerObjEvent->active)
+    if (!linkPlayerObjEvent->active)
+        return;
+
+    if (facing > FACING_FORCED_RIGHT)
     {
-        if (a2 > 10)
-            objEvent->triggerGroundEffectsOnMove = 1;
-        else
-            sLinkPlayerModeCallbacks[sLinkPlayerMovementModes[linkPlayerObjEvent->mode](linkPlayerObjEvent, objEvent, a2)](linkPlayerObjEvent, objEvent);
+        objEvent->triggerGroundEffectsOnMove = TRUE;
+        return;
     }
+
+    sMovementStatusHandler[sLinkPlayerMovementModes[linkPlayerObjEvent->movementMode](
+        linkPlayerObjEvent, objEvent, facing)](linkPlayerObjEvent, objEvent);
 }
 
-static u8 MovementEventModeCB_Normal(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static u8 MovementEventModeCB_Normal(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
-    return sLinkPlayerFacingHandlers[a3](linkPlayerObjEvent, objEvent, a3);
+    return sLinkPlayerFacingHandlers[dir](linkPlayerObjEvent, objEvent, dir);
 }
 
-static u8 GetLinkPlayerMovementModes(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static u8 MovementEventModeCB_Ignored(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
-    return 1;
+    return TRUE;
 }
 
-static u8 MovementEventModeCB_Scripted(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static u8 MovementEventModeCB_Scripted(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
-    return sLinkPlayerFacingHandlers[a3](linkPlayerObjEvent, objEvent, a3);
+    return sLinkPlayerFacingHandlers[dir](linkPlayerObjEvent, objEvent, dir);
 }
 
-static u8 GetLinkPlayerFacingHandlers(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static bool8 FacingHandler_DoNothing(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
-    return 0;
+    return FALSE;
 }
 
-static u8 FacingHandler_DpadMovement(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static bool8 FacingHandler_DpadMovement(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
     s16 x, y;
 
-    objEvent->range.as_byte = npc_something3(a3, objEvent->range.as_byte);
-    ObjectEventMoveDestCoords(objEvent, objEvent->range.as_byte, &x, &y);
+    linkDirection(objEvent) = FlipVerticalAndClearForced(dir, linkDirection(objEvent));
+    ObjectEventMoveDestCoords(objEvent, linkDirection(objEvent), &x, &y);
 
-    if (LinkPlayerDetectCollision(linkPlayerObjEvent->objEventId, objEvent->range.as_byte, x, y))
+    if (LinkPlayerGetCollision(linkPlayerObjEvent->objEventId, linkDirection(objEvent), x, y))
     {
-        return 0;
+        return FALSE;
     }
     else
     {
         objEvent->directionSequenceIndex = 16;
         ShiftObjectEventCoords(objEvent, x, y);
-        ObjectEventUpdateZCoord(objEvent);
-        return 1;
+        ObjectEventUpdateElevation(objEvent);
+        return TRUE;
     }
 }
 
-static u8 HandleNpcSomething(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 a3)
+static bool8 FacingHandler_ForcedFacingChange(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent, u8 dir)
 {
-    objEvent->range.as_byte = npc_something3(a3, objEvent->range.as_byte);
-    return 0;
+    linkDirection(objEvent) = FlipVerticalAndClearForced(dir, linkDirection(objEvent));
+    return FALSE;
 }
 
-static void HandleStateLinkPlayerMode(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent)
+static void MovementStatusHandler_EnterFreeMode(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent)
 {
-    linkPlayerObjEvent->mode = 0;
+    linkPlayerObjEvent->movementMode = MOVEMENT_MODE_FREE;
 }
 
 static void MovementStatusHandler_TryAdvanceScript(struct LinkPlayerObjectEvent *linkPlayerObjEvent, struct ObjectEvent *objEvent)
 {
     objEvent->directionSequenceIndex--;
-    linkPlayerObjEvent->mode = 1;
-    MoveCoords(objEvent->range.as_byte, &objEvent->initialCoords.x, &objEvent->initialCoords.y);
+    linkPlayerObjEvent->movementMode = MOVEMENT_MODE_FROZEN;
+    MoveCoords(linkDirection(objEvent), &objEvent->initialCoords.x, &objEvent->initialCoords.y);
     if (!objEvent->directionSequenceIndex)
     {
         ShiftStillObjectEventCoords(objEvent);
-        linkPlayerObjEvent->mode = 2;
+        linkPlayerObjEvent->movementMode = MOVEMENT_MODE_SCRIPTED;
     }
 }
 
-static u8 npc_something3(u8 a1, u8 a2)
+static u8 FlipVerticalAndClearForced(u8 newFacing, u8 oldFacing)
 {
-    switch (a1 - 1)
+    switch (newFacing - 1)
     {
-    case 0:
-    case 6:
-        return 2;
-    case 1:
-    case 7:
-        return 1;
-    case 2:
-    case 8:
-        return 3;
-    case 3:
-    case 9:
-        return 4;
+    case FACING_UP - 1:
+    case FACING_FORCED_UP - 1:
+        return DIR_NORTH;
+    case FACING_DOWN - 1:
+    case FACING_FORCED_DOWN - 1:
+        return DIR_SOUTH;
+    case FACING_LEFT - 1:
+    case FACING_FORCED_LEFT - 1:
+        return DIR_WEST;
+    case FACING_RIGHT - 1:
+    case FACING_FORCED_RIGHT - 1:
+        return DIR_EAST;
     }
-    return a2;
+    return oldFacing;
 }
 
-static u8 LinkPlayerDetectCollision(u8 selfObjEventId, u8 a2, s16 x, s16 y)
+static u8 LinkPlayerGetCollision(u8 selfObjEventId, u8 direction, s16 x, s16 y)
 {
     u8 i;
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < OBJECT_EVENTS_COUNT; i++)
     {
         if (i != selfObjEventId)
         {
@@ -2641,12 +2742,12 @@ static void CreateLinkPlayerSprite(u8 linkPlayerId)
 
     if (linkPlayerObjEvent->active)
     {
-        u8 val = GetRivalAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, objEvent->singleMovementActive);
-        objEvent->spriteId = AddPseudoObjectEvent(val, SpriteCB_LinkPlayer, 0, 0, 0);
+        u8 graphicsId = GetRivalAvatarGraphicsIdByStateIdAndGender(PLAYER_AVATAR_STATE_NORMAL, linkGender(objEvent));
+        objEvent->spriteId = CreateObjectGraphicsSprite(graphicsId, SpriteCB_LinkPlayer, 0, 0, 0);
         sprite = &gSprites[objEvent->spriteId];
         sprite->coordOffsetEnabled = TRUE;
         sprite->data[0] = linkPlayerId;
-        objEvent->triggerGroundEffectsOnMove = 0;
+        objEvent->triggerGroundEffectsOnMove = FALSE;
     }
 }
 
@@ -2656,13 +2757,14 @@ static void SpriteCB_LinkPlayer(struct Sprite *sprite)
     struct ObjectEvent *objEvent = &gObjectEvents[linkPlayerObjEvent->objEventId];
     sprite->x = objEvent->initialCoords.x;
     sprite->y = objEvent->initialCoords.y;
-    SetObjectSubpriorityByZCoord(objEvent->previousElevation, sprite, 1);
-    sprite->oam.priority = ZCoordToPriority(objEvent->previousElevation);
-    if (!linkPlayerObjEvent->mode)
-        StartSpriteAnim(sprite, GetFaceDirectionAnimNum(objEvent->range.as_byte));
+    SetObjectSubpriorityByElevation(objEvent->previousElevation, sprite, 1);
+    sprite->oam.priority = ElevationToPriority(objEvent->previousElevation);
+    if (!linkPlayerObjEvent->movementMode)
+        StartSpriteAnim(sprite, GetFaceDirectionAnimNum(linkDirection(objEvent)));
     else
-        StartSpriteAnimIfDifferent(sprite, GetMoveDirectionAnimNum(objEvent->range.as_byte));
-    UpdateObjectEventSpriteVisibility(sprite, 0);
+        StartSpriteAnimIfDifferent(sprite, GetMoveDirectionAnimNum(linkDirection(objEvent)));
+
+    UpdateObjectEventSpriteInvisibility(sprite, FALSE);
     if (objEvent->triggerGroundEffectsOnMove)
     {
         sprite->invisible = ((sprite->data[7] & 4) >> 2);

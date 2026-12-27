@@ -1,4 +1,4 @@
-Route114_FossilManiacsTunnel_Text_192795::
+Route114_FossilManiacsTunnel_Text_LookInDesertForFossils:
 	.string "ぼく　かせきマニア‥‥\n"
 	.string "かせき　だいすき　ナイスガイ　さ‥‥\p"
 	.string "きみも　カセキが　ほしいの‥‥？\p"
@@ -10,7 +10,7 @@ Route114_FossilManiacsTunnel_Text_192795::
 	.string "すなの　なかに　ねむっていた　カセキが\l"
 	.string "ひょうめんに　うかぶことが　あるそうだよ‥‥$"
 
-Route114_FossilManiacsTunnel_Text_1928DE::
+Route114_FossilManiacsTunnel_Text_DevonCorpRevivingFossils:
 	.string "きみも　カセキを　みつけたんだね‥‥\n"
 	.string "すてき‥‥　うっとり　しちゃうよ‥‥\p"
 	.string "きみ　その　カセキ　どうするの‥‥？\p"
@@ -20,7 +20,6 @@ Route114_FossilManiacsTunnel_Text_1928DE::
 	.string "ぼくは　カセキが　すきだから\n"
 	.string "そんなこと　しないけどね‥‥$"
 
-Route114_FossilManiacsTunnel_Text_1929DC::
+Route114_FossilManiacsTunnel_Text_FossilsAreWonderful:
 	.string "カセキって‥‥\n"
 	.string "すてき‥‥　うっとり　しちゃうよ‥‥$"
-

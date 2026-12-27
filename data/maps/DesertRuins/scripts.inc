@@ -1,68 +1,63 @@
-DesertRuins_MapScripts:: @ 815CAF3
-	map_script MAP_SCRIPT_ON_RESUME, DesertRuins_MapScript1_15CB03
-	map_script MAP_SCRIPT_ON_LOAD, DesertRuins_MapScript1_15CB11
-	map_script MAP_SCRIPT_ON_TRANSITION, DesertRuins_MapScript1_15CB52
+DesertRuins_MapScripts::
+	map_script MAP_SCRIPT_ON_RESUME, DesertRuins_OnResume
+	map_script MAP_SCRIPT_ON_LOAD, DesertRuins_OnLoad
+	map_script MAP_SCRIPT_ON_TRANSITION, DesertRuins_OnTransition
 	.byte 0
 
-DesertRuins_MapScript1_15CB03:: @ 815CB03
-	call_if_set FLAG_SYS_CTRL_OBJ_DELETE, DesertRuins_EventScript_15CB0D
+DesertRuins_OnResume:
+	call_if_set FLAG_SYS_CTRL_OBJ_DELETE, DesertRuins_EventScript_RemoveRegirock
 	end
 
-DesertRuins_EventScript_15CB0D:: @ 815CB0D
+DesertRuins_EventScript_RemoveRegirock::
 	removeobject VAR_LAST_TALKED
 	return
 
-DesertRuins_MapScript1_15CB11:: @ 815CB11
-	call_if_unset FLAG_SYS_BRAILLE_STRENGTH, DesertRuins_EventScript_15CB1B
+DesertRuins_OnLoad:
+	call_if_unset FLAG_SYS_REGIROCK_PUZZLE_COMPLETED, DesertRuins_EventScript_HideRegiEntrance
 	end
 
-DesertRuins_EventScript_15CB1B:: @ 815CB1B
-	setmetatile 7, 19, METATILE_Cave_EntranceCover, 1
-	setmetatile 8, 19, METATILE_Cave_EntranceCover, 1
-	setmetatile 9, 19, METATILE_Cave_EntranceCover, 1
-	setmetatile 7, 20, METATILE_Cave_SealedChamberBraille_Mid, 1
-	setmetatile 8, 20, METATILE_Cave_SealedChamberBraille_Mid, 1
-	setmetatile 9, 20, METATILE_Cave_SealedChamberBraille_Mid, 1
+DesertRuins_EventScript_HideRegiEntrance::
+	setmetatile 7, 19, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 8, 19, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 9, 19, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 7, 20, METATILE_Cave_SealedChamberBraille_Mid, TRUE
+	setmetatile 8, 20, METATILE_Cave_SealedChamberBraille_Mid, TRUE
+	setmetatile 9, 20, METATILE_Cave_SealedChamberBraille_Mid, TRUE
 	return
 
-DesertRuins_MapScript1_15CB52:: @ 815CB52
+DesertRuins_OnTransition:
 	setflag FLAG_LANDMARK_DESERT_RUINS
 	end
 
-DesertRuins_EventScript_15CB56:: @ 815CB56
+DesertRuins_EventScript_CaveEntranceMiddle::
 	lockall
-	goto_if_set FLAG_SYS_BRAILLE_STRENGTH, DesertRuins_EventScript_15CB6D
-	braillemessage DesertRuins_Braille_UseStrength
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	goto_if_set FLAG_SYS_REGIROCK_PUZZLE_COMPLETED, DesertRuins_EventScript_BigHoleInWall
+	braillemsgbox DesertRuins_Braille_UseStrength
 	releaseall
 	end
 
-DesertRuins_EventScript_15CB6D:: @ 815CB6D
-	msgbox DesertRuins_Text_1A13BE, MSGBOX_DEFAULT
+DesertRuins_EventScript_BigHoleInWall::
+	msgbox gText_BigHoleInTheWall, MSGBOX_DEFAULT
 	releaseall
 	end
 
-DesertRuins_EventScript_15CB77:: @ 815CB77
+DesertRuins_EventScript_CaveEntranceSide::
 	lockall
-	braillemessage DesertRuins_Braille_UseStrength
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox DesertRuins_Braille_UseStrength
 	releaseall
 	end
 
-DesertRuins_EventScript_15CB85:: @ 815CB85
+DesertRuins_EventScript_Regirock::
 	lock
 	faceplayer
 	waitse
-	playmoncry SPECIES_REGIROCK, 2
+	playmoncry SPECIES_REGIROCK, CRY_MODE_ENCOUNTER
 	delay 40
 	waitmoncry
 	setwildbattle SPECIES_REGIROCK, 40, ITEM_NONE
 	setflag FLAG_HIDE_REGIROCK
 	setflag FLAG_SYS_CTRL_OBJ_DELETE
-	special ScrSpecial_StartRegiBattle
-	waitstate
+	special StartRegiBattle
 	clearflag FLAG_SYS_CTRL_OBJ_DELETE
 	release
 	end

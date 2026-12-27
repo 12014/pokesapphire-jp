@@ -1,67 +1,65 @@
 #include "global.h"
 #include "clear_save_data_menu.h"
-#include "main.h"
-#include "menu.h"
-#include "palette.h"
-#include "save.h"
-#include "constants/songs.h"
-#include "sound.h"
-#include "sprite.h"
-#include "strings.h"
 #include "task.h"
+#include "menu.h"
+#include "sound.h"
+#include "main.h"
+#include "save.h"
+#include "palette.h"
+#include "sprite.h"
+#include "constants/songs.h"
+#include "constants/rgb.h"
 
-static void VBlankCB_ClearSaveDataScreen(void);
-static void Task_InitMenu(u8);
-static void Task_ProcessMenuInput(u8);
+extern const u8 gText_ClearAllSaveData[];
+extern const u8 gText_ClearingData[];
+
+static void Task_DoClearSaveDataScreenYesNo(u8);
+static void Task_ClearSaveDataScreenYesNoChoice(u8);
 static void Task_ClearSaveData(u8);
-static void CB2_ClearSaveDataScreen(void);
-static u8 InitClearSaveDataScreen(void);
-static void CB2_SoftReset(void);
+static bool8 SetupClearSaveDataScreen(void);
+static void CB2_FadeAndDoReset(void);
 
 void CB2_InitClearSaveDataScreen(void)
 {
-    if (InitClearSaveDataScreen())
-    {
-        CreateTask(Task_InitMenu, 0);
-    }
+    if (SetupClearSaveDataScreen())
+        CreateTask(Task_DoClearSaveDataScreenYesNo, 0);
 }
 
-static void Task_InitMenu(u8 taskId)
+static void Task_DoClearSaveDataScreenYesNo(u8 taskId)
 {
     Menu_DrawStdWindowFrame(2, 14, 27, 19);
-    Menu_PrintText(gSystemText_ClearAllSaveDataPrompt, 3, 15);
+    Menu_PrintText(gText_ClearAllSaveData, 3, 15);
 
     Menu_DrawStdWindowFrame(2, 1, 8, 6);
-    Menu_PrintItems(4, 2, 2, gMenuYesNoItems);
+    PrintMenuActionTextsAtPos(4, 2, 2, gMenuYesNoItems);
     InitMenu(3, 2, 2, 1);
 
-    gTasks[taskId].func = Task_ProcessMenuInput;
+    gTasks[taskId].func = Task_ClearSaveDataScreenYesNoChoice;
 }
 
-static void Task_ProcessMenuInput(u8 taskId)
+static void Task_ClearSaveDataScreenYesNoChoice(u8 taskId)
 {
-    switch (Menu_ProcessInputNoWrap_())
+    switch (Menu_ProcessYesNoInputNoWrap())
     {
     case 0:
         PlaySE(SE_SELECT);
         Menu_DrawStdWindowFrame(2, 14, 27, 19);
-        Menu_PrintText(gSystemText_ClearingData, 3, 15);
+        Menu_PrintText(gText_ClearingData, 3, 15);
         gTasks[taskId].func = Task_ClearSaveData;
         break;
-    case -1:
     case 1:
+    case MENU_B_PRESSED:
         PlaySE(SE_SELECT);
         DestroyTask(taskId);
-        SetMainCallback2(CB2_SoftReset);
-        break;
+        SetMainCallback2(CB2_FadeAndDoReset);
     }
 }
 
 static void Task_ClearSaveData(u8 taskId)
 {
-    Save_EraseAllData();
+    ClearSaveData();
     DestroyTask(taskId);
-    SetMainCallback2(CB2_SoftReset);
+    SetMainCallback2(CB2_FadeAndDoReset);
 }
 
 static void CB2_ClearSaveDataScreen(void)
@@ -70,23 +68,23 @@ static void CB2_ClearSaveDataScreen(void)
     UpdatePaletteFade();
 }
 
-static void VBlankCB_ClearSaveDataScreen(void)
+static void VBlankCB_InitClearSaveDataScreen(void)
 {
     TransferPlttBuffer();
 }
 
-static u8 InitClearSaveDataScreen(void)
+static bool8 SetupClearSaveDataScreen(void)
 {
     u16 i;
     u16 ime;
 
-    switch (gMain.state)
+    switch(gMain.state)
     {
     case 0:
     default:
         SetVBlankCallback(NULL);
 
-        REG_DISPCNT = 0;
+        REG_DISPCNT = DISPCNT_MODE_0;
         REG_BG0HOFS = 0;
         REG_BG0VOFS = 0;
         REG_BG3HOFS = 0;
@@ -101,27 +99,23 @@ static u8 InitClearSaveDataScreen(void)
 
         DmaFill16(3, 0, (void *)VRAM, VRAM_SIZE);
         DmaFill32(3, 0, (void *)OAM, OAM_SIZE);
-        DmaFill16(3, 0, (void *)(PLTT + 2), PLTT_SIZE - 2);
-
+        DmaFill16(3, 0, (void *)(PLTT + PLTT_SIZEOF(1)), PLTT_SIZE - PLTT_SIZEOF(1));
         ResetPaletteFade();
-
-        gPlttBufferUnfaded[0] = 0x7fff;
-        gPlttBufferFaded[0] = 0x7fff;
-        gPlttBufferUnfaded[1] = 0x3945;
-        gPlttBufferFaded[1] = 0x3945;
-
-        for (i = 0; i < 0x10; i++)
-            ((u16 *)(VRAM + 0x20))[i] = 0x1111;
+        gPlttBufferUnfaded[0] = RGB_WHITE;
+        gPlttBufferFaded[0] = RGB_WHITE;
+        gPlttBufferUnfaded[1] = RGB(5, 10, 14);
+        gPlttBufferFaded[1] = RGB(5, 10, 14);
+        for (i = 0; i < TILE_SIZE_4BPP / sizeof(u16); i++)
+            ((u16 *)(VRAM + TILE_SIZE_4BPP))[i] = 0x1111;
 
         for (i = 0; i < 0x500; i++)
-            ((u16 *)(VRAM + 0x3800))[i] = 0x0001;
-
+            ((u16 *)BG_SCREEN_ADDR(7))[i] = 0x0001;
         ResetTasks();
         ResetSpriteData();
 
         Text_LoadWindowTemplate(0);
         InitMenuWindow(6);
-        BeginNormalPaletteFade(0xFFFF, 0, 16, 0, FADE_COLOR_WHITE);
+        BeginNormalPaletteFade(PALETTES_BG, 0, 16, 0, RGB_WHITEALPHA);
 
         ime = REG_IME;
         REG_IME = 0;
@@ -129,35 +123,36 @@ static u8 InitClearSaveDataScreen(void)
         REG_IME = ime;
         REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
 
-        SetVBlankCallback(VBlankCB_ClearSaveDataScreen);
+        SetVBlankCallback(VBlankCB_InitClearSaveDataScreen);
 
         REG_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(7) | BGCNT_16COLOR | BGCNT_TXT256x256;
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_BG0_ON | DISPCNT_BG3_ON;
         gMain.state = 1;
-        return 0;
+        return FALSE;
     case 1:
         UpdatePaletteFade();
         if (gPaletteFade.active)
-            return 0;
+            return FALSE;
         SetMainCallback2(CB2_ClearSaveDataScreen);
-        return 1;
+        return TRUE;
     }
 }
 
-static void CB2_SoftReset(void)
+static void CB2_FadeAndDoReset(void)
 {
-    switch (gMain.state)
+    switch(gMain.state)
     {
     case 0:
     default:
-        BeginNormalPaletteFade(0xFFFF, 0, 0, 16, FADE_COLOR_WHITE);
+        BeginNormalPaletteFade(PALETTES_BG, 0, 0, 16, RGB_WHITEALPHA);
         gMain.state = 1;
         break;
     case 1:
         UpdatePaletteFade();
-        if (gPaletteFade.active)
-            return;
-        DoSoftReset();
+        if(!gPaletteFade.active)
+        {
+            DoSoftReset();
+        }
         break;
     }
 }

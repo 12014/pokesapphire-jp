@@ -1,4 +1,4 @@
-PetalburgCity_WallysHouse_Text_ThanksForPlayingWithWally::
+PetalburgCity_WallysHouse_Text_ThanksForPlayingWithWally:
 	.string "きみは‥‥\n"
 	.string "そうか　{PLAYER}{KUN}　だね？\p"
 	.string "さっきは　ミツルの　あいてを　してくれて\n"
@@ -14,7 +14,7 @@ PetalburgCity_WallysHouse_Text_ThanksForPlayingWithWally::
 	.string "もう　しゅっぱつ　していったよ\p"
 	.string "いまごろは　どの　あたりかなあ‥‥$"
 
-PetalburgCity_WallysHouse_Text_WonderHowWallyIsDoing::
+PetalburgCity_WallysHouse_Text_WonderHowWallyIsDoing:
 	.string "ミツルは　どうしてるかなあ‥‥$"
 
 PetalburgCity_WallysHouse_Text_WallyHasBecomeHealthy::
@@ -34,15 +34,15 @@ PetalburgCity_WallysHouse_Text_WallyHasBecomeHealthy::
 	.string "そのおれい　という　わけでは　ないけど\n"
 	.string "これを　うけとって　くれないか！$"
 
-PetalburgCity_WallysHouse_Text_SurfGoAllSortsOfPlaces::
+PetalburgCity_WallysHouse_Text_SurfGoAllSortsOfPlaces:
 	.string "なみのりを　つかえるように　なれば\n"
 	.string "いろんな　ばしょに　いけるように　なるよ！$"
 
-PetalburgCity_WallysHouse_Text_WallyIsComingHomeSoon::
+PetalburgCity_WallysHouse_Text_WallyIsComingHomeSoon:
 	.string "もうすぐ　ミツルが　かえってくるぞ！\n"
 	.string "たのしみだなあ‥‥！$"
 
-PetalburgCity_WallysHouse_Text_YouMetWallyInEverGrandeCity::
+PetalburgCity_WallysHouse_Text_YouMetWallyInEverGrandeCity:
 	.string "ええっ！？　サイユウシティで\n"
 	.string "ミツルと　であった　だって‥‥？\p"
 	.string "んもう　{PLAYER}{KUN}ってばー\p"
@@ -50,7 +50,7 @@ PetalburgCity_WallysHouse_Text_YouMetWallyInEverGrandeCity::
 	.string "そんな　とおくの　まち　まで\l"
 	.string "ひとりで　いけるわけ　ないよねえ‥‥$"
 
-PetalburgCity_WallysHouse_Text_WallyWasReallyHappy::
+PetalburgCity_WallysHouse_Text_WallyWasReallyHappy:
 	.string "ミツルが　ポケモンを　つかまえた　って\n"
 	.string "すごく　うれしそうに　はなしていたの\p"
 	.string "あのこの　あんな　えがお　ひさしぶり$"
@@ -61,7 +61,7 @@ PetalburgCity_WallysHouse_Text_HusbandHasSomethingForYou::
 	.string "うちの　しゅじんに　こえを　かけて\n"
 	.string "ぜひ　うけとって　くださいな！$"
 
-PetalburgCity_WallysHouse_Text_WallyLeftWithoutTelling::
+PetalburgCity_WallysHouse_Text_WallyLeftWithoutTelling:
 	.string "うちの　しゅじんには　ないしょ　だけど\p"
 	.string "じつは　ミツルったら　シダケタウンを\n"
 	.string "かってに　でて　いっちゃった　らしいの‥‥\p"

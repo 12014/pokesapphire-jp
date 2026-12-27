@@ -1,7 +1,7 @@
-UnusedMixRecordsPromptText: @ 81A099F
+Text_WouldYouLikeToMixRecords:
 	.string "おともだちと　レポートを\n"
 	.string "まぜますか？$"
 
-UnusedMixRecordsSeeYouAgainText: @ 81A09D2
+Text_WeHopeToSeeYouAgain:
 	.string "またの\n"
 	.string "ごりようを　おまち　してます！$"

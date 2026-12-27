@@ -2,7 +2,7 @@
   "id": "MAP_BATTLE_TOWER_OUTSIDE",
   "name": "BattleTower_Outside",
   "layout": "LAYOUT_BATTLE_TOWER_OUTSIDE",
-  "music": "MUS_B_TOWER",
+  "music": "MUS_B_TOWER_RS",
   "region_map_section": "MAPSEC_BATTLE_TOWER",
   "requires_flash": false,
   "weather": "WEATHER_NONE",
@@ -21,11 +21,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "BattleTower_Outside_EventScript_160263",
+      "script": "BattleTower_Outside_EventScript_BugCatcher",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_4",
       "x": 11,
       "y": 14,
       "elevation": 3,
@@ -34,7 +34,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "BattleTower_Outside_EventScript_16026C",
+      "script": "BattleTower_Outside_EventScript_Woman",
       "flag": "0"
     },
     {
@@ -47,10 +47,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "BattleTower_Outside_EventScript_160275",
+      "script": "BattleTower_Outside_EventScript_Boy",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_TOWER_SS_TIDAL",
       "graphics_id": "OBJ_EVENT_GFX_SS_TIDAL",
       "x": 19,
       "y": 26,
@@ -60,10 +61,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
+      "script": "NULL",
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_TOWER_FERRY_ATTENDANT",
       "graphics_id": "OBJ_EVENT_GFX_BEAUTY",
       "x": 19,
       "y": 24,
@@ -73,7 +75,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "BattleTower_Outside_EventScript_160168",
+      "script": "BattleTower_Outside_EventScript_FerryAttendant",
       "flag": "0"
     }
   ],
@@ -94,7 +96,7 @@
       "y": 13,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "BattleTower_Outside_EventScript_16025A"
+      "script": "BattleTower_Outside_EventScript_BattleTowerSign"
     }
   ]
 }

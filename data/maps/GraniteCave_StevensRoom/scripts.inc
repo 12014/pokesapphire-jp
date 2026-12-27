@@ -1,47 +1,40 @@
-GraniteCave_StevensRoom_MapScripts:: @ 815CBF9
+GraniteCave_StevensRoom_MapScripts::
 	.byte 0
 
-GraniteCave_StevensRoom_EventScript_15CBFA:: @ 815CBFA
+GraniteCave_StevensRoom_EventScript_Steven::
 	lock
 	faceplayer
-	msgbox GraniteCave_StevensRoom_Text_194AE5, MSGBOX_DEFAULT
+	msgbox GraniteCave_StevensRoom_Text_ImStevenLetterForMe, MSGBOX_DEFAULT
 	setvar VAR_0x8004, ITEM_LETTER
 	call Common_EventScript_PlayerHandedOverTheItem
 	setflag FLAG_DELIVERED_STEVEN_LETTER
-	msgbox GraniteCave_StevensRoom_Text_194BDD, MSGBOX_DEFAULT
-	giveitem ITEM_TM47_STEEL_WING
-	compare VAR_RESULT, 0
-	call_if_eq GraniteCave_StevensRoom_EventScript_15CC83
-	msgbox GraniteCave_StevensRoom_Text_194C8D, MSGBOX_DEFAULT
+	msgbox GraniteCave_StevensRoom_Text_ThankYouTakeThis, MSGBOX_DEFAULT
+	giveitem ITEM_TM_STEEL_WING
+	call_if_eq VAR_RESULT, FALSE, GraniteCave_StevensRoom_EventScript_BagFull
+	msgbox GraniteCave_StevensRoom_Text_CouldBecomeChampion, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_FACING, 2
-	call_if_eq GraniteCave_StevensRoom_EventScript_15CC6D
-	compare VAR_FACING, 1
-	call_if_eq GraniteCave_StevensRoom_EventScript_15CC78
-	compare VAR_FACING, 3
-	call_if_eq GraniteCave_StevensRoom_EventScript_15CC6D
-	compare VAR_FACING, 4
-	call_if_eq GraniteCave_StevensRoom_EventScript_15CC6D
+	call_if_eq VAR_FACING, DIR_NORTH, GraniteCave_StevensRoom_EventScript_StevenExit
+	call_if_eq VAR_FACING, DIR_SOUTH, GraniteCave_StevensRoom_EventScript_StevenExitSouth
+	call_if_eq VAR_FACING, DIR_WEST, GraniteCave_StevensRoom_EventScript_StevenExit
+	call_if_eq VAR_FACING, DIR_EAST, GraniteCave_StevensRoom_EventScript_StevenExit
 	playse SE_EXIT
-	removeobject 1
+	removeobject LOCALID_GRANITE_CAVE_STEVEN
 	release
 	end
 
-GraniteCave_StevensRoom_EventScript_15CC6D:: @ 815CC6D
-	applymovement 1, GraniteCave_StevensRoom_Movement_15CC8C
-	waitmovement 0
+GraniteCave_StevensRoom_EventScript_StevenExit::
+	applywaitmovement LOCALID_GRANITE_CAVE_STEVEN, GraniteCave_StevensRoom_Movement_StevenExit
 	return
 
-GraniteCave_StevensRoom_EventScript_15CC78:: @ 815CC78
-	applymovement 1, GraniteCave_StevensRoom_Movement_15CC93
-	waitmovement 0
+GraniteCave_StevensRoom_EventScript_StevenExitSouth::
+	applywaitmovement LOCALID_GRANITE_CAVE_STEVEN, GraniteCave_StevensRoom_Movement_StevenExitSouth
 	return
 
-GraniteCave_StevensRoom_EventScript_15CC83:: @ 815CC83
-	msgbox GraniteCave_StevensRoom_Text_194D43, MSGBOX_DEFAULT
+GraniteCave_StevensRoom_EventScript_BagFull::
+	msgbox GraniteCave_StevensRoom_Text_OhBagIsFull, MSGBOX_DEFAULT
 	return
 
-GraniteCave_StevensRoom_Movement_15CC8C:: @ 815CC8C
+GraniteCave_StevensRoom_Movement_StevenExit:
 	walk_up
 	walk_up
 	walk_up
@@ -50,7 +43,7 @@ GraniteCave_StevensRoom_Movement_15CC8C:: @ 815CC8C
 	delay_8
 	step_end
 
-GraniteCave_StevensRoom_Movement_15CC93:: @ 815CC93
+GraniteCave_StevensRoom_Movement_StevenExitSouth:
 	walk_left
 	walk_up
 	walk_up

@@ -1,4 +1,4 @@
-MossdeepCity_StevensHouse_Text_YouveEarnedHMDive::
+MossdeepCity_StevensHouse_Text_YouveEarnedHMDive:
 	.string "ダイゴ『{PLAYER}{KUN}‥‥？\p"
 	.string "そう‥‥　ここは　ボクの　いえ\n"
 	.string "なにも　ないから　はずかしいね\p"
@@ -7,7 +7,7 @@ MossdeepCity_StevensHouse_Text_YouveEarnedHMDive::
 	.string "ダイビングが　はいって　いるけど\n"
 	.string "ボクは　もう　ポケモンに　おしえたから$"
 
-MossdeepCity_StevensHouse_Text_ExplainDive::
+MossdeepCity_StevensHouse_Text_ExplainDive:
 	.string "ダイゴ『なみのりを　していると\n"
 	.string "みずの　いろが　こい　ばしょが　ある\p"
 	.string "そこで　ダイビングを　つかうと\n"
@@ -17,7 +17,7 @@ MossdeepCity_StevensHouse_Text_ExplainDive::
 	.string "ばしょに　よっては\n"
 	.string "うかべない　ばあいも　あるけど$"
 
-MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis::
+MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis:
 	.string "ダイゴ『この　トクサネと\n"
 	.string "ルネシティの　あいだ　には\l"
 	.string "かいていどうくつが　あるらしい\p"
@@ -27,25 +27,25 @@ MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis::
 	.string "めずらしい　いしが　みつかりそうだね\l"
 	.string "ちょっと　もぐって　こようかな$"
 
-MossdeepCity_StevensHouse_Text_TakeBallContainingBeldum::
+MossdeepCity_StevensHouse_Text_TakeBallContainingBeldum:
 	.string "{PLAYER}は\n"
 	.string "モンスターボールを　しらべた！\p"
 	.string "なかには　ポケモンの\n"
 	.string "ダンバルが　はいっている！\p"
 	.string "モンスターボールを　もって　いきますか？$"
 
-MossdeepCity_StevensHouse_Text_ObtainedBeldum::
+MossdeepCity_StevensHouse_Text_ObtainedBeldum:
 	.string "{PLAYER}は\n"
 	.string "ダンバルを　てにいれた！$"
 
-MossdeepCity_StevensHouse_Text_NoSpaceForAnotherMon::
+MossdeepCity_StevensHouse_Text_NoSpaceForAnotherMon:
 	.string "これいじょう　ポケモンを　もてない！$"
 
-MossdeepCity_StevensHouse_Text_LeftPokeBallWhereItWas::
+MossdeepCity_StevensHouse_Text_LeftPokeBallWhereItWas:
 	.string "{PLAYER}は　モンスターボールを\n"
 	.string "そのままに　しておいた$"
 
-MossdeepCity_StevensHouse_Text_LetterFromSteven::
+MossdeepCity_StevensHouse_Text_LetterFromSteven:
 	.string "てがみが　ある！\p"
 	.string "‥‥　‥‥　‥‥　‥‥\p"
 	.string "{PLAYER}{KUN}へ\p"
@@ -79,7 +79,7 @@ MossdeepCity_StevensHouse_Text_LetterFromStevenWithDive::
 	.string "では　また　いつか　あおう！\n"
 	.string "　　　　　　ツワブキ　ダイゴより$"
 
-MossdeepCity_StevensHouse_Text_CollectionOfRareRocks::
+MossdeepCity_StevensHouse_Text_CollectionOfRareRocks:
 	.string "ダイゴの　あつめた\n"
 	.string "めずらしい　いしが　かざってある！$"
 

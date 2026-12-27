@@ -1,21 +1,25 @@
-AbandonedShip_HiddenFloorRooms_MapScripts:: @ 815ED01
+AbandonedShip_HiddenFloorRooms_MapScripts::
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, AbandonedShip_HiddenFloorRooms_OnFrame
 	.byte 0
 
-AbandonedShip_HiddenFloorRooms_OnFrame:: @ 815ED07
+AbandonedShip_HiddenFloorRooms_OnFrame:
 	map_script_2 VAR_TEMP_1, 0, AbandonedShip_HiddenFloorRooms_EventScript_DoHiddenItemSparkle
 	.2byte 0
 
-AbandonedShip_HiddenFloorRooms_EventScript_DoHiddenItemSparkle:: @ 815ED11
+@ After the below calculation, VAR_TEMP_4 is the room number of the door the player entered
+@ Bottom row, left column   (Rm 1)
+@ Bottom row, middle column (Rm 2)
+@ Bottom row, right column	(Rm 3)
+@ Upper row,  left column   (Rm 4)
+@ Upper row,  middle column (Rm 5)
+@ Upper row,  right column  (Rm 6)
+AbandonedShip_HiddenFloorRooms_EventScript_DoHiddenItemSparkle::
 	setvar VAR_TEMP_1, 1
 	getplayerxy VAR_TEMP_2, VAR_TEMP_3
 	setvar VAR_TEMP_4, 1
-	compare VAR_TEMP_2, 21
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_InMiddleRoomColumn
-	compare VAR_TEMP_2, 36
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_InRightRoomColumn
-	compare VAR_TEMP_3, 2
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_InUpperRoomRow
+	call_if_eq VAR_TEMP_2, 21, AbandonedShip_HiddenFloorRooms_EventScript_InMiddleRoomColumn
+	call_if_eq VAR_TEMP_2, 36, AbandonedShip_HiddenFloorRooms_EventScript_InRightRoomColumn
+	call_if_eq VAR_TEMP_3, 2, AbandonedShip_HiddenFloorRooms_EventScript_InUpperRoomRow
 	switch VAR_TEMP_4
 	case 1, AbandonedShip_HiddenFloorRooms_EventScript_EnterRm1
 	case 2, AbandonedShip_HiddenFloorRooms_EventScript_EnterRm2
@@ -25,118 +29,83 @@ AbandonedShip_HiddenFloorRooms_EventScript_DoHiddenItemSparkle:: @ 815ED11
 	case 6, AbandonedShip_HiddenFloorRooms_EventScript_EnterRm6
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_InMiddleRoomColumn:: @ 815ED89
+AbandonedShip_HiddenFloorRooms_EventScript_InMiddleRoomColumn::
 	addvar VAR_TEMP_4, 1
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_InRightRoomColumn:: @ 815ED8F
+AbandonedShip_HiddenFloorRooms_EventScript_InRightRoomColumn::
 	addvar VAR_TEMP_4, 2
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_InUpperRoomRow:: @ 815ED95
+AbandonedShip_HiddenFloorRooms_EventScript_InUpperRoomRow::
 	addvar VAR_TEMP_4, 3
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm1:: @ 815ED9B
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm1::
 	delay 20
-	setfieldeffectargument 0, 10
-	setfieldeffectargument 1, 10
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+	dofieldeffectsparkle 10, 10, 0
 	specialvar VAR_RESULT, FoundAbandonedShipRoom4Key
-	compare VAR_RESULT, 0
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_Rm4KeySparkle
+	call_if_eq VAR_RESULT, FALSE, AbandonedShip_HiddenFloorRooms_EventScript_Rm4KeySparkle
 	waitfieldeffect FLDEFF_SPARKLE
 	delay 10
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm2:: @ 815EDC4
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm2::
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm3:: @ 815EDC5
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm3::
 	specialvar VAR_RESULT, FoundAbandonedShipRoom1Key
-	compare VAR_RESULT, 1
-	goto_if_eq AbandonedShip_HiddenFloorRooms_EventScript_Rm3NoSparkle
+	goto_if_eq VAR_RESULT, TRUE, AbandonedShip_HiddenFloorRooms_EventScript_Rm3NoSparkle
 	delay 20
-	compare VAR_RESULT, 0
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_Rm1KeySparkle
+	call_if_eq VAR_RESULT, FALSE, AbandonedShip_HiddenFloorRooms_EventScript_Rm1KeySparkle
 	waitfieldeffect FLDEFF_SPARKLE
 	delay 10
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_Rm3NoSparkle:: @ 815EDEA
+AbandonedShip_HiddenFloorRooms_EventScript_Rm3NoSparkle::
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm4:: @ 815EDEB
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm4::
 	delay 20
-	setfieldeffectargument 0, 8
-	setfieldeffectargument 1, 5
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
-	setfieldeffectargument 0, 11
-	setfieldeffectargument 1, 3
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+	dofieldeffectsparkle 8, 5, 0
+	dofieldeffectsparkle 11, 3, 0
 	specialvar VAR_RESULT, FoundAbandonedShipRoom6Key
-	compare VAR_RESULT, 0
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_Rm6KeySparkle
+	call_if_eq VAR_RESULT, FALSE, AbandonedShip_HiddenFloorRooms_EventScript_Rm6KeySparkle
 	waitfieldeffect FLDEFF_SPARKLE
 	delay 10
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm5:: @ 815EE23
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm5::
 	delay 20
-	setfieldeffectargument 0, 16
-	setfieldeffectargument 1, 3
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
-	setfieldeffectargument 0, 25
-	setfieldeffectargument 1, 2
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
-	setfieldeffectargument 0, 24
-	setfieldeffectargument 1, 6
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+	dofieldeffectsparkle 16, 3, 0
+	dofieldeffectsparkle 25, 2, 0
+	dofieldeffectsparkle 24, 6, 0
 	specialvar VAR_RESULT, FoundAbandonedShipRoom2Key
-	compare VAR_RESULT, 0
-	call_if_eq AbandonedShip_HiddenFloorRooms_EventScript_Rm2KeySparkle
+	call_if_eq VAR_RESULT, FALSE, AbandonedShip_HiddenFloorRooms_EventScript_Rm2KeySparkle
 	waitfieldeffect FLDEFF_SPARKLE
 	delay 10
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_EnterRm6:: @ 815EE6A
+AbandonedShip_HiddenFloorRooms_EventScript_EnterRm6::
 	end
 
-AbandonedShip_HiddenFloorRooms_EventScript_Rm1KeySparkle:: @ 815EE6B
-	setfieldeffectargument 0, 42
-	setfieldeffectargument 1, 10
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+AbandonedShip_HiddenFloorRooms_EventScript_Rm1KeySparkle::
+	dofieldeffectsparkle 42, 10, 0
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_Rm2KeySparkle:: @ 815EE7B
-	setfieldeffectargument 0, 20
-	setfieldeffectargument 1, 5
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+AbandonedShip_HiddenFloorRooms_EventScript_Rm2KeySparkle::
+	dofieldeffectsparkle 20, 5, 0
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_Rm4KeySparkle:: @ 815EE8B
-	setfieldeffectargument 0, 1
-	setfieldeffectargument 1, 12
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+AbandonedShip_HiddenFloorRooms_EventScript_Rm4KeySparkle::
+	dofieldeffectsparkle 1, 12, 0
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_Rm6KeySparkle:: @ 815EE9B
-	setfieldeffectargument 0, 1
-	setfieldeffectargument 1, 2
-	setfieldeffectargument 2, 0
-	dofieldeffect FLDEFF_SPARKLE
+AbandonedShip_HiddenFloorRooms_EventScript_Rm6KeySparkle::
+	dofieldeffectsparkle 1, 2, 0
 	return
 
-AbandonedShip_HiddenFloorRooms_EventScript_Trash:: @ 815EEAB
+AbandonedShip_HiddenFloorRooms_EventScript_Trash::
 	lockall
 	msgbox AbandonedShip_HiddenFloorRooms_Text_BrightShinyTrash, MSGBOX_DEFAULT
 	releaseall

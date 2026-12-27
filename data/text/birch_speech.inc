@@ -1,4 +1,4 @@
-gBirchSpeech_Welcome::
+gText_Birch_Welcome::
 	.string "いやー　おまたせ　おまたせ！\p"
 	.string "ポケットモンスターの　せかいへ\n"
 	.string "ようこそ！\p"
@@ -7,12 +7,12 @@ gBirchSpeech_Welcome::
 	.string "「ポケモンはかせ」と　よばれて　いるよ！\p"
 	.string "$"
 
-gBirchSpeech_ThisIsPokemon::
+gText_ThisIsAPokemon::
 	.string "ポケットモンスター\n"
 	.string "‥‥すなわち　ポケモン\p"
 	.string "$"
 
-gBirchSpeech_WorldInhabitedByPokemon::
+gText_Birch_MainSpeech::
 	.string "この　せかいには\n"
 	.string "ポケモンと　よばれる　いきもの　たちが\l"
 	.string "いたるところに　すんでいる！\p"
@@ -31,27 +31,27 @@ gBirchSpeech_WorldInhabitedByPokemon::
 	.string "という　わけなんだ！\p"
 	.string "$"
 
-gBirchSpeech_AndYouAre::
+gText_Birch_AndYouAre::
 	.string "ところで　きみは‥‥？$"
 
-gBirchSpeech_AreYouBoyOrGirl::
+gText_Birch_BoyOrGirl::
 	.string "おとこのこ？\n"
 	.string "それとも　おんなのこ？$"
 
-gBirchSpeech_WhatsYourName::
+gText_Birch_WhatsYourName::
 	.string "なまえも　おしえて　くれるかい！$"
 
-gBirchSpeech_SoItsPlayer::
+gText_Birch_SoItsPlayer::
 	.string "{PLAYER}{KUN}　だね？$"
 
-gBirchSpeech_AhOkayYouArePlayer::
+gText_Birch_YourePlayer::
 	.string "‥‥そうか！\p"
 	.string "きみが　こんど　わたしの　すむ　まち\n"
 	.string "ミシロタウンに　ひっこして　くる\l"
 	.string "{PLAYER}{KUN}　だったのか！\p"
 	.string "$"
 
-gBirchSpeech_AreYouReady::
+gText_Birch_AreYouReady::
 	.string "よーし　じゅんびは　いいかい？\p"
 	.string "これから　きみ　だけの　ものがたりが\n"
 	.string "はじまろうと　している！\p"

@@ -1,6 +1,7 @@
 #include "global.h"
-#include "decompress.h"
 #include "data.h"
+#include "decompress.h"
+#include "pokemon.h"
 #include "constants/species.h"
 #include "text.h"
 #include "ewram.h"
@@ -15,18 +16,18 @@ void LZDecompressVram(const void *src, void *dest)
     LZ77UnCompVram(src, dest);
 }
 
-void LoadCompressedObjectPic(const struct CompressedSpriteSheet *src)
+void LoadCompressedSpriteSheet(const struct CompressedSpriteSheet *src)
 {
     struct SpriteSheet dest;
 
-    LZ77UnCompWram(src->data, (void *)EWRAM);
-    dest.data = (void *)EWRAM;
+    LZ77UnCompWram(src->data, (void *)EWRAM_START);
+    dest.data = (void *)EWRAM_START;
     dest.size = src->size;
     dest.tag = src->tag;
     LoadSpriteSheet(&dest);
 }
 
-void LoadCompressedObjectPicOverrideBuffer(const struct CompressedSpriteSheet *src, void *buffer)
+void LoadCompressedSpriteSheetOverrideBuffer(const struct CompressedSpriteSheet *src, void *buffer)
 {
     struct SpriteSheet dest;
 
@@ -37,17 +38,17 @@ void LoadCompressedObjectPicOverrideBuffer(const struct CompressedSpriteSheet *s
     LoadSpriteSheet(&dest);
 }
 
-void LoadCompressedObjectPalette(const struct CompressedSpritePalette *src)
+void LoadCompressedSpritePalette(const struct CompressedSpritePalette *src)
 {
     struct SpritePalette dest;
 
-    LZ77UnCompWram(src->data, (void *)EWRAM);
-    dest.data = (void *)EWRAM;
+    LZ77UnCompWram(src->data, (void *)EWRAM_START);
+    dest.data = (void *)EWRAM_START;
     dest.tag = src->tag;
     LoadSpritePalette(&dest);
 }
 
-void LoadCompressedObjectPaletteOverrideBuffer(const struct CompressedSpritePalette *src, void *buffer)
+void LoadCompressedSpritePaletteOverrideBuffer(const struct CompressedSpritePalette *src, void *buffer)
 {
     struct SpritePalette dest;
 
@@ -57,7 +58,7 @@ void LoadCompressedObjectPaletteOverrideBuffer(const struct CompressedSpritePale
     LoadSpritePalette(&dest);
 }
 
-void DecompressPicFromTable_2(const struct CompressedSpriteSheet *src, u8 coords, u8 y_offset, void *d, void *dest, s32 species)
+void DecompressPicFromTable_2(const struct CompressedSpriteSheet *src, u8 picDimensions, u8 yOffset, void *unusedBuffer, void *dest, s32 species)
 {
     if (species > SPECIES_EGG)
         LZ77UnCompWram(gMonFrontPicTable[0].data, dest);
@@ -65,46 +66,48 @@ void DecompressPicFromTable_2(const struct CompressedSpriteSheet *src, u8 coords
         LZ77UnCompWram(src->data, dest);
 }
 
-void HandleLoadSpecialPokePic(const struct CompressedSpriteSheet *src, u32 coords, u32 y_offset,
-    void *decompBuf, void *dest, s32 species, u32 pid)
+void HandleLoadSpecialPokePic(const struct CompressedSpriteSheet *src, u32 picDimensions, u32 yOffset,
+    void *unusedBuffer, void *dest, s32 species, u32 personality)
 {
-    u32 frontOrBack;
+    bool8 isFrontPic;
 
-    // gMonSpriteGfx_Sprite_ptr appears to be a list of pointers to locations to store poke pics for back and front pic here. the first and third pointers are used for back while the others are used for front.
-    if (dest == gMonSpriteGfx_Sprite_ptr[0] || dest == gMonSpriteGfx_Sprite_ptr[2])
-        frontOrBack = 0; // backPic
+    // Ruby and Sapphire identify back pictures by the destination buffer.
+    if (dest == gMonSpriteGfxPtrs[B_POSITION_PLAYER_LEFT] || dest == gMonSpriteGfxPtrs[B_POSITION_PLAYER_RIGHT])
+        isFrontPic = FALSE; // backPic
     else
-        frontOrBack = 1; // frontPic
+        isFrontPic = TRUE; // frontPic
 
-    LoadSpecialPokePic(src, coords, y_offset, decompBuf, dest, species, pid, frontOrBack);
+    LoadSpecialPokePic(src, picDimensions, yOffset, unusedBuffer, dest, species, personality, isFrontPic);
 }
 
-void LoadSpecialPokePic(const struct CompressedSpriteSheet *src, u32 b, u32 c,
-    void *decompBuffer, void *dest, s32 species, u32 pid, u32 frontOrBack)
+void LoadSpecialPokePic(const struct CompressedSpriteSheet *src, u32 picDimensions, u32 yOffset,
+    void *unusedBuffer, void *dest, s32 species, u32 personality, bool8 isFrontPic)
 {
-    u8 frontOrBack8 = frontOrBack;
-
     if (species == SPECIES_UNOWN)
     {
-        u16 i = (((pid & 0x3000000) >> 18) | ((pid & 0x30000) >> 12) | ((pid & 0x300) >> 6) | (pid & 3)) % 0x1C;
+        u16 unownPicIndex = GET_UNOWN_LETTER(personality);
 
         // The other Unowns are separate from Unown A.
-        if (i == 0)
-            i = SPECIES_UNOWN;
+        if (unownPicIndex == 0)
+            unownPicIndex = SPECIES_UNOWN;
         else
-            i += SPECIES_UNOWN_B - 1;
+            unownPicIndex += SPECIES_UNOWN_B - 1;
 
-        if (frontOrBack8 == 0)
-            LZ77UnCompWram(gMonBackPicTable[i].data, dest);
+        if (!isFrontPic)
+            LZ77UnCompWram(gMonBackPicTable[unownPicIndex].data, dest);
         else
-            LZ77UnCompWram(gMonFrontPicTable[i].data, dest);
+            LZ77UnCompWram(gMonFrontPicTable[unownPicIndex].data, dest);
     }
     else if (species > SPECIES_EGG) // is species unknown? draw the ? icon
+    {
         LZ77UnCompWram(gMonFrontPicTable[0].data, dest);
+    }
     else
+    {
         LZ77UnCompWram(src->data, dest);
+    }
 
-    DrawSpindaSpots(species, pid, dest, frontOrBack8);
+    DrawSpindaSpots(species, personality, dest, isFrontPic);
 }
 
 void Unused_LZDecompressWramIndirect(const void **src, void *dest)
@@ -112,7 +115,7 @@ void Unused_LZDecompressWramIndirect(const void **src, void *dest)
     LZ77UnCompWram(*src, dest);
 }
 
-void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, u8 *dest_tiles)
+static void UNUSED StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, u8 *dest_tiles)
 {
     /*
       This function appears to emulate behaviour found in the GB(C) versions regarding how the Pokemon images
@@ -159,7 +162,7 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
             {
                 for (i = 0; i < 8; i++)
                 {
-                    for (k = 0; k < 32; k++)
+                    for (k = 0; k < TILE_SIZE_4BPP; k++)
                     {
                         // Left side
                         ((dest+k) + (i << 8))[(j << 5)] = 0;
@@ -170,7 +173,7 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
             }
 
             // Skip the top row and first tile on the second row for objects of size 5
-            if (object_size == 5) dest += 0x120;
+            if (object_size == 5) dest += 9 * TILE_SIZE_4BPP;
 
             // Copy tile data
             for (j = 0; j < object_size; j++)
@@ -190,18 +193,18 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
                         (dest + (i << 2))[288] = (src + (i << 2))[18];
                         (dest + (i << 2))[289] = (src + (i << 2))[19];
                     }
-                    src += 32;
-                    dest += 32;
+                    src += TILE_SIZE_4BPP;
+                    dest += TILE_SIZE_4BPP;
                 }
 
                 // At the end of a row, skip enough tiles to get to the beginning of the next row
-                if (object_size == 7) dest += 0x20;
-                else if (object_size == 5) dest += 0x60;
+                if (object_size == 7) dest += TILE_SIZE_4BPP;
+                else if (object_size == 5) dest += 3 * TILE_SIZE_4BPP;
             }
 
             // Skip remaining unused space to go to the beginning of the next object
-            if (object_size == 7) dest += 0x100;
-            else if (object_size == 5) dest += 0x1e0;
+            if (object_size == 7) dest += 8 * TILE_SIZE_4BPP;
+            else if (object_size == 5) dest += 15 * TILE_SIZE_4BPP;
         }
     }
     else
@@ -213,7 +216,7 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
             // While the remaining space will be filled with actual data
             if (object_size == 6)
             {
-                for (k = 0; k < 256; k++) {
+                for (k = 0; k < 8 * TILE_SIZE_4BPP; k++) {
                     *dest = 0;
                     dest++;
                 }
@@ -223,14 +226,14 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
             {
                 if (object_size == 6)
                 {
-                    for (k = 0; k < 32; k++) {
+                    for (k = 0; k < TILE_SIZE_4BPP; k++) {
                         *dest = 0;
                         dest++;
                     }
                 }
 
                 // Copy tile data
-                for (k = 0; k < 32 * object_size; k++) {
+                for (k = 0; k < TILE_SIZE_4BPP * object_size; k++) {
                     *dest = *src;
                     src++;
                     dest++;
@@ -238,7 +241,7 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
 
                 if (object_size == 6)
                 {
-                    for (k = 0; k < 32; k++) {
+                    for (k = 0; k < TILE_SIZE_4BPP; k++) {
                         *dest = 0;
                         dest++;
                     }
@@ -247,7 +250,7 @@ void StitchObjectsOn8x8Canvas(s32 object_size, s32 object_count, u8 *src_tiles, 
 
             if (object_size == 6)
             {
-                for (k = 0; k < 256; k++) {
+                for (k = 0; k < 8 * TILE_SIZE_4BPP; k++) {
                     *dest = 0;
                     dest++;
                 }

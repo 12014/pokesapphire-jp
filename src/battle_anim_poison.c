@@ -1,26 +1,18 @@
 #include "global.h"
 #include "battle_anim.h"
-#include "battle_anim_internal.h"
 #include "trig.h"
 
-extern s16 gBattleAnimArgs[];
-extern u8 gBattleAnimAttacker;
-extern u8 gBattleAnimTarget;
+static void AnimSludgeProjectile(struct Sprite *);
+static void AnimSludgeProjectile_Step(struct Sprite *);
+static void AnimAcidPoisonBubble(struct Sprite *);
+static void AnimAcidPoisonBubble_Step(struct Sprite *);
+static void AnimSludgeBombHitParticle(struct Sprite *);
+static void AnimSludgeBombHitParticle_Step(struct Sprite *);
+static void AnimAcidPoisonDroplet(struct Sprite *);
+static void AnimBubbleEffect(struct Sprite *);
+static void AnimBubbleEffect_Step(struct Sprite *);
 
-extern const union AnimCmd *const sAnims_SmallBubbles[];
-
-void AnimSpriteOnMonPos(struct Sprite *sprite);
-void AnimPoisonBubble(struct Sprite *sprite);
-void AnimPoisonBubble_Step2(struct Sprite *sprite);
-void AnimPoisonBubble_Step3(struct Sprite *sprite);
-void AnimPoisonBubble_Step5(struct Sprite *sprite);
-void AnimBubbleEffect(struct Sprite *sprite);
-static void AnimPoisonBubbleArc(struct Sprite *sprite);
-static void AnimPoisonBubbleArc2(struct Sprite *sprite);
-static void Anim_Poison_Step4(struct Sprite *sprite);
-static void AnimBubbleEffectStep(struct Sprite *sprite);
-
-const union AnimCmd sAnim_ToxicBubble_1[] =
+static const union AnimCmd sAnim_ToxicBubble[] =
 {
     ANIMCMD_FRAME(0, 5),
     ANIMCMD_FRAME(8, 5),
@@ -29,56 +21,48 @@ const union AnimCmd sAnim_ToxicBubble_1[] =
     ANIMCMD_END,
 };
 
-const union AnimCmd *const sAnims_ToxicBubble[] =
+static const union AnimCmd *const sAnims_ToxicBubble[] =
 {
-    sAnim_ToxicBubble_1,
+    sAnim_ToxicBubble,
 };
 
 const struct SpriteTemplate gToxicBubbleSpriteTemplate =
 {
     .tileTag = ANIM_TAG_TOXIC_BUBBLE,
     .paletteTag = ANIM_TAG_TOXIC_BUBBLE,
-    .oam = &gOamData_BattleAnim_AffineOff_ObjNormal_16x32,
+    .oam = &gOamData_AffineOff_ObjNormal_16x32,
     .anims = sAnims_ToxicBubble,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = AnimSpriteOnMonPos,
 };
 
-const union AnimCmd sAnim_PoisonBubble_1[] =
+static const union AnimCmd sAnim_PoisonProjectile[] =
 {
     ANIMCMD_FRAME(0, 1),
     ANIMCMD_END,
 };
 
-const union AnimCmd sAnim_PoisonBubble_1_2[] =
+static const union AnimCmd sAnim_AcidPoisonDroplet[] =
 {
     ANIMCMD_FRAME(4, 1),
     ANIMCMD_END,
 };
 
-const union AnimCmd sAnim_PoisonBubble_1_3[] =
+static const union AnimCmd sAnim_SludgeBombHit[] =
 {
     ANIMCMD_FRAME(8, 1),
     ANIMCMD_END,
 };
 
-const union AnimCmd *const sAnims_PoisonBubble[] =
+static const union AnimCmd *const sAnims_PoisonProjectile[] =
 {
-    sAnim_PoisonBubble_1,
+    sAnim_PoisonProjectile,
+    sAnim_AcidPoisonDroplet,
+    sAnim_SludgeBombHit,
 };
 
-const union AnimCmd *const sAnims_PoisonBubble_3[] =
-{
-    sAnim_PoisonBubble_1_2,
-};
-
-const union AnimCmd *const sAnims_PoisonBubble_2[] =
-{
-    sAnim_PoisonBubble_1_3,
-};
-
-const union AffineAnimCmd sAffineAnim_PoisonBubble_1[] =
+static const union AffineAnimCmd sAffineAnim_PoisonProjectile[] =
 {
     AFFINEANIMCMD_FRAME(0x160, 0x160, 0, 0),
     AFFINEANIMCMD_FRAME(0xFFF6, 0xFFF6, 0, 10),
@@ -86,98 +70,98 @@ const union AffineAnimCmd sAffineAnim_PoisonBubble_1[] =
     AFFINEANIMCMD_JUMP(0),
 };
 
-const union AffineAnimCmd sAffineAnim_PoisonBubble_1_2[] =
+static const union AffineAnimCmd sAffineAnim_SludgeBombHit[] =
 {
     AFFINEANIMCMD_FRAME(0xEC, 0xEC, 0, 0),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd *const sAffineAnims_PoisonBubble[] =
+static const union AffineAnimCmd *const sAffineAnims_PoisonProjectile[] =
 {
-    sAffineAnim_PoisonBubble_1,
+    sAffineAnim_PoisonProjectile,
 };
 
-const union AffineAnimCmd *const sAffineAnims_PoisonBubble_2[] =
+static const union AffineAnimCmd *const sAffineAnims_SludgeBombHit[] =
 {
-    sAffineAnim_PoisonBubble_1_2,
+    sAffineAnim_SludgeBombHit,
 };
 
-const struct SpriteTemplate gPoisonBubbleSpriteTemplate_2 =
-{
-    .tileTag = ANIM_TAG_POISON_BUBBLE,
-    .paletteTag = ANIM_TAG_POISON_BUBBLE,
-    .oam = &gOamData_AffineDouble_ObjNormal_16x16,
-    .anims = sAnims_PoisonBubble,
-    .images = NULL,
-    .affineAnims = sAffineAnims_PoisonBubble,
-    .callback = AnimPoisonBubble,
-};
-
-const struct SpriteTemplate gPoisonBubbleSpriteTemplate_3 =
+const struct SpriteTemplate gSludgeProjectileSpriteTemplate =
 {
     .tileTag = ANIM_TAG_POISON_BUBBLE,
     .paletteTag = ANIM_TAG_POISON_BUBBLE,
     .oam = &gOamData_AffineDouble_ObjNormal_16x16,
-    .anims = sAnims_PoisonBubble,
+    .anims = sAnims_PoisonProjectile,
     .images = NULL,
-    .affineAnims = sAffineAnims_PoisonBubble,
-    .callback = AnimPoisonBubble_Step2,
+    .affineAnims = sAffineAnims_PoisonProjectile,
+    .callback = AnimSludgeProjectile,
 };
 
-const struct SpriteTemplate gPoisonBubbleSpriteTemplate_4 =
+const struct SpriteTemplate gAcidPoisonBubbleSpriteTemplate =
 {
     .tileTag = ANIM_TAG_POISON_BUBBLE,
     .paletteTag = ANIM_TAG_POISON_BUBBLE,
-    .oam = &gOamData_BattleAnim_AffineNormal_ObjNormal_16x16,
-    .anims = sAnims_PoisonBubble_2,
+    .oam = &gOamData_AffineDouble_ObjNormal_16x16,
+    .anims = sAnims_PoisonProjectile,
     .images = NULL,
-    .affineAnims = sAffineAnims_PoisonBubble_2,
-    .callback = AnimPoisonBubble_Step3,
+    .affineAnims = sAffineAnims_PoisonProjectile,
+    .callback = AnimAcidPoisonBubble,
 };
 
-const union AffineAnimCmd sAffineAnim_PoisonBubble_1_3[] =
+const struct SpriteTemplate gSludgeBombHitParticleSpriteTemplate =
+{
+    .tileTag = ANIM_TAG_POISON_BUBBLE,
+    .paletteTag = ANIM_TAG_POISON_BUBBLE,
+    .oam = &gOamData_AffineNormal_ObjNormal_16x16,
+    .anims = &sAnims_PoisonProjectile[2],
+    .images = NULL,
+    .affineAnims = sAffineAnims_SludgeBombHit,
+    .callback = AnimSludgeBombHitParticle,
+};
+
+static const union AffineAnimCmd sAffineAnim_AcidPoisonDroplet[] =
 {
     AFFINEANIMCMD_FRAME(0xFFF0, 0x10, 0, 6),
     AFFINEANIMCMD_FRAME(0x10, 0xFFF0, 0, 6),
     AFFINEANIMCMD_JUMP(0),
 };
 
-const union AffineAnimCmd *const sAffineAnims_PoisonBubble_3[] =
+const union AffineAnimCmd *const gAffineAnims_Droplet[] =
 {
-    sAffineAnim_PoisonBubble_1_3,
+    sAffineAnim_AcidPoisonDroplet,
 };
 
-const struct SpriteTemplate gPoisonBubbleSpriteTemplate_5 =
+const struct SpriteTemplate gAcidPoisonDropletSpriteTemplate =
 {
     .tileTag = ANIM_TAG_POISON_BUBBLE,
     .paletteTag = ANIM_TAG_POISON_BUBBLE,
     .oam = &gOamData_AffineDouble_ObjNormal_16x16,
-    .anims = sAnims_PoisonBubble_3,
+    .anims = &sAnims_PoisonProjectile[1],
     .images = NULL,
-    .affineAnims = sAffineAnims_PoisonBubble_3,
-    .callback = AnimPoisonBubble_Step5,
+    .affineAnims = gAffineAnims_Droplet,
+    .callback = AnimAcidPoisonDroplet,
 };
 
-const union AffineAnimCmd sAffineAnim_Poison_1[] =
+static const union AffineAnimCmd sAffineAnim_Bubble[] =
 {
     AFFINEANIMCMD_FRAME(0x9C, 0x9C, 0, 0),
     AFFINEANIMCMD_FRAME(0x5, 0x5, 0, 20),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd *const sAffineAnims_Poison[] =
+static const union AffineAnimCmd *const sAffineAnims_Bubble[] =
 {
-    sAffineAnim_Poison_1,
+    sAffineAnim_Bubble,
 };
 
 const struct SpriteTemplate gPoisonBubbleSpriteTemplate =
 {
     .tileTag = ANIM_TAG_POISON_BUBBLE,
     .paletteTag = ANIM_TAG_POISON_BUBBLE,
-    .oam = &gOamData_BattleAnim_AffineNormal_ObjNormal_16x16,
-    .anims = sAnims_PoisonBubble,
+    .oam = &gOamData_AffineNormal_ObjNormal_16x16,
+    .anims = sAnims_PoisonProjectile,
     .images = NULL,
-    .affineAnims = sAffineAnims_Poison,
+    .affineAnims = sAffineAnims_Bubble,
     .callback = AnimBubbleEffect,
 };
 
@@ -186,45 +170,45 @@ const struct SpriteTemplate gWaterBubbleSpriteTemplate =
     .tileTag = ANIM_TAG_SMALL_BUBBLES,
     .paletteTag = ANIM_TAG_SMALL_BUBBLES,
     .oam = &gOamData_AffineNormal_ObjBlend_16x16,
-    .anims = sAnims_SmallBubbles,
+    .anims = gAnims_WaterBubble,
     .images = NULL,
-    .affineAnims = sAffineAnims_Poison,
+    .affineAnims = sAffineAnims_Bubble,
     .callback = AnimBubbleEffect,
 };
 
-void AnimPoisonBubble(struct Sprite *sprite)
+static void AnimSludgeProjectile(struct Sprite *sprite)
 {
     if (!gBattleAnimArgs[3])
         StartSpriteAnim(sprite, 2);
 
-    InitAnimSpritePos(sprite, 1);
+    InitSpritePosToAnimAttacker(sprite, TRUE);
 
     sprite->data[0] = gBattleAnimArgs[2];
-    sprite->data[2] = GetBattlerSpriteCoord(gBattleAnimTarget, 2);
-    sprite->data[4] = GetBattlerSpriteCoord(gBattleAnimTarget, 3);
+    sprite->data[2] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_X_2);
+    sprite->data[4] = GetBattlerSpriteCoord(gBattleAnimTarget, BATTLER_COORD_Y_PIC_OFFSET);
     sprite->data[5] = -30;
 
     InitAnimArcTranslation(sprite);
 
-    sprite->callback = AnimPoisonBubbleArc;
+    sprite->callback = AnimSludgeProjectile_Step;
 }
 
-static void AnimPoisonBubbleArc(struct Sprite *sprite) // same as AnimPoisonBubbleArc2
+static void AnimSludgeProjectile_Step(struct Sprite *sprite)
 {
-    if (TranslateAnimArc(sprite))
+    if (TranslateAnimHorizontalArc(sprite))
         DestroyAnimSprite(sprite);
 }
 
-void AnimPoisonBubble_Step2(struct Sprite *sprite)
+static void AnimAcidPoisonBubble(struct Sprite *sprite)
 {
     s16 l1, l2;
     if (!gBattleAnimArgs[3])
         StartSpriteAnim(sprite, 2);
 
-    InitAnimSpritePos(sprite, 1);
-    SetAverageBattlerPositions(gBattleAnimTarget, 1, &l1, &l2);
+    InitSpritePosToAnimAttacker(sprite, TRUE);
+    SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &l1, &l2);
 
-    if (GetBattlerSide(gBattleAnimAttacker))
+    if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
         gBattleAnimArgs[4] = -gBattleAnimArgs[4];
 
     sprite->data[0] = gBattleAnimArgs[2];
@@ -234,16 +218,16 @@ void AnimPoisonBubble_Step2(struct Sprite *sprite)
 
     InitAnimArcTranslation(sprite);
 
-    sprite->callback = AnimPoisonBubbleArc2;
+    sprite->callback = AnimAcidPoisonBubble_Step;
 }
 
-static void AnimPoisonBubbleArc2(struct Sprite *sprite) // same as AnimPoisonBubbleArc
+static void AnimAcidPoisonBubble_Step(struct Sprite *sprite)
 {
-    if (TranslateAnimArc(sprite))
+    if (TranslateAnimHorizontalArc(sprite))
         DestroyAnimSprite(sprite);
 }
 
-void AnimPoisonBubble_Step3(struct Sprite *sprite)
+static void AnimSludgeBombHitParticle(struct Sprite *sprite)
 {
     sprite->data[0] = gBattleAnimArgs[2];
     sprite->data[1] = sprite->x;
@@ -256,10 +240,10 @@ void AnimPoisonBubble_Step3(struct Sprite *sprite)
     sprite->data[5] = sprite->data[1] / gBattleAnimArgs[2];
     sprite->data[6] = sprite->data[2] / gBattleAnimArgs[2];
 
-    sprite->callback = Anim_Poison_Step4;
+    sprite->callback = AnimSludgeBombHitParticle_Step;
 }
 
-static void Anim_Poison_Step4(struct Sprite *sprite)
+static void AnimSludgeBombHitParticle_Step(struct Sprite *sprite)
 {
     TranslateSpriteLinearFixedPoint(sprite);
 
@@ -270,11 +254,11 @@ static void Anim_Poison_Step4(struct Sprite *sprite)
         DestroyAnimSprite(sprite);
 }
 
-void AnimPoisonBubble_Step5(struct Sprite *sprite)
+static void AnimAcidPoisonDroplet(struct Sprite *sprite)
 {
     SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
 
-    if (GetBattlerSide(gBattleAnimAttacker))
+    if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
         gBattleAnimArgs[0] = -gBattleAnimArgs[0];
 
     sprite->x += gBattleAnimArgs[0];
@@ -285,16 +269,16 @@ void AnimPoisonBubble_Step5(struct Sprite *sprite)
     sprite->data[4] = sprite->y + sprite->data[0];
 
     sprite->callback = StartAnimLinearTranslation;
-    StoreSpriteCallbackInData(sprite, DestroyAnimSprite);
+    StoreSpriteCallbackInData6(sprite, DestroyAnimSprite);
 }
 
 // Animates a bubble by rising upward, swaying side to side, and
 // enlarging the sprite. This is used as an after-effect by poison-type
-// moves, along with MOVE_BUBBLE, and MOVE_BUBBLEBEAM.
+// moves, along with MOVE_BUBBLE, and MOVE_BUBBLE_BEAM.
 // arg 0: initial x pixel offset
 // arg 1: initial y pixel offset
 // arg 2: 0 = single-target, 1 = multi-target
-void AnimBubbleEffect(struct Sprite *sprite)
+static void AnimBubbleEffect(struct Sprite *sprite)
 {
     if (!gBattleAnimArgs[2])
     {
@@ -304,17 +288,17 @@ void AnimBubbleEffect(struct Sprite *sprite)
     {
         SetAverageBattlerPositions(gBattleAnimTarget, TRUE, &sprite->x, &sprite->y);
 
-        if (GetBattlerSide(gBattleAnimAttacker))
+        if (GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
             gBattleAnimArgs[0] = -gBattleAnimArgs[0];
 
         sprite->x += gBattleAnimArgs[0];
         sprite->y += gBattleAnimArgs[1];
     }
 
-    sprite->callback = AnimBubbleEffectStep;
+    sprite->callback = AnimBubbleEffect_Step;
 }
 
-static void AnimBubbleEffectStep(struct Sprite *sprite)
+static void AnimBubbleEffect_Step(struct Sprite *sprite)
 {
     sprite->data[0] = (sprite->data[0] + 0xB) & 0xFF;
     sprite->x2 = Sin(sprite->data[0], 4);

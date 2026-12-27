@@ -1,4 +1,4 @@
-FortreeCity_House3_Text_MetStevenHadAmazingPokemon::
+FortreeCity_House3_Text_MetStevenHadAmazingPokemon:
 	.string "ポケモンずかんで\n"
 	.string "おもいだした　ことが　あるよ\p"
 	.string "めずらしい　いしを　さがしてるとき\n"
@@ -9,7 +9,7 @@ FortreeCity_House3_Text_MetStevenHadAmazingPokemon::
 	.string "もしかしたら　この　まちの\n"
 	.string "ジムリーダーよりも　つよいかも‥‥$"
 
-FortreeCity_House3_Text_OhYouHavePokedex::
+FortreeCity_House3_Text_OhYouHavePokedex:
 	.string "きみの　もっている　それ　なに？\p"
 	.string "‥‥　‥‥　‥‥\p"
 	.string "へー　ポケモンずかん　っていうんだ？\n"

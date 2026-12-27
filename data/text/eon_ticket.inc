@@ -1,18 +1,18 @@
-sEonTicketData001: @ 81C5033
+EventTicket_Text_DadHasLetterForPlayer:
 	.string "パパ『{PLAYER}！　よく　きたな！\n"
 	.string "{PLAYER}あての　てがみが　とどけられたぞ$"
 
-sEonTicketData002: @ 81C5070
+EventTicket_Text_DadSuggestsAskingInLilycove:
 	.string "パパ『わたしも　みたことのない\n"
 	.string "ふねの　チケット　だな‥‥\l"
 	.string "ミナモに　いってみると　いいだろう$"
 
-EventTicket_Text_ThatPass:: @ 81C50F2
+EventTicket_Text_ThatPass:
 	.string "カイナいき　れんらくせん‥‥\p"
 	.string "あら？\n"
 	.string "その　チケットは‥‥！$"
 
-EventTicket_Text_ShowEonTicket:: @ 81C5120
+EventTicket_Text_ShowEonTicket:
 	.string "ヘンテコな　チケットを\n"
 	.string "もってきたのは　おまえさんか？\p"
 	.string "おまえが　いこうと　しているのは\n"
@@ -22,21 +22,21 @@ EventTicket_Text_ShowEonTicket:: @ 81C5120
 	.string "ううむ　ふなのりの　ちが　さわぐぜ！\p"
 	.string "さあ　のりな！$"
 
-SouthernIsland_Exterior_Text_1C5215:: @ 81C5215
+EventTicket_Text_SouthernIslandSailBack:
 	.string "なにもねえ　ちんけな　しま　だな‥‥\n"
 	.string "ミナモへ　かえるか？$"
 
-SouthernIsland_Exterior_Text_1C5281:: @ 81C5281
+EventTicket_Text_SailHome:
 	.string "よし！　かえると　するか！$"
 
-SouthernIsland_Exterior_Text_1C52A6:: @ 81C52A6
+EventTicket_Text_AsYouLike:
 	.string "そうかい\n"
 	.string "まあ　すきにするが　いいさ$"
 
-SouthernIsland_Interior_Text_1C52C5:: @ 81C52C5
+SouthernIsland_Interior_Text_Sign:
 	.string "すべての　ゆめは　もうひとつの　げんじつ\n"
 	.string "それを　わすれるべからず‥‥$"
 
-SouthernIsland_Exterior_Text_1C52FB:: @ 81C52FB
+SouthernIsland_Exterior_Text_Sign:
 	.string "きおく　かすみし　ものは\n"
 	.string "こころに　きざみつける　ことを　のぞむ‥‥$"

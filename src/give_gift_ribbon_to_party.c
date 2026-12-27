@@ -3,31 +3,32 @@
 #include "give_gift_ribbon_to_party.h"
 #include "pokemon.h"
 
+static const u8 sGiftRibbonsMonDataIds[GIFT_RIBBONS_COUNT - 4] =
+{
+    MON_DATA_MARINE_RIBBON, MON_DATA_LAND_RIBBON, MON_DATA_SKY_RIBBON,
+    MON_DATA_COUNTRY_RIBBON, MON_DATA_NATIONAL_RIBBON, MON_DATA_EARTH_RIBBON,
+    MON_DATA_WORLD_RIBBON
+};
+
 void GiveGiftRibbonToParty(u8 index, u8 ribbonId)
 {
     s32 i;
     bool32 gotRibbon = FALSE;
-    u8 data = 1;
-    u8 arr[] = {
-        MON_DATA_MARINE_RIBBON,
-        MON_DATA_LAND_RIBBON,
-        MON_DATA_SKY_RIBBON,
-        MON_DATA_COUNTRY_RIBBON,
-        MON_DATA_NATIONAL_RIBBON,
-        MON_DATA_EARTH_RIBBON,
-        MON_DATA_WORLD_RIBBON,
-    };
+    u8 data = TRUE;
+    u8 array[ARRAY_COUNT(sGiftRibbonsMonDataIds)];
+    memcpy(array, sGiftRibbonsMonDataIds, sizeof(sGiftRibbonsMonDataIds));
 
-    if (index < 11 && ribbonId < 65)
+    // BUG: Indices 7-10 are valid save slots but read past the seven entries in array.
+    if (index < GIFT_RIBBONS_COUNT && ribbonId <= MAX_GIFT_RIBBON)
     {
         gSaveBlock1.giftRibbons[index] = ribbonId;
-        for (i = 0; i < 6; i++)
+        for (i = 0; i < PARTY_SIZE; i++)
         {
-            struct Pokemon *pkmn = &gPlayerParty[i];
+            struct Pokemon *mon = &gPlayerParty[i];
 
-            if (GetMonData(pkmn, MON_DATA_SPECIES) != 0 && GetMonData(pkmn, MON_DATA_SANITY_BIT3) == 0)
+            if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && GetMonData(mon, MON_DATA_SANITY_IS_EGG) == FALSE)
             {
-                SetMonData(pkmn, arr[index], &data);
+                SetMonData(mon, array[index], &data);
                 gotRibbon = TRUE;
             }
         }

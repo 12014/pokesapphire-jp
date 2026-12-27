@@ -1,4 +1,4 @@
-EverGrandeCity_DrakesRoom_Text_IntroSpeech::
+EverGrandeCity_DrakesRoom_Text_IntroSpeech:
 	.string "わしが　ポケモン　リーグ\n"
 	.string "してんのう　さいごの　ひとり\l"
 	.string "ドラゴンつかいの　ゲンジ！\p"
@@ -12,10 +12,10 @@ EverGrandeCity_DrakesRoom_Text_IntroSpeech::
 	.string "わかっていなければ\n"
 	.string "この　わしに　かつことは　できるまい！$"
 
-EverGrandeCity_DrakesRoom_Text_Defeat::
+EverGrandeCity_DrakesRoom_Text_Defeat:
 	.string "みごと！　というべきだな！$"
 
-EverGrandeCity_DrakesRoom_Text_PostBattleSpeech::
+EverGrandeCity_DrakesRoom_Text_PostBattleSpeech:
 	.string "さすがは　ここまで\n"
 	.string "やってきた　ポケモン　トレーナー\l"
 	.string "ひつような　もの　わかっている　ようだな\p"

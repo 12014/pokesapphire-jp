@@ -1,4 +1,4 @@
-FallarborTown_PokemonCenter_1F_Text_LanetteGreeting::
+FallarborTown_PokemonCenter_1F_Text_LanetteGreeting:
 	.string "あなたは‥‥？\p"
 	.string "{PLAYER}{KUN}　というのですか\n"
 	.string "あなた　トレーナー　なんですね\p"
@@ -15,13 +15,13 @@ FallarborTown_PokemonCenter_1F_Text_LanetteGreeting::
 	.string "あそびに　きてください\l"
 	.string "114ばんどうろに　ありますから$"
 
-FallarborTown_PokemonCenter_1F_Text_FossilManiacEdgeOfTown::
+FallarborTown_PokemonCenter_1F_Text_FossilManiacEdgeOfTown:
 	.string "おおむかしの　ポケモンって\n"
 	.string "どんな　すがた　だったのかしら？\p"
 	.string "この　まちの　はずれにいる\n"
 	.string "かせきマニアなら　おしえてくれるかも$"
 
-FallarborTown_PokemonCenter_1F_Text_PlantHardyTrees::
+FallarborTown_PokemonCenter_1F_Text_PlantHardyTrees:
 	.string "この　ハジツゲの　はたけ　ではな\n"
 	.string "かざんばいの　なかでも　そだつような\l"
 	.string "じょうぶな　きの　なえを　うえてるんじゃ$"

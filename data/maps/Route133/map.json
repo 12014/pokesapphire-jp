@@ -6,19 +6,19 @@
   "region_map_section": "MAPSEC_ROUTE_133",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
-  "map_type": "MAP_TYPE_6",
+  "map_type": "MAP_TYPE_OCEAN_ROUTE",
   "show_map_name": true,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "left",
+      "map": "MAP_ROUTE134",
       "offset": 0,
-      "map": "MAP_ROUTE134"
+      "direction": "left"
     },
     {
-      "direction": "right",
+      "map": "MAP_ROUTE132",
       "offset": 0,
-      "map": "MAP_ROUTE132"
+      "direction": "right"
     }
   ],
   "object_events": [
@@ -32,7 +32,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route133_EventScript_152542",
+      "script": "Route133_EventScript_Franklin",
       "flag": "0"
     },
     {
@@ -45,7 +45,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route133_EventScript_152570",
+      "script": "Route133_EventScript_Linda",
       "flag": "0"
     },
     {
@@ -58,7 +58,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route133_EventScript_152559",
+      "script": "Route133_EventScript_Debra",
       "flag": "0"
     },
     {
@@ -71,8 +71,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route133_EventScript_1B16EA",
-      "flag": "FLAG_ITEM_ROUTE133_1"
+      "script": "Route133_EventScript_ItemBigPearl",
+      "flag": "FLAG_ITEM_ROUTE_133_BIG_PEARL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -84,11 +84,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route133_EventScript_1B16F7",
-      "flag": "FLAG_ITEM_ROUTE133_2"
+      "script": "Route133_EventScript_ItemStarPiece",
+      "flag": "FLAG_ITEM_ROUTE_133_STAR_PIECE"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 37,
       "y": 16,
       "elevation": 3,
@@ -97,11 +97,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "1",
-      "script": "Route133_EventScript_15259E",
+      "script": "Route133_EventScript_Beck",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 7,
       "y": 14,
       "elevation": 3,
@@ -110,7 +110,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "Route133_EventScript_152587",
+      "script": "Route133_EventScript_Warren",
       "flag": "0"
     }
   ],

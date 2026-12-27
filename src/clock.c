@@ -1,16 +1,16 @@
 #include "global.h"
+#include "berry.h"
 #include "clock.h"
+#include "dewford_trend.h"
 #include "event_data.h"
+#include "field_specials.h"
+#include "field_weather.h"
+#include "main.h"
+#include "lottery_corner.h"
+#include "overworld.h"
 #include "rtc.h"
 #include "time_events.h"
-#include "field_specials.h"
-#include "lottery_corner.h"
-#include "dewford_trend.h"
 #include "tv.h"
-#include "field_weather.h"
-#include "berry.h"
-#include "main.h"
-#include "overworld.h"
 #include "wallclock.h"
 
 static void UpdatePerDay(struct Time *localTime);
@@ -36,13 +36,13 @@ void DoTimeBasedEvents(void)
 
 static void UpdatePerDay(struct Time *localTime)
 {
-    u16 *varPtr = GetVarPointer(VAR_DAYS);
-    int days = *varPtr;
+    u16 *days = GetVarPointer(VAR_DAYS);
+    int previousDay = *days;
     u16 daysSince;
 
-    if (days != localTime->days && days <= localTime->days)
+    if (previousDay != localTime->days && previousDay <= localTime->days)
     {
-        daysSince = localTime->days - days;
+        daysSince = localTime->days - previousDay;
         ClearDailyFlags();
         UpdateDewfordTrendPerDay(daysSince);
         UpdateTVShowsPerDay(daysSince);
@@ -52,7 +52,7 @@ static void UpdatePerDay(struct Time *localTime)
         UpdateBirchState(daysSince);
         SetShoalItemFlag(daysSince);
         SetRandomLotteryNumber(daysSince);
-        *varPtr = localTime->days;
+        *days = localTime->days;
     }
 }
 
@@ -62,7 +62,7 @@ static void UpdatePerMinute(struct Time *localTime)
     int minutes;
 
     CalcTimeDifference(&difference, &gSaveBlock2.lastBerryTreeUpdate, localTime);
-    minutes = 24 * 60 * difference.days + 60 * difference.hours + difference.minutes;
+    minutes = HOURS_PER_DAY * MINUTES_PER_HOUR * difference.days + MINUTES_PER_HOUR * difference.hours + difference.minutes;
     if (minutes != 0)
     {
         if (minutes >= 0)

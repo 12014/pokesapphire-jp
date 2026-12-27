@@ -1,98 +1,126 @@
 #ifndef GUARD_REGION_MAP_H
 #define GUARD_REGION_MAP_H
 
-struct RegionMapLocation
+// Exported type declarations
+#define MAP_NAME_LENGTH 10
+
+enum
 {
-    u8 x, y;
-    u8 width, height;
-    const u8 *regionMapSectionId;
+    MAP_INPUT_NONE,
+    MAP_INPUT_MOVE_START,
+    MAP_INPUT_MOVE_CONT,
+    MAP_INPUT_MOVE_END,
+    MAP_INPUT_A_BUTTON,
+    MAP_INPUT_B_BUTTON,
 };
 
-struct RegionMap
-{
-    u8 mapSectionName[20];
-    /*0x14*/ u16 mapSectionId;
-    /*0x16*/ u8 unk16;
-    /*0x17*/ u8 everGrandeCityArea;
-    /*0x18*/ u8 (*inputCallback)(void);
-    /*0x1C*/ struct Sprite *cursorSprite;
-    /*0x20*/ struct Sprite *playerIconSprite;
-    /*0x24*/ s32 bg2x;
-    /*0x28*/ s32 bg2y;
-    /*0x2C*/ u32 unk2C;  //
-    /*0x30*/ u32 unk30;  //  Map rotation parameters
-    /*0x34*/ u32 unk34;  //  Likely a scrapped feature
-    /*0x38*/ u32 unk38;  //
-    /*0x3C*/ s32 unk3C;
-    /*0x40*/ s32 unk40;
-    /*0x44*/ s32 unk44;
-    /*0x48*/ s32 unk48;
-    /*0x4C*/ s32 unk4C;
-    /*0x50*/ s32 unk50;
-    /*0x54*/ u16 cursorPosX;
-    /*0x56*/ u16 cursorPosY;
-    /*0x58*/ u16 cursorTileTag;
-    /*0x5A*/ u16 cursorPaletteTag;
-    /*0x5C*/ s16 scrollX;
-    /*0x5E*/ s16 scrollY;
-    /*0x60*/ s16 unk60;
-    /*0x62*/ s16 unk62;
-    /*0x64*/ u16 unk64;
-    /*0x66*/ u16 unk66;
-    /*0x68*/ u16 unk68;
-    /*0x6A*/ u16 unk6A;
-    /*0x6C*/ u16 unk6C;
-    /*0x6E*/ u16 unk6E;
-    /*0x70*/ u16 playerIconTileTag;
-    /*0x72*/ u16 playerIconPaletteTag;
-    /*0x74*/ u16 unk74;
-    /*0x76*/ u16 unk76;
-    /*0x78*/ bool8 zoomed;
-    /*0x79*/ u8 initStep;
-    /*0x7A*/ s8 unk7A;
-    /*0x7B*/ s8 cursorDeltaX;
-    /*0x7C*/ s8 cursorDeltaY;
-    /*0x7D*/ bool8 needUpdateVideoRegs;
-    /*0x7E*/ bool8 blinkPlayerIcon;
-    /*0x7F*/ bool8 playerIsInCave;
+enum {
+    MAPSECTYPE_NONE,
+    MAPSECTYPE_ROUTE,
+    MAPSECTYPE_CITY_CANFLY,
+    MAPSECTYPE_CITY_CANTFLY,
+    MAPSECTYPE_BATTLE_TOWER,
+    NUM_MAPSEC_TYPES
+};
+
+struct RegionMap {
+    /*0x000*/ u8 mapSecName[20];
+    /*0x014*/ mapsec_u16_t mapSecId;
+    /*0x016*/ u8 mapSecType;
+    /*0x017*/ u8 posWithinMapSec;
+    /*0x018*/ u8 (*inputCallback)(void);
+    /*0x01c*/ struct Sprite *cursorSprite;
+    /*0x020*/ struct Sprite *playerIconSprite;
+    /*0x024*/ s32 bg2x;
+    /*0x028*/ s32 bg2y;
+    // CalcZoomScrollParams uses this matrix for scaling with rotation set to zero.
+    /*0x02c*/ u32 bg2pa;
+    /*0x030*/ u32 bg2pc;
+    /*0x034*/ u32 bg2pb;
+    /*0x038*/ u32 bg2pd;
+    /*0x03c*/ s32 zoomScrollX;
+    /*0x040*/ s32 zoomScrollY;
+    /*0x044*/ s32 zoomScrollStepX;
+    /*0x048*/ s32 zoomScrollStepY;
+    /*0x04c*/ s32 zoomScale;
+    /*0x050*/ s32 zoomScaleStep;
+    /*0x054*/ u16 cursorPosX;
+    /*0x056*/ u16 cursorPosY;
+    /*0x058*/ u16 cursorTileTag;
+    /*0x05a*/ u16 cursorPaletteTag;
+    /*0x05c*/ s16 scrollX;
+    /*0x05e*/ s16 scrollY;
+    /*0x060*/ s16 targetScrollX;
+    /*0x062*/ s16 targetScrollY;
+    /*0x064*/ u16 zoomedCursorPosX;
+    /*0x066*/ u16 zoomedCursorPosY;
+    /*0x068*/ s16 zoomedCursorDeltaY;
+    /*0x06a*/ s16 zoomedCursorDeltaX;
+    /*0x06c*/ u16 zoomedCursorMovementFrameCounter;
+    /*0x06e*/ u16 zoomFrame;
+    /*0x070*/ u16 playerIconTileTag;
+    /*0x072*/ u16 playerIconPaletteTag;
+    /*0x074*/ u16 playerIconSpritePosX;
+    /*0x076*/ u16 playerIconSpritePosY;
+    /*0x078*/ bool8 zoomed;
+    /*0x079*/ u8 initStep;
+    /*0x07a*/ s8 cursorMovementFrameCounter;
+    /*0x07b*/ s8 cursorDeltaX;
+    /*0x07c*/ s8 cursorDeltaY;
+    /*0x07d*/ bool8 needUpdateVideoRegs;
+    /*0x07e*/ bool8 blinkPlayerIcon;
+    /*0x07f*/ bool8 playerIsInCave;
     /*0x080*/ u8 filler80[0x100];
     /*0x180*/ u8 cursorSmallImage[0x100];
     /*0x280*/ u8 cursorLargeImage[0x600];
-}; // size: 0x880
+}; // size = 0x880
+
+struct RegionMapLocation
+{
+    u8 x;
+    u8 y;
+    u8 width;
+    u8 height;
+    const u8 *name;
+};
 
 struct RegionMapState
 {
     void (*callback)(void);
     u16 state;
-    u16 mapSectionId;
+    mapsec_u16_t mapSecId;
     struct RegionMap regionMap;
-    u16 unk_888[0xE0];
+    union {
+        u16 tileBuffer[0xE0];
+        u16 fieldMapState;
+    } shared;
     u8 blankMapName[0x26];
     bool8 choseFlyLocation;
 };
 
+// Exported RAM declarations
 extern struct RegionMapState *const gRegionMapState;
 
-void InitRegionMap(struct RegionMap *regionMap, bool8 zoomed);
-void SetInputCallback(struct RegionMap *regionMap, bool8 zoomed);
-bool8 IsRegionMapBkgndTilemap(void);
-void FreeRegionMapIconResources(void);
-u8 DoRegionMapInputCallback(void);
-void SetRegionMapDataForZoom(void);
-u8 UpdateRegionMapZoom(void);
+// Exported ROM declarations
+void InitRegionMapData(struct RegionMap *regionMap, bool8 zoomed);
+bool8 LoadRegionMapGfx(void);
 void UpdateRegionMapVideoRegs(void);
-void RegionMapDefaultZoomOffsetPlayerSprite(s16, s16);
-u16 GetOverworldMapFromUnderwaterMap(u16 mapSectionId);
-void CreateRegionMapCursor(u16, u16);
-void CreateRegionMapPlayerIcon(u16, u16);
-const u8 *GetMapSectionName(u8 *dest, u16 mapSectionId, u16 length);
-const u8 *CopyMapName(u8 *dest, u16 b);
-const u8 *CopyLocationName(u8 *dest, u16 b);
-void CB2_InitFlyRegionMap(void);
-void sRegionMapData003(void);
-u16 GetRegionMapSectionAt_(u16 x, u16 y);
+void InitRegionMap(struct RegionMap *regionMap, bool8 zoomed);
+u8 DoRegionMapInputCallback(void);
+bool8 UpdateRegionMapZoom(void);
+void FreeRegionMapIconResources(void);
+mapsec_u16_t GetRegionMapSecIdAt(u16 x, u16 y);
+void CreateRegionMapPlayerIcon(u16 tileTag, u16 paletteTag);
+void CreateRegionMapCursor(u16 tileTag, u16 paletteTag);
+u8 *GetMapName(u8 *dest, mapsec_u16_t regionMapId, u16 padLength);
+u8 *GetMapNameGeneric(u8 *dest, mapsec_u16_t mapSecId);
+u8 *GetMapNameHandleEvilTeamHideout(u8 *dest, mapsec_u16_t mapSecId);
+mapsec_u16_t CorrectSpecialMapSecId(mapsec_u16_t mapSecId);
+void PokedexAreaScreen_UpdateRegionMapVariablesAndVideoRegs(s16 x, s16 y);
+void CB2_OpenFlyMap(void);
 void TrySetPlayerIconBlink(void);
+void SetRegionMapDataForZoom(void);
 
 extern const struct RegionMapLocation gRegionMapEntries[];
 
-#endif // GUARD_REGION_MAP_H
+#endif //GUARD_REGION_MAP_H

@@ -1,7 +1,30 @@
-#ifndef GUARD_ROM4_H
-#define GUARD_ROM4_H
+#ifndef GUARD_OVERWORLD_H
+#define GUARD_OVERWORLD_H
 
-#include "sprite.h"
+#include "main.h"
+
+#define LINK_KEY_CODE_NULL 0x00
+#define LINK_KEY_CODE_EMPTY 0x11
+#define LINK_KEY_CODE_DPAD_DOWN 0x12
+#define LINK_KEY_CODE_DPAD_UP 0x13
+#define LINK_KEY_CODE_DPAD_LEFT 0x14
+#define LINK_KEY_CODE_DPAD_RIGHT 0x15
+#define LINK_KEY_CODE_READY 0x16
+#define LINK_KEY_CODE_EXIT_ROOM 0x17
+#define LINK_KEY_CODE_START_BUTTON 0x18
+#define LINK_KEY_CODE_A_BUTTON 0x19
+#define LINK_KEY_CODE_IDLE 0x1A
+
+// These two are a hack to stop user input until link stuff can be
+// resolved.
+#define LINK_KEY_CODE_HANDLE_RECV_QUEUE 0x1B
+#define LINK_KEY_CODE_HANDLE_SEND_QUEUE 0x1C
+#define LINK_KEY_CODE_EXIT_SEAT 0x1D
+#define LINK_KEY_CODE_END 0x1E
+
+#define MOVEMENT_MODE_FREE 0
+#define MOVEMENT_MODE_FROZEN 1
+#define MOVEMENT_MODE_SCRIPTED 2
 
 struct InitialPlayerAvatarState
 {
@@ -14,173 +37,112 @@ struct LinkPlayerObjectEvent
     u8 active;
     u8 linkPlayerId;
     u8 objEventId;
-    u8 mode;
+    u8 movementMode;
 };
 
-struct UCoords32
-{
-    u32 x, y;
-};
+extern struct WarpData gLastUsedWarp;
+extern struct LinkPlayerObjectEvent gLinkPlayerObjectEvents[4];
+
+extern u16 gHeldKeyCodeToSend;
+extern void (*gFieldCallback)(void);
+extern u8 gLocalLinkPlayerId;
+extern u8 gFieldLinkPlayerCount;
 
 extern const struct UCoords32 gDirectionToVectors[];
-extern void (*gFieldCallback)(void);
-extern u8 gFieldLinkPlayerCount;
-extern u8 gLocalLinkPlayerId;
 
+void DoWhiteOut(void);
 void Overworld_ResetStateAfterFly(void);
 void Overworld_ResetStateAfterTeleport(void);
 void Overworld_ResetStateAfterDigEscRope(void);
 void ResetGameStats(void);
 void IncrementGameStat(u8 index);
 u32 GetGameStat(u8 index);
-void SetGameStat(u8, u32);
-// LoadObjEventTemplatesFromHeader
-// LoadSaveblockObjEventScripts
-void Overworld_SetObjEventTemplateCoords(u8, s16, s16);
-void Overworld_SetObjEventTemplateMovementType(u8, u8);
-// mapdata_load_assets_to_gpu_and_full_redraw
-// ApplyCurrentWarp
-// SetWarpData
-// warp_data_is_not_neg_1
-struct MapHeader * const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum);
-struct MapHeader * const GetDestinationWarpMapHeader(void);
-// LoadSaveblockMapHeader
+void SetGameStat(u8 index, u32 value);
+void LoadObjEventTemplatesFromHeader(void);
+void LoadSaveblockObjEventScripts(void);
+void SetObjEventTemplateCoords(u8 localId, s16 x, s16 y);
+void SetObjEventTemplateMovementType(u8 localId, u8 movementType);
+const struct MapLayout *GetMapLayout(void);
+void ApplyCurrentWarp(void);
+struct MapHeader const *const Overworld_GetMapHeaderByGroupAndId(u16 mapGroup, u16 mapNum);
+struct MapHeader const *const GetDestinationWarpMapHeader(void);
 void WarpIntoMap(void);
-void Overworld_SetWarpDestination(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
-void warp1_set_2(s8 mapGroup, s8 mapNum, s8 warpId);
-void saved_warp2_set(int unused, s8 mapGroup, s8 mapNum, s8 warpId);
-void saved_warp2_set_2(int unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
-void copy_saved_warp2_bank_and_enter_x_to_warp1(u8 unused);
-void SetWarpDestinationToHealLocation(u8);
-void Overworld_SetWarpDestToLastHealLoc(void);
-void Overworld_SetHealLocationWarp(u8);
-void UpdateEscapeWarp(s16 a1, s16 a2);
+void SetWarpDestination(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
+void SetWarpDestinationToMapWarp(s8 mapGroup, s8 mapNum, s8 warpId);
+void SetDynamicWarp(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId);
+void SetDynamicWarpWithCoords(s32 unused, s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
+void SetWarpDestinationToDynamicWarp(u8 unusedWarpId);
+void SetWarpDestinationToHealLocation(u8 healLocationId);
+void SetWarpDestinationToLastHealLocation(void);
+void SetLastHealLocationWarp(u8 healLocationId);
+void UpdateEscapeWarp(s16 x, s16 y);
 void SetEscapeWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
-void InitWarpDestination(void);
-void SetFixedDiveWarp(s8, s8, s8, s8, s8);
-// warp1_set_to_warp2
-void SetFixedHoleWarp(s8, s8, s8, s8, s8);
-void SetFixedHoleWarpAsDestination(s16, s16);
-// SetContinueGameWarp
-void SetContinueGameWarpToHealLocation(u8);
-void gpu_sync_bg_hide();
-// GetMapConnection
+void SetWarpDestinationToEscapeWarp(void);
+void SetFixedDiveWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
+void SetFixedHoleWarp(s8 mapGroup, s8 mapNum, s8 warpId, s8 x, s8 y);
+void SetWarpDestinationToFixedHoleWarp(s16 x, s16 y);
+void SetContinueGameWarpToHealLocation(u8 healLocationId);
+void SetContinueGameWarpToDynamicWarp(int unused);
+const struct MapConnection *GetMapConnection(u8 dir);
 bool8 SetDiveWarpEmerge(u16 x, u16 y);
 bool8 SetDiveWarpDive(u16 x, u16 y);
 void LoadMapFromCameraTransition(u8 mapGroup, u8 mapNum);
 void ResetInitialPlayerAvatarState(void);
 void StoreInitialPlayerAvatarState(void);
-u16 GetCenterScreenMetatileBehavior(void);
 bool32 Overworld_IsBikingAllowed(void);
 void SetDefaultFlashLevel(void);
-void Overworld_SetFlashLevel(s32 a1);
-u8 Overworld_GetFlashLevel(void);
-void SetCurrentMapLayout(u16);
-// GetLocationMusic
-// GetCurrLocationDefaultMusic
-// GetWarpDestinationMusic
+void SetFlashLevel(s32 flashLevel);
+u8 GetFlashLevel(void);
+void SetCurrentMapLayout(u16 mapLayoutId);
+u16 GetLocationMusic(struct WarpData *warp);
+u16 GetCurrLocationDefaultMusic(void);
+u16 GetWarpDestinationMusic(void);
 void Overworld_ResetMapMusic(void);
 void Overworld_PlaySpecialMapMusic(void);
-void Overworld_SetSavedMusic(u16);
+void Overworld_SetSavedMusic(u16 songNum);
 void Overworld_ClearSavedMusic(void);
-void TransitionMapMusic(void);
 void Overworld_ChangeMusicToDefault(void);
-void Overworld_ChangeMusicTo(u16);
-// GetMapMusicFadeoutSpeed
+void Overworld_ChangeMusicTo(u16 newMusic);
+u8 GetMapMusicFadeoutSpeed(void);
 void TryFadeOutOldMapMusic(void);
 bool8 BGMusicStopped(void);
 void Overworld_FadeOutMapMusic(void);
-// PlayAmbientCry
-void UpdateAmbientCry(s16 *, u16 *);
+void UpdateAmbientCry(s16 *state, u16 *delayCounter);
 u8 GetMapTypeByGroupAndId(s8 mapGroup, s8 mapNum);
-// GetMapTypeByWarpData
-u8 Overworld_GetMapTypeOfSaveblockLocation(void);
+u8 GetMapTypeByWarpData(struct WarpData *warp);
+u8 GetCurrentMapType(void);
 u8 GetLastUsedWarpMapType(void);
-bool8 is_map_type_1_2_3_5_or_6(u8 a1);
-bool8 Overworld_MapTypeAllowsTeleportAndFly(u8 a1);
-u8 Overworld_MapTypeIsIndoors(u8);
-// GetDynamicWarpRegionMapSection
-u8 sav1_map_get_name();
-// sav1_map_get_battletype
-// ResetSafariZoneFlag_
-bool32 is_c1_link_related_active(void);
-// c1_overworld_normal
-// c1_overworld
-// OverworldBasic
+bool8 IsMapTypeOutdoors(u8 mapType);
+bool8 Overworld_MapTypeAllowsTeleportAndFly(u8 mapType);
+bool8 IsMapTypeIndoors(u8 mapType);
+mapsec_u8_t GetSavedWarpRegionMapSectionId(void);
+mapsec_u8_t GetCurrentRegionMapSectionId(void);
+u8 GetCurrentMapBattleScene(void);
+bool32 IsOverworldLinkActive(void);
+void CB1_Overworld(void);
 void CB2_OverworldBasic(void);
-// SetMainCallback1
+void CB2_Overworld(void);
+void SetMainCallback1(MainCallback cb);
 void CB2_NewGame(void);
 void CB2_WhiteOut(void);
 void CB2_LoadMap(void);
-void CB2_LoadMap2(void);
 void CB2_ReturnToFieldContestHall(void);
 void CB2_ReturnToFieldCableClub(void);
 void CB2_ReturnToField(void);
-void CB2_ReturnToFieldLocal(void);
-void CB2_ReturnToFieldLink(void);
-void CB2_ReturnToFieldContinueScriptPlayMapMusicCompat(void);
+void CB2_ReturnToFieldFromMultiplayer(void);
+void CB2_ReturnToFieldWithOpenMenu(void);
+void CB2_ReturnToFieldContinueScript(void);
 void CB2_ReturnToFieldContinueScriptPlayMapMusic(void);
 void CB2_ReturnToFieldFadeFromBlack(void);
 void CB2_ContinueSavedGame(void);
-void FieldClearVBlankHBlankCallbacks(void);
-bool32 LoadMapInStepsLocal(u8 *, u32);
-bool32 ReturnToFieldLocal(u8 *);
-bool32 ReturnToFieldLink(u8 *a1);
-void do_load_map_stuff_loop(u8 *a1);
-void ResetScreenForMapLoad(void);
-void InitViewGraphics(void);
-void ResumeMap(u32 a1);
-void InitObjectEventsLink(void);
-void mli4_mapscripts_and_other(void);
-void InitObjectEventsReturnToField(void);
-void SetCameraToTrackPlayer(void);
-void SetCameraToTrackGuestPlayer(void);
-void SetCameraToTrackGuestPlayer_2(void);
-void OffsetCameraFocusByLinkPlayerId(void);
-void SpawnLinkPlayers(void);
-void CreateLinkPlayerSprites(void);
-void ResetAllPlayerLinkStates(void);
-u16 HandleStatePlayerLinkStates(u16);
-void HandleStateStateCBFade(u16 *);
-void HandlePlayerKeyInterceptCallback(void);
-u16 KeyInterCB_SelfIdle(u32);
-u16 KeyInterCB_DeferToEventScript(u32);
-u16 KeyInterCB_DeferToRecvQueue(u32);
-u16 KeyInterCB_DeferToSendQueue(u32);
 s32 GetCableClubPartnersReady(void);
-// IsPlayerLinkStateActive
-u16 HandleStateStateInput(void);
-u16 HandleStateStateState(void);
-u16 HandleStateCtionOverworld(void);
-void LoadCableClubPlayer(int linkPlayerId, int a2, struct sOverworldData001 *a3);
-bool32 IsCableClubPlayerUnfrozen(struct sOverworldData001 *);
-bool32 CanCableClubPlayerPressStart(struct sOverworldData001 *);
-const u8 *TryGetTileEventScript(struct sOverworldData001 *);
-bool32 PlayerIsAtSouthExit(struct sOverworldData001 *);
-const u8 *TryInteractWithPlayer(struct sOverworldData001 *);
-void InitLinkPlayerQueueScript(void);
-void InitLinkRoomStartMenuScript(void);
-void RunConfirmLeaveCableClubScript(void);
-void RunTerminateLinkScript(void);
+u16 SetInCableClubSeat(void);
+u16 SetLinkWaitingForScript(void);
+u16 QueueExitLinkRoomKey(void);
 bool32 Overworld_IsRecvQueueAtMax(void);
-u32 Overworld_RecvKeysFromLinkIsRunning(void);
-u32 Overworld_SendKeysToLinkIsRunning(void);
-u32 IsLinkCancelCallbackActive(void);
-// ClearLinkPlayerObjectEvent
+bool32 Overworld_RecvKeysFromLinkIsRunning(void);
+bool32 Overworld_SendKeysToLinkIsRunning(void);
+bool32 IsSendingKeysOverCable(void);
 void ClearLinkPlayerObjectEvents(void);
-// ZeroObjectEvent
-// SetLinkPlayerRange
-// DestroyLinkPlayerObjectEvent
-u8 GetSpriteForLinkedPlayer(u8);
-void GetLinkPlayerCoords(u8, u16 *, u16 *);
-u8 GetLinkPlayerFacingDirection(u8);
-u8 GetLinkPlayerElevation(u8);
-// GetLinkPlayerDirectionSequenceIndex
-void SetPlayerFacingDirection(u8, u8);
-void CB2_ReturnToFieldFromTrade(void);
 
-void CB2_InitTestMenu(void);
-void sOverworldData005(void);
-void CB2_ReturnToFieldContinueScript(void);
-
-#endif // GUARD_ROM4_H
+#endif // GUARD_OVERWORLD_H

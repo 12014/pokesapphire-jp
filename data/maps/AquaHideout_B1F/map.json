@@ -21,8 +21,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "AquaHideout_B1F_EventScript_15D850",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "AquaHideout_B1F_EventScript_Grunt2",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
@@ -34,8 +34,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "5",
-      "script": "AquaHideout_B1F_EventScript_15D875",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "AquaHideout_B1F_EventScript_Grunt3",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -47,8 +47,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "AquaHideout_B1F_EventScript_1B19A8",
-      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_1"
+      "script": "AquaHideout_B1F_EventScript_ItemMaxElixir",
+      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_MAX_ELIXIR"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_2",
@@ -60,8 +60,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "AquaHideout_B1F_EventScript_15D89A",
-      "flag": "FLAG_HIDE_GRUNTS_HIDEOUTS"
+      "script": "AquaHideout_B1F_EventScript_Grunt5",
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_GRUNTS_AND_ADMIN"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -73,8 +73,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "AquaHideout_B1F_EventScript_1B198E",
-      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_2"
+      "script": "AquaHideout_B1F_EventScript_ItemMasterBall",
+      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_MASTER_BALL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -87,7 +87,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "Hideout_B1F_EventScript_Electrode1",
-      "flag": "FLAG_HIDE_ELECTRODE_1_HIDEOUT"
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_B1F_ELECTRODE_1"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -99,8 +99,8 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "AquaHideout_B1F_EventScript_1B199B",
-      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_3"
+      "script": "AquaHideout_B1F_EventScript_ItemNugget",
+      "flag": "FLAG_ITEM_AQUA_HIDEOUT_B1F_NUGGET"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
@@ -113,7 +113,7 @@
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
       "script": "Hideout_B1F_EventScript_Electrode2",
-      "flag": "FLAG_HIDE_ELECTRODE_2_HIDEOUT"
+      "flag": "FLAG_HIDE_EVIL_TEAM_HIDEOUT_B1F_ELECTRODE_2"
     }
   ],
   "warp_events": [

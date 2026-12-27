@@ -1,65 +1,49 @@
 #include "global.h"
-#include "gba/flash_internal.h"
-#include "save.h"
-#include "m4a.h"
+#include "text.h"
 #include "main.h"
-#include "menu.h"
+#include "m4a.h"
 #include "palette.h"
 #include "sprite.h"
+#include "task.h"
+#include "menu.h"
+#include "save.h"
+#include "start_menu.h"
 #include "starter_choose.h"
 #include "strings.h"
-#include "task.h"
-#include "text.h"
+#include "gba/flash_internal.h"
 #include "ewram.h"
+#include "constants/rgb.h"
 
-struct MainStateLayout
-{
-    u8 padding[0x438];
-    u8 state;
-};
-
-#define SAVE_FAILED_GAME_STATE (((struct MainStateLayout *)&gMain)->state)
-
-struct MainOamLayout
-{
-    u8 padding[0x38];
-    struct OamData oamBuffer[128];
-};
-
-#define SAVE_FAILED_OAM (((struct MainOamLayout *)&gMain)->oamBuffer)
-
-// In English 1.0, the text window is too small, causing text to overflow.
-
-#ifdef BUGFIX_SAVEFAILEDSCREEN1
-#define MSG_WIN_TOP 10
-#else
+// The Japanese messages use up to three lines in the window starting at row 12.
 #define MSG_WIN_TOP 12
-#endif
 
 #define CLOCK_WIN_TOP (MSG_WIN_TOP - 4)
 
-static EWRAM_DATA u16 gSaveFailedType = 0;
-static EWRAM_DATA u16 gSaveFailedClockInfo[9] = {0};
+// sClockInfo enum
+enum
+{
+    CLOCK_RUNNING,
+    DEBUG_TIMER
+};
 
-extern u32 gStartMenuDebugData015;
-extern u32 gDamagedSaveSectors;
-extern u32 gGameContinueCallback;
+static EWRAM_DATA u16 sSaveFailedType = 0;
+static EWRAM_DATA u16 sClockInfo[9] = {0};
 
 static const struct OamData sClockOamData =
 {
-    160, // Y
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x16),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
 };
 
 static const u8 sClockFrames[8][3] =
@@ -74,25 +58,23 @@ static const u8 sClockFrames[8][3] =
     { 5, 1, 0 },
 };
 
-static const u8 gSaveFailedClockPal[] = INCBIN_U8("graphics/misc/clock_small.gbapal");
-static const u8 gSaveFailedClockGfx[] = INCBIN_U8("graphics/misc/clock_small.4bpp.lz");
+static const u8 sSaveFailedClockPal[] = INCGFX_U8("graphics/misc/clock_small.png", ".gbapal");
+static const u32 sSaveFailedClockGfx[] = INCGFX_U32("graphics/misc/clock_small.png", ".4bpp.lz");
 
-static void VBlankCB(void);
 static void CB2_SaveFailedScreen(void);
 static void CB2_WipeSave(void);
 static void CB2_GameplayCannotBeContinued(void);
 static void CB2_FadeAndReturnToTitleScreen(void);
 static void CB2_ReturnToTitleScreen(void);
 static void VBlankCB_UpdateClockGraphics(void);
-static bool8 IsSectorNonEmpty(u16 sector);
-static bool8 WipeSector(u16 sector);
+static bool8 VerifySectorWipe(u16 sector);
 static bool8 WipeSectors(u32 sectorBits);
 
 void DoSaveFailedScreen(u8 saveType)
 {
     SetMainCallback2(CB2_SaveFailedScreen);
-    gSaveFailedType = saveType;
-    gSaveFailedClockInfo[0] = FALSE;
+    sSaveFailedType = saveType;
+    sClockInfo[CLOCK_RUNNING] = FALSE;
 }
 
 static void VBlankCB(void)
@@ -106,11 +88,11 @@ static void CB2_SaveFailedScreen(void)
 {
     u16 ime;
 
-    switch (SAVE_FAILED_GAME_STATE)
+    switch (gMain.state)
     {
     case 0:
     default:
-        SetVBlankCallback(0);
+        SetVBlankCallback(NULL);
         REG_DISPCNT = 0;
         REG_BG3CNT = 0;
         REG_BG2CNT = 0;
@@ -127,21 +109,21 @@ static void CB2_SaveFailedScreen(void)
         DmaFill16(3, 0, VRAM, VRAM_SIZE);
         DmaFill32(3, 0, OAM, OAM_SIZE);
         DmaFill16(3, 0, PLTT, PLTT_SIZE);
-        LZ77UnCompVram(&gBirchHelpGfx, (void *)VRAM);
-        LZ77UnCompVram(&gBirchBagTilemap, (void *)(VRAM + 0x3000));
-        LZ77UnCompVram(&gBirchGrassTilemap, (void *)(VRAM + 0x3800));
-        LZ77UnCompVram(&gSaveFailedClockGfx, (void *)(VRAM + 0x10020));
+        LZ77UnCompVram(gBirchBagGrass_Gfx, (void *)VRAM);
+        LZ77UnCompVram(gBirchBagTilemap, BG_SCREEN_ADDR(6));
+        LZ77UnCompVram(gBirchGrassTilemap, BG_SCREEN_ADDR(7));
+        LZ77UnCompVram(sSaveFailedClockGfx, (void *)(OBJ_VRAM0 + 0x20));
         ResetSpriteData();
         ResetTasks();
         ResetPaletteFade();
-        LoadPalette(&gBirchBagGrassPal, 0, sizeof(gBirchBagGrassPal));
-        LoadPalette(&gSaveFailedClockPal, 0x100, sizeof(gSaveFailedClockPal));
+        LoadPalette(gBirchBagGrass_Pal, BG_PLTT_ID(0), sizeof(gBirchBagGrass_Pal));
+        LoadPalette(sSaveFailedClockPal, OBJ_PLTT_ID(0), sizeof(sSaveFailedClockPal));
         Text_LoadWindowTemplate(0);
         InitMenuWindow(6);
         Menu_DrawStdWindowFrame(13, CLOCK_WIN_TOP, 16, CLOCK_WIN_TOP + 3); // clock window
         Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19); // message window
-        Menu_PrintText(gSystemText_SaveFailedBackupCheck, 2, MSG_WIN_TOP + 1);
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+        Menu_PrintText(gText_SaveFailedCheckingBackup, 2, MSG_WIN_TOP + 1);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
         ime = REG_IME;
         REG_IME = 0;
         REG_IE |= INTR_FLAG_VBLANK;
@@ -152,7 +134,7 @@ static void CB2_SaveFailedScreen(void)
         REG_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(6)  | BGCNT_16COLOR | BGCNT_TXT256x256;
         REG_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31) | BGCNT_16COLOR | BGCNT_TXT256x256;
         REG_DISPCNT = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG0_ON | DISPCNT_OBJ_1D_MAP | DISPCNT_MODE_0;
-        SAVE_FAILED_GAME_STATE++;
+        gMain.state++;
         break;
     case 1:
         if (!UpdatePaletteFade())
@@ -168,38 +150,36 @@ static void CB2_WipeSave(void)
 {
     u8 wipeTries = 0;
 
-    gSaveFailedClockInfo[0] = TRUE;
+    sClockInfo[CLOCK_RUNNING] = TRUE;
 
 
     while (gDamagedSaveSectors != 0 && wipeTries < 3) // while there are still attempts left, keep trying to fix the save sectors.
     {
-        if (WipeSectors(gDamagedSaveSectors) != FALSE)
+        if (WipeSectors(gDamagedSaveSectors))
         {
             Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
-            Menu_PrintText(gSystemText_BackupDamagedGameContinue, 2, MSG_WIN_TOP + 1);
+            Menu_PrintText(gText_BackupMemoryDamaged, 2, MSG_WIN_TOP + 1);
             SetMainCallback2(CB2_GameplayCannotBeContinued);
             return;
         }
 
         Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
-        Menu_PrintText(gSystemText_CheckCompleteSaveAttempt, 2, MSG_WIN_TOP + 1);
-        Save_WriteDataInternal(gSaveFailedType);
+        Menu_PrintText(gText_CheckCompleted, 2, MSG_WIN_TOP + 1);
+        HandleSavingData(sSaveFailedType);
 
         if (gDamagedSaveSectors != 0)
         {
-#ifdef BUGFIX_SAVEFAILEDSCREEN2
-            Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
-#endif
-            Menu_PrintText(gSystemText_SaveFailedBackupCheck, 2, MSG_WIN_TOP + 1);
+            Menu_PrintText(gText_SaveFailedCheckingBackup, 2, MSG_WIN_TOP + 1);
         }
 
         wipeTries++;
     }
 
+    // BUG: This reports damage even if the third retry succeeded.
     if (wipeTries == 3)
     {
         Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
-        Menu_PrintText(gSystemText_BackupDamagedGameContinue, 2, MSG_WIN_TOP + 1);
+        Menu_PrintText(gText_BackupMemoryDamaged, 2, MSG_WIN_TOP + 1);
         SetMainCallback2(CB2_FadeAndReturnToTitleScreen); // called again below
     }
     else
@@ -207,10 +187,10 @@ static void CB2_WipeSave(void)
         Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
 
         // no callback exists, so the game cannot continue.
-        if (gGameContinueCallback == 0)
-            Menu_PrintText(gSystemText_SaveCompletedGameEnd, 2, MSG_WIN_TOP + 1);
+        if (gGameContinueCallback == NULL)
+            Menu_PrintText(gText_SaveCompleteGameCannotContinue, 2, MSG_WIN_TOP + 1);
         else // callback exists, so continue
-            Menu_PrintText(gSystemText_SaveCompletedPressA, 2, MSG_WIN_TOP + 1);
+            Menu_PrintText(gText_SaveCompletePressA, 2, MSG_WIN_TOP + 1);
     }
 
     SetMainCallback2(CB2_FadeAndReturnToTitleScreen);
@@ -218,12 +198,12 @@ static void CB2_WipeSave(void)
 
 static void CB2_GameplayCannotBeContinued(void)
 {
-    gSaveFailedClockInfo[0] = FALSE;
+    sClockInfo[CLOCK_RUNNING] = FALSE;
 
     if (JOY_NEW(A_BUTTON))
     {
         Menu_DrawStdWindowFrame(1, MSG_WIN_TOP, 28, 19);
-        Menu_PrintText(gSystemText_GameplayEnded, 2, MSG_WIN_TOP + 1);
+        Menu_PrintText(gText_GamePlayCannotBeContinued, 2, MSG_WIN_TOP + 1);
         SetVBlankCallback(VBlankCB);
         SetMainCallback2(CB2_FadeAndReturnToTitleScreen);
     }
@@ -231,11 +211,11 @@ static void CB2_GameplayCannotBeContinued(void)
 
 static void CB2_FadeAndReturnToTitleScreen(void)
 {
-    gSaveFailedClockInfo[0] = FALSE;
+    sClockInfo[CLOCK_RUNNING] = FALSE;
 
     if (JOY_NEW(A_BUTTON))
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         SetVBlankCallback(VBlankCB);
         SetMainCallback2(CB2_ReturnToTitleScreen);
     }
@@ -245,52 +225,53 @@ static void CB2_ReturnToTitleScreen(void)
 {
     if (!UpdatePaletteFade())
     {
-        if (gGameContinueCallback == 0) // no callback exists, so do a soft reset.
+        if (gGameContinueCallback == NULL) // no callback exists, so do a soft reset.
         {
             DoSoftReset();
         }
         else
         {
-            SetMainCallback2((MainCallback)gGameContinueCallback);
-            gGameContinueCallback = 0;
+            SetMainCallback2(gGameContinueCallback);
+            gGameContinueCallback = NULL;
         }
     }
 }
 
 static void VBlankCB_UpdateClockGraphics(void)
 {
-    unsigned int n = (gMain.vblankCounter2 >> 3) & 7;
+    u32 n = (gMain.vblankCounter2 >> 3) & (ARRAY_COUNT(sClockFrames) - 1);
 
-    SAVE_FAILED_OAM[0] = sClockOamData;
-    SAVE_FAILED_OAM[0].x = 112;
-    SAVE_FAILED_OAM[0].y = (CLOCK_WIN_TOP + 1) * 8;
+    gMain.oamBuffer[0] = sClockOamData;
+    gMain.oamBuffer[0].x = 112;
+    gMain.oamBuffer[0].y = (CLOCK_WIN_TOP + 1) * 8;
 
-    if (gSaveFailedClockInfo[0] != FALSE)
+    if (sClockInfo[CLOCK_RUNNING])
     {
-        SAVE_FAILED_OAM[0].tileNum = sClockFrames[n][0];
-        SAVE_FAILED_OAM[0].matrixNum = (sClockFrames[n][2] << 4) | (sClockFrames[n][1] << 3);
+        gMain.oamBuffer[0].tileNum = sClockFrames[n][0];
+        gMain.oamBuffer[0].matrixNum = (sClockFrames[n][2] << 4) | (sClockFrames[n][1] << 3);
     }
     else
     {
-        SAVE_FAILED_OAM[0].tileNum = 1;
+        gMain.oamBuffer[0].tileNum = 1;
     }
 
-    CpuFastCopy(SAVE_FAILED_OAM, (void *)OAM, 4);
+    CpuFastCopy(gMain.oamBuffer, (void *)OAM, 4);
 
-    if (gSaveFailedClockInfo[1]) // maybe was used for debugging?
-        gSaveFailedClockInfo[1]--;
+    if (sClockInfo[DEBUG_TIMER]) // maybe was used for debugging?
+        sClockInfo[DEBUG_TIMER]--;
 }
 
-static bool8 IsSectorNonEmpty(u16 sector)
+static bool8 VerifySectorWipe(u16 sector)
 {
     u32 *ptr = (u32 *)&gSharedMem;
     u16 i;
 
-    ReadFlash(sector, 0, ptr, 4096);
+    ReadFlash(sector, 0, (u8 *)ptr, SECTOR_SIZE);
 
-	for (i = 0; i < 0x400; i++, ptr++)
-        if (*ptr != 0)
-            return TRUE;
+    for (i = 0; i < SECTOR_SIZE / sizeof(u32); i++, ptr++)
+        if (*ptr)
+            return TRUE; // Sector has nonzero data, failed
+
     return FALSE;
 }
 
@@ -299,12 +280,13 @@ static bool8 WipeSector(u16 sector)
     u16 i, j;
     bool8 failed = TRUE;
 
+    // Attempt to wipe sector with an arbitrary attempt limit of 130
     for (i = 0; failed && i < 130; i++)
     {
-        for (j = 0; j < 0x1000; j++)
+        for (j = 0; j < SECTOR_SIZE; j++)
             ProgramFlashByte(sector, j, 0);
 
-        failed = IsSectorNonEmpty(sector);
+        failed = VerifySectorWipe(sector);
     }
 
     return failed;
@@ -314,7 +296,7 @@ static bool8 WipeSectors(u32 sectorBits)
 {
     u16 i;
 
-    for (i = 0; i < 0x20; i++)
+    for (i = 0; i < SECTORS_COUNT; i++)
         if ((sectorBits & (1 << i)) && !WipeSector(i))
             sectorBits &= ~(1 << i);
 

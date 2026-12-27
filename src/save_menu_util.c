@@ -1,61 +1,64 @@
 #include "global.h"
-#include "save_menu_util.h"
 #include "event_data.h"
+#include "load_save.h"
+#include "save_menu_util.h"
+#include "trainer_card.h"
 #include "menu.h"
 #include "pokedex.h"
 #include "region_map.h"
-#include "string_util.h"
 #include "strings.h"
-
-void PrintPlayerNameAt(s16 left, s16 top);
-void PrintPokedexCountAt(s16 left, s16 top);
-void PrintPokedexCountOpAt(s16 left, s16 top);
-void PrintPlayTimeAt(s16 x, s16 y);
-void PrintPlayTimeOpAt(s16 left, s16 top);
-void PrintBadgeCountAt(s16 left, s16 top);
-
-extern const u8 gSaveMenuPlayerNameLabel[];
-extern const u8 gSaveMenuBadgesLabel[];
-extern const u8 gSaveMenuBadgesSuffix[];
-extern const u8 gSaveMenuPokedexLabel[];
-extern const u8 gSaveMenuPlayTimeLabel[];
+#include "string_util.h"
 
 EWRAM_DATA struct PokemonStorage gPokemonStorage = {0};
 
-void HandleDrawSaveWindowInfo(s16 left, s16 top)
+void ShowSaveInfoWindow(s16 left, s16 top)
 {
     u32 width = 12;
 
-    // old handle for setting window width?
     if (IsResizeSaveWindowEnabled())
         width = 13;
 
     if (FlagGet(FLAG_SYS_POKEDEX_GET))
     {
-        // print info + dex information.
         Menu_DrawStdWindowFrame(left, top, left + width, top + 11);
-        PrintSaveMapName(++left, ++top); // MAP NAME
-        PrintSavePlayerName(left, top + 2); // PLAYER
-        PrintSaveBadges(left, top + 4); // BADGES
-        PrintSavePokedexCount(left, top + 6); // POKEDEX
-        PrintSavePlayTime(left, top + 8); // PLAY TIME
+
+        // Print region name
+        PrintSaveMapName(++left, ++top);
+
+        // Print player name
+        PrintSavePlayerName(left, top + 2);
+
+        // Print badge count
+        PrintSaveBadges(left, top + 4);
+
+        // Print Pokédex count
+        PrintSavePokedexCount(left, top + 6);
+
+        // Print play time
+        PrintSavePlayTime(left, top + 8);
     }
     else
     {
-        // print everything besides dex.
         Menu_DrawStdWindowFrame(left, top, left + width, top + 9);
-        PrintSaveMapName(++left, ++top); // MAP NAME
-        PrintSavePlayerName(left, top + 2); // PLAYER
-        PrintSaveBadges(left, top + 4); // BADGES
-        PrintSavePlayTime(left, top + 6); // PLAY TIME
+
+        // Print region name
+        PrintSaveMapName(++left, ++top);
+
+        // Print player name
+        PrintSavePlayerName(left, top + 2);
+
+        // Print badge count
+        PrintSaveBadges(left, top + 4);
+
+        // Print play time
+        PrintSavePlayTime(left, top + 6);
     }
 }
 
-void HandleCloseSaveWindow(u16 left, u16 top)
+void RemoveSaveInfoWindow(u16 left, u16 top)
 {
     u32 width = 12;
 
-    // old handle for setting window width?
     if (IsResizeSaveWindowEnabled())
         width = 13;
 
@@ -67,7 +70,7 @@ void HandleCloseSaveWindow(u16 left, u16 top)
 
 u8 IsResizeSaveWindowEnabled(void)
 {
-    if (GetPokedexSeenCount() > 9)
+    if (GetCaughtMonsCount() > 9)
         return TRUE;
     if (StringLength(gSaveBlock2.playerName) > 3)
         return TRUE;
@@ -89,7 +92,7 @@ void PrintSaveMapName(s16 x, s16 y)
 {
     char name[32];
 
-    CopyMapName(name, gMapHeader.regionMapSectionId);
+    GetMapNameGeneric(name, gMapHeader.regionMapSectionId);
     Menu_PrintText(name, x, y);
 }
 

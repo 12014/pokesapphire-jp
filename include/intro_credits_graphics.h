@@ -1,25 +1,43 @@
 #ifndef GUARD_INTRO_CREDITS_GRAPHICS_H
 #define GUARD_INTRO_CREDITS_GRAPHICS_H
 
-extern const struct CompressedSpriteSheet sIntroCreditsBrendanSpriteSheet[];
-extern const struct CompressedSpriteSheet sIntroCreditsMaySpriteSheet[];
-extern const struct CompressedSpriteSheet sIntroCreditsBicycleSpriteSheet[];
-extern const struct CompressedSpriteSheet sIntroCreditsLatiosSpriteSheet[];
-extern const struct CompressedSpriteSheet sIntroCreditsLatiasSpriteSheet[];
-extern const struct SpritePalette sIntroCreditsSpritePalettes[];
-extern const struct CompressedSpriteSheet sIntroCreditsMayBikeSpriteSheet[];
-extern const struct CompressedSpriteSheet sIntroCreditsBrendanBikeSpriteSheet[];
+// States for gIntroCredits_MovingSceneryState
+enum {
+    INTROCRED_SCENERY_NORMAL,
+    INTROCRED_SCENERY_DESTROY,
+};
 
-void load_intro_part2_graphics(u8 a);
-void Intro_StateFunc028(u8 a);
-void IntroCredits_StateFunc004(u8);
-void IntroCredits_StateFunc005(u8);
-u8 Intro_StateFunc027(u8 a, u16 b, u16 c, u16 d);
-void IntroCredits_StateFunc006(u8);
-void CycleSceneryPalette(u8);
-u8 intro_create_brendan_sprite(s16 a, s16 b);
-u8 intro_create_may_sprite(s16 a, s16 b);
-u8 intro_create_latios_sprite(s16 a, s16 b);
-u8 intro_create_latias_sprite(s16 a, s16 b);
+// Scenes for the Credits sequence
+enum {
+    SCENE_OCEAN_MORNING,
+    SCENE_OCEAN_SUNSET,
+    SCENE_FOREST_RIVAL_ARRIVE,
+    SCENE_FOREST_CATCH_RIVAL,
+    SCENE_CITY_NIGHT,
+};
+
+extern u16 gIntroCredits_MovingSceneryVBase;
+extern s16 gIntroCredits_MovingSceneryVOffset;
+extern s16 gIntroCredits_MovingSceneryState;
+
+extern const struct CompressedSpriteSheet gSpriteSheet_IntroBicycle[];
+extern const struct CompressedSpriteSheet gSpriteSheet_IntroLatios[];
+extern const struct CompressedSpriteSheet gSpriteSheet_IntroLatias[];
+extern const struct CompressedSpriteSheet gSpriteSheet_CreditsBrendan[];
+extern const struct CompressedSpriteSheet gSpriteSheet_CreditsMay[];
+extern const struct CompressedSpriteSheet gSpriteSheet_CreditsRivalBrendan[];
+extern const struct CompressedSpriteSheet gSpriteSheet_CreditsRivalMay[];
+extern const struct SpritePalette gSpritePalettes_Credits[];
+
+void LoadIntroPart2Graphics(u8 scenery);
+void SetIntroPart2BgCnt(u8 scenery);
+void LoadCreditsSceneGraphics(u8 scene);
+void SetCreditsSceneBgCnt(u8 scene);
+u8 CreateBicycleBgAnimationTask(u8 mode, u16 bg1Speed, u16 bg2Speed, u16 bg3Speed);
+void CycleSceneryPalette(u8 mode);
+u8 CreateIntroBrendanSprite(s16 x, s16 y);
+u8 CreateIntroMaySprite(s16 x, s16 y);
+u8 CreateIntroLatiosSprite(s16 x, s16 y);
+u8 CreateIntroLatiasSprite(s16 x, s16 y);
 
 #endif // GUARD_INTRO_CREDITS_GRAPHICS_H

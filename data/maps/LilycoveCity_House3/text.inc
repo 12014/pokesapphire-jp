@@ -1,4 +1,4 @@
-LilycoveCity_House3_Text_LearnFromMasterOfPokeblocks::
+LilycoveCity_House3_Text_LearnFromMasterOfPokeblocks:
 	.string "あら　あら　あら！　あなた　わかいのに\n"
 	.string "ひとりたび？　えらいわねえー！\l"
 	.string "うちのこ　たちにも　みならわせたいわあ\p"
@@ -8,12 +8,12 @@ LilycoveCity_House3_Text_LearnFromMasterOfPokeblocks::
 	.string "ポロックめいじんの　おばさんが\n"
 	.string "いろいろと　おしえてあげようか？$"
 
-LilycoveCity_House3_Text_OhAreYouSure::
+LilycoveCity_House3_Text_OhAreYouSure:
 	.string "あらあ　そう？\n"
 	.string "なんでも　じぶん　ひとりだけで\l"
 	.string "がんばろうと　しちゃ　ダメよー！$"
 
-LilycoveCity_House3_Text_ExplainPokeblocks::
+LilycoveCity_House3_Text_ExplainPokeblocks:
 	.string "あらあ　すなおな　いいコねえー！\n"
 	.string "じゃ　ちょっとながいけど　ききなさいよ\p"
 	.string "いい？\p"
@@ -43,25 +43,25 @@ LilycoveCity_House3_Text_ExplainPokeblocks::
 	.string "このよは　しあわせ！\l"
 	.string "あなたも　がんばりなさいな！$"
 
-LilycoveCity_House3_Text_HappyToHaveQuadruplets::
+LilycoveCity_House3_Text_HappyToHaveQuadruplets:
 	.string "よつごが　うまれた　ときは\n"
 	.string "すごく　ビックリ　したが\l"
 	.string "みんなで　なかよく　あそんでいる　すがたを\l"
 	.string "みていると　しあわせ　きぶんに　なるよ！$"
 
-LilycoveCity_House3_Text_GoingToWinMultiBattles::
+LilycoveCity_House3_Text_GoingToWinMultiBattles:
 	.string "マルチバトル　してるけど\n"
 	.string "ぼくが　かつに　きまってるぜ！$"
 
-LilycoveCity_House3_Text_LikeMixingAtRecordCorner::
+LilycoveCity_House3_Text_LikeMixingAtRecordCorner:
 	.string "レコードコーナーで　まぜまくる！\n"
 	.string "って　なにが　まざってるんだ？$"
 
-LilycoveCity_House3_Text_MakePokeblocksWithBerryBlender::
+LilycoveCity_House3_Text_MakePokeblocksWithBerryBlender:
 	.string "きのみブレンダーで\n"
 	.string "とびっきりの　ポロック　つくっちゃうぜ！$"
 
-LilycoveCity_House3_Text_GoingToEnterContest::
+LilycoveCity_House3_Text_GoingToEnterContest:
 	.string "ポケモンの　たくましさ　じまん　したいから\n"
 	.string "みんなで　コンテスト　してるんだ！$"
 

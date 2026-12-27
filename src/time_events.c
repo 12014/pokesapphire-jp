@@ -18,8 +18,8 @@ static u32 GetMirageRnd(void)
 
 static void SetMirageRnd(u32 rnd)
 {
-    VarSet(VAR_MIRAGE_RND_H, rnd >> 16);
-    VarSet(VAR_MIRAGE_RND_L, rnd);
+    VarSet(VAR_MIRAGE_RND_H, HIHALF(rnd));
+    VarSet(VAR_MIRAGE_RND_L, LOHALF(rnd));
 }
 
 // unused
@@ -33,7 +33,7 @@ void UpdateMirageRnd(u16 days)
     s32 rnd = GetMirageRnd();
     while (days)
     {
-        rnd = 1103515245 * rnd + 12345;
+        rnd = ISO_RANDOMIZE2(rnd);
         days--;
     }
     SetMirageRnd(rnd);
@@ -41,11 +41,11 @@ void UpdateMirageRnd(u16 days)
 
 bool8 IsMirageIslandPresent(void)
 {
-    u16 rnd = GetMirageRnd() >> 16;
+    u16 rnd = HIHALF(GetMirageRnd());
     int i;
 
     for (i = 0; i < PARTY_SIZE; i++)
-        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) && (GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY) & 0xFFFF) == rnd)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) && LOHALF(GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY)) == rnd)
             return TRUE;
 
     return FALSE;
@@ -53,35 +53,35 @@ bool8 IsMirageIslandPresent(void)
 
 void UpdateShoalTideFlag(void)
 {
-    static const u8 tide[] =
+    static const u8 tide[HOURS_PER_DAY] =
     {
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        1,
-        1,
+        TRUE, // 00
+        TRUE, // 01
+        TRUE, // 02
+        FALSE, // 03
+        FALSE, // 04
+        FALSE, // 05
+        FALSE, // 06
+        FALSE, // 07
+        FALSE, // 08
+        TRUE, // 09
+        TRUE, // 10
+        TRUE, // 11
+        TRUE, // 12
+        TRUE, // 13
+        TRUE, // 14
+        FALSE, // 15
+        FALSE, // 16
+        FALSE, // 17
+        FALSE, // 18
+        FALSE, // 19
+        FALSE, // 20
+        TRUE, // 21
+        TRUE, // 22
+        TRUE, // 23
     };
 
-    if (is_map_type_1_2_3_5_or_6(GetLastUsedWarpMapType()))
+    if (IsMapTypeOutdoors(GetLastUsedWarpMapType()))
     {
         RtcCalcLocalTime();
         if (tide[gLocalTime.hours])
@@ -107,7 +107,7 @@ void WaitWeather(void)
 
 void InitBirchState(void)
 {
-    *(u16 *)GetVarPointer(VAR_BIRCH_STATE) = 0;
+    *GetVarPointer(VAR_BIRCH_STATE) = 0;
 }
 
 void UpdateBirchState(u16 days)

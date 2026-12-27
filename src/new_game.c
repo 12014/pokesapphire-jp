@@ -1,69 +1,77 @@
 #include "global.h"
 #include "new_game.h"
-#include "battle_records.h"
+#include "random.h"
+#include "pokemon.h"
+#include "roamer.h"
+#include "pokemon_size_record.h"
+#include "script.h"
+#include "script_pokemon_util.h"
+#include "lottery_corner.h"
+#include "play_time.h"
+#include "mauville_old_man.h"
+#include "pokeblock.h"
+#include "dewford_trend.h"
 #include "berry.h"
 #include "clock.h"
-#include "constants/maps.h"
-#include "constants/species.h"
-#include "contest.h"
-#include "script_pokemon_util.h"
-#include "decoration_inventory.h"
-#include "dewford_trend.h"
+#include "rtc.h"
 #include "easy_chat.h"
 #include "event_data.h"
-#include "field_specials.h"
-#include "item_menu.h"
-#include "lottery_corner.h"
-#include "mail.h"
-#include "mauville_old_man.h"
-#include "overworld.h"
-#include "play_time.h"
-#include "player_pc.h"
-#include "pokeblock.h"
-#include "pokedex.h"
-#include "pokemon_size_record.h"
-#include "pokemon_storage_system.h"
-#include "random.h"
-#include "roamer.h"
-#include "rtc.h"
-#include "script.h"
-#include "secret_base.h"
-#include "text.h"
 #include "tv.h"
+#include "text.h"
+#include "overworld.h"
+#include "mail.h"
+#include "battle_records.h"
+#include "item.h"
+#include "pokedex.h"
+#include "save.h"
+#include "contest.h"
+#include "item_menu.h"
+#include "start_menu.h"
+#include "pokemon_storage_system.h"
+#include "decoration_inventory.h"
+#include "secret_base.h"
+#include "player_pc.h"
+#include "field_specials.h"
+#include "constants/items.h"
+#include "constants/maps.h"
+#include "constants/species.h"
 
-EWRAM_DATA u8 gDifferentSaveFile = 0;
-EWRAM_DATA u8 gDebugModeEnabled = 0;
+extern const u8 EventScript_ResetAllMapFlags[];
 
-extern u8 gPlayerPartyCount;
-extern u8 gUnusedPokedexU8;
-extern u16 gSaveFileStatus;
+static void WarpToTruck(void);
 
-extern u8 EventScript_ResetAllMapFlags[];
-extern const struct ContestWinner sEmptyMuseumPortrait;
+EWRAM_DATA bool8 gDifferentSaveFile = FALSE;
+EWRAM_DATA u8 gIsDebugMode = FALSE;
 
-
-void write_word_to_mem(u32 var, u8 *dataPtr)
+static const struct ContestWinner sContestWinnerPicDummy =
 {
-    dataPtr[0] = var;
-    dataPtr[1] = var >> 8;
-    dataPtr[2] = var >> 16;
-    dataPtr[3] = var >> 24;
+    .monName = _(""),
+    .trainerName = _("")
+};
+
+void SetTrainerId(u32 trainerId, u8 *dst)
+{
+    dst[0] = trainerId;
+    dst[1] = trainerId >> 8;
+    dst[2] = trainerId >> 16;
+    dst[3] = trainerId >> 24;
 }
 
-void copy_word_to_mem(u8 *copyTo, u8 *copyFrom)
+void CopyTrainerId(u8 *dst, u8 *src)
 {
     s32 i;
-    for (i = 0; i < 4; i++)
-        copyTo[i] = copyFrom[i];
+    for (i = 0; i < TRAINER_ID_LENGTH; i++)
+        dst[i] = src[i];
 }
 
-void InitPlayerTrainerId(void)
+static void InitPlayerTrainerId(void)
 {
-    write_word_to_mem((Random() << 16) | Random(), gSaveBlock2.playerTrainerId);
+    u32 trainerId = (Random() << 16) | Random();
+    SetTrainerId(trainerId, gSaveBlock2.playerTrainerId);
 }
 
 // L=A isnt set here for some reason.
-void SetDefaultOptions(void)
+static void SetDefaultOptions(void)
 {
     gSaveBlock2.optionsTextSpeed = OPTIONS_TEXT_SPEED_MID;
     gSaveBlock2.optionsWindowFrameType = 0;
@@ -73,20 +81,22 @@ void SetDefaultOptions(void)
     gSaveBlock2.regionMapZoom = FALSE;
 }
 
-void ClearPokedexFlags(void)
+static void ClearPokedexFlags(void)
 {
     gUnusedPokedexU8 = 0;
     memset(&gSaveBlock2.pokedex.owned, 0, sizeof(gSaveBlock2.pokedex.owned));
     memset(&gSaveBlock2.pokedex.seen, 0, sizeof(gSaveBlock2.pokedex.seen));
 }
 
-void ResetContestAndMuseumWinners(void)
+void ClearAllContestWinnerPics(void)
 {
     s32 i;
 
-    Contest_ResetWinners();
-    for (i = 0; i < 5; i++)
-        gSaveBlock1.museumPortraits[i] = sEmptyMuseumPortrait;
+    ClearContestWinnerPicsInContestHall();
+
+    // Clear Museum paintings
+    for (i = MUSEUM_CONTEST_WINNERS_START; i < NUM_CONTEST_WINNERS; i++)
+        gSaveBlock1.contestWinners[i] = sContestWinnerPicDummy;
 }
 
 void ZeroBattleTowerData(void)
@@ -94,14 +104,13 @@ void ZeroBattleTowerData(void)
     CpuFill32(0, &gSaveBlock2.battleTower, sizeof(gSaveBlock2.battleTower));
 }
 
-
-void WarpToTruck(void)
+static void WarpToTruck(void)
 {
-    Overworld_SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), -1, -1, -1);
+    SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
     WarpIntoMap();
 }
 
-void ClearSav2(void)
+void Sav2_ClearSetDefault(void)
 {
     CpuFill16(0, &gSaveBlock2, sizeof(gSaveBlock2));
     SetDefaultOptions();
@@ -109,7 +118,7 @@ void ClearSav2(void)
 
 void ResetMenuAndMonGlobals(void)
 {
-    gDifferentSaveFile = 0;
+    gDifferentSaveFile = FALSE;
     ResetPokedexScrollPositions();
     ZeroPlayerPartyMons();
     ZeroEnemyPartyMons();
@@ -118,30 +127,30 @@ void ResetMenuAndMonGlobals(void)
 
 void NewGameInitData(void)
 {
-    if (gSaveFileStatus == 0 || gSaveFileStatus == 2)
+    if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT)
         RtcReset();
 
-    gDifferentSaveFile = 1;
+    gDifferentSaveFile = TRUE;
     ZeroPlayerPartyMons();
     ZeroEnemyPartyMons();
     ResetPokedex();
     ZeroBattleTowerData();
     memset(&gSaveBlock1, 0, sizeof(gSaveBlock1));
-    ClearMailData();
-    gSaveBlock2.specialSaveWarp = 0;
+    ClearAllMail();
+    gSaveBlock2.specialSaveWarp = FALSE;
     InitPlayerTrainerId();
     PlayTimeCounter_Reset();
     ClearPokedexFlags();
     InitEventData();
     ClearTVShowData();
     ResetGabbyAndTy();
-    ResetSecretBases();
+    ClearSecretBases();
     ClearBerryTrees();
     gSaveBlock1.money = 3000;
     ResetLinkContestBoolean();
     ResetGameStats();
-    ResetContestAndMuseumWinners();
-    InitLinkBattleRecords();
+    ClearAllContestWinnerPics();
+    ClearPlayerLinkBattleRecords();
     InitShroomishSizeRecord();
     InitBarboachSizeRecord();
     gPlayerPartyCount = 0;
@@ -149,17 +158,16 @@ void NewGameInitData(void)
     ResetPokemonStorageSystem();
     ClearRoamerData();
     ClearRoamerLocationData();
-    gSaveBlock1.registeredItem = 0;
+    gSaveBlock1.registeredItem = ITEM_NONE;
     ClearBag();
     NewGameInitPCItems();
     ClearPokeblocks();
     ClearDecorationInventories();
     InitEasyChatPhrases();
-    SetupMauvilleOldMan();
+    SetMauvilleOldMan();
     InitDewfordTrend();
     ResetFanClub();
     ResetLotteryCorner();
     WarpToTruck();
     RunScriptImmediately(EventScript_ResetAllMapFlags);
 }
-

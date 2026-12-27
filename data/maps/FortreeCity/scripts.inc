@@ -1,21 +1,21 @@
-FortreeCity_MapScripts:: @ 814C943
+FortreeCity_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, FortreeCity_OnTransition
 	map_script MAP_SCRIPT_ON_RESUME, FortreeCity_OnResume
 	.byte 0
 
-FortreeCity_OnTransition:: @ 814C94E
+FortreeCity_OnTransition:
 	setflag FLAG_VISITED_FORTREE_CITY
 	end
 
-FortreeCity_OnResume:: @ 814C952
-	setstepcallback 2
+FortreeCity_OnResume:
+	setstepcallback STEP_CB_FORTREE_BRIDGE
 	end
 
-FortreeCity_EventScript_Man:: @ 814C955
+FortreeCity_EventScript_Man::
 	msgbox FortreeCity_Text_YouSmellSinged, MSGBOX_NPC
 	end
 
-FortreeCity_EventScript_Woman:: @ 814C95E
+FortreeCity_EventScript_Woman::
 	lock
 	faceplayer
 	goto_if_set FLAG_KECLEON_FLED_FORTREE, FortreeCity_EventScript_WomanGymAccessible
@@ -23,68 +23,64 @@ FortreeCity_EventScript_Woman:: @ 814C95E
 	release
 	end
 
-FortreeCity_EventScript_WomanGymAccessible:: @ 814C973
+FortreeCity_EventScript_WomanGymAccessible::
 	msgbox FortreeCity_Text_ThisTimeIllBeatWinona, MSGBOX_DEFAULT
 	release
 	end
 
-FortreeCity_EventScript_Girl:: @ 814C97D
+FortreeCity_EventScript_Girl::
 	msgbox FortreeCity_Text_TreesGrowByDrinkingRainwater, MSGBOX_NPC
 	end
 
-FortreeCity_EventScript_OldMan:: @ 814C986
+FortreeCity_EventScript_OldMan::
 	msgbox FortreeCity_Text_EveryoneHealthyAndLively, MSGBOX_NPC
 	end
 
-FortreeCity_EventScript_Boy:: @ 814C98F
+FortreeCity_EventScript_Boy::
 	msgbox FortreeCity_Text_BugPokemonComeThroughWindow, MSGBOX_NPC
 	end
 
-FortreeCity_EventScript_GameboyKid:: @ 814C998
+FortreeCity_EventScript_GameboyKid::
 	msgbox FortreeCity_Text_PokemonThatEvolveWhenTraded, MSGBOX_NPC
 	end
 
-FortreeCity_EventScript_CitySign:: @ 814C9A1
+FortreeCity_EventScript_CitySign::
 	msgbox FortreeCity_Text_CitySign, MSGBOX_SIGN
 	end
 
-FortreeCity_EventScript_GymSign:: @ 814C9AA
+FortreeCity_EventScript_GymSign::
 	msgbox FortreeCity_Text_GymSign, MSGBOX_SIGN
 	end
 
-FortreeCity_EventScript_Kecleon:: @ 814C9B3
+FortreeCity_EventScript_Kecleon::
 	lock
 	faceplayer
-	checkitem ITEM_DEVON_SCOPE, 1
-	compare VAR_RESULT, 1
-	goto_if_eq FortreeCity_EventScript_AskUseDevonScope
+	checkitem ITEM_DEVON_SCOPE
+	goto_if_eq VAR_RESULT, TRUE, FortreeCity_EventScript_AskUseDevonScope
 	msgbox FortreeCity_Text_SomethingUnseeable, MSGBOX_DEFAULT
 	release
 	end
 
-FortreeCity_EventScript_AskUseDevonScope:: @ 814C9CF
+FortreeCity_EventScript_AskUseDevonScope::
 	msgbox FortreeCity_Text_UnseeableUseDevonScope, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq FortreeCity_EventScript_UseDevonScope
+	goto_if_eq VAR_RESULT, YES, FortreeCity_EventScript_UseDevonScope
 	release
 	end
 
-FortreeCity_EventScript_UseDevonScope:: @ 814C9E4
+FortreeCity_EventScript_UseDevonScope::
 	msgbox FortreeCity_Text_UsedDevonScopePokemonFled, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Movement_KecleonAppears
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Movement_KecleonAppears
 	waitse
-	playmoncry SPECIES_KECLEON, 2
+	playmoncry SPECIES_KECLEON, CRY_MODE_ENCOUNTER
 	delay 40
 	waitmoncry
-	applymovement VAR_LAST_TALKED, FortreeCity_Movement_KecleonFlee
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, FortreeCity_Movement_KecleonFlee
 	removeobject VAR_LAST_TALKED
 	setflag FLAG_KECLEON_FLED_FORTREE
 	release
 	end
 
-FortreeCity_Movement_KecleonFlee:: @ 814CA13
+FortreeCity_Movement_KecleonFlee:
 	walk_right
 	step_end

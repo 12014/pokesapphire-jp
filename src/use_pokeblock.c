@@ -5,174 +5,204 @@
 
 #include "global.h"
 #include "main.h"
-#include "overworld.h"
-#include "string_util.h"
-#include "strings.h"
-#include "sprite.h"
-#include "pokemon.h"
-#include "pokenav.h"
+#include "pokeblock.h"
+#include "graphics.h"
 #include "palette.h"
+#include "pokenav.h"
+#include "menu_specialized.h"
+#include "scanline_effect.h"
 #include "text.h"
-#include "menu.h"
+#include "constants/rgb.h"
 #include "sound.h"
 #include "constants/songs.h"
-#include "pokeblock.h"
+#include "sprite.h"
+#include "string_util.h"
+#include "strings.h"
+#include "menu.h"
+#include "item_menu.h"
+#include "overworld.h"
+#include "pokemon.h"
+#include "constants/berry.h"
 
-#define GFX_TAG_CONDITIONUPDOWN 0
+/*
+    This file handles the screen where the player chooses
+    which pokemon to give a pokeblock to. The subsequent scene
+    of feeding the pokeblock to the pokemon is handled by
+    pokeblock_feed.c, and the rest of the pokeblock menu (and
+    other pokeblock-related functions) are in pokeblock.c
+*/
 
-const u16 ConditionUpDownPalette[] = INCBIN_U16("graphics/misc/condition_up_down.gbapal");
-const u8 ConditionUpDownTiles[] = INCBIN_U8("graphics/misc/condition_up_down.4bpp");
+#define TAG_UP_DOWN     0
 
-static const u32 sContestStatsMonData[] = {
-    MON_DATA_COOL,
-    MON_DATA_TOUGH,
-    MON_DATA_SMART,
-    MON_DATA_CUTE,
-    MON_DATA_BEAUTY
+static void SetUsePokeblockCallback(void (*const func)(void));
+static void LoadUsePokeblockMenu(void);
+static void LoadUsePokeblockMenuImmediately(void);
+static void CB2_UsePokeblockMenu(void);
+static void VBlankCB_UsePokeblockMenu(void);
+static void CB2_ReturnToUsePokeblockMenu(void);
+static void ShowUsePokeblockMenu(void);
+static void CB2_ShowUsePokeblockMenuForResults(void);
+static void ShowUsePokeblockMenuForResults(void);
+static u8 GetSelectionIdFromPartyId(u8 partyId);
+static void UsePokeblockMenu(void);
+static void CloseUsePokeblockMenu(void);
+static void AskUsePokeblock(void);
+static s8 HandleAskUsePokeblockInput(void);
+static bool8 IsSheenMaxed(void);
+static void PrintWontEatAnymore(void);
+static void FeedPokeblockToMon(void);
+static void EraseMenuWindow(void);
+static u8 GetPartyIdFromSelectionId(u8 selectionId);
+static void ShowPokeblockResults(void);
+static void CalculateConditionEnhancements(void);
+static void LoadAndCreateUpDownSprites(void);
+static void PrintFirstEnhancement(void);
+static bool8 TryPrintNextEnhancement(void);
+static void BufferEnhancedText(u8 *dest, u8 condition, s16 enhancement);
+static void PrintMenuWindowText(const u8 *message);
+static void CalculatePokeblockEffectiveness(struct Pokeblock *pokeblock, struct Pokemon *mon);
+static void SpriteCB_UpDown(struct Sprite *sprite);
+
+static EWRAM_DATA struct UsePokeblockSession *sInfo = NULL;
+static EWRAM_DATA MainCallback sExitCallback = NULL;
+static EWRAM_DATA struct Pokeblock *sPokeblock = NULL;
+EWRAM_DATA u8 gPokeblockMonId = 0;
+EWRAM_DATA s16 gPokeblockGain = 0;
+
+const u16 gUsePokeblockUpDown_Pal[] = INCGFX_U16("graphics/pokeblock/use_screen/updown.png", ".gbapal");
+const u8 gUsePokeblockUpDown_Gfx[] = INCGFX_U8("graphics/pokeblock/use_screen/updown.png", ".4bpp");
+
+// The condition/flavors aren't listed in their normal order in this file, they're listed as shown on the graph going counter-clockwise
+// Normally they would go Cool/Spicy, Beauty/Dry, Cute/Sweet, Smart/Bitter, Tough/Sour (also graph order, but clockwise)
+static const u32 sConditionToMonData[CONDITION_COUNT] =
+{
+    [CONDITION_COOL]   = MON_DATA_COOL,
+    [CONDITION_TOUGH]  = MON_DATA_TOUGH,
+    [CONDITION_SMART]  = MON_DATA_SMART,
+    [CONDITION_CUTE]   = MON_DATA_CUTE,
+    [CONDITION_BEAUTY] = MON_DATA_BEAUTY
 };
 
-static const u8 sContestStatOrder[] = {
-    0, 4, 3, 2, 1
+static const u8 sConditionToFlavor[CONDITION_COUNT] =
+{
+    [CONDITION_COOL]   = FLAVOR_SPICY,
+    [CONDITION_TOUGH]  = FLAVOR_SOUR,
+    [CONDITION_SMART]  = FLAVOR_BITTER,
+    [CONDITION_CUTE]   = FLAVOR_SWEET,
+    [CONDITION_BEAUTY] = FLAVOR_DRY
 };
 
-static const u8 *const sContestStatNames[] = {
-    OtherText_Coolness,
-    OtherText_Toughness,
-    OtherText_Smartness,
-    OtherText_Cuteness,
-    OtherText_Beauty
+static const u8 *const sConditionNames[CONDITION_COUNT] =
+{
+    [CONDITION_COOL]   = gText_Coolness,
+    [CONDITION_TOUGH]  = gText_Toughness,
+    [CONDITION_SMART]  = gText_Smartness,
+    [CONDITION_CUTE]   = gText_Cuteness,
+    [CONDITION_BEAUTY] = gText_Beauty3
 };
 
-static const struct SpriteSheet gSpriteSheet_ConditionUpDown = {
-    ConditionUpDownTiles,
-    sizeof ConditionUpDownTiles,
-    GFX_TAG_CONDITIONUPDOWN
+static const struct SpriteSheet sSpriteSheet_UpDown =
+{
+    gUsePokeblockUpDown_Gfx, sizeof gUsePokeblockUpDown_Gfx, TAG_UP_DOWN
 };
 
-static const struct SpritePalette gSpritePalette_ConditionUpDown = {
-    ConditionUpDownPalette,
-    GFX_TAG_CONDITIONUPDOWN
+static const struct SpritePalette sSpritePalette_UpDown =
+{
+    gUsePokeblockUpDown_Pal, TAG_UP_DOWN
 };
 
-static const s16 sConditionIconCoords[][2] = {
-    {0x9c, 0x1e},
-    {0x75, 0x35},
-    {0x75, 0x70},
-    {0xc5, 0x70},
-    {0xc5, 0x35}
+static const s16 sUpDownCoordsOnGraph[CONDITION_COUNT][2] =
+{
+    [CONDITION_COOL]   = {156,  30},
+    [CONDITION_TOUGH]  = {117,  53},
+    [CONDITION_SMART]  = {117, 112},
+    [CONDITION_CUTE]   = {197, 112},
+    [CONDITION_BEAUTY] = {197,  53}
 };
 
-static const struct OamData gOamData_AffineOff_ObjNormal_32x16_13 = {
-    .shape = 1,
-    .size = 2,
-    .priority = 1
+static const struct OamData sOam_UpDown =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .x = 0,
+    .size = SPRITE_SIZE(32x16),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
 };
 
-static const union AnimCmd gUsePokeblockSpriteAnim001[] = {
+static const union AnimCmd sAnim_Up[] =
+{
     ANIMCMD_FRAME(0, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd gUsePokeblockSpriteAnim002[] = {
+static const union AnimCmd sAnim_Down[] =
+{
     ANIMCMD_FRAME(8, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd *const gUsePokeblockSpriteAnimTable001[] = {
-    gUsePokeblockSpriteAnim001,
-    gUsePokeblockSpriteAnim002
+static const union AnimCmd *const sAnims_UpDown[] =
+{
+    sAnim_Up,
+    sAnim_Down
 };
 
-static const struct SpriteTemplate gUsePokeblockSpriteTemplate001 = {
-    GFX_TAG_CONDITIONUPDOWN,
-    GFX_TAG_CONDITIONUPDOWN,
-    &gOamData_AffineOff_ObjNormal_32x16_13,
-    gUsePokeblockSpriteAnimTable001,
-    NULL,
-    gDummySpriteAffineAnimTable,
-    SpriteCallbackDummy
+static const struct SpriteTemplate sSpriteTemplate_UpDown =
+{
+    .tileTag = TAG_UP_DOWN,
+    .paletteTag = TAG_UP_DOWN,
+    .oam = &sOam_UpDown,
+    .anims = sAnims_UpDown,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
 };
 
-static EWRAM_DATA struct UnkPokenavStruct_Sub1 *sPokeblockListWork = NULL;
-static EWRAM_DATA MainCallback sPokeblockListCallback = NULL;
-static EWRAM_DATA struct Pokeblock *sPokeblockListItem = NULL;
-EWRAM_DATA u8 gPokeblockMonID = 0;
-EWRAM_DATA s16 gPokeblockGain = 0;
-
-extern u16 gSpecialVar_ItemId; // FIXME: remove after merge of #349 Pokeblock
-
-#define sPokeblockListState  (sPokeblockListWork->unk50)
-#define gPokeblockListCursor (gPokenavScroll->unk87DC)
-#define gPokeblockListCount  (gPokenavScroll->unk87DA)
-
-static void PokeblockList_SetCurrentTask(void (*const)(void));
-static void CB2_ReturnToUsePokeblockMenu(void);
-static void CB2_ShowUsePokeblockMenuForResults(void);
-static void CB2_UsePokeblockMenu(void);
-static void VBlankCB_UsePokeblockMenu(void);
-static void LoadUsePokeblockMenu(void);
-static void HandlePokeblockListWork(void);
-static void ShowUsePokeblockMenu(void);
-static void Task_PokeblockList_Main(void);
-static void Task_PokeblockList_ScrollToSelectedMon(void);
-void ScanlineEffect_InitHBlankDmaTransfer(void);
-static void Task_PokeblockList_Exit(void);
-static u8 GetSelectionIdFromPartyId(u8);
-static void PokeblockList_ShowFeedPrompt(void);
-static s8 PokeblockList_ProcessFeedPrompt(void);
-static bool8 PokeblockList_ShowNextEffect(void);
-static void PokeblockList_ShowWontEatMessage(void);
-static void Task_PokeblockList_BeginFeed(void);
-static void PokeblockList_ClosePrompt(void);
-static u8 GetPartyIdFromSelectionId(u8);
-static void Task_PokeblockList_FeedSelectedMon(void);
-static void CalculateConditionEnhancements(void);
-static void LoadAndCreateUpDownSprites(void);
-static void HandlePokeblockBufferEnhancedStat(void);
-static bool8 TryPrintNextEnhancement(void);
-static void Pokeblock_BufferEnhancedStatText(u8 *, u8, s16);
-static void Pokeblock_MenuWindowTextPrint(const u8 *);
-static void CalculatePokeblockEffectiveness(struct Pokeblock *, struct Pokemon *);
-static void SpriteCB_UpDown(struct Sprite *);
-
+// When first opening the selection screen
 void ChooseMonToGivePokeblock(struct Pokeblock *pokeblock, MainCallback callback)
 {
-    sPokeblockListWork = &gPokenavStructPtr->unkD164;
-    sPokeblockListWork->pokeblock = pokeblock;
-    sPokeblockListWork->callback = callback;
-    gPokenavStructPtr->unkD162 = 2;
-    PokeblockList_SetCurrentTask(LoadUsePokeblockMenu);
+    sInfo = &gPokenavState->info;
+    sInfo->pokeblock = pokeblock;
+    sInfo->exitCallback = callback;
+    gPokenavState->monListTextPaletteNum = 2;
+    SetUsePokeblockCallback(LoadUsePokeblockMenu);
     SetMainCallback2(CB2_UsePokeblockMenu);
 }
 
+// When returning to the selection screen after feeding a pokeblock to a mon
 static void CB2_ReturnAndChooseMonToGivePokeblock(void)
 {
-    sPokeblockListWork->pokeblock = sPokeblockListItem;
-    sPokeblockListWork->callback = sPokeblockListCallback;
-    gPokeblockMonID = GetSelectionIdFromPartyId(gPokeblockMonID);
-    sPokeblockListWork->unk56 = gPokeblockMonID < 4 ? 0 : 1;
-    gPokenavStructPtr->unkD162 = 2;
-    PokeblockList_SetCurrentTask(LoadUsePokeblockMenu);
+    sInfo->pokeblock = sPokeblock;
+    sInfo->exitCallback = sExitCallback;
+    gPokeblockMonId = GetSelectionIdFromPartyId(gPokeblockMonId);
+    sInfo->monInTopHalf = (gPokeblockMonId <= PARTY_SIZE / 2) ? FALSE : TRUE;
+    gPokenavState->monListTextPaletteNum = 2;
+    SetUsePokeblockCallback(LoadUsePokeblockMenu);
     SetMainCallback2(CB2_ReturnToUsePokeblockMenu);
 }
 
 static void CB2_ReturnToUsePokeblockMenu(void)
 {
-    sPokeblockListWork->unk0();
+    sInfo->callback();
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
-    if (sPokeblockListWork->unk0 == ShowUsePokeblockMenu)
+    if (sInfo->callback == ShowUsePokeblockMenu)
     {
         REG_DISPCNT = 0;
-        sPokeblockListWork->unk50 = 0;
+        sInfo->mainState = 0;
         SetMainCallback2(CB2_ShowUsePokeblockMenuForResults);
     }
 }
 
 static void CB2_ShowUsePokeblockMenuForResults(void)
 {
-    Task_PokeblockList_ScrollToSelectedMon();
+    ShowUsePokeblockMenuForResults();
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
@@ -180,7 +210,7 @@ static void CB2_ShowUsePokeblockMenuForResults(void)
 
 static void CB2_UsePokeblockMenu(void)
 {
-    sPokeblockListWork->unk0();
+    sInfo->callback();
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
@@ -191,157 +221,158 @@ static void VBlankCB_UsePokeblockMenu(void)
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
-    Pokenav_DrawConditionScanlinesOffset(6);
+    ConditionGraph_DrawAtYOffset(6);
     ScanlineEffect_InitHBlankDmaTransfer();
 }
 
-static void PokeblockList_SetCurrentTask(void (*const func)(void))
+static void SetUsePokeblockCallback(void (*const func)(void))
 {
-    sPokeblockListWork->unk0 = func;
-    sPokeblockListWork->unk50 = 0;
+    sInfo->callback = func;
+    sInfo->mainState = 0;
 }
 
 static void LoadUsePokeblockMenu(void)
 {
-    bool32 c1LinkRelatedActive;
-    switch (sPokeblockListWork->unk50)
+    bool32 isLinkActive;
+
+    switch (sInfo->mainState)
     {
-        case 0:
-            c1LinkRelatedActive = is_c1_link_related_active();
-            gPokenavStructPtr->unk6DAC = c1LinkRelatedActive;
-            if ((bool8)c1LinkRelatedActive == FALSE)
-            {
-                sPokeblockListWork->unk55 = 0;
-                PokeblockList_SetCurrentTask(HandlePokeblockListWork);
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 1:
-            ResetSpriteData();
-            FreeAllSpritePalettes();
-            sPokeblockListWork->unk50++;
-            break;
-        case 2:
-            SetVBlankCallback(NULL);
-            sPokeblockListWork->unk50++;
-            break;
-        case 3:
-            Text_LoadWindowTemplate(36);
-            sPokeblockListWork->unk50++;
-            break;
-        case 4:
-            MultistepInitMenuWindowBegin(36);
-            sPokeblockListWork->unk50++;
-            break;
-        case 5:
-            if (MultistepInitMenuWindowContinue())
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 6:
-            gPokenavScroll->unk87E0 = NULL;
-            gPokenavStructPtr->unk030C = 0x20;
-            sPokeblockListWork->unk50++;
-            break;
-        case 7:
-            Pokenav_StateFunc106();
-            sPokeblockListWork->unk50++;
-            // fallthrough
-        case 8:
-            if (!Pokenav_StateFunc107())
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 9:
-            Pokenav_StateFunc113(1);
-            sPokeblockListWork->unk50++;
-            // fallthrough
-        case 10:
-            if (!Pokenav_StateFunc114(1))
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 11:
-            gKeyRepeatStartDelay = 20;
-            gPokenavScroll->unk8828 = CalculatePlayerPartyCount();
-            gPokenavScroll->unk9344 = 0;
-            gPokenavScroll->unk8768 = NULL;
-            Pokenav_LoadPartyMonSort();
-            gPokenavStructPtr->unkD160 = 0;
-            sPokeblockListWork->unk50++;
-            break;
-        case 12:
-            if (!Pokenav_StateFunc074())
-            {
-                REG_BG2VOFS = 6;
-                REG_BG3VOFS = 6;
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 13:
-            Pokenav_StateFunc120(0);
-            gPokenavScroll->unk8768->y2 = 0xffd8;
-            sPokeblockListWork->unk50++;
-            break;
-        case 14:
-            if (!Pokenav_StateFunc072())
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 15:
-            Pokenav_StateFunc133();
-            sPokeblockListWork->unk50++;
-            break;
-        case 16:
-            DmaClear32(3, BG_SCREEN_ADDR(31), 0x800);
-            REG_BG1VOFS = 0;
-            REG_BG1HOFS = 0;
-            REG_BG1CNT = BGCNT_SCREENBASE(31);
-            sPokeblockListWork->unk50++;
-            break;
-        case 17:
-            Pokenav_CalcRadarPositionsEx(gPokenavScroll->unk8ff0[0], gPokenavScroll->unk9004[0]);
-            Pokenav_InitScanlineEffect();
-            sPokeblockListWork->unk50++;
-            break;
-        case 18:
-            if (!Pokenav_UpdateScanlineEffect())
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 19:
-            Pokenav_SetRadarPoint(gPokenavScroll->unk9004[0]);
-            sPokeblockListWork->unk50++;
-            break;
-        case 20:
-            Pokenav_StateFunc075();
-            sPokeblockListWork->unk50++;
-            break;
-        case 21:
-            REG_WIN0H = 0xf0;
-            REG_WIN1H = 0x9b;
-            REG_WIN0V = 0x3273;
-            REG_WIN1V = 0x3273;
-            REG_WININ = 0x3f3f;
-            REG_WINOUT = 0x1b;
-            REG_BG0VOFS = 0x28;
-            REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-            // fallthrough
-        case 22:
-            sPokeblockListWork->unk55 = 1;
-            PokeblockList_SetCurrentTask(ShowUsePokeblockMenu);
-            break;
+    case 0:
+        isLinkActive = IsOverworldLinkActive();
+        gPokenavState->isLinkActive = isLinkActive;
+        if ((bool8)isLinkActive == FALSE)
+        {
+            sInfo->isMenuLoaded = 0;
+            SetUsePokeblockCallback(LoadUsePokeblockMenuImmediately);
+            sInfo->mainState++;
+        }
+        break;
+    case 1:
+        ResetSpriteData();
+        FreeAllSpritePalettes();
+        sInfo->mainState++;
+        break;
+    case 2:
+        SetVBlankCallback(NULL);
+        sInfo->mainState++;
+        break;
+    case 3:
+        Text_LoadWindowTemplate(POKENAV_CONDITION_WINDOW_TEMPLATE_ID);
+        sInfo->mainState++;
+        break;
+    case 4:
+        MultistepInitMenuWindowBegin(POKENAV_CONDITION_WINDOW_TEMPLATE_ID);
+        sInfo->mainState++;
+        break;
+    case 5:
+        if (MultistepInitMenuWindowContinue())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 6:
+        gPokenavState->loadNewSelection = NULL;
+        gPokenavState->menuHeaderYOffset = 0x20;
+        sInfo->mainState++;
+        break;
+    case 7:
+        InitPokenavMenuHeaderGfx();
+        sInfo->mainState++;
+        // fallthrough
+    case 8:
+        if (!LoadPokenavMenuHeaderGfxStep())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 9:
+        BeginPokenavLeftHeaderLoad(POKENAV_GFX_CONDITION_MENU);
+        sInfo->mainState++;
+        // fallthrough
+    case 10:
+        if (!LoadPokenavLeftHeaderStep(POKENAV_GFX_CONDITION_MENU))
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 11:
+        gKeyRepeatStartDelay = 20;
+        gPokenavState->playerPartyCount = CalculatePlayerPartyCount();
+        gPokenavState->graph.needsDraw = 0;
+        gPokenavState->portraitSprite = NULL;
+        InitPartyConditionListParameters();
+        gPokenavState->setupStep = 0;
+        sInfo->mainState++;
+        break;
+    case 12:
+        if (!LoadUsePokeblockMenuGfx())
+        {
+            REG_BG2VOFS = 6;
+            REG_BG3VOFS = 6;
+            sInfo->mainState++;
+        }
+        break;
+    case 13:
+        CreateOrUpdatePokenavPortraitSprite(0);
+        gPokenavState->portraitSprite->y2 = 0xffd8;
+        sInfo->mainState++;
+        break;
+    case 14:
+        if (!MoveConditionMonOnscreen())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 15:
+        CreateConditionPartyPokeballIndicators();
+        sInfo->mainState++;
+        break;
+    case 16:
+        DmaClear32(3, BG_SCREEN_ADDR(31), BG_SCREEN_SIZE);
+        REG_BG1VOFS = 0;
+        REG_BG1HOFS = 0;
+        REG_BG1CNT = BGCNT_SCREENBASE(31);
+        sInfo->mainState++;
+        break;
+    case 17:
+        CalcPokeblockConditionGraphPositions(gPokenavState->graph.conditions[0], gPokenavState->graph.savedPositions[0]);
+        ConditionGraph_InitResetScanline();
+        sInfo->mainState++;
+        break;
+    case 18:
+        if (!ConditionGraph_ResetScanline())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 19:
+        ConditionGraph_Update(gPokenavState->graph.savedPositions[0]);
+        sInfo->mainState++;
+        break;
+    case 20:
+        PrintPokeblockMonNature();
+        sInfo->mainState++;
+        break;
+    case 21:
+        REG_WIN0H = WIN_RANGE(0, DISPLAY_WIDTH);
+        REG_WIN1H = WIN_RANGE(0, 155);
+        REG_WIN0V = WIN_RANGE(50, 115);
+        REG_WIN1V = WIN_RANGE(50, 115);
+        REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+        REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WIN01_BG1 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ;
+        REG_BG0VOFS = 0x28;
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
+        // fallthrough
+    case 22:
+        sInfo->isMenuLoaded = 1;
+        SetUsePokeblockCallback(ShowUsePokeblockMenu);
+        break;
     }
 }
 
-static void HandlePokeblockListWork(void)
+static void LoadUsePokeblockMenuImmediately(void)
 {
-    while (!sPokeblockListWork->unk55)
+    while (!sInfo->isMenuLoaded)
     {
         LoadUsePokeblockMenu();
     }
@@ -349,518 +380,533 @@ static void HandlePokeblockListWork(void)
 
 static void ShowUsePokeblockMenu(void)
 {
-    switch (sPokeblockListWork->unk50)
+    switch (sInfo->mainState)
     {
-        case 0:
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
-            SetVBlankCallback(VBlankCB_UsePokeblockMenu);
-            sPokeblockListWork->unk50++;
-            break;
-        case 1:
-            if (!gPaletteFade.active)
-            {
-                Pokenav_StateFunc158();
-                Pokenav_StateFunc160();
-                PokeblockList_SetCurrentTask(Task_PokeblockList_Main);
-            }
-            break;
+    case 0:
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        SetVBlankCallback(VBlankCB_UsePokeblockMenu);
+        sInfo->mainState++;
+        break;
+    case 1:
+        if (!gPaletteFade.active)
+        {
+            LoadConditionSparkles();
+            CreateConditionSparkleSprites();
+            SetUsePokeblockCallback(UsePokeblockMenu);
+        }
+        break;
     }
 }
 
-static void Task_PokeblockList_Main(void)
-{
-    switch (sPokeblockListState)
-    {
-        case 0:
-            if (JOY_HELD(DPAD_UP))
-            {
-                PlaySE(SE_SELECT);
-                Pokenav_MoveMonSelection(TRUE);
-                move_anim_execute();
-                sPokeblockListState = 1;
-            }
-            else if (JOY_HELD(DPAD_DOWN))
-            {
-                PlaySE(SE_SELECT);
-                Pokenav_MoveMonSelection(FALSE);
-                move_anim_execute();
-                sPokeblockListState = 1;
-            }
-            else if (JOY_NEW(B_BUTTON))
-            {
-                PlaySE(SE_SELECT);
-                sPokeblockListState = 3;
-            }
-            else if (JOY_NEW(A_BUTTON))
-            {
-                PlaySE(SE_SELECT);
-                if (gPokeblockListCursor == gPokeblockListCount - 1)
-                {
-                    sPokeblockListState = 3;
-                }
-                else
-                {
-                    sPokeblockListState = 5;
-                }
-            }
-            break;
-        case 1:
-            if (!Pokenav_UpdateActiveTransition())
-            {
-                sPokeblockListState++;
-            }
-            break;
-        case 2:
-            if (!Overworld_IsRecvQueueAtMax())
-            {
-                Pokenav_StateFunc075();
-                Pokenav_StateFunc160();
-                sPokeblockListState = 0;
-            }
-            break;
-        case 3:
-            PokeblockList_SetCurrentTask(Task_PokeblockList_Exit);
-            break;
-        case 4:
-            break;
-        case 5:
-            PokeblockList_ShowFeedPrompt();
-            sPokeblockListState++;
-            break;
-        case 6:
-            switch (PokeblockList_ProcessFeedPrompt())
-            {
-                case 1:
-                case -1:
-                    sPokeblockListState = 0;
-                    break;
-                case 0:
-                    if (PokeblockList_ShowNextEffect())
-                    {
-                        PokeblockList_ShowWontEatMessage();
-                        sPokeblockListState = 7;
-                    }
-                    else
-                    {
-                        PokeblockList_SetCurrentTask(Task_PokeblockList_BeginFeed);
-                    }
-                    break;
-            }
-            break;
-        case 7:
-            if (JOY_NEW(A_BUTTON | B_BUTTON))
-            {
-                PokeblockList_ClosePrompt();
-                sPokeblockListState = 0;
-            }
-            break;
-    }
-}
+enum {
+    STATE_HANDLE_INPUT,
+    STATE_UPDATE_SELECTION,
+    STATE_WAIT_FOR_RECV_QUEUE,
+    STATE_CLOSE,
+    STATE_4, // unused state
+    STATE_CONFIRM_SELECTION,
+    STATE_HANDLE_CONFIRMATION,
+    STATE_WAIT_MSG,
+};
 
-static void Task_PokeblockList_BeginFeed(void)
+static void UsePokeblockMenu(void)
 {
-    switch (sPokeblockListWork->unk50)
+    switch (sInfo->mainState)
     {
-        case 0:
-            gPokeblockMonID = GetPartyIdFromSelectionId(gPokenavScroll->unk87DC);
-            sPokeblockListCallback = sPokeblockListWork->callback;
-            sPokeblockListItem = sPokeblockListWork->pokeblock;
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            sPokeblockListWork->unk50++;
-            break;
-        case 1:
-            if (!gPaletteFade.active)
-            {
-                gMain.savedCallback = CB2_ReturnAndChooseMonToGivePokeblock;
-                CB2_PreparePokeblockFeedScene();
-            }
-            break;
-    }
-}
+    case STATE_HANDLE_INPUT:
+        if (JOY_HELD(DPAD_UP))
+        {
+            PlaySE(SE_SELECT);
+            UpdateSelection(TRUE);
+            DestroyConditionSparkleSprites();
+            sInfo->mainState = STATE_UPDATE_SELECTION;
+        }
+        else if (JOY_HELD(DPAD_DOWN))
+        {
+            PlaySE(SE_SELECT);
+            UpdateSelection(FALSE);
+            DestroyConditionSparkleSprites();
+            sInfo->mainState = STATE_UPDATE_SELECTION;
+        }
+        else if (JOY_NEW(B_BUTTON))
+        {
+            PlaySE(SE_SELECT);
+            sInfo->mainState = STATE_CLOSE;
+        }
+        else if (JOY_NEW(A_BUTTON))
+        {
+            PlaySE(SE_SELECT);
 
-static void Task_PokeblockList_ScrollToSelectedMon(void)
-{
-    switch (sPokeblockListWork->unk50)
-    {
-        case 0:
-            if (gPokenavScroll->unk87DC != gPokeblockMonID)
+            // If last item, selected Cancel. Otherwise selected mon
+            if (gPokenavState->currIndex == gPokenavState->conditionListCount - 1)
+                sInfo->mainState = STATE_CLOSE;
+            else
+                sInfo->mainState = STATE_CONFIRM_SELECTION;
+        }
+        break;
+    case STATE_UPDATE_SELECTION:
+        if (!UpdateConditionGraphMonScroll())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case STATE_WAIT_FOR_RECV_QUEUE:
+        if (!Overworld_IsRecvQueueAtMax())
+        {
+            PrintPokeblockMonNature();
+            CreateConditionSparkleSprites();
+            sInfo->mainState = STATE_HANDLE_INPUT;
+        }
+        break;
+    case STATE_CLOSE:
+        SetUsePokeblockCallback(CloseUsePokeblockMenu);
+        break;
+    case STATE_4:
+        break;
+    case STATE_CONFIRM_SELECTION:
+        AskUsePokeblock();
+        sInfo->mainState++;
+        break;
+    case STATE_HANDLE_CONFIRMATION:
+        switch (HandleAskUsePokeblockInput())
+        {
+        case 1: // NO
+        case MENU_B_PRESSED:
+            sInfo->mainState = STATE_HANDLE_INPUT;
+            break;
+        case 0: // YES
+            if (IsSheenMaxed())
             {
-                Pokenav_MoveMonSelection(sPokeblockListWork->unk56);
-                sPokeblockListWork->unk50++;
+                PrintWontEatAnymore();
+                sInfo->mainState = STATE_WAIT_MSG;
             }
             else
             {
-                sPokeblockListWork->unk50 = 3;
+                SetUsePokeblockCallback(FeedPokeblockToMon);
             }
             break;
-        case 1:
-            if (!Pokenav_UpdateActiveTransition())
-            {
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 2:
-            if (!Overworld_IsRecvQueueAtMax())
-            {
-                Pokenav_StateFunc075();
-                sPokeblockListWork->unk50 = 0;
-            }
-            break;
-        case 3:
-            BlendPalettes(0xFFFFFFFF, 16, RGB(0, 0, 0));
-            sPokeblockListWork->unk50++;
-            break;
-        case 4:
-            REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-            sPokeblockListWork->unk50++;
-            break;
-        case 5:
-            SetVBlankCallback(VBlankCB_UsePokeblockMenu);
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
-            sPokeblockListWork->unk50++;
-            break;
-        case 6:
-            if (!gPaletteFade.active)
-            {
-                Pokenav_StateFunc158();
-                Pokenav_StateFunc160();
-                PokeblockList_SetCurrentTask(Task_PokeblockList_FeedSelectedMon);
-                SetMainCallback2(CB2_UsePokeblockMenu);
-            }
-            break;
+        }
+        break;
+    case STATE_WAIT_MSG:
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            EraseMenuWindow();
+            sInfo->mainState = STATE_HANDLE_INPUT;
+        }
+        break;
     }
 }
 
-static void Task_PokeblockList_FeedSelectedMon(void)
+static void FeedPokeblockToMon(void)
 {
-    switch (sPokeblockListWork->unk50)
+    switch (sInfo->mainState)
     {
-        case 0:
-            sPokeblockListWork->pokemon = &gPlayerParty[0];
-            sPokeblockListWork->pokemon = &gPlayerParty[gPokenavScroll->unk893c[gPokenavScroll->unk87DC].partyIdx];
-            move_anim_execute();
-            sPokeblockListWork->unk50++;
-            break;
-        case 1:
-            if (JOY_NEW(A_BUTTON | B_BUTTON))
-                sPokeblockListWork->unk50++;
-            break;
-        case 2:
-            CalculateConditionEnhancements();
-            Pokenav_CalcRadarPositionsEx(sPokeblockListWork->unk5c, gPokenavScroll->unk9004[3]);
-            Pokenav_SetConditionGraphEndpoints(gPokenavScroll->unk9004[gPokenavScroll->unk8fe9], gPokenavScroll->unk9004[3]);
-            LoadAndCreateUpDownSprites();
-            sPokeblockListWork->unk50++;
-            break;
-        case 3:
-            if (!Pokenav_StepConditionGraphAnim())
-            {
-                GetTrainersEyePokenavScroll(GetPartyIdFromSelectionId(gPokenavScroll->unk87DC));
-                Pokenav_StateFunc160();
-                sPokeblockListWork->unk52 = 0;
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 4:
-            if ((++sPokeblockListWork->unk52) > 16)
-            {
-                HandlePokeblockBufferEnhancedStat();
-                sPokeblockListWork->unk50++;
-            }
-            break;
-        case 5:
-            if (JOY_NEW(A_BUTTON | B_BUTTON) && !TryPrintNextEnhancement())
-            {
-                PokeblockClearIfExists((u8)gSpecialVar_ItemId);
-                PokeblockList_SetCurrentTask(Task_PokeblockList_Exit);
-            }
-            break;
+    case 0:
+        gPokeblockMonId = GetPartyIdFromSelectionId(gPokenavState->currIndex);
+        sExitCallback = sInfo->exitCallback;
+        sPokeblock = sInfo->pokeblock;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        sInfo->mainState++;
+        break;
+    case 1:
+        if (!gPaletteFade.active)
+        {
+            gMain.savedCallback = CB2_ReturnAndChooseMonToGivePokeblock;
+            PreparePokeblockFeedScene();
+        }
+        break;
     }
 }
 
-static void Task_PokeblockList_Exit(void)
+static void ShowUsePokeblockMenuForResults(void)
 {
-    switch (sPokeblockListWork->unk50)
+    switch (sInfo->mainState)
     {
-        case 0:
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            sPokeblockListWork->unk50++;
-            break;
-        case 1:
-            if (!gPaletteFade.active)
-            {
-                sPokeblockListWork->unk50 = 2;
-            }
-            break;
-        case 2:
-            Pokenav_SetScanlineState();
-            sPokeblockListWork->unk50++;
-            break;
-        case 3:
-            SetMainCallback2(sPokeblockListWork->callback);
-            break;
+    case 0:
+        if (gPokenavState->currIndex != gPokeblockMonId)
+        {
+            UpdateSelection(sInfo->monInTopHalf);
+            sInfo->mainState++;
+        }
+        else
+        {
+            sInfo->mainState = 3;
+        }
+        break;
+    case 1:
+        if (!UpdateConditionGraphMonScroll())
+        {
+            sInfo->mainState++;
+        }
+        break;
+    case 2:
+        if (!Overworld_IsRecvQueueAtMax())
+        {
+            PrintPokeblockMonNature();
+            sInfo->mainState = 0;
+        }
+        break;
+    case 3:
+        BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
+        sInfo->mainState++;
+        break;
+    case 4:
+        REG_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
+        sInfo->mainState++;
+        break;
+    case 5:
+        SetVBlankCallback(VBlankCB_UsePokeblockMenu);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        sInfo->mainState++;
+        break;
+    case 6:
+        if (!gPaletteFade.active)
+        {
+            LoadConditionSparkles();
+            CreateConditionSparkleSprites();
+            SetUsePokeblockCallback(ShowPokeblockResults);
+            SetMainCallback2(CB2_UsePokeblockMenu);
+        }
+        break;
     }
 }
 
-static void PokeblockList_ShowFeedPrompt(void)
+static void ShowPokeblockResults(void)
 {
-    GetMonData(&gPlayerParty[GetPartyIdFromSelectionId(gPokenavScroll->unk87DC)], MON_DATA_NICKNAME, sPokeblockListWork->stringBuffer);
-    StringGetEnd10(sPokeblockListWork->stringBuffer);
-    StringAppend(sPokeblockListWork->stringBuffer, gOtherText_GetsAPokeBlock);
-    BasicInitMenuWindow(37);
+    switch (sInfo->mainState)
+    {
+    case 0:
+        sInfo->mon = gPlayerParty;
+        sInfo->mon += gPokenavState->monData[gPokenavState->currIndex].monId;
+        DestroyConditionSparkleSprites();
+        sInfo->mainState++;
+        break;
+    case 1:
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+            sInfo->mainState++;
+        break;
+    case 2:
+        CalculateConditionEnhancements();
+        CalcPokeblockConditionGraphPositions(sInfo->conditionsAfterBlock, gPokenavState->graph.savedPositions[CONDITION_GRAPH_LOAD_MAX - 1]);
+        StartPokeblockConditionGraphReset(gPokenavState->graph.savedPositions[gPokenavState->loadId], gPokenavState->graph.savedPositions[CONDITION_GRAPH_LOAD_MAX - 1]);
+        LoadAndCreateUpDownSprites();
+        sInfo->mainState++;
+        break;
+    case 3:
+        if (!UpdatePokeblockConditionGraphReset())
+        {
+            CalculateNumAdditionalSparkles(GetPartyIdFromSelectionId(gPokenavState->currIndex));
+            CreateConditionSparkleSprites();
+            sInfo->timer = 0;
+            sInfo->mainState++;
+        }
+        break;
+    case 4:
+        if ((++sInfo->timer) > 16)
+        {
+            PrintFirstEnhancement();
+            sInfo->mainState++;
+        }
+        break;
+    case 5:
+        if (JOY_NEW(A_BUTTON | B_BUTTON) && !TryPrintNextEnhancement())
+        {
+            TryClearPokeblock((u8)gSpecialVar_ItemId);
+            SetUsePokeblockCallback(CloseUsePokeblockMenu);
+        }
+        break;
+    }
+}
+
+static void CloseUsePokeblockMenu(void)
+{
+    switch (sInfo->mainState)
+    {
+    case 0:
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        sInfo->mainState++;
+        break;
+    case 1:
+        if (!gPaletteFade.active)
+            sInfo->mainState = 2;
+        break;
+    case 2:
+        StopConditionGraphScanlineEffect();
+        sInfo->mainState++;
+        break;
+    case 3:
+        SetMainCallback2(sInfo->exitCallback);
+        break;
+    }
+}
+
+static void AskUsePokeblock(void)
+{
+    GetMonData(&gPlayerParty[GetPartyIdFromSelectionId(gPokenavState->currIndex)], MON_DATA_NICKNAME, sInfo->stringBuffer);
+    StringGet_Nickname(sInfo->stringBuffer);
+    StringAppend(sInfo->stringBuffer, gText_GetsAPokeBlockQuestion);
+    BasicInitMenuWindow(POKENAV_MAP_NAME_WINDOW_TEMPLATE_ID);
     Menu_DrawStdWindowFrame(0, 16, 29, 19);
-    Menu_PrintText(sPokeblockListWork->stringBuffer, 1, 17);
-    ((void (*)(u8, u8))DisplayYesNoMenu)(23, 10);
+    Menu_PrintText(sInfo->stringBuffer, 1, 17);
+    DisplayYesNoMenu(23, 10);
     Menu_MoveCursor(0);
 }
 
-static s8 PokeblockList_ProcessFeedPrompt(void)
+static s8 HandleAskUsePokeblockInput(void)
 {
-    s8 retval = Menu_ProcessInputNoWrap();
-    if ((u8)(retval + 1) < 3)
+    s8 menuItem = Menu_ProcessInputNoWrap();
+    if ((u8)(menuItem + 1) < 3)
     {
         Menu_EraseScreen();
-        BasicInitMenuWindow(36);
+        BasicInitMenuWindow(POKENAV_CONDITION_WINDOW_TEMPLATE_ID);
     }
-    return retval;
+
+    return menuItem;
 }
 
-static void HandlePokeblockBufferEnhancedStat(void)
+static void PrintFirstEnhancement(void)
 {
-    BasicInitMenuWindow(37);
+    BasicInitMenuWindow(POKENAV_MAP_NAME_WINDOW_TEMPLATE_ID);
     Menu_DrawStdWindowFrame(0, 16, 29, 19);
-    for (sPokeblockListWork->unk53 = 0; sPokeblockListWork->unk53 < 5 && sPokeblockListWork->unk61[sPokeblockListWork->unk53] == 0; sPokeblockListWork->unk53++);
-    if (sPokeblockListWork->unk53 < 5)
+
+    for (sInfo->condition = 0; sInfo->condition < CONDITION_COUNT; sInfo->condition++)
     {
-        Pokeblock_BufferEnhancedStatText(sPokeblockListWork->stringBuffer, sPokeblockListWork->unk53, sPokeblockListWork->unk61[sPokeblockListWork->unk53]);
+        if (sInfo->enhancements[sInfo->condition] != 0)
+            break;
     }
+
+    if (sInfo->condition < CONDITION_COUNT)
+        BufferEnhancedText(sInfo->stringBuffer, sInfo->condition, sInfo->enhancements[sInfo->condition]);
     else
-    {
-        Pokeblock_BufferEnhancedStatText(sPokeblockListWork->stringBuffer, sPokeblockListWork->unk53, 0);
-    }
-    Pokeblock_MenuWindowTextPrint(sPokeblockListWork->stringBuffer);
+        BufferEnhancedText(sInfo->stringBuffer, sInfo->condition, 0);
+
+    PrintMenuWindowText(sInfo->stringBuffer);
 }
 
 static bool8 TryPrintNextEnhancement(void)
 {
     while (1)
     {
-        sPokeblockListWork->unk53++;
-        if (sPokeblockListWork->unk53 < 5)
+        sInfo->condition++;
+        if (sInfo->condition < CONDITION_COUNT)
         {
-            if (sPokeblockListWork->unk61[sPokeblockListWork->unk53] != 0)
+            if (sInfo->enhancements[sInfo->condition] != 0)
                 break;
         }
         else
         {
-            sPokeblockListWork->unk53 = 5;
+            sInfo->condition = CONDITION_COUNT;
             return FALSE;
         }
     }
-    Pokeblock_BufferEnhancedStatText(sPokeblockListWork->stringBuffer, sPokeblockListWork->unk53, sPokeblockListWork->unk61[sPokeblockListWork->unk53]);
-    Pokeblock_MenuWindowTextPrint(sPokeblockListWork->stringBuffer);
+
+    BufferEnhancedText(sInfo->stringBuffer, sInfo->condition, sInfo->enhancements[sInfo->condition]);
+    PrintMenuWindowText(sInfo->stringBuffer);
+
     return TRUE;
 }
 
-static void PokeblockList_ShowWontEatMessage(void)
+static void PrintWontEatAnymore(void)
 {
-    BasicInitMenuWindow(37);
+    BasicInitMenuWindow(POKENAV_MAP_NAME_WINDOW_TEMPLATE_ID);
     Menu_DrawStdWindowFrame(0, 16, 29, 19);
-    Menu_PrintText(gOtherText_WontEat, 1, 17);
+    Menu_PrintText(gText_WontEatAnymore, 1, 17);
 }
 
-static void PokeblockList_ClosePrompt(void)
+static void EraseMenuWindow(void)
 {
     Menu_EraseScreen();
-    BasicInitMenuWindow(36);
+    BasicInitMenuWindow(POKENAV_CONDITION_WINDOW_TEMPLATE_ID);
 }
 
-static void Pokeblock_MenuWindowTextPrint(const u8 *message)
+static void PrintMenuWindowText(const u8 *message)
 {
     Menu_DrawStdWindowFrame(0, 16, 29, 19);
     Menu_PrintText(message, 1, 17);
 }
 
-void Pokeblock_BufferEnhancedStatText(u8 *dest, u8 statId, s16 enhanced)
+static void BufferEnhancedText(u8 *dest, u8 condition, s16 enhancement)
 {
-    if (enhanced)
+    switch (enhancement)
     {
-        // This is a joke.
-        if (enhanced > 0)
-            enhanced = 0;
-
-        if (enhanced < 0)
-            // matches, but can also be a variety of values too
-            { u8 unk = -unk; } // see water.c for a similar behavior
-
-        StringCopy(dest, sContestStatNames[statId]);
-        StringAppend(dest, gOtherText_WasEnhanced);
-    }
-    else
-    {
-        StringCopy(dest, gOtherText_NothingChanged);
+    case 1 ... 32767: // if > 0
+        enhancement = 0;
+        // fallthrough
+    case -32768 ... -1: // if < 0
+        if (enhancement)
+            dest[(u16)enhancement] += 0; // something you can't imagine
+        StringCopy(dest, sConditionNames[condition]);
+        StringAppend(dest, gText_WasEnhanced);
+        break;
+    case 0:
+        StringCopy(dest, gText_NothingChanged);
+        break;
     }
 }
 
-static void Pokeblock_GetMonContestStats(struct Pokemon *pokemon, u8 *data)
+static void GetMonConditions(struct Pokemon *mon, u8 *data)
 {
     u16 i;
-    for (i=0; i<5; i++)
-    {
-        data[i] = GetMonData(pokemon, sContestStatsMonData[i]);
-    }
+
+    for (i = 0; i < CONDITION_COUNT; i++)
+        data[i] = GetMonData(mon, sConditionToMonData[i]);
 }
 
-static void AddPokeblockToConditions(struct Pokeblock *pokeblock, struct Pokemon *pokemon)
+static void AddPokeblockToConditions(struct Pokeblock *pokeblock, struct Pokemon *mon)
 {
     u16 i;
-    s16 cstat;
+    s16 stat;
     u8 data;
-    if (GetMonData(pokemon, MON_DATA_SHEEN) != 255)
+
+    if (GetMonData(mon, MON_DATA_SHEEN) != MAX_SHEEN)
     {
-        CalculatePokeblockEffectiveness(pokeblock, pokemon);
-        for (i=0; i<5; i++)
+        CalculatePokeblockEffectiveness(pokeblock, mon);
+        for (i = 0; i < CONDITION_COUNT; i++)
         {
-            data = GetMonData(pokemon, sContestStatsMonData[i]);
-            cstat = data + sPokeblockListWork->unk66[i];
-            if (cstat < 0)
-                cstat = 0;
-            if (cstat > 255)
-                cstat = 255;
-            data = cstat;
-            SetMonData(pokemon, sContestStatsMonData[i], &data);
+            data = GetMonData(mon, sConditionToMonData[i]);
+            stat = data +  sInfo->pokeblockStatBoosts[i];
+            if (stat < 0)
+                stat = 0;
+            if (stat > MAX_CONDITION)
+                stat = MAX_CONDITION;
+            data = stat;
+            SetMonData(mon, sConditionToMonData[i], &data);
         }
-        cstat = (u8)GetMonData(pokemon, MON_DATA_SHEEN);
-        cstat = cstat + pokeblock->feel;
-        if (cstat > 255)
-            cstat = 255;
-        data = cstat;
-        SetMonData(pokemon, MON_DATA_SHEEN, &data);
+
+        stat = (u8)(GetMonData(mon, MON_DATA_SHEEN)) + pokeblock->feel;
+        if (stat > MAX_SHEEN)
+            stat = MAX_SHEEN;
+
+        data = stat;
+        SetMonData(mon, MON_DATA_SHEEN, &data);
     }
 }
 
 static void CalculateConditionEnhancements(void)
 {
     u16 i;
-    struct Pokemon *pokemon = gPlayerParty;
-    pokemon += gPokenavScroll->unk893c[gPokenavScroll->unk87DC].partyIdx;
-    Pokeblock_GetMonContestStats(pokemon, sPokeblockListWork->unk57);
-    AddPokeblockToConditions(sPokeblockListWork->pokeblock, pokemon);
-    Pokeblock_GetMonContestStats(pokemon, sPokeblockListWork->unk5c);
-    for (i=0; i<5; i++)
-    {
-        sPokeblockListWork->unk61[i] = sPokeblockListWork->unk5c[i] - sPokeblockListWork->unk57[i];
-    }
+    struct Pokemon *mon = gPlayerParty;
+    mon += gPokenavState->monData[gPokenavState->currIndex].monId;
+
+    GetMonConditions(mon, sInfo->conditionsBeforeBlock);
+    AddPokeblockToConditions(sInfo->pokeblock, mon);
+    GetMonConditions(mon, sInfo->conditionsAfterBlock);
+    for (i = 0; i < CONDITION_COUNT; i++)
+        sInfo->enhancements[i] = sInfo->conditionsAfterBlock[i] - sInfo->conditionsBeforeBlock[i];
 }
 
-static void CalculatePokeblockEffectiveness(struct Pokeblock *pokeblock, struct Pokemon *pokemon)
+static void CalculatePokeblockEffectiveness(struct Pokeblock *pokeblock, struct Pokemon *mon)
 {
-    s8 direction;
-    s8 i;
-    s16 amount;
-    s8 boost;
-    s8 taste;
-    sPokeblockListWork->unk66[0] = pokeblock->spicy;
-    sPokeblockListWork->unk66[1] = pokeblock->sour;
-    sPokeblockListWork->unk66[2] = pokeblock->bitter;
-    sPokeblockListWork->unk66[3] = pokeblock->sweet;
-    sPokeblockListWork->unk66[4] = pokeblock->dry;
+    s8 i, direction, flavor;
+
+    sInfo->pokeblockStatBoosts[CONDITION_COOL] = pokeblock->spicy;
+    sInfo->pokeblockStatBoosts[CONDITION_TOUGH] = pokeblock->sour;
+    sInfo->pokeblockStatBoosts[CONDITION_SMART] = pokeblock->bitter;
+    sInfo->pokeblockStatBoosts[CONDITION_CUTE] = pokeblock->sweet;
+    sInfo->pokeblockStatBoosts[CONDITION_BEAUTY] = pokeblock->dry;
+
     if (gPokeblockGain > 0)
         direction = 1;
     else if (gPokeblockGain < 0)
         direction = -1;
     else
         return;
-    for (i=0; i<5; i++)
+
+    for (i = 0; i < CONDITION_COUNT; i++)
     {
-        amount = sPokeblockListWork->unk66[i];
-        boost = amount / 10;
+        s16 amount = sInfo->pokeblockStatBoosts[i];
+        s8 boost = amount / 10;
+
         if (amount % 10 >= 5) // round to the nearest
             boost++;
-        taste = GetMonFlavorRelation(pokemon, sContestStatOrder[i]);
-        if (taste == direction)
-        {
-            sPokeblockListWork->unk66[i] += boost * taste;
-        }
+
+        flavor = GetMonFlavorRelation(mon, sConditionToFlavor[i]);
+        if (flavor == direction)
+            sInfo->pokeblockStatBoosts[i] += boost * flavor;
     }
 }
 
-static bool8 PokeblockList_ShowNextEffect(void)
+static bool8 IsSheenMaxed(void)
 {
     struct Pokemon *pokemon = gPlayerParty;
-    pokemon += gPokenavScroll->unk893c[gPokenavScroll->unk87DC].partyIdx;
-    if (GetMonData(pokemon, MON_DATA_SHEEN) == 255)
+    pokemon += gPokenavState->monData[gPokenavState->currIndex].monId;
+    if (GetMonData(pokemon, MON_DATA_SHEEN) == MAX_SHEEN)
         return TRUE;
     return FALSE;
 }
 
-static u8 GetPartyIdFromSelectionId(u8 a0)
+static u8 GetPartyIdFromSelectionId(u8 selectionId)
 {
     u8 i;
-    for (i=0; i<PARTY_SIZE; i++)
+
+    for (i = 0; i < PARTY_SIZE; i++)
     {
         if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
         {
-            if (a0 == 0)
+            if (selectionId == 0)
                 return i;
-            a0--;
+            selectionId--;
         }
     }
+
     return 0;
 }
 
-static u8 GetSelectionIdFromPartyId(u8 a0)
+// Eggs are not viewable on the condition screen, so count how many are skipped over to reach the party id
+static u8 GetSelectionIdFromPartyId(u8 partyId)
 {
-    u8 ct;
-    u8 i;
-    for (i=0, ct=0; i<a0; i++)
+    u8 i, numEggs;
+    for (i = 0, numEggs = 0; i < partyId; i++)
     {
         if (GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
-        {
-            ct++;
-        }
+            numEggs++;
     }
-    return a0 - ct;
+
+    return partyId - numEggs;
 }
 
-u8 GetPartyIdFromSelectionId_(u8 a0)
+u8 GetPartyIdFromSelectionId_(u8 selectionId)
 {
-    return GetPartyIdFromSelectionId(a0);
+    return GetPartyIdFromSelectionId(selectionId);
 }
 
 static void LoadAndCreateUpDownSprites(void)
 {
-    u16 flavor;
-    u8 spriteidx;
-    LoadSpriteSheet(&gSpriteSheet_ConditionUpDown);
-    LoadSpritePalette(&gSpritePalette_ConditionUpDown);
-    sPokeblockListWork->unk54 = 0;
-    for (flavor=0; flavor<5; flavor++)
+    u16 i;
+
+    LoadSpriteSheet(&sSpriteSheet_UpDown);
+    LoadSpritePalette(&sSpritePalette_UpDown);
+    sInfo->numEnhancements = 0;
+
+    for (i = 0; i < CONDITION_COUNT; i++)
     {
-        if (sPokeblockListWork->unk61[flavor] != 0)
+        if (sInfo->enhancements[i] != 0)
         {
-            spriteidx = CreateSprite(&gUsePokeblockSpriteTemplate001, sConditionIconCoords[flavor][0], sConditionIconCoords[flavor][1], 0);
-            if (spriteidx != MAX_SPRITES)
+            u8 spriteId = CreateSprite(&sSpriteTemplate_UpDown, sUpDownCoordsOnGraph[i][0], sUpDownCoordsOnGraph[i][1], 0);
+            if (spriteId != MAX_SPRITES)
             {
-                if (sPokeblockListWork->unk61[flavor] != 0)
-                {
-                    gSprites[spriteidx].callback = SpriteCB_UpDown;
-                }
-                sPokeblockListWork->unk54++;
+                if (sInfo->enhancements[i] != 0) // Always true here
+                    gSprites[spriteId].callback = SpriteCB_UpDown;
+                sInfo->numEnhancements++;
             }
         }
     }
 }
 
+#define tTimer data[0]
+
 static void SpriteCB_UpDown(struct Sprite *sprite)
 {
-    if (sprite->data[0] <= 5)
+    if (sprite->tTimer < 6)
         sprite->y2 -= 2;
-    else if (sprite->data[0] <= 11)
+    else if (sprite->tTimer < 12)
         sprite->y2 += 2;
-    if ((++sprite->data[0]) > 60)
+
+    if (++sprite->tTimer > 60)
     {
         DestroySprite(sprite);
-        sPokeblockListWork->unk54--;
+        sInfo->numEnhancements--;
     }
 }
+
+#undef tTimer

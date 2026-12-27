@@ -1,4 +1,5 @@
 #include "global.h"
+#include "contest.h"
 #include "contest_painting.h"
 #include "data.h"
 #include "decompress.h"
@@ -13,78 +14,88 @@
 #include "string_util.h"
 #include "strings.h"
 #include "text.h"
+#include "constants/battle.h"
+#include "constants/characters.h"
+#include "constants/rgb.h"
+
+struct ContestPaintingBuffers
+{
+    u16 pixels[0x1000];
+    u16 palette[0x100];
+};
+
+struct LabelPair
+{
+    const u8 *prefix;
+    const u8 *suffix;
+};
+
+COMMON_DATA u16 (*gContestMonPixels)[][32] = NULL;
+COMMON_DATA struct ImageProcessingContext gImageProcessingContext = {0};
+COMMON_DATA u8 sCaptionBuffer[62] = {0};
+COMMON_DATA u8 sCaptionNickname[POKEMON_NAME_LENGTH + 1] = {0};
+COMMON_DATA struct ContestWinner *gContestPaintingWinner = NULL;
+COMMON_DATA u16 *gContestPaintingMonPalette = NULL;
 
 static u8 sHoldState;
 static u16 sMosaicVal;
-static u16 sFrameCounter;
-static u8 sVarsInitialized;
+static u16 sFadeCounter;
+static bool8 sVarsInitialized;
 
-u16 (*gContestMonPixels)[][32];
-struct ImageProcessingContext gImageProcessingContext;
-u8 sCaptionBuffer[76];
-u8 sCaptionNickname[POKEMON_NAME_LENGTH + 1];
-struct ContestWinner *gContestPaintingWinner;
-u16 *gContestPaintingMonPalette;
+static void ShowContestPainting(void);
+static void HoldContestPainting(void);
+static void InitContestPaintingWindow(bool8 isForArtist);
+static void InitContestPaintingBg(void);
+static void InitContestPaintingVars(bool8 reset);
+static void CreateContestPaintingPicture(u8 contestWinnerId, bool8 isForArtist);
+static void PrintContestPaintingCaption(u8 contestType, bool8 isForArtist);
+static void VBlankCB_ContestPainting(void);
+static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 (*destPixels)[MON_PIC_HEIGHT][MON_PIC_WIDTH]);
+static void CB2_HoldContestPainting(void);
 
-static const u16 gPictureFramePalettes[][16] =
+static const u16 sPictureFramePalettes[]          = INCGFX_U16("graphics/picture_frame/bg.pal", ".gbapal");
+static const u32 sPictureFrameTiles_Cool[]        = INCGFX_U32("graphics/picture_frame/cool.png", ".4bpp.rl");
+static const u32 sPictureFrameTiles_Beauty[]      = INCGFX_U32("graphics/picture_frame/beauty.png", ".4bpp.rl");
+static const u32 sPictureFrameTiles_Cute[]        = INCGFX_U32("graphics/picture_frame/cute.png", ".4bpp.rl");
+static const u32 sPictureFrameTiles_Smart[]       = INCGFX_U32("graphics/picture_frame/smart.png", ".4bpp.rl");
+static const u32 sPictureFrameTiles_Tough[]       = INCGFX_U32("graphics/picture_frame/tough.png", ".4bpp.rl");
+static const u32 sPictureFrameTiles_HallLobby[]   = INCGFX_U32("graphics/picture_frame/lobby.png", ".4bpp.rl", "-num_tiles 86");
+static const u32 sPictureFrameTilemap_Cool[]      = INCGFX_U32("graphics/picture_frame/cool_map.bin", ".rl");
+static const u32 sPictureFrameTilemap_Beauty[]    = INCGFX_U32("graphics/picture_frame/beauty_map.bin", ".rl");
+static const u32 sPictureFrameTilemap_Cute[]      = INCGFX_U32("graphics/picture_frame/cute_map.bin", ".rl");
+static const u32 sPictureFrameTilemap_Smart[]     = INCGFX_U32("graphics/picture_frame/smart_map.bin", ".rl");
+static const u32 sPictureFrameTilemap_Tough[]     = INCGFX_U32("graphics/picture_frame/tough_map.bin", ".rl");
+static const u32 sPictureFrameTilemap_HallLobby[] = INCGFX_U32("graphics/picture_frame/lobby_map.bin", ".rl");
+
+static const u8 *const sContestCategoryNames[] =
 {
-    INCBIN_U16("graphics/picture_frame/bg0.gbapal"),
-    INCBIN_U16("graphics/picture_frame/bg1.gbapal"),
-    INCBIN_U16("graphics/picture_frame/bg2.gbapal"),
-    INCBIN_U16("graphics/picture_frame/bg3.gbapal"),
-    INCBIN_U16("graphics/picture_frame/bg4.gbapal"),
-    INCBIN_U16("graphics/picture_frame/bg5.gbapal"),
-    {0},
-    {0},
-};
-const u8 emptySpace[8 * 32] = {0};
-const u8 gPictureFrameTiles_0[] = INCBIN_U8("graphics/picture_frame/frame0.4bpp.rl");
-const u8 gPictureFrameTiles_1[] = INCBIN_U8("graphics/picture_frame/frame1.4bpp.rl");
-const u8 gPictureFrameTiles_2[] = INCBIN_U8("graphics/picture_frame/frame2.4bpp.rl");
-const u8 gPictureFrameTiles_3[] = INCBIN_U8("graphics/picture_frame/frame3.4bpp.rl");
-const u8 gPictureFrameTiles_4[] = INCBIN_U8("graphics/picture_frame/frame4.4bpp.rl");
-const u8 gPictureFrameTiles_5[] = INCBIN_U8("graphics/picture_frame/frame5.4bpp.rl");
-const u8 gPictureFrameTilemap_0[] = INCBIN_U8("graphics/picture_frame/frame0_map.bin.rl");
-const u8 gPictureFrameTilemap_1[] = INCBIN_U8("graphics/picture_frame/frame1_map.bin.rl");
-const u8 gPictureFrameTilemap_2[] = INCBIN_U8("graphics/picture_frame/frame2_map.bin.rl");
-const u8 gPictureFrameTilemap_3[] = INCBIN_U8("graphics/picture_frame/frame3_map.bin.rl");
-const u8 gPictureFrameTilemap_4[] = INCBIN_U8("graphics/picture_frame/frame4_map.bin.rl");
-const u8 gPictureFrameTilemap_5[] = INCBIN_U8("graphics/picture_frame/frame5_map.bin.rl");
-
-const u8 *const sContestRankNames[] =
-{
-    OtherText_Cool,
-    OtherText_Beauty2,
-    OtherText_Cute,
-    OtherText_Smart,
-    OtherText_Tough,
+    [CONTEST_CATEGORY_COOL]   = gContestCoolness,
+    [CONTEST_CATEGORY_BEAUTY] = gContestBeauty,
+    [CONTEST_CATEGORY_CUTE]   = gContestCuteness,
+    [CONTEST_CATEGORY_SMART]  = gContestSmartness,
+    [CONTEST_CATEGORY_TOUGH]  = gContestToughness,
 };
 
-const struct LabelPair sMuseumCaptions[] =
+static const struct LabelPair sMuseumCaptions[NUM_PAINTING_CAPTIONS * CONTEST_CATEGORIES_COUNT] =
 {
-    // COOL
-    {OtherText_NonstopSuperCool, OtherText_Terminator6},
-    {OtherText_GoodLookingPoke, OtherText_Terminator7},
-    {OtherText_MarvelousGreat, OtherText_Terminator8},
-    // BEAUTY
-    {OtherText_CenturyLastVenus, OtherText_Terminator9},
-    {OtherText_Terminator10, OtherText_DazzlingSmile},
-    {OtherText_PokeCenterIdol, OtherText_Terminator11},
-    // CUTE
-    {OtherText_LovelyAndSweet, OtherText_Terminator12},
-    {OtherText_ThePretty, OtherText_WinningPortrait},
-    {OtherText_GiveUsWink, OtherText_Terminator13},
-    // SMART
-    {OtherText_SmartnessMaestro, OtherText_Terminator15},
-    {OtherText_ChosenPokeAmong, OtherText_Terminator15},
-    {OtherText_TheExcellent, OtherText_ItsMomentOfElegance},
-    // TOUGH
-    {OtherText_PowerfullyMuscular, OtherText_Terminator16},
-    {OtherText_StrongErEst, OtherText_Terminator17},
-    {OtherText_MightyTough, OtherText_Exclamation},
+    [0 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_COOL]   = {gContestPaintingCool1Prefix, gContestPaintingCool1Suffix},
+    [1 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_COOL]   = {gContestPaintingCool2Prefix, gContestPaintingCool2Suffix},
+    [2 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_COOL]   = {gContestPaintingCool3Prefix, gContestPaintingCool3Suffix},
+    [0 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_BEAUTY] = {gContestPaintingBeauty1Prefix, gContestPaintingBeauty1Suffix},
+    [1 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_BEAUTY] = {gContestPaintingBeauty2Prefix, gContestPaintingBeauty2Suffix},
+    [2 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_BEAUTY] = {gContestPaintingBeauty3Prefix, gContestPaintingBeauty3Suffix},
+    [0 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_CUTE]   = {gContestPaintingCute1Prefix, gContestPaintingCute1Suffix},
+    [1 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_CUTE]   = {gContestPaintingCute2Prefix, gContestPaintingCute2Suffix},
+    [2 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_CUTE]   = {gContestPaintingCute3Prefix, gContestPaintingCute3Suffix},
+    [0 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_SMART]  = {gContestPaintingSmart1Prefix, gContestPaintingSmartSharedSuffix},
+    [1 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_SMART]  = {gContestPaintingSmart2Prefix, gContestPaintingSmartSharedSuffix},
+    [2 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_SMART]  = {gContestPaintingSmart3Prefix, gContestPaintingSmart3Suffix},
+    [0 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_TOUGH]  = {gContestPaintingTough1Prefix, gContestPaintingTough1Suffix},
+    [1 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_TOUGH]  = {gContestPaintingTough2Prefix, gContestPaintingTough2Suffix},
+    [2 + NUM_PAINTING_CAPTIONS * CONTEST_CATEGORY_TOUGH]  = {gContestPaintingTough3Prefix, gContestPaintingTough3Suffix},
 };
 
-const struct OamData sContestPaintingMonOamData =
+static const struct OamData sContestPaintingMonOamData =
 {
     .y = 0,
     .affineMode = ST_OAM_AFFINE_OFF,
@@ -101,28 +112,17 @@ const struct OamData sContestPaintingMonOamData =
     .affineParam = 0,
 };
 
-const u16 sBgPalette[] = {RGB_BLACK, RGB_BLACK};
+static const u16 sBgPalette[] = {RGB_BLACK, RGB_BLACK};
 
-static void ShowContestPainting();
-static void CB2_HoldContestPainting(void);
-static void HoldContestPainting(void);
-static void InitContestPaintingWindow(bool8 isForArtist);
-static void PrintContestPaintingCaption(u8 contestType, bool8 isForArtist);
-static void InitContestPaintingBg(void);
-static void InitContestPaintingVars(bool8 reset);
-static void VBlankCB_ContestPainting(void);
-static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 *destPixels);
-static void CreateContestPaintingPicture(u8 contestWinnerId, bool8 isForArtist);
-
-void SetContestWinnerForPainting(u32 contestWinnerId)
+void SetContestWinnerForPainting(int contestWinnerId)
 {
-    // probably fakematching
-    struct ContestWinner *curWinner = &eCurContestWinner;
-    u8 *saveIdx = (u8*)&eCurContestWinnerSaveIdx;
-    u8 *isForArtist = (u8*)&eCurContestWinnerIsForArtist;
+    // Possibly a fakematch. Assigning to gCurContestWinner directly as in Emerald changes the generated code.
+    struct ContestWinner *curWinner = &gCurContestWinner;
+    u8 *saveIdx = &gCurContestWinnerSaveIdx;
+    u8 *isForArtist = &gCurContestWinnerIsForArtist;
     *curWinner = gSaveBlock1.contestWinners[contestWinnerId - 1];
-	*saveIdx = contestWinnerId - 1;
-	*isForArtist = FALSE;
+    *saveIdx = contestWinnerId - 1;
+    *isForArtist = FALSE;
 }
 
 void CB2_ContestPainting(void)
@@ -137,34 +137,32 @@ static void ShowContestPainting(void)
     case 0:
         ScanlineEffect_Stop();
         SetVBlankCallback(NULL);
-        gContestPaintingWinner = &eCurContestWinner;
+        gContestPaintingWinner = &gCurContestWinner;
         InitContestPaintingVars(TRUE);
         InitContestPaintingBg();
         gMain.state++;
         break;
     case 1:
-    {
         ResetPaletteFade();
-        DmaFill32Large(3, 0, (void *)(VRAM + 0x0), 0x18000, 0x1000);
+        DmaClearLarge32(3, (void *)VRAM, VRAM_SIZE, 0x1000);
         ResetSpriteData();
         gMain.state++;
         break;
-    }
     case 2:
         SeedRng(gMain.vblankCounter1);
         InitKeys();
-        InitContestPaintingWindow(eCurContestWinnerIsForArtist);
+        InitContestPaintingWindow(gCurContestWinnerIsForArtist);
         gMain.state++;
         break;
     case 3:
-        CreateContestPaintingPicture(eCurContestWinnerSaveIdx, eCurContestWinnerIsForArtist);
+        CreateContestPaintingPicture(gCurContestWinnerSaveIdx, gCurContestWinnerIsForArtist);
         gMain.state++;
         break;
     case 4:
-        PrintContestPaintingCaption(eCurContestWinnerSaveIdx, eCurContestWinnerIsForArtist);
-        LoadPalette(sBgPalette, 0, 1 * 2);
-        DmaClear32(3, PLTT, 0x400);
-        BeginFastPaletteFade(2);
+        PrintContestPaintingCaption(gCurContestWinnerSaveIdx, gCurContestWinnerIsForArtist);
+        LoadPalette(sBgPalette, BG_PLTT_ID(0), PLTT_SIZEOF(1));
+        DmaClear32(3, PLTT, PLTT_SIZE);
+        BeginFastPaletteFade(FAST_FADE_IN_FROM_BLACK);
         SetVBlankCallback(VBlankCB_ContestPainting);
         sHoldState = 0;
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
@@ -191,63 +189,65 @@ static void HoldContestPainting(void)
     case 0:
         if (!gPaletteFade.active)
             sHoldState = 1;
-        if (sVarsInitialized&& sFrameCounter != 0)
-            sFrameCounter--;
+        if (sVarsInitialized && sFadeCounter)
+            sFadeCounter--;
         break;
     case 1:
-        if (JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
+        if ((JOY_NEW(A_BUTTON)) || (JOY_NEW(B_BUTTON)))
         {
             sHoldState++;
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB_BLACK);
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         }
-        if (sVarsInitialized != 0)
-            sFrameCounter = 0;
+
+        if (sVarsInitialized)
+            sFadeCounter = 0;
         break;
     case 2:
         if (!gPaletteFade.active)
             SetMainCallback2(CB2_QuitContestPainting);
-        if (sVarsInitialized && sFrameCounter < 30)
-            sFrameCounter++;
+        if (sVarsInitialized && sFadeCounter < 30)
+            sFadeCounter++;
         break;
     }
 }
 
-static void InitContestPaintingWindow(u8 isForArtist)
+static void InitContestPaintingWindow(bool8 isForArtist)
 {
     InitMenuWindow(43);
     Text_LoadWindowTemplate(43);
 }
 
-static void PrintContestPaintingCaption(u8 contestType, u8 isForArtist)
+static void PrintContestPaintingCaption(u8 contestType, bool8 isForArtist)
 {
     u8 i;
-    u8 type;
+    u8 category;
 
+    // Artist's painting has no caption
     if (isForArtist == TRUE)
         return;
 
-    for (i = 0; i < 0x3E; i++)
-        sCaptionBuffer[i] |= 0xFF;
-    for (i = 0; i < 0xB; i++)
-        sCaptionNickname[i] |= 0xFF;
+    for (i = 0; i < ARRAY_COUNT(sCaptionBuffer); i++)
+        sCaptionBuffer[i] |= EOS;
+    for (i = 0; i < ARRAY_COUNT(sCaptionNickname); i++)
+        sCaptionNickname[i] |= EOS;
 
-    type = gContestPaintingWinner->contestCategory;
-    if (contestType < 8)
+    category = gContestPaintingWinner->contestCategory;
+    if (contestType < MUSEUM_CONTEST_WINNERS_START)
     {
-        StringCopy(sCaptionBuffer, sContestRankNames[type]);
-        StringAppend(sCaptionBuffer, gContestText_ContestWinner);
+        StringCopy(sCaptionBuffer, sContestCategoryNames[category]);
+        StringAppend(sCaptionBuffer, gContestPaintingWinnerTitle);
         StringAppend(sCaptionBuffer, gContestPaintingWinner->trainerName);
-        StringAppend(sCaptionBuffer, gOtherText_Unknown1);
-        StringCopy10(sCaptionNickname, gContestPaintingWinner->nickname);
+        StringAppend(sCaptionBuffer, gContestPaintingTrainerSeparator);
+        StringCopy_Nickname(sCaptionNickname, gContestPaintingWinner->monName);
         StringAppend(sCaptionBuffer, sCaptionNickname);
         Menu_PrintText(sCaptionBuffer, 7, 14);
     }
     else
     {
-        StringCopy(sCaptionBuffer, sMuseumCaptions[type].prefix);
-        StringCopy10(sCaptionNickname, gContestPaintingWinner->nickname);
+        StringCopy(sCaptionBuffer, sMuseumCaptions[category].prefix);
+        StringCopy_Nickname(sCaptionNickname, gContestPaintingWinner->monName);
         StringAppend(sCaptionBuffer, sCaptionNickname);
-        StringAppend(sCaptionBuffer, sMuseumCaptions[type].suffix);
+        StringAppend(sCaptionBuffer, sMuseumCaptions[category].suffix);
         Menu_PrintText(sCaptionBuffer, 5, 14);
     }
 }
@@ -267,156 +267,134 @@ static void InitContestPaintingVars(bool8 reset)
 {
     if (reset == FALSE)
     {
+        // Never reached
         sVarsInitialized = FALSE;
         sMosaicVal = 0;
-        sFrameCounter = 0;
+        sFadeCounter = 0;
     }
     else
     {
         sVarsInitialized = TRUE;
         sMosaicVal = 15;
-        sFrameCounter = 30;
+        sFadeCounter = 30;
     }
 }
 
-static void ContestPaintingMosaic(void)
+static void UpdateContestPaintingMosaicEffect(void)
 {
-    if (sVarsInitialized == FALSE)
+    if (!sVarsInitialized)
     {
         REG_MOSAIC = 0;
-        return;
     }
-
-    REG_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(10) | BGCNT_MOSAIC | BGCNT_16COLOR | BGCNT_TXT256x256;
-    sMosaicVal = sFrameCounter / 2;
-
-    REG_MOSAIC = (sMosaicVal << 12) | (sMosaicVal << 8) | (sMosaicVal << 4) | (sMosaicVal << 0);
+    else
+    {
+        REG_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(10) | BGCNT_MOSAIC | BGCNT_16COLOR | BGCNT_TXT256x256;
+        sMosaicVal = sFadeCounter / 2;
+        REG_MOSAIC = (sMosaicVal << 12) | (sMosaicVal << 8) | (sMosaicVal << 4) | (sMosaicVal << 0);
+    }
 }
 
 static void VBlankCB_ContestPainting(void)
 {
-    ContestPaintingMosaic();
+    UpdateContestPaintingMosaicEffect();
     LoadOam();
     ProcessSpriteCopyRequests();
     TransferPlttBuffer();
 }
 
-static void InitContestMonPixels(u16 species, u8 arg1)
+static void InitContestMonPixels(u16 species, bool8 backPic)
 {
-    const void *pal;
-
-    pal = GetMonSpritePalFromOtIdPersonality(species, gContestPaintingWinner->otId, gContestPaintingWinner->personality);
+    const void *pal = GetMonSpritePalFromSpeciesAndPersonality(species, gContestPaintingWinner->trainerId, gContestPaintingWinner->personality);
     LZDecompressVram(pal, gContestPaintingMonPalette);
-
-    if (arg1 == 0)
+    if (!backPic)
     {
         HandleLoadSpecialPokePic(
             &gMonFrontPicTable[species],
-            gMonFrontPicCoords[species].coords,
+            gMonFrontPicCoords[species].size,
             gMonFrontPicCoords[species].y_offset,
-            (void *)EWRAM,
-            gMonSpriteGfx_Sprite_ptr[1],
+            (void *)EWRAM_START,
+            gMonSpriteGfxPtrs[B_POSITION_OPPONENT_LEFT],
             species,
-            (u32)gContestPaintingWinner->personality
-        );
-        _InitContestMonPixels((u8*)gMonSpriteGfx_Sprite_ptr[1], (u16*)gContestPaintingMonPalette, (u16*)gContestMonPixels);
+            gContestPaintingWinner->personality);
+        _InitContestMonPixels(gMonSpriteGfxPtrs[B_POSITION_OPPONENT_LEFT], gContestPaintingMonPalette, (void *)gContestMonPixels);
     }
     else
     {
         HandleLoadSpecialPokePic(
             &gMonBackPicTable[species],
-            gMonBackPicCoords[species].coords,
+            gMonBackPicCoords[species].size,
             gMonBackPicCoords[species].y_offset,
-            (void *)EWRAM,
-            gMonSpriteGfx_Sprite_ptr[0],
+            (void *)EWRAM_START,
+            gMonSpriteGfxPtrs[B_POSITION_PLAYER_LEFT],
             species,
-            (u32)gContestPaintingWinner->personality
-        );
-        _InitContestMonPixels((u8*)gMonSpriteGfx_Sprite_ptr[0], (u16*)gContestPaintingMonPalette, (u16*)gContestMonPixels);
+            gContestPaintingWinner->personality);
+        _InitContestMonPixels(gMonSpriteGfxPtrs[B_POSITION_PLAYER_LEFT], gContestPaintingMonPalette, (void *)gContestMonPixels);
     }
 }
 
-static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 *destPixels)
+static void _InitContestMonPixels(u8 *spriteGfx, u16 *palette, u16 (*destPixels)[MON_PIC_HEIGHT][MON_PIC_WIDTH])
 {
     u16 tileY, tileX, pixelY, pixelX;
+    u8 colorIndex;
 
-    /*
-        Raw arithmetics are required to match this function.
-        At least it's the first known way to match it. The extreme
-        sensitivity of this match and Game Freak proving to not have
-        been a fan of C's advanced array features, preferring to
-        calculate dimensions manually (as seen in other functions),
-        tell that it may have been this way in the original code.
-    */
-    for (tileY = 0; tileY < 8; tileY++)
+    for (tileY = 0; tileY < MON_PIC_HEIGHT / TILE_HEIGHT; tileY++)
     {
-        for (tileX = 0; tileX < 8; tileX++)
+        for (tileX = 0; tileX < MON_PIC_WIDTH / TILE_WIDTH; tileX++)
         {
-            for (pixelY = 0; pixelY < 8; pixelY++)
+            for (pixelY = 0; pixelY < TILE_HEIGHT; pixelY++)
             {
-                for (pixelX = 0; pixelX < 8; pixelX++)
+                for (pixelX = 0; pixelX < TILE_WIDTH; pixelX++)
                 {
-                    u8 colorIndex = spriteGfx[(((tileY * 8) + tileX) * 32) + (pixelY << 2) + (pixelX >> 1)];
-                    /*
-                        The shifts have to be there to match r0 and r2's order in one instruction:
-                                add     r5, r2, r0
-                        This also makes agbcc's expression order parsing even more super sensitive
-                        and obscene when it comes to parentheses affecting regalloc regardless if
-                        unnecessary, requiring tileX must be placed in the front to match, or else
-                        regalloc breaks again and does this a few instructions above:
-                                add     r0, r3, r7 <- regswap
-                    */
+                    colorIndex = spriteGfx[(((tileY * (MON_PIC_WIDTH / TILE_WIDTH)) + tileX) * TILE_SIZE_4BPP) + (pixelY << 2) + (pixelX >> 1)];
 
                     if (pixelX & 1)
-                        colorIndex /= 16;
+                        colorIndex >>= 4;
                     else
-                        colorIndex %= 16;
+                        colorIndex &= 0xF;
 
-                    // Same order as above needs to be written here, or else this happens:
-                    //         add     r0, r7, r1 <- regswap
-                    if (colorIndex == 0)
-                        *(u16 *)(destPixels + (((tileY * 8) + pixelY) << 6) + ((tileX * 8) + pixelX)) = 0x8000;
+                    if (colorIndex == 0) // transparent pixel
+                        (*destPixels)[tileY * TILE_HEIGHT + pixelY][tileX * TILE_WIDTH + pixelX] = RGB_ALPHA;
                     else
-                        *(u16 *)(destPixels + (((tileY * 8) + pixelY) << 6) + ((tileX * 8) + pixelX)) =
-                            palette[colorIndex];
+                        (*destPixels)[tileY * TILE_HEIGHT + pixelY][tileX * TILE_WIDTH + pixelX] = palette[colorIndex];
                 }
             }
         }
     }
 }
 
-static void LoadContestPaintingFrame(u8 contestWinnerId, u8 isForArtist)
+#define VRAM_PICTURE_DATA(x, y) (((u16 *)(BG_SCREEN_ADDR(12)))[(y) * 32 + (x)])
+
+static void LoadContestPaintingFrame(u8 contestWinnerId, bool8 isForArtist)
 {
     u8 x, y;
 
-    LoadPalette(gPictureFramePalettes, 0, sizeof(gPictureFramePalettes));
+    LoadPalette(sPictureFramePalettes, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
     if (isForArtist == TRUE)
     {
-        switch (gContestPaintingWinner->contestCategory / 3)
+        // Load Artist's frame
+        switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
         {
-        case CONTEST_COOL:
-            RLUnCompVram(gPictureFrameTiles_0, (void *)VRAM);
-            RLUnCompWram(gPictureFrameTilemap_0, gContestMonPixels);
+        case CONTEST_CATEGORY_COOL:
+            RLUnCompVram(sPictureFrameTiles_Cool, (void *)VRAM);
+            RLUnCompWram(sPictureFrameTilemap_Cool, gContestMonPixels);
             break;
-        case CONTEST_BEAUTY:
-            RLUnCompVram(gPictureFrameTiles_1, (void *)VRAM);
-            RLUnCompWram(gPictureFrameTilemap_1, gContestMonPixels);
+        case CONTEST_CATEGORY_BEAUTY:
+            RLUnCompVram(sPictureFrameTiles_Beauty, (void *)VRAM);
+            RLUnCompWram(sPictureFrameTilemap_Beauty, gContestMonPixels);
             break;
-        case CONTEST_CUTE:
-            RLUnCompVram(gPictureFrameTiles_2, (void *)VRAM);
-            RLUnCompWram(gPictureFrameTilemap_2, gContestMonPixels);
+        case CONTEST_CATEGORY_CUTE:
+            RLUnCompVram(sPictureFrameTiles_Cute, (void *)VRAM);
+            RLUnCompWram(sPictureFrameTilemap_Cute, gContestMonPixels);
             break;
-        case CONTEST_SMART:
-            RLUnCompVram(gPictureFrameTiles_3, (void *)VRAM);
-            RLUnCompWram(gPictureFrameTilemap_3, gContestMonPixels);
+        case CONTEST_CATEGORY_SMART:
+            RLUnCompVram(sPictureFrameTiles_Smart, (void *)VRAM);
+            RLUnCompWram(sPictureFrameTilemap_Smart, gContestMonPixels);
             break;
-        case CONTEST_TOUGH:
-            RLUnCompVram(gPictureFrameTiles_4, (void *)VRAM);
-            RLUnCompWram(gPictureFrameTilemap_4, gContestMonPixels);
+        case CONTEST_CATEGORY_TOUGH:
+            RLUnCompVram(sPictureFrameTiles_Tough, (void *)VRAM);
+            RLUnCompWram(sPictureFrameTilemap_Tough, gContestMonPixels);
             break;
         }
-
-#define VRAM_PICTURE_DATA(x, y) (((u16 *)(VRAM + 0x6000))[(y) * 32 + (x)])
 
         // Set the background
         for (y = 0; y < 20; y++)
@@ -435,41 +413,43 @@ static void LoadContestPaintingFrame(u8 contestWinnerId, u8 isForArtist)
         // Re-set the entire top row to the first top frame part
         for (x = 0; x < 16; x++)
             VRAM_PICTURE_DATA(x + 7, 2) = (*gContestMonPixels)[2][7];
-
-#undef VRAM_PICTURE_DATA
     }
-    else if (contestWinnerId < 8)
+    else if (contestWinnerId < MUSEUM_CONTEST_WINNERS_START)
     {
-        RLUnCompVram(gPictureFrameTiles_5, (void *)VRAM);
-        RLUnCompVram(gPictureFrameTilemap_5, (void *)(VRAM + 0x6000));
+        // Load Contest Hall lobby frame
+        RLUnCompVram(sPictureFrameTiles_HallLobby, (void *)VRAM);
+        RLUnCompVram(sPictureFrameTilemap_HallLobby, (void *)(BG_SCREEN_ADDR(12)));
     }
     else
     {
-        switch (gContestPaintingWinner->contestCategory / 3)
+        // Load Museum frame
+        switch (gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS)
         {
-        case CONTEST_COOL:
-            RLUnCompVram(gPictureFrameTiles_0, (void *)VRAM);
-            RLUnCompVram(gPictureFrameTilemap_0, (void *)(VRAM + 0x6000));
+        case CONTEST_CATEGORY_COOL:
+            RLUnCompVram(sPictureFrameTiles_Cool, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTilemap_Cool, (void *)(BG_SCREEN_ADDR(12)));
             break;
-        case CONTEST_BEAUTY:
-            RLUnCompVram(gPictureFrameTiles_1, (void *)VRAM);
-            RLUnCompVram(gPictureFrameTilemap_1, (void *)(VRAM + 0x6000));
+        case CONTEST_CATEGORY_BEAUTY:
+            RLUnCompVram(sPictureFrameTiles_Beauty, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTilemap_Beauty, (void *)(BG_SCREEN_ADDR(12)));
             break;
-        case CONTEST_CUTE:
-            RLUnCompVram(gPictureFrameTiles_2, (void *)VRAM);
-            RLUnCompVram(gPictureFrameTilemap_2, (void *)(VRAM + 0x6000));
+        case CONTEST_CATEGORY_CUTE:
+            RLUnCompVram(sPictureFrameTiles_Cute, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTilemap_Cute, (void *)(BG_SCREEN_ADDR(12)));
             break;
-        case CONTEST_SMART:
-            RLUnCompVram(gPictureFrameTiles_3, (void *)VRAM);
-            RLUnCompVram(gPictureFrameTilemap_3, (void *)(VRAM + 0x6000));
+        case CONTEST_CATEGORY_SMART:
+            RLUnCompVram(sPictureFrameTiles_Smart, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTilemap_Smart, (void *)(BG_SCREEN_ADDR(12)));
             break;
-        case CONTEST_TOUGH:
-            RLUnCompVram(gPictureFrameTiles_4, (void *)VRAM);
-            RLUnCompVram(gPictureFrameTilemap_4, (void *)(VRAM + 0x6000));
+        case CONTEST_CATEGORY_TOUGH:
+            RLUnCompVram(sPictureFrameTiles_Tough, (void *)VRAM);
+            RLUnCompVram(sPictureFrameTilemap_Tough, (void *)(BG_SCREEN_ADDR(12)));
             break;
         }
     }
 }
+
+#undef VRAM_PICTURE_DATA
 
 static void InitPaintingMonOamData(u8 contestWinnerId)
 {
@@ -481,37 +461,37 @@ static void InitPaintingMonOamData(u8 contestWinnerId)
         gMain.oamBuffer[0].x = 88;
         gMain.oamBuffer[0].y = 24;
     }
-    else // duplicated code branch
+    else
     {
-        gMain.oamBuffer[0].x = 88;
+        gMain.oamBuffer[0].x = 88; // Duplicated code
         gMain.oamBuffer[0].y = 24;
     }
 }
 
 static u8 GetImageEffectForContestWinner(u8 contestWinnerId)
 {
-    u8 contestType;
+    u8 contestCategory;
 
-    if (contestWinnerId < 8)
-        contestType = gContestPaintingWinner->contestCategory;
+    if (contestWinnerId < MUSEUM_CONTEST_WINNERS_START)
+        contestCategory = gContestPaintingWinner->contestCategory;
     else
-        contestType = gContestPaintingWinner->contestCategory / 3;
+        contestCategory = gContestPaintingWinner->contestCategory / NUM_PAINTING_CAPTIONS;
 
-    switch (contestType)
+    switch (contestCategory)
     {
-    case CONTEST_COOL:
-        return CONTESTRESULT_COOL;
-    case CONTEST_BEAUTY:
-        return CONTESTRESULT_BEAUTY;
-    case CONTEST_CUTE:
-        return CONTESTRESULT_CUTE;
-    case CONTEST_SMART:
-        return CONTESTRESULT_SMART;
-    case CONTEST_TOUGH:
-        return CONTESTRESULT_TOUGH;
+    case CONTEST_CATEGORY_COOL:
+        return IMAGE_EFFECT_OUTLINE_COLORED;
+    case CONTEST_CATEGORY_BEAUTY:
+        return IMAGE_EFFECT_SHIMMER;
+    case CONTEST_CATEGORY_CUTE:
+        return IMAGE_EFFECT_POINTILLISM;
+    case CONTEST_CATEGORY_SMART:
+        return IMAGE_EFFECT_CHARCOAL;
+    case CONTEST_CATEGORY_TOUGH:
+        return IMAGE_EFFECT_GRAYSCALE_LIGHT;
     }
 
-    return contestType;
+    return contestCategory;
 }
 
 static void AllocPaintingResources(void)
@@ -528,20 +508,20 @@ static void DoContestPaintingImageProcessing(u8 imageEffect)
     gImageProcessingContext.personality = gContestPaintingWinner->personality % 256;
     gImageProcessingContext.columnStart = 0;
     gImageProcessingContext.rowStart = 0;
-    gImageProcessingContext.columnEnd = 64;
-    gImageProcessingContext.rowEnd = 64;
-    gImageProcessingContext.canvasWidth = 64;
-    gImageProcessingContext.canvasHeight = 64;
+    gImageProcessingContext.columnEnd = MON_PIC_WIDTH;
+    gImageProcessingContext.rowEnd = MON_PIC_HEIGHT;
+    gImageProcessingContext.canvasWidth = MON_PIC_WIDTH;
+    gImageProcessingContext.canvasHeight = MON_PIC_HEIGHT;
 
     switch (imageEffect)
     {
-    case CONTESTRESULT_SMART:
-    case CONTESTRESULT_TOUGH:
+    case IMAGE_EFFECT_CHARCOAL:
+    case IMAGE_EFFECT_GRAYSCALE_LIGHT:
         gImageProcessingContext.quantizeEffect = QUANTIZE_EFFECT_GRAYSCALE;
         break;
-    case CONTESTRESULT_COOL:
-    case CONTESTRESULT_BEAUTY:
-    case CONTESTRESULT_CUTE:
+    case IMAGE_EFFECT_OUTLINE_COLORED:
+    case IMAGE_EFFECT_SHIMMER:
+    case IMAGE_EFFECT_POINTILLISM:
     default:
         gImageProcessingContext.quantizeEffect = QUANTIZE_EFFECT_STANDARD_LIMITED_COLORS;
         break;
@@ -554,15 +534,15 @@ static void DoContestPaintingImageProcessing(u8 imageEffect)
     ApplyImageProcessingEffects(&gImageProcessingContext);
     ApplyImageProcessingQuantization(&gImageProcessingContext);
     ConvertImageProcessingToGBA(&gImageProcessingContext);
-
-    LoadPalette(gContestPaintingMonPalette, 256, 256 * 2);
+    LoadPalette(gContestPaintingMonPalette, OBJ_PLTT_ID(0), PLTT_SIZE_8BPP);
 }
 
-static void CreateContestPaintingPicture(u8 contestWinnerId, u8 isForArtist)
+static void CreateContestPaintingPicture(u8 contestWinnerId, bool8 isForArtist)
 {
     AllocPaintingResources();
-    InitContestMonPixels(gContestPaintingWinner->species, 0);
+    InitContestMonPixels(gContestPaintingWinner->species, FALSE);
     DoContestPaintingImageProcessing(GetImageEffectForContestWinner(contestWinnerId));
     InitPaintingMonOamData(contestWinnerId);
     LoadContestPaintingFrame(contestWinnerId, isForArtist);
 }
+

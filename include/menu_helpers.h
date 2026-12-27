@@ -3,19 +3,20 @@
 
 #include "task.h"
 
+void PrintStringWithPalette(const u8 *str, u8 paletteNum, u8 left, u8 top);
+void PrintNumberWithPalette(s32 value, u8 paletteNum, u8 n, u8 mode, u8 left, u8 top);
+
+#define MENU_L_PRESSED 1
+#define MENU_R_PRESSED 2
+
+#define MENU_PAL_NO_CHANGE 0xFF
+
+#define SCROLL_INDICATOR_PAL_TAG 6
+
 struct YesNoFuncTable
 {
-    void (*yesFunc)(u8);
-    void (*noFunc)(u8);
-};
-
-// SetVerticalScrollIndicators enums
-enum
-{
-    TOP_ARROW,
-    BOTTOM_ARROW,
-    LEFT_ARROW, // Bag arrows
-    RIGHT_ARROW
+    TaskFunc yesFunc;
+    TaskFunc noFunc;
 };
 
 enum
@@ -24,32 +25,36 @@ enum
     INVISIBLE
 };
 
-void ClearBGTilemapBuffers(void);
-void DisplayItemMessageOnField(u8, const u8 *, TaskFunc, u16);
-void DoYesNoFuncWithChoice(u8, const struct YesNoFuncTable *);
-void PrintStringWithPalette(const u8 *, u8, u8, u8);
-void PrintNumberWithPalette(s32, u8, u8, u8, u8, u8);
-u8 MenuHelpers_GetLRKeysPressed(void);
-u8 MenuHelpers_GetLRKeysRepeated(void);
-bool8 MenuHelpers_CanHoldItem(u16);
-bool8 MenuHelpers_CanUseMailInLink(u16);
-bool8 MenuHelpers_IsLinkActive(void);
-void MenuHelpers_ResetVideo(void);
-void ClearVideoCallbacks(void);
-void ClearVerticalScrollIndicatorPalettes(void);
-void MenuHelpers_InitSpriteIds(u8 *, u8);
-void CreateScrollIndicatorSprite(u8, u8 *, s16, s16);
-void DestroyScrollIndicatorSprite(u8 *);
-void DestroyScrollIndicatorSprites(u8 *, u8);
-void CreateVerticalScrollIndicators(u8, u16, u16);
-void SetVerticalScrollIndicators(u8, bool8);
-void DestroyVerticalScrollIndicator(u8);
-void LoadScrollIndicatorPalette(void);
-void BuyMenuFreeMemory(void);
-void StopVerticalScrollIndicators(u8);
-void StartVerticalScrollIndicators(u8);
-void PauseVerticalScrollIndicator(u8);
-void SetVerticalScrollIndicatorPriority(u8, u8);
-void PrintTriangleCursorWithPalette(u8, u8, u8);
+enum
+{
+    DECOR_MARKER_SECRET_BASE = 4,
+    DECOR_MARKER_PLAYER_ROOM
+};
 
-#endif // GUARD_MENU_HELPERS_H
+void ClearBGTilemapBuffers(void);
+void ResetVramOamAndBgCntRegs(void);
+void SetVBlankHBlankCallbacksToNull(void);
+void DoYesNoFuncWithChoice(u8 taskId, const struct YesNoFuncTable *data);
+bool8 AdjustQuantityAccordingToDPadInput(u8 taskId, u16 max);
+u8 GetLRKeysPressed(void);
+u8 GetLRKeysPressedAndHeld(void);
+bool8 IsHoldingItemAllowed(u16 itemId);
+bool8 IsWritingMailAllowed(u16 itemId);
+bool8 MenuHelpers_IsLinkActive(void);
+void ResetScrollIndicatorState(void);
+void InitDecorationMarkerSpriteIds(u8 *spriteIds, u8 count);
+void CreateDecorationMarkerSprite(u8 marker, u8 *spriteId, s16 x, s16 y);
+void DestroyDecorationMarkerSprite(u8 *spriteId);
+void DestroyDecorationMarkerSprites(u8 *spriteIds, u8 count);
+void CreateScrollIndicatorArrow(u8 id, u16 x, u16 y);
+void SetScrollIndicatorArrowInvisibility(u8 id, bool8 invisible);
+void DestroyScrollIndicatorArrow(u8 id);
+void LoadScrollIndicatorPalette(void);
+void FreeScrollIndicatorPalette(void);
+void StopScrollIndicatorArrow(u8 id);
+void StartScrollIndicatorArrow(u8 id);
+void PauseScrollIndicatorArrow(u8 id);
+void SetScrollIndicatorArrowPriority(u8 id, u8 priority);
+void PrintTriangleCursorWithPalette(u8 left, u8 top, u8 paletteNum);
+
+#endif //GUARD_MENU_HELPERS_H

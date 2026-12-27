@@ -1,40 +1,23 @@
 #include "global.h"
 #include "diploma.h"
-#include "main.h"
-#include "menu.h"
 #include "palette.h"
-#include "pokedex.h"
-#include "overworld.h"
-#include "sprite.h"
-#include "strings.h"
-#include "string_util.h"
-#include "task.h"
-#include "text.h"
+#include "main.h"
 #include "scanline_effect.h"
+#include "task.h"
+#include "sprite.h"
+#include "string_util.h"
+#include "strings.h"
+#include "text.h"
+#include "overworld.h"
+#include "menu.h"
+#include "pokedex.h"
+#include "constants/rgb.h"
 
-static void VBlankCB(void);
 static void MainCB2(void);
 static void Task_DiplomaFadeIn(u8);
 static void Task_DiplomaWaitForKeyPress(u8);
 static void Task_DiplomaFadeOut(u8);
 static void DisplayDiplomaText(void);
-
-static const u16 gDiplomaPalettes[][16] =
-{
-    INCBIN_U16("graphics/misc/diploma_national.gbapal"),
-    INCBIN_U16("graphics/misc/diploma_hoenn.gbapal"),
-};
-
-static const u8 gDiplomaTilemap[] = INCBIN_U8("graphics/misc/diploma_map.bin.lz");
-static const u8 gDiplomaTiles[] = INCBIN_U8("graphics/misc/diploma.4bpp.lz");
-
-extern const u8 sDiplomaPlayerLabel[];
-extern const u8 sDiplomaHonorificLabel[];
-extern const u8 sDiplomaHoennDex[];
-extern const u8 sDiplomaNationalDex[];
-extern const u8 sDiplomaDexDescription[];
-extern const u8 sDiplomaCertification[];
-extern const u8 sDiplomaPlayerNameStyle[];
 
 static void VBlankCB(void)
 {
@@ -43,13 +26,22 @@ static void VBlankCB(void)
     TransferPlttBuffer();
 }
 
+static const u16 sDiplomaPalettes[][16] =
+{
+    INCGFX_U16("graphics/diploma/national.pal", ".gbapal"),
+    INCGFX_U16("graphics/diploma/hoenn.pal", ".gbapal"),
+};
+
+static const u32 sDiplomaTilemap[] = INCGFX_U32("graphics/diploma/tilemap.bin", ".lz");
+static const u32 sDiplomaTiles[] = INCGFX_U32("graphics/diploma/tiles.png", ".4bpp.lz");
+
 void CB2_ShowDiploma(void)
 {
     u32 savedIme;
 
     SetVBlankCallback(NULL);
 
-    REG_DISPCNT = 0;
+    REG_DISPCNT = DISPCNT_MODE_0;
     REG_BG3CNT = 0;
     REG_BG2CNT = 0;
     REG_BG1CNT = 0;
@@ -67,19 +59,19 @@ void CB2_ShowDiploma(void)
     DmaFill32(3, 0, OAM, OAM_SIZE);
     DmaFill16(3, 0, PLTT, PLTT_SIZE);
 
-    LZ77UnCompVram(gDiplomaTiles, (void *)VRAM);
-    LZ77UnCompVram(gDiplomaTilemap, (void *)(VRAM + 0x3000));
+    LZ77UnCompVram(sDiplomaTiles, (void *)VRAM);
+    LZ77UnCompVram(sDiplomaTilemap, BG_SCREEN_ADDR(6));
 
     ScanlineEffect_Stop();
     ResetTasks();
     ResetSpriteData();
     ResetPaletteFade();
     FreeAllSpritePalettes();
-    LoadPalette(gDiplomaPalettes, 0, 64);
+    LoadPalette(sDiplomaPalettes, BG_PLTT_ID(0), sizeof(sDiplomaPalettes));
     Text_LoadWindowTemplate(0);
     InitMenuWindow(6);
     DisplayDiplomaText();
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
 
     savedIme = REG_IME;
     REG_IME = 0;
@@ -117,7 +109,7 @@ static void Task_DiplomaWaitForKeyPress(u8 taskId)
 {
     if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         gTasks[taskId].func = Task_DiplomaFadeOut;
     }
 }
@@ -131,6 +123,19 @@ static void Task_DiplomaFadeOut(u8 taskId)
     }
 }
 
+static const u8 sDiplomaPlayerLabel[] = _("{HIGHLIGHT TRANSPARENT}プレイヤー");
+static const u8 sDiplomaHonorificLabel[] = _("{HIGHLIGHT TRANSPARENT}さま");
+static const u8 sDiplomaHoennDex[] = _("{HIGHLIGHT TRANSPARENT}ホウエン");
+static const u8 sDiplomaNationalDex[] = _("{HIGHLIGHT TRANSPARENT}ぜんこく");
+static const u8 sDiplomaDexDescription[] =
+    _("{HIGHLIGHT TRANSPARENT}　　　　　ポケモンずかんを\n"
+      "みごと　かんせい　させた\n"
+      "いだいなこうせきを　たたえ\n"
+      "ここに　しょうめい　します");
+static const u8 sDiplomaCertification[] = _("{COLOR RED}{HIGHLIGHT TRANSPARENT}ゲームフリーク");
+static const u8 sDiplomaPlayerNameStyle[] = _("{COLOR RED}{HIGHLIGHT TRANSPARENT}");
+static const u8 sDiplomaTrailingSpaces[] = __("　　");
+
 static void DisplayDiplomaText(void)
 {
     u8 playerName[12];
@@ -138,14 +143,14 @@ static void DisplayDiplomaText(void)
 
     Menu_PrintText(sDiplomaPlayerLabel, 8, 2);
     StringCopy(playerName, sDiplomaPlayerNameStyle);
-    for (i = 0; i < 5; i++)
+    for (i = 0; i < PLAYER_NAME_DISP_LENGTH; i++)
         playerName[i + 6] = gSaveBlock2.playerName[i];
     playerName[i + 6] = EOS;
     Menu_PrintText(playerName, 14, 2);
     Menu_PrintText(sDiplomaHonorificLabel, 19, 2);
 
     Menu_PrintText(sDiplomaDexDescription, 8, 6);
-    if (CompletedNationalPokedex())
+    if (HasAllMons())
     {
         REG_BG3HOFS = DISPLAY_WIDTH + 16;
         Menu_PrintText(sDiplomaNationalDex, 8, 6);
@@ -157,16 +162,3 @@ static void DisplayDiplomaText(void)
     }
     Menu_PrintText(sDiplomaCertification, 14, 16);
 }
-
-const u8 sDiplomaPlayerLabel[] = _("{HIGHLIGHT TRANSPARENT}プレイヤー");
-const u8 sDiplomaHonorificLabel[] = _("{HIGHLIGHT TRANSPARENT}さま");
-const u8 sDiplomaHoennDex[] = _("{HIGHLIGHT TRANSPARENT}ホウエン");
-const u8 sDiplomaNationalDex[] = _("{HIGHLIGHT TRANSPARENT}ぜんこく");
-const u8 sDiplomaDexDescription[] =
-    _("{HIGHLIGHT TRANSPARENT}　　　　　ポケモンずかんを\n"
-      "みごと　かんせい　させた\n"
-      "いだいなこうせきを　たたえ\n"
-      "ここに　しょうめい　します");
-const u8 sDiplomaCertification[] = _("{COLOR RED}{HIGHLIGHT TRANSPARENT}ゲームフリーク");
-const u8 sDiplomaPlayerNameStyle[] = _("{COLOR RED}{HIGHLIGHT TRANSPARENT}");
-const u8 sDiplomaTrailingSpaces[] = __("　　");

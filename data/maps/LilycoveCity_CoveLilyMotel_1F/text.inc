@@ -1,4 +1,4 @@
-LilycoveCity_CoveLilyMotel_1F_Text_GuestsDoubledByMascot::
+LilycoveCity_CoveLilyMotel_1F_Text_GuestsDoubledByMascot:
 	.string "ほほう　ポケモンの　みりょくで\n"
 	.string "おきゃくさまが　ばいぞう　したって！？\p"
 	.string "そうかあ　うちも　かわいい　ポケモンを\n"
@@ -9,15 +9,15 @@ LilycoveCity_CoveLilyMotel_1F_Text_GuestsDoubledByMascot::
 LilycoveCity_CoveLilyMotel_1F_Text_NoGuestsWithEvilTeam::
 	.string "あ　ごめん　ごめん！\n"
 	.string "テレビに　むちゅう　だったもんで！\p"
-	.string "{ATTACKING_TRAINER}だん　とかいう　れんちゅうが\n"
+	.string "{EVIL_TEAM}だん　とかいう　れんちゅうが\n"
 	.string "まちに　やってきた　おかげで\l"
 	.string "かんこうきゃくも　さっぱり　なんだよね$"
 
-LilycoveCity_CoveLilyMotel_1F_Text_CantSeeTheTV::
+LilycoveCity_CoveLilyMotel_1F_Text_CantSeeTheTV:
 	.string "あー　ちょっと　じゃま　しないで！\n"
 	.string "テレビが　みえない　じゃないか！$"
 
-LilycoveCity_CoveLilyMotel_1F_Text_MonFoundLostItem::
+LilycoveCity_CoveLilyMotel_1F_Text_MonFoundLostItem:
 	.string "なんと！　なくした　どうぐを\n"
 	.string "ポケモンが　ひろって　きたって！？\p"
 	.string "そうかあ　うちも　そんな　\n"
@@ -28,14 +28,14 @@ LilycoveCity_CoveLilyMotel_1F_Text_MonFoundLostItem::
 LilycoveCity_CoveLilyMotel_1F_Text_HeardEvilTeamHideoutBusted::
 	.string "あ　ごめん　ごめん！\n"
 	.string "テレビに　むちゅう　だったもんで！\p"
-	.string "そういえば　だれかが　{ATTACKING_TRAINER}だんの\n"
+	.string "そういえば　だれかが　{EVIL_TEAM}だんの\n"
 	.string "アジトを　かいめつ　させた　らしいね！\p"
 	.string "おかげで　さっき　だんたいさん　からの\n"
 	.string "しゅくはく　よやくが　はいったよ！\p"
 	.string "たしか‥‥　ゲームなんとか　っていう\n"
 	.string "かいしゃ　だったかな‥‥$"
 
-LilycoveCity_CoveLilyMotel_1F_Text_HouseSittingMonCaughtBurglar::
+LilycoveCity_CoveLilyMotel_1F_Text_HouseSittingMonCaughtBurglar:
 	.string "なんと！　しのびこんだ　どろぼうを\n"
 	.string "るすばんの　ポケモンが　つかまえたって！？\p"
 	.string "そうかあ　うちも　ガードマンの　かわりに\n"
@@ -43,7 +43,7 @@ LilycoveCity_CoveLilyMotel_1F_Text_HouseSittingMonCaughtBurglar::
 	.string "おきゃくさまの　あんぜんを\n"
 	.string "まもることが　できそうだなぁ‥‥$"
 
-LilycoveCity_CoveLilyMotel_1F_Text_BetterGetWorkingOnGuestsDinner::
+LilycoveCity_CoveLilyMotel_1F_Text_BetterGetWorkingOnGuestsDinner:
 	.string "あ　ごめん　ごめん！\n"
 	.string "テレビに　むちゅう　だったもんで！\p"
 	.string "そういえば　さっき\n"

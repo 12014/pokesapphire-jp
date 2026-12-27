@@ -1,17 +1,15 @@
 #include "global.h"
+#include "load_save.h"
 #include "lottery_corner.h"
 #include "event_data.h"
+#include "pokemon.h"
 #include "constants/items.h"
 #include "random.h"
 #include "constants/species.h"
 #include "string_util.h"
 #include "text.h"
+#include "pokemon_storage_system.h"
 
-extern u16 gSpecialVar_Result;
-extern u16 gSpecialVar_0x8004;
-extern struct PokemonStorage gPokemonStorage;
-extern u16 gSpecialVar_0x8005;
-extern u16 gSpecialVar_0x8006;
 static EWRAM_DATA u16 sWinNumberDigit = 0;
 static EWRAM_DATA u16 sOtIdDigit = 0;
 
@@ -30,7 +28,7 @@ void ResetLotteryCorner(void)
     u16 rand = Random();
 
     SetLotteryNumber((Random() << 16) | rand);
-    VarSet(VAR_LOTTERY_PRIZE, 0);
+    VarSet(VAR_POKELOT_PRIZE_ITEM, ITEM_NONE);
 }
 
 void SetRandomLotteryNumber(u16 i)
@@ -38,7 +36,7 @@ void SetRandomLotteryNumber(u16 i)
     u32 var = Random();
 
     while (--i != 0xFFFF)
-        var = var * 1103515245 + 12345;
+        var = ISO_RANDOMIZE2(var);
 
     SetLotteryNumber(var);
 }
@@ -59,44 +57,40 @@ void PickLotteryCornerTicket(void)
     gSpecialVar_0x8004 = 0;
     slot = 0;
     box = 0;
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < PARTY_SIZE; i++)
     {
-        struct Pokemon *pkmn = &gPlayerParty[i];
+        struct Pokemon *mon = &gPlayerParty[i];
 
-        // UB: Too few arguments for function GetMonData
-        if (GetMonData(pkmn, MON_DATA_SPECIES) != SPECIES_NONE)
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE)
         {
             // do not calculate ticket values for eggs.
-            if (!GetMonData(pkmn, MON_DATA_IS_EGG))
+            if (!GetMonData(mon, MON_DATA_IS_EGG))
             {
-                u32 otId = GetMonData(pkmn, MON_DATA_OT_ID);
+                u32 otId = GetMonData(mon, MON_DATA_OT_ID);
                 u8 numMatchingDigits = GetMatchingDigits(gSpecialVar_Result, otId);
 
                 if (numMatchingDigits > gSpecialVar_0x8004 && numMatchingDigits > 1)
                 {
                     gSpecialVar_0x8004 = numMatchingDigits - 1;
-                    box = 14;
+                    box = TOTAL_BOXES_COUNT;
                     slot = i;
                 }
             }
         }
-        else // pokemon are always arranged from populated spots first to unpopulated, so the moment a NONE species is found, that's the end of the list.
+        else // Pokémon are always arranged from populated spots first to unpopulated, so the moment a NONE species is found, that's the end of the list.
+        {
             break;
+        }
     }
 
-    // player has 14 boxes.
-    for (i = 0; i < 14; i++)
+    for (i = 0; i < TOTAL_BOXES_COUNT; i++)
     {
-        // player has 30 slots per box.
-        for (j = 0; j < 30; j++)
+        for (j = 0; j < IN_BOX_COUNT; j++)
         {
-            struct BoxPokemon *pkmn = &gPokemonStorage.boxes[i][j];
-
-            // UB: Too few arguments for function GetMonData
-            if (GetBoxMonData(pkmn, MON_DATA_SPECIES) != SPECIES_NONE &&
-            !GetBoxMonData(pkmn, MON_DATA_IS_EGG))
+            if (GetBoxMonData(&gPokemonStorage.boxes[i][j], MON_DATA_SPECIES) != SPECIES_NONE &&
+            !GetBoxMonData(&gPokemonStorage.boxes[i][j], MON_DATA_IS_EGG))
             {
-                u32 otId = GetBoxMonData(pkmn, MON_DATA_OT_ID);
+                u32 otId = GetBoxMonData(&gPokemonStorage.boxes[i][j], MON_DATA_OT_ID);
                 u8 numMatchingDigits = GetMatchingDigits(gSpecialVar_Result, otId);
 
                 if (numMatchingDigits > gSpecialVar_0x8004 && numMatchingDigits > 1)
@@ -113,7 +107,7 @@ void PickLotteryCornerTicket(void)
     {
         gSpecialVar_0x8005 = sLotteryPrizes[gSpecialVar_0x8004 - 1];
 
-        if (box == 14)
+        if (box == TOTAL_BOXES_COUNT)
         {
             gSpecialVar_0x8006 = 0;
             GetMonData(&gPlayerParty[slot], MON_DATA_NICKNAME, gStringVar1);
@@ -123,7 +117,7 @@ void PickLotteryCornerTicket(void)
             gSpecialVar_0x8006 = 1;
             GetBoxMonData(&gPokemonStorage.boxes[box][slot], MON_DATA_NICKNAME, gStringVar1);
         }
-        StringGetEnd10(gStringVar1);
+        StringGet_Nickname(gStringVar1);
     }
 }
 
@@ -144,12 +138,15 @@ static u8 GetMatchingDigits(u16 winNumber, u16 otId)
             matchingDigits++;
         }
         else
+        {
             break;
+        }
     }
     return matchingDigits;
 }
 
-// lottery numbers go from 0 to 99999, not 65535 (0xFFFF). interestingly enough, the function that calls GetLotteryNumber shifts to u16, so it cant be anything above 65535 anyway.
+// The draw is stored as a 32-bit value, but RetrieveLotteryNumber keeps only
+// the low 16 bits, so the five-digit ticket number cannot exceed 65535.
 void SetLotteryNumber(u32 lotteryNum)
 {
     u16 high = lotteryNum >> 16;
@@ -167,8 +164,9 @@ u32 GetLotteryNumber(void)
     return (high << 16) | low;
 }
 
-// interestingly, this may have been the original lottery number set function, but GF tried to change it to 32-bit later but didnt finish changing all calls as one GetLotteryNumber still shifts to u16.
-void SetLotteryNumber16_Unused(u16 lotteryNum)
+// The international Ruby debug build's Taya menu uses this 16-bit setter.
+// Was it the original setter before the lottery number was stored in two variables?
+void SetLotteryNumber16(u16 lotteryNum)
 {
     SetLotteryNumber(lotteryNum);
 }

@@ -1,53 +1,36 @@
 #ifndef GUARD_BARD_MUSIC_H
 #define GUARD_BARD_MUSIC_H
 
-// Exported type declarations
+// The maximum number of BardSounds there can be for each easy chat word.
+#define MAX_BARD_SOUNDS_PER_WORD 6
 
-struct BardMusicState;
+// The number of pitch tables there are for each pitch table size (see sPitchTables).
+#define NUM_BARD_PITCH_TABLES_PER_SIZE 5
 
 struct BardSound
 {
-    /*0x00*/ u8 var00;
-    /*0x01*/ s8 var01;
-    /*0x02*/ u16 var02;
-    /*0x04*/ s16 volume;
-    /*0x06*/ u16 var06;
-};
-
-struct BardPhoneme
-{
-    /*0x00*/ u16 sound;
-    /*0x02*/ u16 length;
-    /*0x04*/ s16 pitch;
-    /*0x06*/ u16 volume;
+    u16 songId;
+    u16 length;
+    s16 pitch;
+    u16 volume;
 };
 
 struct BardSong
 {
-    /*0x00*/ u8 currWord;
-    /*0x01*/ u8 currPhoneme;
-    /*0x02*/ u8 phonemeTimer;
-    /*0x03*/ u8 state;
-    /*0x04*/ s16 var04;
-    /*0x06*/ u16 volume;
-    /*0x08*/ s16 pitch;
-    /*0x0A*/ s16 voiceInflection;
-    /*0x0C*/ u16 lyrics[6];
-    /*0x18*/ struct BardPhoneme phonemes[6];
+    u8 lyricsIndex;
+    u8 soundIndex;
+    u8 timer;
+    u8 state;
+    s16 length; // Length of the sound for the word currently being sung (i.e. the sum of 'length' in all the current word's phonemes).
+    u16 volume;
+    s16 pitch;
+    s16 voiceInflection;
+    u16 lyrics[NUM_BARD_SONG_WORDS];
+    struct BardSound sounds[MAX_BARD_SOUNDS_PER_WORD];
 };
-
-// Exported RAM declarations
-
-// Exported ROM declarations
-
-void BardMusic_StartSong(struct BardMusicState *song, u16 songIndex, u16 part);
-void BardMusic_SelectNote(struct BardMusicState *song, u8 note);
-void BardMusic_UpdateSong(struct BardMusicState *song);
-const struct BardSound *GetWordSounds(u16 group, u16 word);
-s32 GetWordPhonemes(struct BardSong *dest, const struct BardSound *src, u16 word);
 
 void InitMusicPlayerWork(s16 *taskData, u16 phraseLength, u16 pitchTableIndex);
 void PlayMusicPlayerEntry(s16 *taskData, u8 charCode);
 void UpdateMusicPlayerPitch(s16 *taskData);
 
-#endif // GUARD_BARD_MUSIC_H
+#endif //GUARD_BARD_MUSIC_H

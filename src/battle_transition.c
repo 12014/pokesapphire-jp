@@ -1,599 +1,613 @@
 #include "global.h"
 #include "battle_transition.h"
-#include "main.h"
-#include "overworld.h"
-#include "task.h"
-#include "palette.h"
-#include "trig.h"
+#include "event_object_movement.h"
+#include "ewram.h"
+#include "field_camera.h"
 #include "field_effect.h"
 #include "field_weather.h"
+#include "main.h"
+#include "overworld.h"
+#include "palette.h"
 #include "random.h"
-#include "sprite.h"
-#include "sound.h"
-#include "field_camera.h"
-#include "ewram.h"
 #include "scanline_effect.h"
-#include "constants/songs.h"
+#include "sound.h"
+#include "sprite.h"
+#include "task.h"
+#include "trig.h"
 #include "constants/field_effects.h"
+#include "constants/songs.h"
 #include "constants/trainers.h"
+#include "constants/rgb.h"
 
-const u16 sFieldEffectPal_Pokeball[] __attribute__((section(".rodata.sFieldEffectPal_Pokeball"))) =
-    INCBIN_U16("graphics/battle_transitions/battle_transition.gbapal");
+#define PALTAG_UNUSED_MUGSHOT 0x100A
 
-const struct SpritePalette gSpritePalette_Pokeball __attribute__((section(".rodata.gSpritePalette_Pokeball"))) = {
-    sFieldEffectPal_Pokeball, 0x100A
-};
-extern const u8 sUnusedBrendan_Gfx[];
-extern const u8 sUnusedLass_Gfx[];
-static void SpriteCB_MugshotTrainerPic(struct Sprite *);
+#define B_TRANS_DMA_FLAGS (1 | ((DMA_SRC_INC | DMA_DEST_FIXED | DMA_REPEAT | DMA_16BIT | DMA_START_HBLANK | DMA_ENABLE) << 16))
 
-static const struct OamData sOam_UnusedBrendanLass __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    .y = 0,
-    .affineMode = ST_OAM_AFFINE_OFF,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .mosaic = FALSE,
-    .bpp = ST_OAM_4BPP,
-    .shape = ST_OAM_SQUARE,
-    .x = 0,
-    .matrixNum = 0,
-    .size = ST_OAM_SIZE_3,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
+// Used by each transition task to determine which of its functions to call
+#define tState          data[0]
 
-static const struct SpriteFrameImage sImageTable_UnusedBrendan[] __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    { sUnusedBrendan_Gfx, 0x800 },
-};
+// Below are data defines for InitBlackWipe and UpdateBlackWipe, for the TransitionData data array.
+// These will be re-used by any transitions that use these functions.
+#define tWipeStartX data[0]
+#define tWipeStartY data[1]
+#define tWipeCurrX  data[2]
+#define tWipeCurrY  data[3]
+#define tWipeEndX   data[4]
+#define tWipeEndY   data[5]
+#define tWipeXMove  data[6]
+#define tWipeYMove  data[7]
+#define tWipeXDist  data[8]
+#define tWipeYDist  data[9]
+#define tWipeTemp   data[10]
 
-static const struct SpriteFrameImage sImageTable_UnusedLass[] __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    { sUnusedLass_Gfx, 0x800 },
-};
-
-static const union AnimCmd sSpriteAnim_UnusedBrendanLass[] __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd *const sSpriteAnimTable_UnusedBrendanLass[] __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    sSpriteAnim_UnusedBrendanLass,
-};
-
-static const struct SpriteTemplate sSpriteTemplate_UnusedBrendan __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 0x100A,
-    .oam = &sOam_UnusedBrendanLass,
-    .anims = sSpriteAnimTable_UnusedBrendanLass,
-    .images = sImageTable_UnusedBrendan,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_MugshotTrainerPic,
-};
-
-static const struct SpriteTemplate sSpriteTemplate_UnusedLass __attribute__((section(".rodata.scattered_gap_117"))) =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 0x100A,
-    .oam = &sOam_UnusedBrendanLass,
-    .anims = sSpriteAnimTable_UnusedBrendanLass,
-    .images = sImageTable_UnusedLass,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_MugshotTrainerPic,
-};
-
-void ScanlineEffect_Clear(void);
-
-extern const struct OamData gFieldOamData_32x32;
+#define SET_TILE(ptr, posY, posX, tile) \
+{                                       \
+    u32 index = (posY) * 32 + posX;     \
+    ptr[index] = tile | (0xF0 << 8);    \
+}
 
 struct TransitionData
 {
-    vs8 VBlank_DMA;
+    vu8 VBlank_DMA;
     u16 WININ;
     u16 WINOUT;
-    u16 field_6;
+    u16 WIN0H;
     u16 WIN0V;
-    u16 field_A;
-    u16 field_C;
+    u16 unused1;
+    u16 unused2;
     u16 BLDCNT;
     u16 BLDALPHA;
     u16 BLDY;
-    s16 field_14;
-    s16 field_16;
-    s16 field_18;
-    s16 field_1A;
-    s16 field_1C;
-    s16 field_1E; // unused
-    s16 field_20;
-    s16 field_22; // unused
+    s16 cameraX;
+    s16 cameraY;
+    s16 BG0HOFS_Lower;
+    s16 BG0HOFS_Upper;
+    s16 BG0VOFS; // Cleared by InitTransitionData and read by VBlankCB_Mugshots
+    s16 unused3;
+    s16 counter;
+    s16 unused4;
     s16 data[11];
 };
 
-typedef bool8 (*TransitionState)(struct Task* task);
-typedef bool8 (*TransitionSpriteCallback)(struct Sprite* sprite);
+typedef bool8 (*TransitionStateFunc)(struct Task *task);
+typedef bool8 (*TransitionSpriteCallback)(struct Sprite *sprite);
 
-// this file's functions
-static void LaunchBattleTransitionTask(u8 transitionID);
-static void Task_BattleTransitionMain(u8 taskID);
-static void Phase1Task_TransitionAll(u8 taskID);
-static void Phase2Task_Transition_Blur(u8 taskID);
-static void Phase2Task_Transition_Swirl(u8 taskID);
-static void Phase2Task_Transition_Shuffle(u8 taskID);
-static void Phase2Task_Transition_BigPokeball(u8 taskID);
-static void Phase2Task_Transition_PokeballsTrail(u8 taskID);
-static void Phase2Task_Transition_Clockwise_BlackFade(u8 taskID);
-static void Phase2Task_Transition_Ripple(u8 taskID);
-static void Phase2Task_Transition_Wave(u8 taskID);
-static void Phase2Task_Transition_Slice(u8 taskID);
-static void Phase2Task_Transition_WhiteFade(u8 taskID);
-static void Phase2Task_Transition_GridSquares(u8 taskID);
-static void Phase2Task_Transition_Shards(u8 taskID);
-static void Phase2Task_Transition_Sydney(u8 taskID);
-static void Phase2Task_Transition_Phoebe(u8 taskID);
-static void Phase2Task_Transition_Glacia(u8 taskID);
-static void Phase2Task_Transition_Drake(u8 taskID);
-static void Phase2Task_Transition_Steven(u8 taskID);
-static bool8 Transition_Phase1(struct Task* task);
-static bool8 Transition_WaitForPhase1(struct Task* task);
-static bool8 Transition_Phase2(struct Task* task);
-static bool8 Transition_WaitForPhase2(struct Task* task);
-static void VBlankCB_Phase2_Transition_Swirl(void);
-static void HBlankCB_Phase2_Transition_Swirl(void);
-static void VBlankCB_Phase2_Transition_Shuffle(void);
-static void HBlankCB_Phase2_Transition_Shuffle(void);
-static void VBlankCB0_Phase2_Transition_BigPokeball(void);
-static void VBlankCB1_Phase2_Transition_BigPokeball(void);
-static void VBlankCB_Phase2_Transition_Clockwise_BlackFade(void);
-static void VBlankCB_Phase2_Transition_Ripple(void);
-static void HBlankCB_Phase2_Transition_Ripple(void);
-static void VBlankCB_Phase2_Transition_Wave(void);
-static void VBlankCB_Phase2_Transition_Slice(void);
-static void HBlankCB_Phase2_Transition_Slice(void);
-static void VBlankCB0_Phase2_Transition_WhiteFade(void);
-static void VBlankCB1_Phase2_Transition_WhiteFade(void);
-static void HBlankCB_Phase2_Transition_WhiteFade(void);
-static void VBlankCB0_Phase2_Mugshots(void);
-static void VBlankCB1_Phase2_Mugshots(void);
-static void HBlankCB_Phase2_Mugshots(void);
-static void VBlankCB_Phase2_Transition_Shards(void);
-static bool8 Phase2_Transition_Blur_Func1(struct Task* task);
-static bool8 Phase2_Transition_Blur_Func2(struct Task* task);
-static bool8 Phase2_Transition_Blur_Func3(struct Task* task);
-static bool8 Phase2_Transition_Swirl_Func1(struct Task* task);
-static bool8 Phase2_Transition_Swirl_Func2(struct Task* task);
-static bool8 Phase2_Transition_Shuffle_Func1(struct Task* task);
-static bool8 Phase2_Transition_Shuffle_Func2(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func1(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func2(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func3(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func4(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func5(struct Task* task);
-static bool8 Phase2_Transition_BigPokeball_Func6(struct Task* task);
-static bool8 Phase2_Transition_PokeballsTrail_Func1(struct Task* task);
-static bool8 Phase2_Transition_PokeballsTrail_Func2(struct Task* task);
-static bool8 Phase2_Transition_PokeballsTrail_Func3(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func1(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func2(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func3(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func4(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func5(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func6(struct Task* task);
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func7(struct Task* task);
-static bool8 Phase2_Transition_Ripple_Func1(struct Task* task);
-static bool8 Phase2_Transition_Ripple_Func2(struct Task* task);
-static bool8 Phase2_Transition_Wave_Func1(struct Task* task);
-static bool8 Phase2_Transition_Wave_Func2(struct Task* task);
-static bool8 Phase2_Transition_Wave_Func3(struct Task* task);
-static bool8 Phase2_Transition_Slice_Func1(struct Task* task);
-static bool8 Phase2_Transition_Slice_Func2(struct Task* task);
-static bool8 Phase2_Transition_Slice_Func3(struct Task* task);
-static bool8 Phase2_Transition_WhiteFade_Func1(struct Task* task);
-static bool8 Phase2_Transition_WhiteFade_Func2(struct Task* task);
-static bool8 Phase2_Transition_WhiteFade_Func3(struct Task* task);
-static bool8 Phase2_Transition_WhiteFade_Func4(struct Task* task);
-static bool8 Phase2_Transition_WhiteFade_Func5(struct Task* task);
-static bool8 Phase2_Transition_GridSquares_Func1(struct Task* task);
-static bool8 Phase2_Transition_GridSquares_Func2(struct Task* task);
-static bool8 Phase2_Transition_GridSquares_Func3(struct Task* task);
-static bool8 Phase2_Transition_Shards_Func1(struct Task* task);
-static bool8 Phase2_Transition_Shards_Func2(struct Task* task);
-static bool8 Phase2_Transition_Shards_Func3(struct Task* task);
-static bool8 Phase2_Transition_Shards_Func4(struct Task* task);
-static bool8 Phase2_Transition_Shards_Func5(struct Task* task);
-static bool8 Phase2_Mugshot_Func1(struct Task* task);
-static bool8 Phase2_Mugshot_Func2(struct Task* task);
-static bool8 Phase2_Mugshot_Func3(struct Task* task);
-static bool8 Phase2_Mugshot_Func4(struct Task* task);
-static bool8 Phase2_Mugshot_Func5(struct Task* task);
-static bool8 Phase2_Mugshot_Func6(struct Task* task);
-static bool8 Phase2_Mugshot_Func7(struct Task* task);
-static bool8 Phase2_Mugshot_Func8(struct Task* task);
-static bool8 Phase2_Mugshot_Func9(struct Task* task);
-static bool8 Phase2_Mugshot_Func10(struct Task* task);
-static void Phase2Task_MugShotTransition(u8 taskID);
-static void Mugshots_CreateOpponentPlayerSprites(struct Task* task);
-static void SetTrainerPicSlideDirection(s16 spriteID, s16 value);
-static void IncrementTrainerPicState(s16 spriteID);
-static s16 IsTrainerPicSlideDone(s16 spriteID);
-static bool8 MugshotTrainerPic_Pause(struct Sprite* sprite);
-static bool8 MugshotTrainerPic_Init(struct Sprite* sprite);
-static bool8 IsTrainerPicPause(struct Sprite* sprite);
-static bool8 IsTransition(struct Sprite* sprite);
-static bool8 MugshotTrainerPic_SlideOffscreen(struct Sprite* sprite);
-static void CreatePhase1Task(s16 a0, s16 a1, s16 a2, s16 a3, s16 a4);
-static bool8 IsIntroTaskDone(void);
-static void Phase1_Task_RunFuncs(u8 taskID);
-static bool8 Phase1_TransitionAll_Func1(struct Task* task);
-static bool8 Phase1_TransitionAll_Func2(struct Task* task);
-static void InitTransitionData(void);
+static bool8 Transition_StartIntro(struct Task *task);
+static bool8 Transition_WaitForIntro(struct Task *task);
+static bool8 Transition_StartMain(struct Task *task);
+static bool8 Transition_WaitForMain(struct Task *task);
+static void LaunchBattleTransitionTask(u8 transitionId);
+static void Task_BattleTransition(u8 taskId);
+static void Task_Intro(u8 taskId);
+static void Task_Blur(u8 taskId);
+static void Task_Swirl(u8 taskId);
+static void Task_Shuffle(u8 taskId);
+static void Task_BigPokeball(u8 taskId);
+static void Task_PokeballsTrail(u8 taskId);
+static void Task_ClockwiseWipe(u8 taskId);
+static void Task_Ripple(u8 taskId);
+static void Task_Wave(u8 taskId);
+static void Task_Slice(u8 taskId);
+static void Task_WhiteBarsFade(u8 taskId);
+static void Task_GridSquares(u8 taskId);
+static void Task_AngledWipes(u8 taskId);
+static void Task_Sidney(u8 taskId);
+static void Task_Phoebe(u8 taskId);
+static void Task_Glacia(u8 taskId);
+static void Task_Drake(u8 taskId);
+static void Task_Champion(u8 taskId);
 static void VBlankCB_BattleTransition(void);
-static void GetBg0TilesDst(u16** a0, u16** a1);
-static void GetBg0TilemapDst(u16** a0);
+static void VBlankCB_Swirl(void);
+static void HBlankCB_Swirl(void);
+static void VBlankCB_Shuffle(void);
+static void HBlankCB_Shuffle(void);
+static void VBlankCB_PatternWeave(void);
+static void VBlankCB_CircularMask(void);
+static void VBlankCB_ClockwiseWipe(void);
+static void VBlankCB_Ripple(void);
+static void HBlankCB_Ripple(void);
+static void VBlankCB_Wave(void);
+static void VBlankCB_Slice(void);
+static void HBlankCB_Slice(void);
+static void VBlankCB_WhiteBarsFade(void);
+static void VBlankCB_WhiteBarsFade_Blend(void);
+static void HBlankCB_WhiteBarsFade(void);
+static void VBlankCB_AngledWipes(void);
+static bool8 Blur_Init(struct Task *task);
+static bool8 Blur_Main(struct Task *task);
+static bool8 Blur_End(struct Task *task);
+static bool8 Swirl_Init(struct Task *task);
+static bool8 Swirl_End(struct Task *task);
+static bool8 Shuffle_Init(struct Task *task);
+static bool8 Shuffle_End(struct Task *task);
+static bool8 BigPokeball_Init(struct Task *task);
+static bool8 BigPokeball_SetGfx(struct Task *task);
+static bool8 PatternWeave_Blend1(struct Task *task);
+static bool8 PatternWeave_Blend2(struct Task *task);
+static bool8 PatternWeave_FinishAppear(struct Task *task);
+static bool8 PatternWeave_CircularMask(struct Task *task);
+static bool8 PokeballsTrail_Init(struct Task *task);
+static bool8 PokeballsTrail_Main(struct Task *task);
+static bool8 PokeballsTrail_End(struct Task *task);
+static bool8 ClockwiseWipe_Init(struct Task *task);
+static bool8 ClockwiseWipe_TopRight(struct Task *task);
+static bool8 ClockwiseWipe_Right(struct Task *task);
+static bool8 ClockwiseWipe_Bottom(struct Task *task);
+static bool8 ClockwiseWipe_Left(struct Task *task);
+static bool8 ClockwiseWipe_TopLeft(struct Task *task);
+static bool8 ClockwiseWipe_End(struct Task *task);
+static bool8 Ripple_Init(struct Task *task);
+static bool8 Ripple_Main(struct Task *task);
+static bool8 Wave_Init(struct Task *task);
+static bool8 Wave_Main(struct Task *task);
+static bool8 Wave_End(struct Task *task);
+static bool8 Slice_Init(struct Task *task);
+static bool8 Slice_Main(struct Task *task);
+static bool8 Slice_End(struct Task *task);
+static bool8 WhiteBarsFade_Init(struct Task *task);
+static bool8 WhiteBarsFade_StartBars(struct Task *task);
+static bool8 WhiteBarsFade_WaitBars(struct Task *task);
+static bool8 WhiteBarsFade_BlendToBlack(struct Task *task);
+static bool8 WhiteBarsFade_End(struct Task *task);
+static bool8 GridSquares_Init(struct Task *task);
+static bool8 GridSquares_Main(struct Task *task);
+static bool8 GridSquares_End(struct Task *task);
+static bool8 AngledWipes_Init(struct Task *task);
+static bool8 AngledWipes_SetWipeData(struct Task *task);
+static bool8 AngledWipes_DoWipe(struct Task *task);
+static bool8 AngledWipes_TryEnd(struct Task *task);
+static bool8 AngledWipes_StartNext(struct Task *task);
+static bool8 Mugshot_Init(struct Task *task);
+static bool8 Mugshot_SetGfx(struct Task *task);
+static bool8 Mugshot_ShowBanner(struct Task *task);
+static bool8 Mugshot_StartOpponentSlide(struct Task *task);
+static bool8 Mugshot_WaitStartPlayerSlide(struct Task *task);
+static bool8 Mugshot_WaitPlayerSlide(struct Task *task);
+static bool8 Mugshot_GradualWhiteFade(struct Task *task);
+static bool8 Mugshot_InitFadeWhiteToBlack(struct Task *task);
+static bool8 Mugshot_FadeToBlack(struct Task *task);
+static bool8 Mugshot_End(struct Task *task);
+static void DoMugshotTransition(u8 taskId);
+static void Mugshots_CreateTrainerPics(struct Task *task);
+static void VBlankCB_Mugshots(void);
+static void VBlankCB_MugshotsFadeOut(void);
+static void HBlankCB_Mugshots(void);
+static void InitTransitionData(void);
 static void FadeScreenBlack(void);
-static void SetSinWave(s16* array, s16 sinAdd, s16 index, s16 indexIncrementer, s16 amplitude, s16 arrSize);
-static void SetCircularMask(u16* a0, s16 a1, s16 a2, s16 a3);
-static void HandleStateArrSize(s16* a0, s16 a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6);
-static bool8 FrontierLogoWiggle_Init(s16* a0, bool8 a1, bool8 a2);
-static void SpriteCB_WhiteBarFade(struct Sprite* sprite);
-static void SpriteCB_FldEffPokeballTrail(struct Sprite* sprite);
-static void SpriteCB_MugshotTrainerPic(struct Sprite* sprite);
+static void CreateIntroTask(s16 fadeToGrayDelay, s16 fadeFromGrayDelay, s16 numFades, s16 fadeToGrayIncrement, s16 fadeFromGrayIncrement);
+static void SetCircularMask(u16 *buffer, s16 centerX, s16 centerY, s16 radius);
+static void SetSinWave(s16 *array, s16 sinAdd, s16 index, s16 indexIncrementer, s16 amplitude, s16 arrSize);
+static void GetBg0TilemapDst(u16 **tileset);
+static void InitBlackWipe(s16 *data, s16 startX, s16 startY, s16 endX, s16 endY, s16 xMove, s16 yMove);
+static bool8 UpdateBlackWipe(s16 *data, bool8 xExact, bool8 yExact);
+static void SetTrainerPicSlideDirection(s16 spriteId, s16 dirId);
+static void IncrementTrainerPicState(s16 spriteId);
+static s16 IsTrainerPicSlideDone(s16 spriteId);
+static bool8 TransitionIntro_FadeToGray(struct Task *task);
+static bool8 TransitionIntro_FadeFromGray(struct Task *task);
+static bool8 IsIntroTaskDone(void);
+static void SpriteCB_FldEffPokeballTrail(struct Sprite *sprite);
+static void SpriteCB_MugshotTrainerPic(struct Sprite *sprite);
+static void SpriteCB_WhiteBarFade(struct Sprite *sprite);
+static bool8 MugshotTrainerPic_Pause(struct Sprite *sprite);
+static bool8 MugshotTrainerPic_Init(struct Sprite *sprite);
+static bool8 MugshotTrainerPic_Slide(struct Sprite *sprite);
+static bool8 MugshotTrainerPic_SlideSlow(struct Sprite *sprite);
+static bool8 MugshotTrainerPic_SlideOffscreen(struct Sprite *sprite);
 
-// const data
+static const u32 sBigPokeball_Tileset[] = INCGFX_U32("graphics/battle_transitions/big_pokeball.png", ".4bpp");
+static const u32 sPokeballTrail_Tileset[] = INCGFX_U32("graphics/battle_transitions/pokeball_trail.png", ".4bpp");
+static const u8 sPokeball_Gfx[] = INCGFX_U8("graphics/battle_transitions/pokeball.png", ".4bpp");
+static const u32 sEliteFour_Tileset[] = INCGFX_U32("graphics/battle_transitions/elite_four_bg.png", ".4bpp");
+static const u8 sUnusedBrendan_Gfx[] = INCGFX_U8("graphics/battle_transitions/unused_brendan.png", ".4bpp");
+static const u8 sUnusedLass_Gfx[] = INCGFX_U8("graphics/battle_transitions/unused_lass.png", ".4bpp");
+static const u32 sShrinkingBoxTileset[] = INCGFX_U32("graphics/battle_transitions/shrinking_box.png", ".4bpp");
 
-static const u32 sBigPokeball_Tileset[] __attribute__((section(".rodata.sBigPokeball_Tileset"))) =
-    INCBIN_U32("graphics/battle_transitions/big_pokeball.4bpp");
-static const u32 sPokeballTrail_Tileset[] __attribute__((section(".rodata.sPokeballTrail_Tileset"))) =
-    INCBIN_U32("graphics/battle_transitions/pokeball_trail.4bpp");
-static const u8 sPokeball_Gfx[] __attribute__((section(".rodata.sPokeball_Gfx"))) =
-    INCBIN_U8("graphics/battle_transitions/pokeball.4bpp");
-static const u32 sEliteFour_Tileset[] __attribute__((section(".rodata.sEliteFour_Tileset"))) =
-    INCBIN_U32("graphics/battle_transitions/elite_four_bg.4bpp");
-const u8 sUnusedBrendan_Gfx[] __attribute__((section(".rodata.sUnusedBrendan_Gfx"))) =
-    INCBIN_U8("graphics/battle_transitions/unused_brendan.4bpp");
-const u8 sUnusedLass_Gfx[] __attribute__((section(".rodata.sUnusedLass_Gfx"))) =
-    INCBIN_U8("graphics/battle_transitions/unused_lass.4bpp");
-static const u32 sShrinkingBoxTileset[] __attribute__((section(".rodata.sShrinkingBoxTileset"))) =
-    INCBIN_U32("graphics/battle_transitions/shrinking_box.4bpp");
-const u8 *const sBattleTransitionEwramBuffer __attribute__((section(".rodata.ui_scene_gap_0030"))) =
-    &gSharedMem[0xC000];
+static struct TransitionData *const sTransitionData = &TRANSITION_STRUCT;
 
-static const TaskFunc sPhase1_Tasks[TRANSITIONS_NO] __attribute__((section(".rodata.sPhase1_Tasks"))) =
+// All battle transitions use the same intro
+static const TaskFunc sTasks_Intro[B_TRANSITION_COUNT] =
 {
-    [0 ... TRANSITIONS_NO - 1] = &Phase1Task_TransitionAll
+    [0 ... B_TRANSITION_COUNT - 1] = &Task_Intro
 };
 
-static const TaskFunc sPhase2_Tasks[TRANSITIONS_NO] __attribute__((section(".rodata.sPhase2_Tasks"))) =
+// After the intro each transition has a unique main task.
+// This task will call the functions that do the transition effects.
+static const TaskFunc sTasks_Main[B_TRANSITION_COUNT] =
 {
-    Phase2Task_Transition_Blur,                        // 0
-    Phase2Task_Transition_Swirl,                       // 1
-    Phase2Task_Transition_Shuffle,                     // 2
-    Phase2Task_Transition_BigPokeball,                 // 3
-    Phase2Task_Transition_PokeballsTrail,              // 4
-    Phase2Task_Transition_Clockwise_BlackFade,         // 5
-    Phase2Task_Transition_Ripple,                      // 6
-    Phase2Task_Transition_Wave,                        // 7
-    Phase2Task_Transition_Slice,                       // 8
-    Phase2Task_Transition_WhiteFade,                   // 9
-    Phase2Task_Transition_GridSquares,                 // 10
-    Phase2Task_Transition_Shards,                      // 11
-    Phase2Task_Transition_Sydney,                      // 12
-    Phase2Task_Transition_Phoebe,                      // 13
-    Phase2Task_Transition_Glacia,                      // 14
-    Phase2Task_Transition_Drake,                       // 15
-    Phase2Task_Transition_Steven,                      // 16
+    [B_TRANSITION_BLUR] = Task_Blur,
+    [B_TRANSITION_SWIRL] = Task_Swirl,
+    [B_TRANSITION_SHUFFLE] = Task_Shuffle,
+    [B_TRANSITION_BIG_POKEBALL] = Task_BigPokeball,
+    [B_TRANSITION_POKEBALLS_TRAIL] = Task_PokeballsTrail,
+    [B_TRANSITION_CLOCKWISE_WIPE] = Task_ClockwiseWipe,
+    [B_TRANSITION_RIPPLE] = Task_Ripple,
+    [B_TRANSITION_WAVE] = Task_Wave,
+    [B_TRANSITION_SLICE] = Task_Slice,
+    [B_TRANSITION_WHITE_BARS_FADE] = Task_WhiteBarsFade,
+    [B_TRANSITION_GRID_SQUARES] = Task_GridSquares,
+    [B_TRANSITION_ANGLED_WIPES] = Task_AngledWipes,
+    [B_TRANSITION_SIDNEY] = Task_Sidney,
+    [B_TRANSITION_PHOEBE] = Task_Phoebe,
+    [B_TRANSITION_GLACIA] = Task_Glacia,
+    [B_TRANSITION_DRAKE] = Task_Drake,
+    [B_TRANSITION_CHAMPION] = Task_Champion,
 };
 
-static const TransitionState sMainTransitionPhases[] __attribute__((section(".rodata.sMainTransitionPhases"))) =
+static const TransitionStateFunc sTaskHandlers[] =
 {
-    &Transition_Phase1,
-    &Transition_WaitForPhase1,
-    &Transition_Phase2,
-    &Transition_WaitForPhase2
+    &Transition_StartIntro,
+    &Transition_WaitForIntro,
+    &Transition_StartMain,
+    &Transition_WaitForMain
 };
 
-static const TransitionState sPhase2_Transition_Blur_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Blur_Funcs"))) =
+static const TransitionStateFunc sBlur_Funcs[] =
 {
-    Phase2_Transition_Blur_Func1,
-    Phase2_Transition_Blur_Func2,
-    Phase2_Transition_Blur_Func3
+    Blur_Init,
+    Blur_Main,
+    Blur_End
 };
 
-static const TransitionState sPhase2_Transition_Swirl_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Swirl_Funcs"))) =
+static const TransitionStateFunc sSwirl_Funcs[] =
 {
-    Phase2_Transition_Swirl_Func1,
-    Phase2_Transition_Swirl_Func2,
+    Swirl_Init,
+    Swirl_End,
 };
 
-static const TransitionState sPhase2_Transition_Shuffle_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Shuffle_Funcs"))) =
+static const TransitionStateFunc sShuffle_Funcs[] =
 {
-    Phase2_Transition_Shuffle_Func1,
-    Phase2_Transition_Shuffle_Func2,
+    Shuffle_Init,
+    Shuffle_End,
 };
 
-static const TransitionState sPhase2_Transition_BigPokeball_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_BigPokeball_Funcs"))) =
+static const TransitionStateFunc sBigPokeball_Funcs[] =
 {
-    Phase2_Transition_BigPokeball_Func1,
-    Phase2_Transition_BigPokeball_Func2,
-    Phase2_Transition_BigPokeball_Func3,
-    Phase2_Transition_BigPokeball_Func4,
-    Phase2_Transition_BigPokeball_Func5,
-    Phase2_Transition_BigPokeball_Func6
+    BigPokeball_Init,
+    BigPokeball_SetGfx,
+    PatternWeave_Blend1,
+    PatternWeave_Blend2,
+    PatternWeave_FinishAppear,
+    PatternWeave_CircularMask
 };
 
-static const TransitionState sPhase2_Transition_PokeballsTrail_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_PokeballsTrail_Funcs"))) =
+static const TransitionStateFunc sPokeballsTrail_Funcs[] =
 {
-    Phase2_Transition_PokeballsTrail_Func1,
-    Phase2_Transition_PokeballsTrail_Func2,
-    Phase2_Transition_PokeballsTrail_Func3
+    PokeballsTrail_Init,
+    PokeballsTrail_Main,
+    PokeballsTrail_End
 };
 
-static const s16 sPokeballsTrail_StartXCoords[2] __attribute__((section(".rodata.sPokeballsTrail_StartXCoords"))) = {-16, 256};
-static const s16 sPokeballsTrail_Delays[5] __attribute__((section(".rodata.sPokeballsTrail_Delays"))) = {0, 32, 64, 18, 48};
-static const s16 sPokeballsTrail_Speeds[2] __attribute__((section(".rodata.sPokeballsTrail_Speeds"))) = {8, -8};
+#define NUM_POKEBALL_TRAILS 5
+static const s16 sPokeballsTrail_StartXCoords[2] = { -16, DISPLAY_WIDTH + 16 };
+static const s16 sPokeballsTrail_Delays[NUM_POKEBALL_TRAILS] = {0, 32, 64, 18, 48};
+static const s16 sPokeballsTrail_Speeds[2] = {8, -8};
 
-static const TransitionState sPhase2_Transition_Clockwise_BlackFade_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Clockwise_BlackFade_Funcs"))) =
+static const TransitionStateFunc sClockwiseWipe_Funcs[] =
 {
-    Phase2_Transition_Clockwise_BlackFade_Func1,
-    Phase2_Transition_Clockwise_BlackFade_Func2,
-    Phase2_Transition_Clockwise_BlackFade_Func3,
-    Phase2_Transition_Clockwise_BlackFade_Func4,
-    Phase2_Transition_Clockwise_BlackFade_Func5,
-    Phase2_Transition_Clockwise_BlackFade_Func6,
-    Phase2_Transition_Clockwise_BlackFade_Func7
+    ClockwiseWipe_Init,
+    ClockwiseWipe_TopRight,
+    ClockwiseWipe_Right,
+    ClockwiseWipe_Bottom,
+    ClockwiseWipe_Left,
+    ClockwiseWipe_TopLeft,
+    ClockwiseWipe_End
 };
 
-static const TransitionState sPhase2_Transition_Ripple_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Ripple_Funcs"))) =
+static const TransitionStateFunc sRipple_Funcs[] =
 {
-    Phase2_Transition_Ripple_Func1,
-    Phase2_Transition_Ripple_Func2
+    Ripple_Init,
+    Ripple_Main
 };
 
-static const TransitionState sPhase2_Transition_Wave_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Wave_Funcs"))) =
+static const TransitionStateFunc sWave_Funcs[] =
 {
-    Phase2_Transition_Wave_Func1,
-    Phase2_Transition_Wave_Func2,
-    Phase2_Transition_Wave_Func3
+    Wave_Init,
+    Wave_Main,
+    Wave_End
 };
 
-static const TransitionState sPhase2_Mugshot_Transition_Funcs[] __attribute__((section(".rodata.sPhase2_Mugshot_Transition_Funcs"))) =
+static const TransitionStateFunc sMugshot_Funcs[] =
 {
-    Phase2_Mugshot_Func1,
-    Phase2_Mugshot_Func2,
-    Phase2_Mugshot_Func3,
-    Phase2_Mugshot_Func4,
-    Phase2_Mugshot_Func5,
-    Phase2_Mugshot_Func6,
-    Phase2_Mugshot_Func7,
-    Phase2_Mugshot_Func8,
-    Phase2_Mugshot_Func9,
-    Phase2_Mugshot_Func10
+    Mugshot_Init,
+    Mugshot_SetGfx,
+    Mugshot_ShowBanner,
+    Mugshot_StartOpponentSlide,
+    Mugshot_WaitStartPlayerSlide,
+    Mugshot_WaitPlayerSlide,
+    Mugshot_GradualWhiteFade,
+    Mugshot_InitFadeWhiteToBlack,
+    Mugshot_FadeToBlack,
+    Mugshot_End
 };
 
-static const u8 sMugshotsTrainerPicIDsTable[MUGSHOTS_NO] __attribute__((section(".rodata.sMugshotsTrainerPicIDsTable"))) = {TRAINER_PIC_SIDNEY, TRAINER_PIC_PHOEBE, TRAINER_PIC_GLACIA, TRAINER_PIC_DRAKE, TRAINER_PIC_STEVEN};
-static const s16 sMugshotsOpponentRotationScales[MUGSHOTS_NO][2] __attribute__((section(".rodata.sMugshotsOpponentRotationScales"))) =
+static const u8 sMugshotsTrainerPicIDsTable[MUGSHOTS_COUNT] =
 {
-    {0x200, 0x200},
-    {0x200, 0x200},
-    {0x1B0, 0x1B0},
-    {0x1A0, 0x1A0},
-    {0x188, 0x188},
+    [MUGSHOT_SIDNEY]   = TRAINER_PIC_ELITE_FOUR_SIDNEY,
+    [MUGSHOT_PHOEBE]   = TRAINER_PIC_ELITE_FOUR_PHOEBE,
+    [MUGSHOT_GLACIA]   = TRAINER_PIC_ELITE_FOUR_GLACIA,
+    [MUGSHOT_DRAKE]    = TRAINER_PIC_ELITE_FOUR_DRAKE,
+    [MUGSHOT_CHAMPION] = TRAINER_PIC_STEVEN,
 };
-static const s16 sMugshotsOpponentCoords[MUGSHOTS_NO][2] __attribute__((section(".rodata.sMugshotsOpponentCoords"))) =
+static const s16 sMugshotsOpponentRotationScales[MUGSHOTS_COUNT][2] =
 {
-    {0,     0},
-    {0,     0},
-    {-4,    4},
-    {0,     5},
-    {0,     7},
+    [MUGSHOT_SIDNEY] =   {0x200, 0x200},
+    [MUGSHOT_PHOEBE] =   {0x200, 0x200},
+    [MUGSHOT_GLACIA] =   {0x1B0, 0x1B0},
+    [MUGSHOT_DRAKE] =    {0x1A0, 0x1A0},
+    [MUGSHOT_CHAMPION] = {0x188, 0x188},
+};
+static const s16 sMugshotsOpponentCoords[MUGSHOTS_COUNT][2] =
+{
+    [MUGSHOT_SIDNEY] =   { 0,  0},
+    [MUGSHOT_PHOEBE] =   { 0,  0},
+    [MUGSHOT_GLACIA] =   {-4,  4},
+    [MUGSHOT_DRAKE] =    { 0,  5},
+    [MUGSHOT_CHAMPION] = { 0,  7},
 };
 
-static const TransitionSpriteCallback sMugshotTrainerPicFuncs[] __attribute__((section(".rodata.sMugshotTrainerPicFuncs"))) =
+static const TransitionSpriteCallback sMugshotTrainerPicFuncs[] =
 {
     MugshotTrainerPic_Pause,
     MugshotTrainerPic_Init,
-    IsTrainerPicPause,
-    IsTransition,
+    MugshotTrainerPic_Slide,
+    MugshotTrainerPic_SlideSlow,
     MugshotTrainerPic_Pause,
     MugshotTrainerPic_SlideOffscreen,
     MugshotTrainerPic_Pause
 };
 
-static const s16 sTrainerPicSlideSpeeds[2] __attribute__((section(".rodata.sTrainerPicSlideSpeeds"))) = {12, -12};
-static const s16 sTrainerPicSlideAccels[2] __attribute__((section(".rodata.sTrainerPicSlideAccels"))) = {-1, 1};
+// One element per slide direction.
+// Sign of acceleration is opposite speed, so slide decelerates.
+static const s16 sTrainerPicSlideSpeeds[2] = {12, -12};
+static const s16 sTrainerPicSlideAccels[2] = {-1,   1};
 
-static const TransitionState sPhase2_Transition_Slice_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Slice_Funcs"))) =
+static const TransitionStateFunc sSlice_Funcs[] =
 {
-    Phase2_Transition_Slice_Func1,
-    Phase2_Transition_Slice_Func2,
-    Phase2_Transition_Slice_Func3
+    Slice_Init,
+    Slice_Main,
+    Slice_End
 };
 
-static const TransitionState sPhase2_Transition_WhiteFade_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_WhiteFade_Funcs"))) =
+static const TransitionStateFunc sWhiteBarsFade_Funcs[] =
 {
-    Phase2_Transition_WhiteFade_Func1,
-    Phase2_Transition_WhiteFade_Func2,
-    Phase2_Transition_WhiteFade_Func3,
-    Phase2_Transition_WhiteFade_Func4,
-    Phase2_Transition_WhiteFade_Func5
+    WhiteBarsFade_Init,
+    WhiteBarsFade_StartBars,
+    WhiteBarsFade_WaitBars,
+    WhiteBarsFade_BlendToBlack,
+    WhiteBarsFade_End
 };
 
-static const s16 sWhiteBarsFade_StartDelays[8] __attribute__((section(".rodata.sWhiteBarsFade_StartDelays"))) = {0, 20, 15, 40, 10, 25, 35, 5};
+#define NUM_WHITE_BARS 8
+static const s16 sWhiteBarsFade_StartDelays[NUM_WHITE_BARS] = {0, 20, 15, 40, 10, 25, 35, 5};
 
-static const TransitionState sPhase2_Transition_GridSquares_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_GridSquares_Funcs"))) =
+static const TransitionStateFunc sGridSquares_Funcs[] =
 {
-    Phase2_Transition_GridSquares_Func1,
-    Phase2_Transition_GridSquares_Func2,
-    Phase2_Transition_GridSquares_Func3
+    GridSquares_Init,
+    GridSquares_Main,
+    GridSquares_End
 };
 
-static const TransitionState sPhase2_Transition_Shards_Funcs[] __attribute__((section(".rodata.sPhase2_Transition_Shards_Funcs"))) =
+static const TransitionStateFunc sAngledWipes_Funcs[] =
 {
-    Phase2_Transition_Shards_Func1,
-    Phase2_Transition_Shards_Func2,
-    Phase2_Transition_Shards_Func3,
-    Phase2_Transition_Shards_Func4,
-    Phase2_Transition_Shards_Func5
+    AngledWipes_Init,
+    AngledWipes_SetWipeData,
+    AngledWipes_DoWipe,
+    AngledWipes_TryEnd,
+    AngledWipes_StartNext
 };
 
-static const s16 sAngledWipes_MoveData[][5] __attribute__((section(".rodata.sAngledWipes_MoveData"))) =
+#define NUM_ANGLED_WIPES 7
+
+static const s16 sAngledWipes_MoveData[NUM_ANGLED_WIPES][5] =
 {
-    {56,    0,      0,      160,    0},
-    {104,   160,    240,    88,     1},
-    {240,   72,     56,     0,      1},
-    {0,     32,     144,    160,    0},
-    {144,   160,    184,    0,      1},
-    {56,    0,      168,    160,    0},
-    {168,   160,    48,     0,      1},
+// startX          startY          endX            endY            yDirection
+    {56,            0,              0,              DISPLAY_HEIGHT, 0},
+    {104,           DISPLAY_HEIGHT, DISPLAY_WIDTH,  88,             1},
+    {DISPLAY_WIDTH, 72,             56,             0,              1},
+    {0,             32,             144,            DISPLAY_HEIGHT, 0},
+    {144,           DISPLAY_HEIGHT, 184,            0,              1},
+    {56,            0,              168,            DISPLAY_HEIGHT, 0},
+    {168,           DISPLAY_HEIGHT, 48,             0,              1},
 };
 
-static const s16 sAngledWipes_EndDelays[] __attribute__((section(".rodata.sAngledWipes_EndDelays"))) = {8, 4, 2, 1, 1, 1, 0};
+static const s16 sAngledWipes_EndDelays[NUM_ANGLED_WIPES] = {8, 4, 2, 1, 1, 1, 0};
 
-static const TransitionState sPhase1_TransitionAll_Funcs[] __attribute__((section(".rodata.sPhase1_TransitionAll_Funcs"))) =
+static const TransitionStateFunc sTransitionIntroFuncs[] =
 {
-    Phase1_TransitionAll_Func1,
-    Phase1_TransitionAll_Func2
+    TransitionIntro_FadeToGray,
+    TransitionIntro_FadeFromGray
 };
 
-static const struct SpriteFrameImage sSpriteImage_Pokeball[] __attribute__((section(".rodata.sSpriteImage_Pokeball"))) =
+static const struct SpriteFrameImage sSpriteImage_Pokeball[] =
 {
-    sPokeball_Gfx, 0x200
+    {sPokeball_Gfx, sizeof(sPokeball_Gfx)}
 };
 
-static const union AnimCmd sSpriteAnim_Pokeball[] __attribute__((section(".rodata.sSpriteAnim_Pokeball"))) =
+static const union AnimCmd sSpriteAnim_Pokeball[] =
 {
     ANIMCMD_FRAME(0, 1),
     ANIMCMD_END
 };
 
-static const union AnimCmd *const sSpriteAnimTable_Pokeball[] __attribute__((section(".rodata.sSpriteAnimTable_Pokeball"))) =
+static const union AnimCmd *const sSpriteAnimTable_Pokeball[] =
 {
     sSpriteAnim_Pokeball
 };
 
-static const union AffineAnimCmd sSpriteAffineAnim_Pokeball1[] __attribute__((section(".rodata.sSpriteAffineAnim_Pokeball1"))) =
+static const union AffineAnimCmd sSpriteAffineAnim_Pokeball1[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, -4, 1),
     AFFINEANIMCMD_JUMP(0)
 };
 
-static const union AffineAnimCmd sSpriteAffineAnim_Pokeball2[] __attribute__((section(".rodata.sSpriteAffineAnim_Pokeball2"))) =
+static const union AffineAnimCmd sSpriteAffineAnim_Pokeball2[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, 4, 1),
     AFFINEANIMCMD_JUMP(0)
 };
 
-static const union AffineAnimCmd *const sSpriteAffineAnimTable_Pokeball[] __attribute__((section(".rodata.sSpriteAffineAnimTable_Pokeball"))) =
+static const union AffineAnimCmd *const sSpriteAffineAnimTable_Pokeball[] =
 {
     sSpriteAffineAnim_Pokeball1,
     sSpriteAffineAnim_Pokeball2
 };
 
-static const struct SpriteTemplate sSpriteTemplate_Pokeball __attribute__((section(".rodata.sSpriteTemplate_Pokeball"))) =
+static const struct SpriteTemplate sSpriteTemplate_Pokeball =
 {
-    .tileTag = 0xFFFF,
-    .paletteTag = 4105,
-    .oam = &gFieldOamData_32x32,
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_POKEBALL_TRAIL,
+    .oam = &gObjectEventBaseOam_32x32,
     .anims = sSpriteAnimTable_Pokeball,
     .images = sSpriteImage_Pokeball,
     .affineAnims = sSpriteAffineAnimTable_Pokeball,
     .callback = SpriteCB_FldEffPokeballTrail
 };
 
-static const u16 gFieldEffectObjectPalette10[] __attribute__((section(".rodata.gFieldEffectObjectPalette10"))) =
-    INCBIN_U16("graphics/field_effect_objects/palettes/10.gbapal");
-
-const struct SpritePalette gFieldEffectObjectPaletteInfo10 __attribute__((section(".rodata.gFieldEffectObjectPaletteInfo10"))) =
+static const struct OamData sOam_UnusedBrendanLass =
 {
-    gFieldEffectObjectPalette10, 0x1009
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0,
 };
 
-static const u16 sMugshotPal_Sydney[] __attribute__((section(".rodata.sMugshotPal_Sydney"))) =
-    INCBIN_U16("graphics/battle_transitions/sidney_bg.gbapal");
-static const u16 sMugshotPal_Phoebe[] __attribute__((section(".rodata.sMugshotPal_Phoebe"))) =
-    INCBIN_U16("graphics/battle_transitions/phoebe_bg.gbapal");
-static const u16 sMugshotPal_Glacia[] __attribute__((section(".rodata.sMugshotPal_Glacia"))) =
-    INCBIN_U16("graphics/battle_transitions/glacia_bg.gbapal");
-static const u16 sMugshotPal_Drake[] __attribute__((section(".rodata.sMugshotPal_Drake"))) =
-    INCBIN_U16("graphics/battle_transitions/drake_bg.gbapal");
-static const u16 sMugshotPal_Steven[] __attribute__((section(".rodata.sMugshotPal_Steven"))) =
-    INCBIN_U16("graphics/battle_transitions/steven_bg.gbapal");
-static const u16 sMugshotPal_Brendan[] __attribute__((section(".rodata.sMugshotPal_Brendan"))) =
-    INCBIN_U16("graphics/battle_transitions/brendan_bg.gbapal");
-static const u16 sMugshotPal_May[] __attribute__((section(".rodata.sMugshotPal_May"))) =
-    INCBIN_U16("graphics/battle_transitions/may_bg.gbapal");
-
-static const u16 * const sOpponentMugshotsPals[MUGSHOTS_NO] __attribute__((section(".rodata.sOpponentMugshotsPals"))) =
+static const struct SpriteFrameImage sImageTable_UnusedBrendan[] =
 {
-    sMugshotPal_Sydney,
-    sMugshotPal_Phoebe,
-    sMugshotPal_Glacia,
-    sMugshotPal_Drake,
-    sMugshotPal_Steven
+    {sUnusedBrendan_Gfx, sizeof(sUnusedBrendan_Gfx)}
 };
 
-static const u16 * const sPlayerMugshotsPals[2] __attribute__((section(".rodata.sPlayerMugshotsPals"))) =
+static const struct SpriteFrameImage sImageTable_UnusedLass[] =
 {
-    sMugshotPal_Brendan,
-    sMugshotPal_May
+    {sUnusedLass_Gfx, sizeof(sUnusedLass_Gfx)}
 };
 
-static const u16 sBigPokeball_Tilemap[] __attribute__((section(".rodata.sBigPokeball_Tilemap"))) =
-    INCBIN_U16("graphics/battle_transitions/big_pokeball_map.bin");
-static const u16 sMugshotsTilemap[] __attribute__((section(".rodata.sMugshotsTilemap"))) =
-    INCBIN_U16("graphics/battle_transitions/elite_four_bg_map.bin");
+static const union AnimCmd sSpriteAnim_UnusedBrendanLass[] =
+{
+    ANIMCMD_FRAME(0, 1),
+    ANIMCMD_END
+};
 
-// actual code starts here
+static const union AnimCmd *const sSpriteAnimTable_UnusedBrendanLass[] =
+{
+    sSpriteAnim_UnusedBrendanLass
+};
 
-void BattleTransition_StartOnField(u8 transitionID)
+static const struct SpriteTemplate sSpriteTemplate_UnusedBrendan =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = PALTAG_UNUSED_MUGSHOT,
+    .oam = &sOam_UnusedBrendanLass,
+    .anims = sSpriteAnimTable_UnusedBrendanLass,
+    .images = sImageTable_UnusedBrendan,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_MugshotTrainerPic
+};
+
+static const struct SpriteTemplate sSpriteTemplate_UnusedLass =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = PALTAG_UNUSED_MUGSHOT,
+    .oam = &sOam_UnusedBrendanLass,
+    .anims = sSpriteAnimTable_UnusedBrendanLass,
+    .images = sImageTable_UnusedLass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_MugshotTrainerPic
+};
+
+static const u16 sFieldEffectPal_Pokeball[] = INCGFX_U16("graphics/field_effects/palettes/pokeball.pal", ".gbapal");
+
+const struct SpritePalette gSpritePalette_Pokeball = {sFieldEffectPal_Pokeball, FLDEFF_PAL_TAG_POKEBALL_TRAIL};
+
+static const u16 sMugshotPal_Sidney[] = INCGFX_U16("graphics/battle_transitions/sidney_bg.pal", ".gbapal");
+static const u16 sMugshotPal_Phoebe[] = INCGFX_U16("graphics/battle_transitions/phoebe_bg.pal", ".gbapal");
+static const u16 sMugshotPal_Glacia[] = INCGFX_U16("graphics/battle_transitions/glacia_bg.pal", ".gbapal");
+static const u16 sMugshotPal_Drake[] = INCGFX_U16("graphics/battle_transitions/drake_bg.pal", ".gbapal");
+static const u16 sMugshotPal_Champion[] = INCGFX_U16("graphics/battle_transitions/steven_bg.pal", ".gbapal");
+static const u16 sMugshotPal_Brendan[] = INCGFX_U16("graphics/battle_transitions/brendan_bg.pal", ".gbapal");
+static const u16 sMugshotPal_May[] = INCGFX_U16("graphics/battle_transitions/may_bg.pal", ".gbapal");
+
+static const u16 *const sOpponentMugshotsPals[MUGSHOTS_COUNT] =
+{
+    [MUGSHOT_SIDNEY] = sMugshotPal_Sidney,
+    [MUGSHOT_PHOEBE] = sMugshotPal_Phoebe,
+    [MUGSHOT_GLACIA] = sMugshotPal_Glacia,
+    [MUGSHOT_DRAKE] = sMugshotPal_Drake,
+    [MUGSHOT_CHAMPION] = sMugshotPal_Champion
+};
+
+static const u16 *const sPlayerMugshotsPals[GENDER_COUNT] =
+{
+    [MALE] = sMugshotPal_Brendan,
+    [FEMALE] = sMugshotPal_May
+};
+
+static const u16 sUnusedTrainerPalette[] = INCGFX_U16("graphics/battle_transitions/unused_trainer.pal", ".gbapal");
+static const struct SpritePalette sSpritePalette_UnusedTrainer = {sUnusedTrainerPalette, PALTAG_UNUSED_MUGSHOT};
+
+static const u16 sBigPokeball_Tilemap[] = INCBIN_U16("graphics/battle_transitions/big_pokeball_map.bin");
+static const u16 sMugshotsTilemap[] = INCBIN_U16("graphics/battle_transitions/elite_four_bg_map.bin");
+
+//---------------------------
+// Main transition functions
+//---------------------------
+
+void BattleTransition_StartOnField(u8 transitionId)
 {
     gMain.callback2 = CB2_OverworldBasic;
-    LaunchBattleTransitionTask(transitionID);
+    LaunchBattleTransitionTask(transitionId);
 }
 
-void BattleTransition_Start(u8 transitionID)
+void BattleTransition_Start(u8 transitionId)
 {
-    LaunchBattleTransitionTask(transitionID);
+    LaunchBattleTransitionTask(transitionId);
 }
 
-#define tState          data[0]
-#define tTransitionID   data[1]
+// main task that launches sub-tasks for phase1 and phase2
+#define tTransitionId   data[1]
 #define tTransitionDone data[15]
 
 bool8 IsBattleTransitionDone(void)
 {
-    u8 taskID = FindTaskIdByFunc(Task_BattleTransitionMain);
-    if (gTasks[taskID].tTransitionDone)
+    u8 taskId = FindTaskIdByFunc(Task_BattleTransition);
+    if (gTasks[taskId].tTransitionDone)
     {
-        DestroyTask(taskID);
+        DestroyTask(taskId);
         return TRUE;
     }
     else
+    {
         return FALSE;
+    }
 }
 
-static void LaunchBattleTransitionTask(u8 transitionID)
+static void LaunchBattleTransitionTask(u8 transitionId)
 {
-    u8 taskID = CreateTask(Task_BattleTransitionMain, 2);
-    gTasks[taskID].tTransitionID = transitionID;
+    u8 taskId = CreateTask(Task_BattleTransition, 2);
+    gTasks[taskId].tTransitionId = transitionId;
 }
 
-static void Task_BattleTransitionMain(u8 taskID)
+static void Task_BattleTransition(u8 taskId)
 {
-    while (sMainTransitionPhases[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sTaskHandlers[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Transition_Phase1(struct Task* task)
+static bool8 Transition_StartIntro(struct Task *task)
 {
     SetWeatherScreenFadeOut();
-    CpuCopy32(gPlttBufferFaded, gPlttBufferUnfaded, 0x400);
-    if (sPhase1_Tasks[task->tTransitionID] != NULL)
+    CpuCopy32(gPlttBufferFaded, gPlttBufferUnfaded, PLTT_SIZE);
+    if (sTasks_Intro[task->tTransitionId] != NULL)
     {
-        CreateTask(sPhase1_Tasks[task->tTransitionID], 4);
+        CreateTask(sTasks_Intro[task->tTransitionId], 4);
         task->tState++;
         return FALSE;
     }
@@ -604,49 +618,63 @@ static bool8 Transition_Phase1(struct Task* task)
     }
 }
 
-static bool8 Transition_WaitForPhase1(struct Task* task)
+static bool8 Transition_WaitForIntro(struct Task *task)
 {
-    if (FindTaskIdByFunc(sPhase1_Tasks[task->tTransitionID]) == 0xFF)
+    if (FindTaskIdByFunc(sTasks_Intro[task->tTransitionId]) == TASK_NONE)
     {
         task->tState++;
         return TRUE;
     }
     else
+    {
         return FALSE;
+    }
 }
 
-static bool8 Transition_Phase2(struct Task* task)
+static bool8 Transition_StartMain(struct Task *task)
 {
-    CreateTask(sPhase2_Tasks[task->tTransitionID], 0);
+    CreateTask(sTasks_Main[task->tTransitionId], 0);
     task->tState++;
     return FALSE;
 }
 
-static bool8 Transition_WaitForPhase2(struct Task* task)
+static bool8 Transition_WaitForMain(struct Task *task)
 {
-    task->tTransitionDone = 0;
-    if (FindTaskIdByFunc(sPhase2_Tasks[task->tTransitionID]) == 0xFF)
-        task->tTransitionDone = 1;
+    task->tTransitionDone = FALSE;
+    if (FindTaskIdByFunc(sTasks_Main[task->tTransitionId]) == TASK_NONE)
+        task->tTransitionDone = TRUE;
     return FALSE;
 }
 
-static void Phase1Task_TransitionAll(u8 taskID)
+#undef tTransitionId
+#undef tTransitionDone
+
+static void Task_Intro(u8 taskId)
 {
-    if (gTasks[taskID].tState == 0)
+    if (gTasks[taskId].tState == 0)
     {
-        gTasks[taskID].tState++;
-        CreatePhase1Task(0, 0, 3, 2, 2);
+        gTasks[taskId].tState++;
+        CreateIntroTask(0, 0, 3, 2, 2);
     }
     else if (IsIntroTaskDone())
-        DestroyTask(taskID);
+    {
+        DestroyTask(taskId);
+    }
 }
 
-static void Phase2Task_Transition_Blur(u8 taskID)
+//--------------------
+// B_TRANSITION_BLUR
+//--------------------
+
+#define tDelay   data[1]
+#define tCounter data[2]
+
+static void Task_Blur(u8 taskId)
 {
-    while (sPhase2_Transition_Blur_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sBlur_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Blur_Func1(struct Task* task)
+static bool8 Blur_Init(struct Task *task)
 {
     REG_MOSAIC = 0;
     REG_BG1CNT |= BGCNT_MOSAIC;
@@ -656,48 +684,60 @@ static bool8 Phase2_Transition_Blur_Func1(struct Task* task)
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Blur_Func2(struct Task* task)
+static bool8 Blur_Main(struct Task *task)
 {
-    if (task->data[1] != 0)
-        task->data[1]--;
+    if (task->tDelay != 0)
+    {
+        task->tDelay--;
+    }
     else
     {
-        task->data[1] = 4;
-        if (++task->data[2] == 10)
-            BeginNormalPaletteFade(0xFFFFFFFF, -1, 0, 16, RGB(0, 0, 0));
-        REG_MOSAIC = (task->data[2] & 15) * 17;
-        if (task->data[2] > 14)
+        task->tDelay = 4;
+        if (++task->tCounter == 10)
+            BeginNormalPaletteFade(PALETTES_ALL, -1, 0, 16, RGB_BLACK);
+        REG_MOSAIC = (task->tCounter & 15) * 17;
+        if (task->tCounter > 14)
             task->tState++;
     }
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Blur_Func3(struct Task* task)
+static bool8 Blur_End(struct Task *task)
 {
     if (!gPaletteFade.active)
     {
-        u8 taskID = FindTaskIdByFunc(Phase2Task_Transition_Blur);
-        DestroyTask(taskID);
+        u8 taskId = FindTaskIdByFunc(Task_Blur);
+        DestroyTask(taskId);
     }
     return FALSE;
 }
 
-static void Phase2Task_Transition_Swirl(u8 taskID)
+#undef tDelay
+#undef tCounter
+
+//--------------------
+// B_TRANSITION_SWIRL
+//--------------------
+
+#define tSinIndex  data[1]
+#define tAmplitude data[2]
+
+static void Task_Swirl(u8 taskId)
 {
-    while (sPhase2_Transition_Swirl_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sSwirl_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Swirl_Func1(struct Task* task)
+static bool8 Swirl_Init(struct Task *task)
 {
     u16 savedIME;
 
     InitTransitionData();
     ScanlineEffect_Clear();
-    BeginNormalPaletteFade(0xFFFFFFFF, 4, 0, 16, RGB(0, 0, 0));
-    SetSinWave(gScanlineEffectRegBuffers[1], TRANSITION_STRUCT.field_14, 0, 2, 0, 160);
+    BeginNormalPaletteFade(PALETTES_ALL, 4, 0, 16, RGB_BLACK);
+    SetSinWave(gScanlineEffectRegBuffers[1], sTransitionData->cameraX, 0, 2, 0, DISPLAY_HEIGHT);
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Swirl);
-    SetHBlankCallback(HBlankCB_Phase2_Transition_Swirl);
+    SetVBlankCallback(VBlankCB_Swirl);
+    SetHBlankCallback(HBlankCB_Swirl);
 
     savedIME = REG_IME;
     REG_IME = 0;
@@ -709,32 +749,32 @@ static bool8 Phase2_Transition_Swirl_Func1(struct Task* task)
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Swirl_Func2(struct Task* task)
+static bool8 Swirl_End(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    task->data[1] += 4;
-    task->data[2] += 8;
+    sTransitionData->VBlank_DMA = FALSE;
+    task->tSinIndex += 4;
+    task->tAmplitude += 8;
 
-    SetSinWave(gScanlineEffectRegBuffers[0], TRANSITION_STRUCT.field_14, task->data[1], 2, task->data[2], 160);
+    SetSinWave(gScanlineEffectRegBuffers[0], sTransitionData->cameraX, task->tSinIndex, 2, task->tAmplitude, DISPLAY_HEIGHT);
 
     if (!gPaletteFade.active)
     {
-        u8 taskID = FindTaskIdByFunc(Phase2Task_Transition_Swirl);
-        DestroyTask(taskID);
+        u8 taskId = FindTaskIdByFunc(Task_Swirl);
+        DestroyTask(taskId);
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Swirl(void)
+static void VBlankCB_Swirl(void)
 {
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
 }
 
-static void HBlankCB_Phase2_Transition_Swirl(void)
+static void HBlankCB_Swirl(void)
 {
     u16 var = gScanlineEffectRegBuffers[1][REG_VCOUNT];
     REG_BG1HOFS = var;
@@ -742,23 +782,33 @@ static void HBlankCB_Phase2_Transition_Swirl(void)
     REG_BG3HOFS = var;
 }
 
-static void Phase2Task_Transition_Shuffle(u8 taskID)
+#undef tSinIndex
+#undef tAmplitude
+
+//----------------------
+// B_TRANSITION_SHUFFLE
+//----------------------
+
+#define tSinVal    data[1]
+#define tAmplitude data[2]
+
+static void Task_Shuffle(u8 taskId)
 {
-    while (sPhase2_Transition_Shuffle_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sShuffle_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Shuffle_Func1(struct Task* task)
+static bool8 Shuffle_Init(struct Task *task)
 {
     u16 savedIME;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    BeginNormalPaletteFade(0xFFFFFFFF, 4, 0, 16, RGB(0, 0, 0));
-    memset(gScanlineEffectRegBuffers[1], TRANSITION_STRUCT.field_16, 0x140);
+    BeginNormalPaletteFade(PALETTES_ALL, 4, 0, 16, RGB_BLACK);
+    memset(gScanlineEffectRegBuffers[1], sTransitionData->cameraY, DISPLAY_HEIGHT * 2);
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Shuffle);
-    SetHBlankCallback(HBlankCB_Phase2_Transition_Shuffle);
+    SetVBlankCallback(VBlankCB_Shuffle);
+    SetHBlankCallback(HBlankCB_Shuffle);
 
     savedIME = REG_IME;
     REG_IME = 0;
@@ -770,38 +820,38 @@ static bool8 Phase2_Transition_Shuffle_Func1(struct Task* task)
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Shuffle_Func2(struct Task* task)
+static bool8 Shuffle_End(struct Task *task)
 {
     u8 i;
-    u16 r3, r4;
+    u16 amplitude, sinVal;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    r4 = task->data[1];
-    r3 = task->data[2] >> 8;
-    task->data[1] += 4224;
-    task->data[2] += 384;
+    sTransitionData->VBlank_DMA = FALSE;
+    sinVal = task->tSinVal;
+    amplitude = task->tAmplitude >> 8;
+    task->tSinVal += 4224;
+    task->tAmplitude += 384;
 
-    for (i = 0; i < 160; i++, r4 += 4224)
+    for (i = 0; i < DISPLAY_HEIGHT; i++, sinVal += 4224)
     {
-        u16 var = r4 / 256;
-        gScanlineEffectRegBuffers[0][i] = TRANSITION_STRUCT.field_16 + Sin(var, r3);
+        u16 sinIndex = sinVal / 256;
+        gScanlineEffectRegBuffers[0][i] = sTransitionData->cameraY + Sin(sinIndex, amplitude);
     }
 
     if (!gPaletteFade.active)
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Shuffle));
+        DestroyTask(FindTaskIdByFunc(Task_Shuffle));
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Shuffle(void)
+static void VBlankCB_Shuffle(void)
 {
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
 }
 
-static void HBlankCB_Phase2_Transition_Shuffle(void)
+static void HBlankCB_Shuffle(void)
 {
     u16 var = gScanlineEffectRegBuffers[1][REG_VCOUNT];
     REG_BG1VOFS = var;
@@ -809,497 +859,546 @@ static void HBlankCB_Phase2_Transition_Shuffle(void)
     REG_BG3VOFS = var;
 }
 
-static void Phase2Task_Transition_BigPokeball(u8 taskID)
+#undef tSinVal
+#undef tAmplitude
+
+//---------------------------
+// B_TRANSITION_BIG_POKEBALL
+//---------------------------
+
+#define tBlendTarget1 data[1]
+#define tBlendTarget2 data[2]
+#define tBlendDelay   data[3]
+
+// Data 1-3 change purpose for PatternWeave_CircularMask
+#define tRadius      data[1]
+#define tRadiusDelta data[2]
+#define tVBlankSet   data[3]
+
+#define tSinIndex     data[4]
+#define tAmplitude    data[5]
+
+static void Task_BigPokeball(u8 taskId)
 {
-    while (sPhase2_Transition_BigPokeball_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sBigPokeball_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func1(struct Task* task)
+static bool8 BigPokeball_Init(struct Task *task)
 {
     u16 i;
-    u16 *dst1, *dst2;
+    u16 *tilemap, *tileset;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    task->data[1] = 16;
-    task->data[2] = 0;
-    task->data[4] = 0;
-    task->data[5] = 0x4000;
-    TRANSITION_STRUCT.WININ = 63;
-    TRANSITION_STRUCT.WINOUT = 0;
-    TRANSITION_STRUCT.field_6 = 240;
-    TRANSITION_STRUCT.WIN0V = 160;
-    TRANSITION_STRUCT.BLDCNT = 0x3F41;
-    TRANSITION_STRUCT.BLDALPHA = task->data[1] * 256; // 16 * 256 = 0x1000
+    task->tBlendTarget1 = 16;
+    task->tBlendTarget2 = 0;
+    task->tSinIndex = 0;
+    task->tAmplitude = 0x4000;
+    sTransitionData->WININ = WININ_WIN0_ALL;
+    sTransitionData->WINOUT = 0;
+    sTransitionData->WIN0H = DISPLAY_WIDTH;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
+    sTransitionData->BLDCNT = BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
+    sTransitionData->BLDALPHA = BLDALPHA_BLEND(0, task->tBlendTarget1); // 16 * 256 = 0x1000
 
-    for (i = 0; i < 160; i++)
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
-        gScanlineEffectRegBuffers[1][i] = 240;
+        gScanlineEffectRegBuffers[1][i] = DISPLAY_WIDTH;
     }
 
-    SetVBlankCallback(VBlankCB0_Phase2_Transition_BigPokeball);
+    SetVBlankCallback(VBlankCB_PatternWeave);
 
-    GetBg0TilesDst(&dst1, & dst2);
-    CpuFill16(0, dst1, 0x800);
-    CpuSet(sBigPokeball_Tileset, dst2, 0x2C0);
-    LoadPalette(gFieldEffectObjectPalette10, 240, 32);
+    GetBg0TilesDst(&tilemap, &tileset);
+    CpuFill16(0, tilemap, BG_SCREEN_SIZE);
+    CpuCopy16(sBigPokeball_Tileset, tileset, sizeof(sBigPokeball_Tileset));
+    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func2(struct Task* task)
+static bool8 BigPokeball_SetGfx(struct Task *task)
 {
     s16 i, j;
-    u16 *dst1, *dst2;
-    const u16* BigPokeballMap;
+    u16 *tilemap, *tileset;
+    const u16 *bigPokeballMap;
 
-    BigPokeballMap = sBigPokeball_Tilemap;
-    GetBg0TilesDst(&dst1, &dst2);
+    bigPokeballMap = sBigPokeball_Tilemap;
+    GetBg0TilesDst(&tilemap, &tileset);
     for (i = 0; i < 20; i++)
     {
-        for (j = 0; j < 30; j++, BigPokeballMap++)
-        {
-            dst1[i * 32 + j] = *BigPokeballMap | 0xF000;
-        }
+        for (j = 0; j < 30; j++, bigPokeballMap++)
+            SET_TILE(tilemap, i, j, *bigPokeballMap);
     }
-    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->data[4], 132, task->data[5], 160);
+
+    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude, DISPLAY_HEIGHT);
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func3(struct Task* task)
+// The Poké Ball appears in a shimmering weave pattern.
+static bool8 PatternWeave_Blend1(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    if (task->data[3] == 0 || --task->data[3] == 0)
+    sTransitionData->VBlank_DMA = FALSE;
+    if (task->tBlendDelay == 0 || --task->tBlendDelay == 0)
     {
-        task->data[2]++;
-        task->data[3] = 2;
+        task->tBlendTarget2++;
+        task->tBlendDelay = 2;
     }
-    TRANSITION_STRUCT.BLDALPHA = (task->data[1] << 8) | task->data[2];
-    if (task->data[2] > 15)
+    sTransitionData->BLDALPHA = BLDALPHA_BLEND(task->tBlendTarget2, task->tBlendTarget1);
+    if (task->tBlendTarget2 > 15)
         task->tState++;
-    task->data[4] += 8;
-    task->data[5] -= 256;
+    task->tSinIndex += 8;
+    task->tAmplitude -= 256;
 
-    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->data[4], 132, task->data[5] >> 8, 160);
+    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude >> 8, DISPLAY_HEIGHT);
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func4(struct Task* task)
+static bool8 PatternWeave_Blend2(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    if (task->data[3] == 0 || --task->data[3] == 0)
+    sTransitionData->VBlank_DMA = FALSE;
+    if (task->tBlendDelay == 0 || --task->tBlendDelay == 0)
     {
-        task->data[1]--;
-        task->data[3] = 2;
+        task->tBlendTarget1--;
+        task->tBlendDelay = 2;
     }
-    TRANSITION_STRUCT.BLDALPHA = (task->data[1] << 8) | task->data[2];
-    if (task->data[1] == 0)
+    sTransitionData->BLDALPHA = BLDALPHA_BLEND(task->tBlendTarget2, task->tBlendTarget1);
+    if (task->tBlendTarget1 == 0)
         task->tState++;
-    task->data[4] += 8;
-    task->data[5] -= 256;
+    task->tSinIndex += 8;
+    task->tAmplitude -= 256;
 
-    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->data[4], 132, task->data[5] >> 8, 160);
+    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude >> 8, DISPLAY_HEIGHT);
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func5(struct Task* task)
+static bool8 PatternWeave_FinishAppear(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    task->data[4] += 8;
-    task->data[5] -= 256;
+    sTransitionData->VBlank_DMA = FALSE;
+    task->tSinIndex += 8;
+    task->tAmplitude -= 256;
 
-    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->data[4], 132, task->data[5] >> 8, 160);
+    SetSinWave(gScanlineEffectRegBuffers[0], 0, task->tSinIndex, 132, task->tAmplitude >> 8, DISPLAY_HEIGHT);
 
-    if (task->data[5] <= 0)
+    if (task->tAmplitude <= 0)
     {
         task->tState++;
-        task->data[1] = 160;
-        task->data[2] = 256;
-        task->data[3] = 0;
+        task->tRadius = DISPLAY_HEIGHT;
+        task->tRadiusDelta = 1 << 8;
+        task->tVBlankSet = FALSE;
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_BigPokeball_Func6(struct Task* task)
+// Do a shrinking circular mask to go to a black screen after the pattern appears.
+static bool8 PatternWeave_CircularMask(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    if (task->data[2] < 1024)
-        task->data[2] += 128;
-    if (task->data[1] != 0)
+    sTransitionData->VBlank_DMA = FALSE;
+    if (task->tRadiusDelta < (4 << 8))
+        task->tRadiusDelta += 128; // 256 is 1 unit of speed. Speed up every other frame (128 / 256)
+    if (task->tRadius != 0)
     {
-        task->data[1] -= (task->data[2] >> 8);
-        if (task->data[1] < 0)
-            task->data[1] = 0;
+        task->tRadius -= task->tRadiusDelta >> 8;
+        if (task->tRadius < 0)
+            task->tRadius = 0;
     }
-    SetCircularMask(gScanlineEffectRegBuffers[0], 120, 80, task->data[1]);
-    if (task->data[1] == 0)
+    SetCircularMask(gScanlineEffectRegBuffers[0], DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, task->tRadius);
+    if (task->tRadius == 0)
     {
         DmaStop(0);
         FadeScreenBlack();
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_BigPokeball));
+        DestroyTask(FindTaskIdByFunc(Task_BigPokeball));
     }
-    if (task->data[3] == 0)
+    if (!task->tVBlankSet)
     {
-        task->data[3]++;
-        SetVBlankCallback(VBlankCB1_Phase2_Transition_BigPokeball);
+        task->tVBlankSet++;
+        SetVBlankCallback(VBlankCB_CircularMask);
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static void Transition_BigPokeball_Vblank(void)
+static void VBlankCB_SetWinAndBlend(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
-    REG_BLDCNT = TRANSITION_STRUCT.BLDCNT;
-    REG_BLDALPHA = TRANSITION_STRUCT.BLDALPHA;
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
+    REG_BLDCNT = sTransitionData->BLDCNT;
+    REG_BLDALPHA = sTransitionData->BLDALPHA;
 }
 
-static void VBlankCB0_Phase2_Transition_BigPokeball(void)
+static void VBlankCB_PatternWeave(void)
 {
-    Transition_BigPokeball_Vblank();
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_BG0HOFS, 0xA2400001);
+    VBlankCB_SetWinAndBlend();
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_BG0HOFS, B_TRANS_DMA_FLAGS);
 }
 
-static void VBlankCB1_Phase2_Transition_BigPokeball(void)
+static void VBlankCB_CircularMask(void)
 {
-    Transition_BigPokeball_Vblank();
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, 0xA2400001);
+    VBlankCB_SetWinAndBlend();
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void Phase2Task_Transition_PokeballsTrail(u8 taskID)
+#undef tAmplitude
+#undef tSinIndex
+#undef tBlendTarget1
+#undef tBlendTarget2
+#undef tBlendDelay
+#undef tRadius
+#undef tRadiusDelta
+#undef tVBlankSet
+
+//------------------------------
+// B_TRANSITION_POKEBALLS_TRAIL
+//------------------------------
+
+#define sSide  data[0]
+#define sDelay data[1]
+#define sPrevX data[2]
+
+static void Task_PokeballsTrail(u8 taskId)
 {
-    while (sPhase2_Transition_PokeballsTrail_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sPokeballsTrail_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_PokeballsTrail_Func1(struct Task* task)
+static bool8 PokeballsTrail_Init(struct Task *task)
 {
-    u16 *dst1, *dst2;
+    u16 *tilemap, *tileset;
 
-    GetBg0TilesDst(&dst1, &dst2);
-    CpuSet(sPokeballTrail_Tileset, dst2, 0x20);
-    CpuFill32(0, dst1, 0x800);
-    LoadPalette(gFieldEffectObjectPalette10, 0xF0, 0x20);
+    GetBg0TilesDst(&tilemap, &tileset);
+    CpuSet(sPokeballTrail_Tileset, tileset, 0x20);
+    CpuFill32(0, tilemap, BG_SCREEN_SIZE);
+    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_PokeballsTrail_Func2(struct Task* task)
+static bool8 PokeballsTrail_Main(struct Task *task)
 {
     s16 i;
-    s16 rand;
-    s16 arr0[2];
-    s16 arr1[5];
+    s16 side;
+    s16 startX[ARRAY_COUNT(sPokeballsTrail_StartXCoords)];
+    s16 delays[ARRAY_COUNT(sPokeballsTrail_Delays)];
+    memcpy(startX, sPokeballsTrail_StartXCoords, sizeof(sPokeballsTrail_StartXCoords));
+    memcpy(delays, sPokeballsTrail_Delays, sizeof(sPokeballsTrail_Delays));
 
-    memcpy(arr0, sPokeballsTrail_StartXCoords, sizeof(sPokeballsTrail_StartXCoords));
-    memcpy(arr1, sPokeballsTrail_Delays, sizeof(sPokeballsTrail_Delays));
-    rand = Random() & 1;
-    for (i = 0; i <= 4; i++, rand ^= 1)
+    // Randomly pick which side the first ball should start on.
+    // The side is then flipped for each subsequent ball.
+    side = Random() & 1;
+    for (i = 0; i < NUM_POKEBALL_TRAILS; i++, side ^= 1)
     {
-        gFieldEffectArguments[0] = arr0[rand];      // x
-        gFieldEffectArguments[1] = (i * 32) + 16;   // y
-        gFieldEffectArguments[2] = rand;
-        gFieldEffectArguments[3] = arr1[i];
-        FieldEffectStart(FLDEFF_POKEBALL);
+        gFieldEffectArguments[0] = startX[side];   // x
+        gFieldEffectArguments[1] = (i * 32) + 16;  // y
+        gFieldEffectArguments[2] = side;
+        gFieldEffectArguments[3] = delays[i];
+        FieldEffectStart(FLDEFF_POKEBALL_TRAIL);
     }
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_PokeballsTrail_Func3(struct Task* task)
+static bool8 PokeballsTrail_End(struct Task *task)
 {
-    if (!FieldEffectActiveListContains(FLDEFF_POKEBALL))
+    if (!FieldEffectActiveListContains(FLDEFF_POKEBALL_TRAIL))
     {
         FadeScreenBlack();
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_PokeballsTrail));
+        DestroyTask(FindTaskIdByFunc(Task_PokeballsTrail));
     }
     return FALSE;
 }
 
-bool8 FldEff_Pokeball(void)
+bool8 FldEff_PokeballTrail(void)
 {
-    u8 spriteID = CreateSpriteAtEnd(&sSpriteTemplate_Pokeball, gFieldEffectArguments[0], gFieldEffectArguments[1], 0);
-    gSprites[spriteID].oam.priority = 0;
-    gSprites[spriteID].oam.affineMode = 1;
-    gSprites[spriteID].data[0] = gFieldEffectArguments[2];
-    gSprites[spriteID].data[1] = gFieldEffectArguments[3];
-    gSprites[spriteID].data[2] = -1;
-    InitSpriteAffineAnim(&gSprites[spriteID]);
-    StartSpriteAffineAnim(&gSprites[spriteID], gFieldEffectArguments[2]);
+    u8 spriteId = CreateSpriteAtEnd(&sSpriteTemplate_Pokeball, gFieldEffectArguments[0], gFieldEffectArguments[1], 0);
+    gSprites[spriteId].oam.priority = 0;
+    gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
+    gSprites[spriteId].sSide = gFieldEffectArguments[2];
+    gSprites[spriteId].sDelay = gFieldEffectArguments[3];
+    gSprites[spriteId].sPrevX = -1;
+    InitSpriteAffineAnim(&gSprites[spriteId]);
+    StartSpriteAffineAnim(&gSprites[spriteId], gFieldEffectArguments[2]);
     return FALSE;
 }
 
-#define SOME_VRAM_STORE(ptr, posY, posX, toStore)                       \
-{                                                                       \
-    u32 index = (posY) * 32 + posX;                                     \
-    ptr[index] = toStore;                                               \
-}
-
-static void SpriteCB_FldEffPokeballTrail(struct Sprite* sprite)
+static void SpriteCB_FldEffPokeballTrail(struct Sprite *sprite)
 {
-    s16 arr0[2];
+    s16 speeds[ARRAY_COUNT(sPokeballsTrail_Speeds)];
+    memcpy(speeds, sPokeballsTrail_Speeds, sizeof(sPokeballsTrail_Speeds));
 
-    memcpy(arr0, sPokeballsTrail_Speeds, sizeof(sPokeballsTrail_Speeds));
-    if (sprite->data[1] != 0)
-        sprite->data[1]--;
+    if (sprite->sDelay != 0)
+    {
+        sprite->sDelay--;
+    }
     else
     {
-        if (sprite->x >= 0 && sprite->x <= 240)
+        if (sprite->x >= 0 && sprite->x <= DISPLAY_WIDTH)
         {
+            // Set Pokéball position
             s16 posX = sprite->x >> 3;
             s16 posY = sprite->y >> 3;
 
-            if (posX != sprite->data[2])
+            // Draw the trail when the ball enters a new tile column
+            if (posX != sprite->sPrevX)
             {
                 u32 var;
                 u16 *ptr;
 
-                sprite->data[2] = posX;
-                var = (((REG_BG0CNT >> 8) & 0x1F) << 11);  // r2
-                ptr = (u16 *)(VRAM + var);
+                sprite->sPrevX = posX;
+                var = ((REG_BG0CNT >> 8) & 0x1F) << 11;
+                ptr = (u16 *)(BG_VRAM + var);
 
-                SOME_VRAM_STORE(ptr, posY - 2, posX, 0xF001);
-                SOME_VRAM_STORE(ptr, posY - 1, posX, 0xF001);
-                SOME_VRAM_STORE(ptr, posY - 0, posX, 0xF001);
-                SOME_VRAM_STORE(ptr, posY + 1, posX, 0xF001);
+                SET_TILE(ptr, posY - 2, posX, 1);
+                SET_TILE(ptr, posY - 1, posX, 1);
+                SET_TILE(ptr, posY - 0, posX, 1);
+                SET_TILE(ptr, posY + 1, posX, 1);
             }
         }
-        sprite->x += arr0[sprite->data[0]];
-        if (sprite->x < -15 || sprite->x > 255)
-            FieldEffectStop(sprite, FLDEFF_POKEBALL);
+        sprite->x += speeds[sprite->sSide];
+        if (sprite->x < -15 || sprite->x > DISPLAY_WIDTH + 15)
+            FieldEffectStop(sprite, FLDEFF_POKEBALL_TRAIL);
     }
 }
 
-static void Phase2Task_Transition_Clockwise_BlackFade(u8 taskID)
+#undef sSide
+#undef sDelay
+#undef sPrevX
+
+//-----------------------------
+// B_TRANSITION_CLOCKWISE_WIPE
+//-----------------------------
+
+static void Task_ClockwiseWipe(u8 taskId)
 {
-    while (sPhase2_Transition_Clockwise_BlackFade_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sClockwiseWipe_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func1(struct Task* task)
+static bool8 ClockwiseWipe_Init(struct Task *task)
 {
     u16 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    TRANSITION_STRUCT.WININ = 0;
-    TRANSITION_STRUCT.WINOUT = 63;
-    TRANSITION_STRUCT.field_6 = -3855;
-    TRANSITION_STRUCT.WIN0V = 160;
+    sTransitionData->WININ = 0;
+    sTransitionData->WINOUT = WINOUT_WIN01_ALL;
+    sTransitionData->WIN0H = WIN_RANGE(DISPLAY_WIDTH, DISPLAY_WIDTH + 1);
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
-    {
-        gScanlineEffectRegBuffers[1][i] = 0xF3F4;
-    }
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
+        gScanlineEffectRegBuffers[1][i] = ((DISPLAY_WIDTH + 3) << 8) | (DISPLAY_WIDTH + 4);
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Clockwise_BlackFade);
-    TRANSITION_STRUCT.data[4] = 120;
+    SetVBlankCallback(VBlankCB_ClockwiseWipe);
+    sTransitionData->tWipeEndX = DISPLAY_WIDTH / 2;
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func2(struct Task* task)
+static bool8 ClockwiseWipe_TopRight(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    HandleStateArrSize(TRANSITION_STRUCT.data, 120, 80, TRANSITION_STRUCT.data[4], -1, 1, 1);
+#ifdef UBFIX
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sTransitionData->tWipeEndX, 0, 1, 1);
+#else
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sTransitionData->tWipeEndX, -1, 1, 1);
+#endif
     do
     {
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (TRANSITION_STRUCT.data[2] + 1) | 0x7800;
-    } while (!FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1));
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = (sTransitionData->tWipeCurrX + 1) | ((DISPLAY_WIDTH / 2) << 8);
+    } while (!UpdateBlackWipe(sTransitionData->data, TRUE, TRUE));
 
-    TRANSITION_STRUCT.data[4] += 16;
-    if (TRANSITION_STRUCT.data[4] >= 240)
+    sTransitionData->tWipeEndX += 16;
+    if (sTransitionData->tWipeEndX >= DISPLAY_WIDTH)
     {
-        TRANSITION_STRUCT.data[5] = 0;
+        sTransitionData->tWipeEndY = 0;
         task->tState++;
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func3(struct Task* task)
+static bool8 ClockwiseWipe_Right(struct Task *task)
 {
-    s16 r1, r3;
-    vu8 var = 0;
+    s16 start, end;
+    vu8 finished = FALSE;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    HandleStateArrSize(TRANSITION_STRUCT.data, 120, 80, 240, TRANSITION_STRUCT.data[5], 1, 1);
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, DISPLAY_WIDTH, sTransitionData->tWipeEndY, 1, 1);
 
     while (1)
     {
-        r1 = 120, r3 = TRANSITION_STRUCT.data[2] + 1;
-        if (TRANSITION_STRUCT.data[5] >= 80)
-            r1 = TRANSITION_STRUCT.data[2], r3 = 240;
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (r3) | (r1 << 8);
-        if (var != 0)
+        start = DISPLAY_WIDTH / 2, end = sTransitionData->tWipeCurrX + 1;
+        if (sTransitionData->tWipeEndY >= DISPLAY_HEIGHT / 2)
+            start = sTransitionData->tWipeCurrX, end = DISPLAY_WIDTH;
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = end | (start << 8);
+        if (finished)
             break;
-        var = FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1);
+        finished = UpdateBlackWipe(sTransitionData->data, TRUE, TRUE);
     }
 
-    TRANSITION_STRUCT.data[5] += 8;
-    if (TRANSITION_STRUCT.data[5] >= 160)
+    sTransitionData->tWipeEndY += 8;
+    if (sTransitionData->tWipeEndY >= DISPLAY_HEIGHT)
     {
-        TRANSITION_STRUCT.data[4] = 240;
+        sTransitionData->tWipeEndX = DISPLAY_WIDTH;
         task->tState++;
     }
     else
     {
-        while (TRANSITION_STRUCT.data[3] < TRANSITION_STRUCT.data[5])
-        {
-            gScanlineEffectRegBuffers[0][++TRANSITION_STRUCT.data[3]] = (r3) | (r1 << 8);
-        }
+        while (sTransitionData->tWipeCurrY < sTransitionData->tWipeEndY)
+            gScanlineEffectRegBuffers[0][++sTransitionData->tWipeCurrY] = end | (start << 8);
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func4(struct Task* task)
+static bool8 ClockwiseWipe_Bottom(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    HandleStateArrSize(TRANSITION_STRUCT.data, 120, 80, TRANSITION_STRUCT.data[4], 160, 1, 1);
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sTransitionData->tWipeEndX, DISPLAY_HEIGHT, 1, 1);
     do
     {
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (TRANSITION_STRUCT.data[2] << 8) | 0xF0;
-    } while (!FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1));
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = (sTransitionData->tWipeCurrX << 8) | DISPLAY_WIDTH;
+    } while (!UpdateBlackWipe(sTransitionData->data, TRUE, TRUE));
 
-    TRANSITION_STRUCT.data[4] -= 16;
-    if (TRANSITION_STRUCT.data[4] <= 0)
+    sTransitionData->tWipeEndX -= 16;
+    if (sTransitionData->tWipeEndX <= 0)
     {
-        TRANSITION_STRUCT.data[5] = 160;
+        sTransitionData->tWipeEndY = DISPLAY_HEIGHT;
         task->tState++;
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func5(struct Task* task)
+static bool8 ClockwiseWipe_Left(struct Task *task)
 {
-    s16 r1, r2, r3;
-    vu8 var = 0;
+    s16 end, start, temp;
+    vu8 finished = FALSE;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    HandleStateArrSize(TRANSITION_STRUCT.data, 120, 80, 0, TRANSITION_STRUCT.data[5], 1, 1);
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0, sTransitionData->tWipeEndY, 1, 1);
 
     while (1)
     {
-        r1 = gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] & 0xFF, r2 = TRANSITION_STRUCT.data[2];
-        if (TRANSITION_STRUCT.data[5] <= 80)
-            r2 = 120, r1 = TRANSITION_STRUCT.data[2];
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (r1) | (r2 << 8);
-        r3 = 0;
-        if (var != 0)
+        end = (gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY]) & 0xFF;
+        start = sTransitionData->tWipeCurrX;
+        if (sTransitionData->tWipeEndY <= DISPLAY_HEIGHT / 2)
+            start = DISPLAY_WIDTH / 2, end = sTransitionData->tWipeCurrX;
+        temp = end | (start << 8);
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = temp;
+        if (finished)
             break;
-        var = FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1);
+        finished = UpdateBlackWipe(sTransitionData->data, TRUE, TRUE);
     }
 
-    TRANSITION_STRUCT.data[5] -= 8;
-    if (TRANSITION_STRUCT.data[5] <= 0)
+    sTransitionData->tWipeEndY -= 8;
+    if (sTransitionData->tWipeEndY <= 0)
     {
-        TRANSITION_STRUCT.data[4] = r3;
+        sTransitionData->tWipeEndX = 0;
         task->tState++;
     }
     else
     {
-        while (TRANSITION_STRUCT.data[3] > TRANSITION_STRUCT.data[5])
-        {
-            gScanlineEffectRegBuffers[0][--TRANSITION_STRUCT.data[3]] = (r1) | (r2 << 8);
-        }
+        while (sTransitionData->tWipeCurrY > sTransitionData->tWipeEndY)
+            gScanlineEffectRegBuffers[0][--sTransitionData->tWipeCurrY] = end | (start << 8);
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func6(struct Task* task)
+static bool8 ClockwiseWipe_TopLeft(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    HandleStateArrSize(TRANSITION_STRUCT.data, 120, 80, TRANSITION_STRUCT.data[4], 0, 1, 1);
+    InitBlackWipe(sTransitionData->data, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, sTransitionData->tWipeEndX, 0, 1, 1);
     do
     {
-        s16 r2, r3;
+        s16 start, end;
+        start = DISPLAY_WIDTH / 2, end = sTransitionData->tWipeCurrX;
+        if (sTransitionData->tWipeCurrX >= DISPLAY_WIDTH / 2)
+            start = 0, end = DISPLAY_WIDTH;
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = end | (start << 8);
+    } while (!UpdateBlackWipe(sTransitionData->data, TRUE, TRUE));
 
-        r2 = 120, r3 = TRANSITION_STRUCT.data[2];
-        if (TRANSITION_STRUCT.data[2] >= 120)
-            r2 = 0, r3 = 240;
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (r3) | (r2 << 8);
-
-    } while (!FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1));
-
-    TRANSITION_STRUCT.data[4] += 16;
-    if (TRANSITION_STRUCT.data[2] > 120)
+    sTransitionData->tWipeEndX += 16;
+    if (sTransitionData->tWipeCurrX > DISPLAY_WIDTH / 2)
         task->tState++;
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Clockwise_BlackFade_Func7(struct Task* task)
+static bool8 ClockwiseWipe_End(struct Task *task)
 {
     DmaStop(0);
     FadeScreenBlack();
-    DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Clockwise_BlackFade));
+    DestroyTask(FindTaskIdByFunc(Task_ClockwiseWipe));
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Clockwise_BlackFade(void)
+static void VBlankCB_ClockwiseWipe(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA != 0)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
+    if (sTransitionData->VBlank_DMA != 0)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
     REG_WIN0H = gScanlineEffectRegBuffers[1][0];
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, 0xA2400001);
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void Phase2Task_Transition_Ripple(u8 taskID)
+//---------------------
+// B_TRANSITION_RIPPLE
+//---------------------
+
+#define tSinVal       data[1]
+#define tAmplitudeVal data[2]
+#define tTimer        data[3]
+#define tFadeStarted  data[4]
+
+static void Task_Ripple(u8 taskId)
 {
-    while (sPhase2_Transition_Ripple_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sRipple_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Ripple_Func1(struct Task* task)
+static bool8 Ripple_Init(struct Task *task)
 {
     u8 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    for (i = 0; i < 160; i++)
-    {
-        gScanlineEffectRegBuffers[1][i] = TRANSITION_STRUCT.field_16;
-    }
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
+        gScanlineEffectRegBuffers[1][i] = sTransitionData->cameraY;
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Ripple);
-    SetHBlankCallback(HBlankCB_Phase2_Transition_Ripple);
+    SetVBlankCallback(VBlankCB_Ripple);
+    SetHBlankCallback(HBlankCB_Ripple);
 
     REG_IE |= INTR_FLAG_HBLANK;
     REG_DISPSTAT |= DISPSTAT_HBLANK_INTR;
@@ -1308,51 +1407,48 @@ static bool8 Phase2_Transition_Ripple_Func1(struct Task* task)
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Ripple_Func2(struct Task* task)
+static bool8 Ripple_Main(struct Task *task)
 {
     u8 i;
-    s16 r3;
-    u16 r4, r8;
+    s16 amplitude;
+    u16 sinVal, speed;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    r3 = task->data[2] >> 8;
-    r4 = task->data[1];
-    r8 = 384;
-    task->data[1] += 0x400;
-    if (task->data[2] <= 0x1FFF)
-        task->data[2] += 0x180;
+    amplitude = task->tAmplitudeVal >> 8;
+    sinVal = task->tSinVal;
+    speed = 0x180;
+    task->tSinVal += 0x400;
+    if (task->tAmplitudeVal <= 0x1FFF)
+        task->tAmplitudeVal += 0x180;
 
-    for (i = 0; i < 160; i++, r4 += r8)
+    for (i = 0; i < DISPLAY_HEIGHT; i++, sinVal += speed)
     {
-        // todo: fix the asm
-        s16 var = r4 >> 8;
-        asm("");
-        gScanlineEffectRegBuffers[0][i] = TRANSITION_STRUCT.field_16 + Sin(var, r3);
-        asm("");
+        s16 sinIndex = sinVal >> 8;
+        gScanlineEffectRegBuffers[0][i] = sTransitionData->cameraY + Sin(sinIndex & 0xffff, amplitude);
     }
 
-    if (++task->data[3] == 81)
+    if (++task->tTimer == 81)
     {
-        task->data[4]++;
-        BeginNormalPaletteFade(0xFFFFFFFF, -2, 0, 16, RGB(0, 0, 0));
+        task->tFadeStarted++;
+        BeginNormalPaletteFade(PALETTES_ALL, -2, 0, 16, RGB_BLACK);
     }
 
-    if (task->data[4] != 0 && !gPaletteFade.active)
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Ripple));
+    if (task->tFadeStarted && !gPaletteFade.active)
+        DestroyTask(FindTaskIdByFunc(Task_Ripple));
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Ripple(void)
+static void VBlankCB_Ripple(void)
 {
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
 }
 
-static void HBlankCB_Phase2_Transition_Ripple(void)
+static void HBlankCB_Ripple(void)
 {
     u16 var = gScanlineEffectRegBuffers[1][REG_VCOUNT];
     REG_BG1VOFS = var;
@@ -1360,353 +1456,397 @@ static void HBlankCB_Phase2_Transition_Ripple(void)
     REG_BG3VOFS = var;
 }
 
-static void Phase2Task_Transition_Wave(u8 taskID)
+#undef tSinVal
+#undef tAmplitudeVal
+#undef tTimer
+#undef tFadeStarted
+
+//-------------------
+// B_TRANSITION_WAVE
+//-------------------
+
+#define tX        data[1]
+#define tSinIndex data[2]
+
+static void Task_Wave(u8 taskId)
 {
-    while (sPhase2_Transition_Wave_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sWave_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Wave_Func1(struct Task* task)
+static bool8 Wave_Init(struct Task *task)
 {
     u8 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    TRANSITION_STRUCT.WININ = 63;
-    TRANSITION_STRUCT.WINOUT = 0;
-    TRANSITION_STRUCT.field_6 = 240;
-    TRANSITION_STRUCT.WIN0V = 160;
+    sTransitionData->WININ = WININ_WIN0_ALL;
+    sTransitionData->WINOUT = 0;
+    sTransitionData->WIN0H = DISPLAY_WIDTH;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
-    {
-        gScanlineEffectRegBuffers[1][i] = 242;
-    }
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
+        gScanlineEffectRegBuffers[1][i] = DISPLAY_WIDTH + 2;
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Wave);
+    SetVBlankCallback(VBlankCB_Wave);
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Wave_Func2(struct Task* task)
+static bool8 Wave_Main(struct Task *task)
 {
-    u8 i, r5;
-    u16* toStore;
-    bool8 nextFunc;
+    u8 i, sinIndex;
+    u16 *toStore;
+    bool8 finished;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
     toStore = gScanlineEffectRegBuffers[0];
-    r5 = task->data[2];
-    task->data[2] += 16;
-    task->data[1] += 8;
+    sinIndex = task->tSinIndex;
+    task->tSinIndex += 16;
+    task->tX += 8;
 
-    for (i = 0, nextFunc = TRUE; i < 160; i++, r5 += 4, toStore++)
+    for (i = 0, finished = TRUE; i < DISPLAY_HEIGHT; i++, sinIndex += 4, toStore++)
     {
-        s16 value = task->data[1] + Sin(r5, 40);
-        if (value < 0)
-            value = 0;
-        if (value > 240)
-            value = 240;
-        *toStore = (value << 8) | (0xF1);
-        if (value < 240)
-            nextFunc = FALSE;
+        s16 x = task->tX + Sin(sinIndex, 40);
+        if (x < 0)
+            x = 0;
+        if (x > DISPLAY_WIDTH)
+            x = DISPLAY_WIDTH;
+        *toStore = (x << 8) | (DISPLAY_WIDTH + 1);
+        if (x < DISPLAY_WIDTH)
+            finished = FALSE;
     }
-    if (nextFunc)
+    if (finished)
         task->tState++;
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Wave_Func3(struct Task* task)
+static bool8 Wave_End(struct Task *task)
 {
     DmaStop(0);
     FadeScreenBlack();
-    DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Wave));
+    DestroyTask(FindTaskIdByFunc(Task_Wave));
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Wave(void)
+static void VBlankCB_Wave(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA != 0)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, 0xA2400001);
+    if (sTransitionData->VBlank_DMA != 0)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-#define tMugshotOpponentID  data[13]
-#define tMugshotPlayerID    data[14]
-#define tMugshotID          data[15]
+#undef tX
+#undef tSinIndex
 
-static void Phase2Task_Transition_Sydney(u8 taskID)
+//----------------------------------------------------------------
+// B_TRANSITION_SIDNEY, B_TRANSITION_PHOEBE, B_TRANSITION_GLACIA,
+// B_TRANSITION_DRAKE, and B_TRANSITION_CHAMPION
+//
+// These are all the "mugshot" transitions, where a banner shows
+// the trainer pic of the player and their opponent.
+//----------------------------------------------------------------
+
+#define tSinIndex           data[1]
+#define tTopBannerX         data[2]
+#define tBottomBannerX      data[3]
+#define tTimer              data[3] // Re-used
+#define tFadeSpread         data[4]
+#define tOpponentSpriteId   data[13]
+#define tPlayerSpriteId     data[14]
+#define tMugshotId          data[15]
+
+// Sprite data for trainer sprites in mugshots
+#define sState       data[0]
+#define sSlideSpeed  data[1]
+#define sSlideAccel  data[2]
+#define sDone        data[6]
+#define sSlideDir    data[7]
+
+static void Task_Sidney(u8 taskId)
 {
-    gTasks[taskID].tMugshotID = MUGSHOT_SYDNEY;
-    Phase2Task_MugShotTransition(taskID);
+    gTasks[taskId].tMugshotId = MUGSHOT_SIDNEY;
+    DoMugshotTransition(taskId);
 }
 
-static void Phase2Task_Transition_Phoebe(u8 taskID)
+static void Task_Phoebe(u8 taskId)
 {
-    gTasks[taskID].tMugshotID = MUGSHOT_PHOEBE;
-    Phase2Task_MugShotTransition(taskID);
+    gTasks[taskId].tMugshotId = MUGSHOT_PHOEBE;
+    DoMugshotTransition(taskId);
 }
 
-static void Phase2Task_Transition_Glacia(u8 taskID)
+static void Task_Glacia(u8 taskId)
 {
-    gTasks[taskID].tMugshotID = MUGSHOT_GLACIA;
-    Phase2Task_MugShotTransition(taskID);
+    gTasks[taskId].tMugshotId = MUGSHOT_GLACIA;
+    DoMugshotTransition(taskId);
 }
 
-static void Phase2Task_Transition_Drake(u8 taskID)
+static void Task_Drake(u8 taskId)
 {
-    gTasks[taskID].tMugshotID = MUGSHOT_DRAKE;
-    Phase2Task_MugShotTransition(taskID);
+    gTasks[taskId].tMugshotId = MUGSHOT_DRAKE;
+    DoMugshotTransition(taskId);
 }
 
-static void Phase2Task_Transition_Steven(u8 taskID)
+static void Task_Champion(u8 taskId)
 {
-    gTasks[taskID].tMugshotID = MUGSHOT_STEVEN;
-    Phase2Task_MugShotTransition(taskID);
+    gTasks[taskId].tMugshotId = MUGSHOT_CHAMPION;
+    DoMugshotTransition(taskId);
 }
 
-static void Phase2Task_MugShotTransition(u8 taskID)
+static void DoMugshotTransition(u8 taskId)
 {
-    while (sPhase2_Mugshot_Transition_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sMugshot_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Mugshot_Func1(struct Task* task)
+static bool8 Mugshot_Init(struct Task *task)
 {
     u8 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
-    Mugshots_CreateOpponentPlayerSprites(task);
+    Mugshots_CreateTrainerPics(task);
 
-    task->data[1] = 0;
-    task->data[2] = 1;
-    task->data[3] = 239;
-    TRANSITION_STRUCT.WININ = 63;
-    TRANSITION_STRUCT.WINOUT = 62;
-    TRANSITION_STRUCT.WIN0V = 160;
+    task->tSinIndex = 0;
+    task->tTopBannerX = 1;
+    task->tBottomBannerX = DISPLAY_WIDTH - 1;
+    sTransitionData->WININ = WININ_WIN0_ALL;
+    sTransitionData->WINOUT = WINOUT_WIN01_BG1 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
-    {
-        gScanlineEffectRegBuffers[1][i] = 0xF0F1;
-    }
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
+        gScanlineEffectRegBuffers[1][i] = (DISPLAY_WIDTH << 8) | (DISPLAY_WIDTH + 1);
 
-    SetVBlankCallback(VBlankCB0_Phase2_Mugshots);
+    SetVBlankCallback(VBlankCB_Mugshots);
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func2(struct Task* task)
+static bool8 Mugshot_SetGfx(struct Task *task)
 {
     s16 i, j;
-    u16 *dst1, *dst2;
-    const u16* MugshotsMap;
+    u16 *tilemap, *tileset;
+    const u16 *mugshotsMap;
 
-    MugshotsMap = sMugshotsTilemap;
-    GetBg0TilesDst(&dst1, &dst2);
-    CpuSet(sEliteFour_Tileset, dst2, 0xF0);
-    LoadPalette(sOpponentMugshotsPals[task->tMugshotID], 0xF0, 0x20);
-    LoadPalette(sPlayerMugshotsPals[gSaveBlock2.playerGender], 0xFA, 0xC);
+    mugshotsMap = sMugshotsTilemap;
+    GetBg0TilesDst(&tilemap, &tileset);
+    CpuSet(sEliteFour_Tileset, tileset, 0xF0);
+    LoadPalette(sOpponentMugshotsPals[task->tMugshotId], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+    LoadPalette(sPlayerMugshotsPals[gSaveBlock2.playerGender], BG_PLTT_ID(15) + 10, PLTT_SIZEOF(6));
 
     for (i = 0; i < 20; i++)
     {
-        for (j = 0; j < 32; j++, MugshotsMap++)
-        {
-            dst1[i * 32 + j] = *MugshotsMap | 0xF000;
-        }
+        for (j = 0; j < 32; j++, mugshotsMap++)
+            SET_TILE(tilemap, i, j, *mugshotsMap);
     }
 
     REG_IE |= INTR_FLAG_HBLANK;
     REG_DISPSTAT |= DISPSTAT_HBLANK_INTR;
-    SetHBlankCallback(HBlankCB_Phase2_Mugshots);
+
+    SetHBlankCallback(HBlankCB_Mugshots);
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func3(struct Task* task)
+static bool8 Mugshot_ShowBanner(struct Task *task)
 {
-    u8 i, r5;
-    u16* toStore;
-    s16 value;
-    s32 mergedValue;
+    u8 i, sinIndex;
+    u16 *toStore;
+    s16 x;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
     toStore = gScanlineEffectRegBuffers[0];
-    r5 = task->data[1];
-    task->data[1] += 0x10;
+    sinIndex = task->tSinIndex;
+    task->tSinIndex += 16;
 
-    for (i = 0; i < 80; i++, toStore++, r5 += 0x10)
+    // Update top banner
+    for (i = 0; i < DISPLAY_HEIGHT / 2; i++, toStore++, sinIndex += 16)
     {
-        value = task->data[2] + Sin(r5, 0x10);
-        if (value < 0)
-            value = 1;
-        if (value > 0xF0)
-            value = 0xF0;
-        *toStore = value;
-    }
-    for (; i < 160; i++, toStore++, r5 += 0x10)
-    {
-        value = task->data[3] - Sin(r5, 0x10);
-        if (value < 0)
-            value = 0;
-        if (value > 0xEF)
-            value = 0xEF;
-        *toStore = (value << 8) | (0xF0);
+        x = task->tTopBannerX + Sin(sinIndex, 16);
+        if (x < 0)
+            x = 1;
+        if (x > DISPLAY_WIDTH)
+            x = DISPLAY_WIDTH;
+        *toStore = x;
     }
 
-    task->data[2] += 8;
-    task->data[3] -= 8;
-    if (task->data[2] > 0xF0)
-        task->data[2] = 0xF0;
-    if (task->data[3] < 0)
-        task->data[3] = 0;
-    mergedValue = *(s32*)(&task->data[2]);
-    if (mergedValue == 0xF0)
+    // Update bottom banner
+    for (; i < DISPLAY_HEIGHT; i++, toStore++, sinIndex += 16)
+    {
+        x = task->tBottomBannerX - Sin(sinIndex, 16);
+        if (x < 0)
+            x = 0;
+        if (x > DISPLAY_WIDTH - 1)
+            x = DISPLAY_WIDTH - 1;
+        *toStore = (x << 8) | DISPLAY_WIDTH;
+    }
+
+    // Slide banners across screen
+    task->tTopBannerX += 8;
+    task->tBottomBannerX -= 8;
+
+    if (task->tTopBannerX > DISPLAY_WIDTH)
+        task->tTopBannerX = DISPLAY_WIDTH;
+    if (task->tBottomBannerX < 0)
+        task->tBottomBannerX = 0;
+
+    if (task->tTopBannerX == DISPLAY_WIDTH && task->tBottomBannerX == 0)
         task->tState++;
 
-    TRANSITION_STRUCT.field_18 -= 8;
-    TRANSITION_STRUCT.field_1A += 8;
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->BG0HOFS_Lower -= 8;
+    sTransitionData->BG0HOFS_Upper += 8;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func4(struct Task* task)
+static bool8 Mugshot_StartOpponentSlide(struct Task *task)
 {
     u8 i;
-    u16* toStore;
+    u16 *toStore;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    for (i = 0, toStore = gScanlineEffectRegBuffers[0]; i < 160; i++, toStore++)
-    {
-        *toStore = 0xF0;
-    }
+    for (i = 0, toStore = gScanlineEffectRegBuffers[0]; i < DISPLAY_HEIGHT; i++, toStore++)
+        *toStore = DISPLAY_WIDTH;
 
     task->tState++;
-    task->data[1] = 0;
-    task->data[2] = 0;
-    task->data[3] = 0;
-    TRANSITION_STRUCT.field_18 -= 8;
-    TRANSITION_STRUCT.field_1A += 8;
 
-    SetTrainerPicSlideDirection(task->tMugshotOpponentID, 0);
-    SetTrainerPicSlideDirection(task->tMugshotPlayerID, 1);
-    IncrementTrainerPicState(task->tMugshotOpponentID);
+    // Clear old data
+    task->tSinIndex = 0;
+    task->tTopBannerX = 0;
+    task->tBottomBannerX = 0;
+
+    sTransitionData->BG0HOFS_Lower -= 8;
+    sTransitionData->BG0HOFS_Upper += 8;
+
+    SetTrainerPicSlideDirection(task->tOpponentSpriteId, 0);
+    SetTrainerPicSlideDirection(task->tPlayerSpriteId, 1);
+
+    // Start opponent slide
+    IncrementTrainerPicState(task->tOpponentSpriteId);
 
     PlaySE(SE_MUGSHOT);
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func5(struct Task* task)
+static bool8 Mugshot_WaitStartPlayerSlide(struct Task *task)
 {
-    TRANSITION_STRUCT.field_18 -= 8;
-    TRANSITION_STRUCT.field_1A += 8;
-    if (IsTrainerPicSlideDone(task->tMugshotOpponentID))
+    sTransitionData->BG0HOFS_Lower -= 8;
+    sTransitionData->BG0HOFS_Upper += 8;
+
+    // Start player's slide in once the opponent is finished
+    if (IsTrainerPicSlideDone(task->tOpponentSpriteId))
     {
         task->tState++;
-        IncrementTrainerPicState(task->tMugshotPlayerID);
+        IncrementTrainerPicState(task->tPlayerSpriteId);
     }
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func6(struct Task* task)
+static bool8 Mugshot_WaitPlayerSlide(struct Task *task)
 {
-    TRANSITION_STRUCT.field_18 -= 8;
-    TRANSITION_STRUCT.field_1A += 8;
-    if (IsTrainerPicSlideDone(task->tMugshotPlayerID))
+    sTransitionData->BG0HOFS_Lower -= 8;
+    sTransitionData->BG0HOFS_Upper += 8;
+
+    if (IsTrainerPicSlideDone(task->tPlayerSpriteId))
     {
-        TRANSITION_STRUCT.VBlank_DMA = 0;
+        sTransitionData->VBlank_DMA = FALSE;
         SetVBlankCallback(NULL);
         DmaStop(0);
-        memset(gScanlineEffectRegBuffers[0], 0, 0x140);
-        memset(gScanlineEffectRegBuffers[1], 0, 0x140);
-        REG_WIN0H = 0xF0;
+        memset(gScanlineEffectRegBuffers[0], 0, DISPLAY_HEIGHT * 2);
+        memset(gScanlineEffectRegBuffers[1], 0, DISPLAY_HEIGHT * 2);
+        REG_WIN0H = DISPLAY_WIDTH;
         REG_BLDY = 0;
         task->tState++;
-        task->data[3] = 0;
-        task->data[4] = 0;
-        TRANSITION_STRUCT.BLDCNT = 0xBF;
-        SetVBlankCallback(VBlankCB1_Phase2_Mugshots);
+        task->tTimer = 0;
+        task->tFadeSpread = 0;
+        sTransitionData->BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+        SetVBlankCallback(VBlankCB_MugshotsFadeOut);
     }
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func7(struct Task* task)
+static bool8 Mugshot_GradualWhiteFade(struct Task *task)
 {
-    bool32 r6;
+    bool32 active;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    r6 = TRUE;
-    TRANSITION_STRUCT.field_18 -= 8;
-    TRANSITION_STRUCT.field_1A += 8;
+    sTransitionData->VBlank_DMA = FALSE;
+    active = TRUE;
+    sTransitionData->BG0HOFS_Lower -= 8;
+    sTransitionData->BG0HOFS_Upper += 8;
 
-    if (task->data[4] < 0x50)
-        task->data[4] += 2;
-    if (task->data[4] > 0x50)
-        task->data[4] = 0x50;
+    if (task->tFadeSpread < DISPLAY_HEIGHT / 2)
+        task->tFadeSpread += 2;
+    if (task->tFadeSpread > DISPLAY_HEIGHT / 2)
+        task->tFadeSpread = DISPLAY_HEIGHT / 2;
 
-    if (++task->data[3] & 1)
+    if (++task->tTimer & 1)
     {
         s16 i;
-        for (i = 0, r6 = FALSE; i <= task->data[4]; i++)
+        for (i = 0, active = FALSE; i <= task->tFadeSpread; i++)
         {
-            s16 index1 = 0x50 - i;
-            s16 index2 = 0x50 + i;
+            // Fade starts in middle of screen and
+            // spreads outwards in both directions.
+            s16 index1 = DISPLAY_HEIGHT / 2 - i;
+            s16 index2 = DISPLAY_HEIGHT / 2 + i;
             if (gScanlineEffectRegBuffers[0][index1] <= 15)
             {
-                r6 = TRUE;
+                active = TRUE;
                 gScanlineEffectRegBuffers[0][index1]++;
             }
             if (gScanlineEffectRegBuffers[0][index2] <= 15)
             {
-                r6 = TRUE;
+                active = TRUE;
                 gScanlineEffectRegBuffers[0][index2]++;
             }
         }
     }
 
-    if (task->data[4] == 0x50 && !r6)
+    if (task->tFadeSpread == DISPLAY_HEIGHT / 2 && !active)
         task->tState++;
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func8(struct Task* task)
+// Set palette to white to replace the scanline white fade
+// before the screen fades to black.
+static bool8 Mugshot_InitFadeWhiteToBlack(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    BlendPalettes(0xFFFFFFFF, 16, RGB(31, 31, 31));
-    TRANSITION_STRUCT.BLDCNT = 0xFF;
-    task->data[3] = 0;
+    sTransitionData->VBlank_DMA = FALSE;
+    BlendPalettes(PALETTES_ALL, 16, RGB_WHITE);
+    sTransitionData->BLDCNT = 0xFF;
+    task->tTimer = 0;
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Mugshot_Func9(struct Task* task)
+static bool8 Mugshot_FadeToBlack(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    task->data[3]++;
-    memset(gScanlineEffectRegBuffers[0], task->data[3], 0x140);
-    if (task->data[3] > 15)
+    task->tTimer++;
+    memset(gScanlineEffectRegBuffers[0], task->tTimer, DISPLAY_HEIGHT * 2);
+    if (task->tTimer > 15)
         task->tState++;
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Mugshot_Func10(struct Task* task)
+static bool8 Mugshot_End(struct Task *task)
 {
     DmaStop(0);
     FadeScreenBlack();
@@ -1714,241 +1854,273 @@ static bool8 Phase2_Mugshot_Func10(struct Task* task)
     return FALSE;
 }
 
-static void VBlankCB0_Phase2_Mugshots(void)
+static void VBlankCB_Mugshots(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA != 0)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_BG0VOFS = TRANSITION_STRUCT.field_1C;
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, 0xA2400001);
+    if (sTransitionData->VBlank_DMA != 0)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_BG0VOFS = sTransitionData->BG0VOFS;
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void VBlankCB1_Phase2_Mugshots(void)
+static void VBlankCB_MugshotsFadeOut(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA != 0)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_BLDCNT = TRANSITION_STRUCT.BLDCNT;
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_BLDY, 0xA2400001);
+    if (sTransitionData->VBlank_DMA != 0)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_BLDCNT = sTransitionData->BLDCNT;
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_BLDY, B_TRANS_DMA_FLAGS);
 }
 
-static void HBlankCB_Phase2_Mugshots(void)
+static void HBlankCB_Mugshots(void)
 {
-    if (REG_VCOUNT < 80)
-        REG_BG0HOFS = TRANSITION_STRUCT.field_18;
+    if (REG_VCOUNT < DISPLAY_HEIGHT / 2)
+        REG_BG0HOFS = sTransitionData->BG0HOFS_Lower;
     else
-        REG_BG0HOFS = TRANSITION_STRUCT.field_1A;
+        REG_BG0HOFS = sTransitionData->BG0HOFS_Upper;
 }
 
-static void Mugshots_CreateOpponentPlayerSprites(struct Task* task)
+static void Mugshots_CreateTrainerPics(struct Task *task)
 {
     struct Sprite *opponentSprite, *playerSprite;
 
-    s16 mugshotID = task->tMugshotID;
-    task->tMugshotOpponentID = CreateTrainerSprite(sMugshotsTrainerPicIDsTable[mugshotID],
-                                                     sMugshotsOpponentCoords[mugshotID][0] - 32,
-                                                     sMugshotsOpponentCoords[mugshotID][1] + 42,
-                                                     0,
-        eTransitionMugshotDecompBuff);
-    task->tMugshotPlayerID = CreateTrainerSprite(gSaveBlock2.playerGender, 272, 106, 0, eTransitionMugshotDecompBuff);
+    s16 mugshotId = task->tMugshotId;
+    task->tOpponentSpriteId = CreateTrainerSprite(sMugshotsTrainerPicIDsTable[mugshotId],
+                                                  sMugshotsOpponentCoords[mugshotId][0] - 32,
+                                                  sMugshotsOpponentCoords[mugshotId][1] + 42,
+                                                  0, eTransitionMugshotDecompBuff);
+    task->tPlayerSpriteId = CreateTrainerSprite(gSaveBlock2.playerGender,
+                                                DISPLAY_WIDTH + 32,
+                                                106,
+                                                0, eTransitionMugshotDecompBuff);
 
-    opponentSprite = &gSprites[task->tMugshotOpponentID];
-    playerSprite = &gSprites[task->tMugshotPlayerID];
+    opponentSprite = &gSprites[task->tOpponentSpriteId];
+    playerSprite = &gSprites[task->tPlayerSpriteId];
 
     opponentSprite->callback = SpriteCB_MugshotTrainerPic;
     playerSprite->callback = SpriteCB_MugshotTrainerPic;
 
-    opponentSprite->oam.affineMode = 3;
-    playerSprite->oam.affineMode = 3;
+    opponentSprite->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
+    playerSprite->oam.affineMode = ST_OAM_AFFINE_DOUBLE;
 
     opponentSprite->oam.matrixNum = AllocOamMatrix();
     playerSprite->oam.matrixNum = AllocOamMatrix();
 
-    opponentSprite->oam.shape = 1;
-    playerSprite->oam.shape = 1;
+    opponentSprite->oam.shape = SPRITE_SHAPE(64x32);
+    playerSprite->oam.shape = SPRITE_SHAPE(64x32);
 
-    opponentSprite->oam.size = 3;
-    playerSprite->oam.size = 3;
+    opponentSprite->oam.size = SPRITE_SIZE(64x32);
+    playerSprite->oam.size = SPRITE_SIZE(64x32);
 
-    CalcCenterToCornerVec(opponentSprite, 1, 3, 3);
-    CalcCenterToCornerVec(playerSprite, 1, 3, 3);
+    CalcCenterToCornerVec(opponentSprite, SPRITE_SHAPE(64x32), SPRITE_SIZE(64x32), ST_OAM_AFFINE_DOUBLE);
+    CalcCenterToCornerVec(playerSprite, SPRITE_SHAPE(64x32), SPRITE_SIZE(64x32), ST_OAM_AFFINE_DOUBLE);
 
-    SetOamMatrixRotationScaling(opponentSprite->oam.matrixNum, sMugshotsOpponentRotationScales[mugshotID][0], sMugshotsOpponentRotationScales[mugshotID][1], 0);
-    SetOamMatrixRotationScaling(playerSprite->oam.matrixNum, -512, 0x200, 0);
+    SetOamMatrixRotationScaling(opponentSprite->oam.matrixNum, sMugshotsOpponentRotationScales[mugshotId][0], sMugshotsOpponentRotationScales[mugshotId][1], 0);
+    SetOamMatrixRotationScaling(playerSprite->oam.matrixNum, -512, 512, 0);
 }
 
-static void SpriteCB_MugshotTrainerPic(struct Sprite* sprite)
+static void SpriteCB_MugshotTrainerPic(struct Sprite *sprite)
 {
-    while (sMugshotTrainerPicFuncs[sprite->data[0]](sprite));
+    while (sMugshotTrainerPicFuncs[sprite->sState](sprite));
 }
 
-static bool8 MugshotTrainerPic_Pause(struct Sprite* sprite)
+// Wait until IncrementTrainerPicState is called
+static bool8 MugshotTrainerPic_Pause(struct Sprite *sprite)
 {
     return FALSE;
 }
 
-static bool8 MugshotTrainerPic_Init(struct Sprite* sprite)
+static bool8 MugshotTrainerPic_Init(struct Sprite *sprite)
 {
-    s16 arr0[2];
-    s16 arr1[2];
+    s16 speeds[ARRAY_COUNT(sTrainerPicSlideSpeeds)];
+    s16 accels[ARRAY_COUNT(sTrainerPicSlideAccels)];
 
-    memcpy(arr0, sTrainerPicSlideSpeeds, sizeof(sTrainerPicSlideSpeeds));
-    memcpy(arr1, sTrainerPicSlideAccels, sizeof(sTrainerPicSlideAccels));
+    memcpy(speeds, sTrainerPicSlideSpeeds, sizeof(sTrainerPicSlideSpeeds));
+    memcpy(accels, sTrainerPicSlideAccels, sizeof(sTrainerPicSlideAccels));
 
-    sprite->data[0]++;
-    sprite->data[1] = arr0[sprite->data[7]];
-    sprite->data[2] = arr1[sprite->data[7]];
+    sprite->sState++;
+    sprite->sSlideSpeed = speeds[sprite->sSlideDir];
+    sprite->sSlideAccel = accels[sprite->sSlideDir];
     return TRUE;
 }
 
-static bool8 IsTrainerPicPause(struct Sprite* sprite)
+static bool8 MugshotTrainerPic_Slide(struct Sprite *sprite)
 {
-    sprite->x += sprite->data[1];
-    if (sprite->data[7] && sprite->x < 133)
-        sprite->data[0]++;
-    else if (!sprite->data[7] && sprite->x > 103)
-        sprite->data[0]++;
+    sprite->x += sprite->sSlideSpeed;
+
+    // Advance state when pic passes ~40% of screen
+    if (sprite->sSlideDir && sprite->x < DISPLAY_WIDTH - 107)
+        sprite->sState++;
+    else if (!sprite->sSlideDir && sprite->x > 103)
+        sprite->sState++;
     return FALSE;
 }
 
-static bool8 IsTransition(struct Sprite* sprite)
+static bool8 MugshotTrainerPic_SlideSlow(struct Sprite *sprite)
 {
-    sprite->data[1] += sprite->data[2];
-    sprite->x += sprite->data[1];
-    if (sprite->data[1] == 0)
+    // Add acceleration value to speed, then add speed.
+    // For both sides acceleration is opposite speed, so slide slows down.
+    sprite->sSlideSpeed += sprite->sSlideAccel;
+    sprite->x += sprite->sSlideSpeed;
+
+    // Advance state when slide comes to a stop
+    if (sprite->sSlideSpeed == 0)
     {
-        sprite->data[0]++;
-        sprite->data[2] = -sprite->data[2];
-        sprite->data[6] = 1;
+        sprite->sState++;
+        sprite->sSlideAccel = -sprite->sSlideAccel;
+        sprite->sDone = TRUE;
     }
     return FALSE;
 }
 
-static bool8 MugshotTrainerPic_SlideOffscreen(struct Sprite* sprite)
+// Slides trainer pic offscreen. This is never reached, because it's preceded
+// by a second MugshotTrainerPic_Pause, and IncrementTrainerPicState is
+// only called once per trainer pic.
+static bool8 MugshotTrainerPic_SlideOffscreen(struct Sprite *sprite)
 {
-    sprite->data[1] += sprite->data[2];
-    sprite->x += sprite->data[1];
-    if (sprite->x < -31 || sprite->x > 271)
-        sprite->data[0]++;
+    sprite->sSlideSpeed += sprite->sSlideAccel;
+    sprite->x += sprite->sSlideSpeed;
+    if (sprite->x < -31 || sprite->x > DISPLAY_WIDTH + 31)
+        sprite->sState++;
     return FALSE;
 }
 
-static void SetTrainerPicSlideDirection(s16 spriteID, s16 value)
+static void SetTrainerPicSlideDirection(s16 spriteId, s16 dirId)
 {
-    gSprites[spriteID].data[7] = value;
+    gSprites[spriteId].sSlideDir = dirId;
 }
 
-static void IncrementTrainerPicState(s16 spriteID)
+static void IncrementTrainerPicState(s16 spriteId)
 {
-    gSprites[spriteID].data[0]++;
+    gSprites[spriteId].sState++;
 }
 
-static s16 IsTrainerPicSlideDone(s16 spriteID)
+static s16 IsTrainerPicSlideDone(s16 spriteId)
 {
-    return gSprites[spriteID].data[6];
+    return gSprites[spriteId].sDone;
 }
 
-#undef tMugshotOpponentID
-#undef tMugshotPlayerID
-#undef tMugshotID
+#undef sState
+#undef sSlideSpeed
+#undef sSlideAccel
+#undef sDone
+#undef sSlideDir
+#undef tSinIndex
+#undef tTopBannerX
+#undef tBottomBannerX
+#undef tTimer
+#undef tFadeSpread
+#undef tOpponentSpriteId
+#undef tPlayerSpriteId
+#undef tMugshotId
 
-static void Phase2Task_Transition_Slice(u8 taskID)
+//--------------------
+// B_TRANSITION_SLICE
+//--------------------
+
+#define tEffectX data[1]
+#define tSpeed   data[2]
+#define tAccel   data[3]
+
+static void Task_Slice(u8 taskId)
 {
-    while (sPhase2_Transition_Slice_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sSlice_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Slice_Func1(struct Task* task)
+static bool8 Slice_Init(struct Task *task)
 {
     u16 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    task->data[2] = 256;
-    task->data[3] = 1;
-    TRANSITION_STRUCT.WININ = 63;
-    TRANSITION_STRUCT.WINOUT = 0;
-    TRANSITION_STRUCT.WIN0V = 160;
+    task->tSpeed = 1 << 8;
+    task->tAccel = 1;
+    sTransitionData->WININ = WININ_WIN0_ALL;
+    sTransitionData->WINOUT = 0;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
-        gScanlineEffectRegBuffers[1][i] = TRANSITION_STRUCT.field_14;
-        gScanlineEffectRegBuffers[1][160 + i] = 0xF0;
+        gScanlineEffectRegBuffers[1][i] = sTransitionData->cameraX;
+        gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT + i] = DISPLAY_WIDTH;
     }
 
     REG_IE |= INTR_FLAG_HBLANK;
     REG_DISPSTAT |= DISPSTAT_HBLANK_INTR;
 
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Slice);
-    SetHBlankCallback(HBlankCB_Phase2_Transition_Slice);
+    SetVBlankCallback(VBlankCB_Slice);
+    SetHBlankCallback(HBlankCB_Slice);
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Slice_Func2(struct Task* task)
+static bool8 Slice_Main(struct Task *task)
 {
     u16 i;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    task->data[1] += (task->data[2] >> 8);
-    if (task->data[1] > 0xF0)
-        task->data[1] = 0xF0;
-    if (task->data[2] <= 0xFFF)
-        task->data[2] += task->data[3];
-    if (task->data[3] < 128)
-        task->data[3] <<= 1; // multiplying by two
+    task->tEffectX += (task->tSpeed >> 8);
+    if (task->tEffectX > DISPLAY_WIDTH)
+        task->tEffectX = DISPLAY_WIDTH;
+    if (task->tSpeed <= 0xFFF)
+        task->tSpeed += task->tAccel;
+    if (task->tAccel < 128)
+        task->tAccel <<= 1; // multiplying by two
 
-    for (i = 0; i < 160; i++)
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
-        u16* storeLoc1 = &gScanlineEffectRegBuffers[0][i];
-        u16* storeLoc2 = &gScanlineEffectRegBuffers[0][i + 160];
-        if (1 & i)
+        u16 *storeLoc1 = &gScanlineEffectRegBuffers[0][i];
+        u16 *storeLoc2 = &gScanlineEffectRegBuffers[0][i + DISPLAY_HEIGHT];
+
+        // Alternate rows
+        if (i % 2)
         {
-            *storeLoc1 = TRANSITION_STRUCT.field_14 + task->data[1];
-            *storeLoc2 = 0xF0 - task->data[1];
+            *storeLoc1 = sTransitionData->cameraX + task->tEffectX;
+            *storeLoc2 = DISPLAY_WIDTH - task->tEffectX;
         }
         else
         {
-            *storeLoc1 = TRANSITION_STRUCT.field_14 - task->data[1];
-            *storeLoc2 = (task->data[1] << 8) | (0xF1);
+            *storeLoc1 = sTransitionData->cameraX - task->tEffectX;
+            *storeLoc2 = (task->tEffectX << 8) | (DISPLAY_WIDTH + 1);
         }
     }
 
-    if (task->data[1] > 0xEF)
+    if (task->tEffectX >= DISPLAY_WIDTH)
         task->tState++;
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Slice_Func3(struct Task* task)
+static bool8 Slice_End(struct Task *task)
 {
     DmaStop(0);
     FadeScreenBlack();
-    DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Slice));
+    DestroyTask(FindTaskIdByFunc(Task_Slice));
     return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Slice(void)
+static void VBlankCB_Slice(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 640);
-    DmaSet(0, &gScanlineEffectRegBuffers[1][160], &REG_WIN0H, 0xA2400001);
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 4);
+    DmaSet(0, &gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void HBlankCB_Phase2_Transition_Slice(void)
+static void HBlankCB_Slice(void)
 {
     u16 var = gScanlineEffectRegBuffers[1][REG_VCOUNT];
     REG_BG1HOFS = var;
@@ -1956,412 +2128,493 @@ static void HBlankCB_Phase2_Transition_Slice(void)
     REG_BG3HOFS = var;
 }
 
-static void Phase2Task_Transition_WhiteFade(u8 taskID)
+#undef tEffectX
+#undef tSpeed
+#undef tAccel
+
+//------------------------------
+// B_TRANSITION_WHITE_BARS_FADE
+//------------------------------
+
+#define sFade            data[0]
+#define sFinished        data[1]
+#define sDestroyAttempts data[2]
+#define sDelay           data[5]
+#define sIsMainSprite    data[6]
+
+#define FADE_TARGET (16 << 8)
+
+static void Task_WhiteBarsFade(u8 taskId)
 {
-    while (sPhase2_Transition_WhiteFade_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sWhiteBarsFade_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_WhiteFade_Func1(struct Task* task)
+static bool8 WhiteBarsFade_Init(struct Task *task)
 {
     u16 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    TRANSITION_STRUCT.BLDCNT = 0xBF;
-    TRANSITION_STRUCT.BLDY = 0;
-    TRANSITION_STRUCT.WININ = 0x1E;
-    TRANSITION_STRUCT.WINOUT = 0x3F;
-    TRANSITION_STRUCT.WIN0V = 0xA0;
+    sTransitionData->BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+    sTransitionData->BLDY = 0;
+    sTransitionData->WININ = WININ_WIN0_BG1 | WININ_WIN0_BG2 | WININ_WIN0_BG3 | WININ_WIN0_OBJ;
+    sTransitionData->WINOUT = WINOUT_WIN01_ALL;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
         gScanlineEffectRegBuffers[1][i] = 0;
-        gScanlineEffectRegBuffers[1][i + 160] = 0xF0;
+        gScanlineEffectRegBuffers[1][i + DISPLAY_HEIGHT] = DISPLAY_WIDTH;
     }
 
     REG_IE |= INTR_FLAG_HBLANK;
     REG_DISPSTAT |= DISPSTAT_HBLANK_INTR;
 
-    SetHBlankCallback(HBlankCB_Phase2_Transition_WhiteFade);
-    SetVBlankCallback(VBlankCB0_Phase2_Transition_WhiteFade);
+    SetHBlankCallback(HBlankCB_WhiteBarsFade);
+    SetVBlankCallback(VBlankCB_WhiteBarsFade);
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_WhiteFade_Func2(struct Task* task)
+static bool8 WhiteBarsFade_StartBars(struct Task *task)
 {
     s16 i, posY;
-    s16 arr1[8];
-    struct Sprite* sprite;
+    s16 delays[ARRAY_COUNT(sWhiteBarsFade_StartDelays)];
+    struct Sprite *sprite;
+    memcpy(delays, sWhiteBarsFade_StartDelays, sizeof(sWhiteBarsFade_StartDelays));
 
-    memcpy(arr1, sWhiteBarsFade_StartDelays, sizeof(sWhiteBarsFade_StartDelays));
-    for (i = 0, posY = 0; i < 8; i++, posY += 0x14)
+    for (i = 0, posY = 0; i < NUM_WHITE_BARS; i++, posY += DISPLAY_HEIGHT / NUM_WHITE_BARS)
     {
         sprite = &gSprites[CreateInvisibleSprite(SpriteCB_WhiteBarFade)];
-        sprite->x = 0xF0;
+        sprite->x = DISPLAY_WIDTH;
         sprite->y = posY;
-        sprite->data[5] = arr1[i];
+        sprite->sDelay = delays[i];
     }
-    sprite->data[6]++;
+
+    // Set on one sprite only. This one will enable the DMA
+    // copy in VBlank and wait for the others to destroy.
+    sprite->sIsMainSprite++;
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_WhiteFade_Func3(struct Task* task)
+static bool8 WhiteBarsFade_WaitBars(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
-    if (TRANSITION_STRUCT.field_20 > 7)
+    sTransitionData->VBlank_DMA = FALSE;
+    if (sTransitionData->counter >= NUM_WHITE_BARS)
     {
-        BlendPalettes(0xFFFFFFFF, 16, RGB(31, 31, 31));
+        BlendPalettes(PALETTES_ALL, 16, RGB_WHITE);
         task->tState++;
     }
     return FALSE;
 }
 
-static bool8 Phase2_Transition_WhiteFade_Func4(struct Task* task)
+static bool8 WhiteBarsFade_BlendToBlack(struct Task *task)
 {
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
     DmaStop(0);
     SetVBlankCallback(0);
     SetHBlankCallback(0);
 
-    TRANSITION_STRUCT.field_6 = 0xF0;
-    TRANSITION_STRUCT.BLDY = 0;
-    TRANSITION_STRUCT.BLDCNT = 0xFF;
-    TRANSITION_STRUCT.WININ = 0x3F;
+    sTransitionData->WIN0H = DISPLAY_WIDTH;
+    sTransitionData->BLDY = 0;
+    sTransitionData->BLDCNT = 0xFF;
+    sTransitionData->WININ = WININ_WIN0_ALL;
 
-    SetVBlankCallback(VBlankCB1_Phase2_Transition_WhiteFade);
+    SetVBlankCallback(VBlankCB_WhiteBarsFade_Blend);
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_WhiteFade_Func5(struct Task* task)
+static bool8 WhiteBarsFade_End(struct Task *task)
 {
-   if (++TRANSITION_STRUCT.BLDY > 16)
+   if (++sTransitionData->BLDY > 16)
    {
        FadeScreenBlack();
-       DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_WhiteFade));
+       DestroyTask(FindTaskIdByFunc(Task_WhiteBarsFade));
    }
    return FALSE;
 }
 
-static void VBlankCB0_Phase2_Transition_WhiteFade(void)
+static void VBlankCB_WhiteBarsFade(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    REG_BLDCNT = TRANSITION_STRUCT.BLDCNT;
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.field_6;
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 640);
-    DmaSet(0, &gScanlineEffectRegBuffers[1][160], &REG_WIN0H, 0xA2400001);
+    REG_BLDCNT = sTransitionData->BLDCNT;
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    // Ruby and Sapphire write the horizontal bounds to the vertical register here.
+    REG_WIN0V = sTransitionData->WIN0H;
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 4);
+    DmaSet(0, &gScanlineEffectRegBuffers[1][DISPLAY_HEIGHT], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void VBlankCB1_Phase2_Transition_WhiteFade(void)
+static void VBlankCB_WhiteBarsFade_Blend(void)
 {
     VBlankCB_BattleTransition();
-    REG_BLDY = TRANSITION_STRUCT.BLDY;
-    REG_BLDCNT = TRANSITION_STRUCT.BLDCNT;
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0H = TRANSITION_STRUCT.field_6;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
+    REG_BLDY = sTransitionData->BLDY;
+    REG_BLDCNT = sTransitionData->BLDCNT;
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0H = sTransitionData->WIN0H;
+    REG_WIN0V = sTransitionData->WIN0V;
 }
 
-static void HBlankCB_Phase2_Transition_WhiteFade(void)
+static void HBlankCB_WhiteBarsFade(void)
 {
     REG_BLDY = gScanlineEffectRegBuffers[1][REG_VCOUNT];
 }
 
-static void SpriteCB_WhiteBarFade(struct Sprite* sprite)
+static void SpriteCB_WhiteBarFade(struct Sprite *sprite)
 {
-    if (sprite->data[5])
+    if (sprite->sDelay)
     {
-        sprite->data[5]--;
-        if (sprite->data[6])
-            TRANSITION_STRUCT.VBlank_DMA = 1;
+        sprite->sDelay--;
+        if (sprite->sIsMainSprite)
+            sTransitionData->VBlank_DMA = 1;
     }
     else
     {
         u16 i;
-        u16* ptr1 = &gScanlineEffectRegBuffers[0][sprite->y];
-        u16* ptr2 = &gScanlineEffectRegBuffers[0][sprite->y + 160];
-        for (i = 0; i < 20; i++)
+        u16 *brightness = &gScanlineEffectRegBuffers[0][sprite->y];
+        u16 *windowBounds = &gScanlineEffectRegBuffers[0][sprite->y + DISPLAY_HEIGHT];
+        for (i = 0; i < DISPLAY_HEIGHT / NUM_WHITE_BARS; i++)
         {
-            ptr1[i] = sprite->data[0] >> 8;
-            ptr2[i] = (u8)(sprite->x);
+            brightness[i] = sprite->sFade >> 8;
+            windowBounds[i] = (u8)sprite->x;
         }
-        if (sprite->x == 0 && sprite->data[0] == 0x1000)
-            sprite->data[1] = 1;
+        if (sprite->x == 0 && sprite->sFade == FADE_TARGET)
+            sprite->sFinished = TRUE;
 
         sprite->x -= 16;
-        sprite->data[0] += 0x80;
+        sprite->sFade += FADE_TARGET / 32;
 
         if (sprite->x < 0)
             sprite->x = 0;
-        if (sprite->data[0] > 0x1000)
-            sprite->data[0] = 0x1000;
+        if (sprite->sFade > FADE_TARGET)
+            sprite->sFade = FADE_TARGET;
 
-        if (sprite->data[6])
-            TRANSITION_STRUCT.VBlank_DMA = 1;
+        if (sprite->sIsMainSprite)
+            sTransitionData->VBlank_DMA = 1;
 
-        if (sprite->data[1])
+        if (sprite->sFinished)
         {
-            if (sprite->data[6] == 0 || (TRANSITION_STRUCT.field_20 > 6 && sprite->data[2]++ > 7))
+            // The main sprite waits for every other bar, then delays its own destruction.
+            if (!sprite->sIsMainSprite || (sTransitionData->counter >= NUM_WHITE_BARS - 1 && sprite->sDestroyAttempts++ > 7))
             {
-                TRANSITION_STRUCT.field_20++;
+                sTransitionData->counter++;
                 DestroySprite(sprite);
             }
         }
     }
 }
 
-static void Phase2Task_Transition_GridSquares(u8 taskID)
+#undef sFade
+#undef sFinished
+#undef sDestroyAttempts
+#undef sDelay
+#undef sIsMainSprite
+
+//---------------------------
+// B_TRANSITION_GRID_SQUARES
+//---------------------------
+
+#define tDelay       data[1]
+#define tShrinkStage data[2]
+
+static void Task_GridSquares(u8 taskId)
 {
-    while (sPhase2_Transition_GridSquares_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sGridSquares_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_GridSquares_Func1(struct Task* task)
+static bool8 GridSquares_Init(struct Task *task)
 {
-    u16 *dst1, *dst2;
+    u16 *tilemap, *tileset;
 
-    GetBg0TilesDst(&dst1, &dst2);
-    CpuSet(sShrinkingBoxTileset, dst2, 0x10);
-    CpuFill16(0xF000, dst1, 0x800);
-    LoadPalette(gFieldEffectObjectPalette10, 0xF0, 0x20);
+    GetBg0TilesDst(&tilemap, &tileset);
+    CpuSet(sShrinkingBoxTileset, tileset, 16);
+    CpuFill16(0xF0 << 8, tilemap, BG_SCREEN_SIZE);
+    LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
 
     task->tState++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_GridSquares_Func2(struct Task* task)
+static bool8 GridSquares_Main(struct Task *task)
 {
-    u16* dst1;
+    u16 *tileset;
 
-    if (task->data[1] == 0)
+    if (task->tDelay == 0)
     {
-        GetBg0TilemapDst(&dst1);
-        task->data[1] = 3;
-        task->data[2]++;
-        CpuSet(sShrinkingBoxTileset + (task->data[2] * 8), dst1, 0x10);
-        if (task->data[2] > 0xD)
+        GetBg0TilemapDst(&tileset);
+        task->tDelay = 3;
+        task->tShrinkStage++;
+        CpuSet(&sShrinkingBoxTileset[task->tShrinkStage * 8], tileset, 16);
+        if (task->tShrinkStage > 13)
         {
             task->tState++;
-            task->data[1] = 16;
+            task->tDelay = 16;
         }
     }
 
-    task->data[1]--;
+    task->tDelay--;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_GridSquares_Func3(struct Task* task)
+static bool8 GridSquares_End(struct Task *task)
 {
-    if (--task->data[1] == 0)
+    if (--task->tDelay == 0)
     {
         FadeScreenBlack();
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_GridSquares));
+        DestroyTask(FindTaskIdByFunc(Task_GridSquares));
     }
     return FALSE;
 }
 
-static void Phase2Task_Transition_Shards(u8 taskID)
+#undef tDelay
+#undef tShrinkStage
+
+//---------------------------
+// B_TRANSITION_ANGLED_WIPES
+//---------------------------
+
+#define tWipeId data[1]
+#define tDir    data[2]
+#define tDelay  data[3]
+
+static void Task_AngledWipes(u8 taskId)
 {
-    while (sPhase2_Transition_Shards_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sAngledWipes_Funcs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase2_Transition_Shards_Func1(struct Task* task)
+static bool8 AngledWipes_Init(struct Task *task)
 {
     u16 i;
 
     InitTransitionData();
     ScanlineEffect_Clear();
 
-    TRANSITION_STRUCT.WININ = 0x3F;
-    TRANSITION_STRUCT.WINOUT = 0;
-    TRANSITION_STRUCT.WIN0V = 0xA0;
+    sTransitionData->WININ = WININ_WIN0_ALL;
+    sTransitionData->WINOUT = 0;
+    sTransitionData->WIN0V = DISPLAY_HEIGHT;
 
-    for (i = 0; i < 160; i++)
-    {
-        gScanlineEffectRegBuffers[0][i] = 0xF0;
-    }
+    for (i = 0; i < DISPLAY_HEIGHT; i++)
+        gScanlineEffectRegBuffers[0][i] = DISPLAY_WIDTH;
 
-    CpuSet(gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 0xA0);
-    SetVBlankCallback(VBlankCB_Phase2_Transition_Shards);
+    CpuSet(gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT);
+    SetVBlankCallback(VBlankCB_AngledWipes);
 
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Shards_Func2(struct Task* task)
+static bool8 AngledWipes_SetWipeData(struct Task *task)
 {
-    HandleStateArrSize(TRANSITION_STRUCT.data,
-                sAngledWipes_MoveData[task->data[1]][0],
-                sAngledWipes_MoveData[task->data[1]][1],
-                sAngledWipes_MoveData[task->data[1]][2],
-                sAngledWipes_MoveData[task->data[1]][3],
-                1, 1);
-    task->data[2] = sAngledWipes_MoveData[task->data[1]][4];
+    InitBlackWipe(sTransitionData->data,
+                  sAngledWipes_MoveData[task->tWipeId][0],
+                  sAngledWipes_MoveData[task->tWipeId][1],
+                  sAngledWipes_MoveData[task->tWipeId][2],
+                  sAngledWipes_MoveData[task->tWipeId][3],
+                  1, 1);
+    task->tDir = sAngledWipes_MoveData[task->tWipeId][4];
     task->tState++;
     return TRUE;
 }
 
-static bool8 Phase2_Transition_Shards_Func3(struct Task* task)
+static bool8 AngledWipes_DoWipe(struct Task *task)
 {
     s16 i;
-    bool8 nextFunc;
+    bool8 finished;
 
-    TRANSITION_STRUCT.VBlank_DMA = 0;
+    sTransitionData->VBlank_DMA = FALSE;
 
-    for (i = 0, nextFunc = FALSE; i < 16; i++)
+    for (i = 0, finished = FALSE; i < 16; i++)
     {
-        s16 r3 = gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] >> 8;
-        s16 r4 = gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] & 0xFF;
-        if (task->data[2] == 0)
+        s16 left = gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] >> 8;
+        s16 right = gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] & 0xFF;
+        if (task->tDir == 0)
         {
-            if (r3 < TRANSITION_STRUCT.data[2])
-                r3 = TRANSITION_STRUCT.data[2];
-            if (r3 > r4)
-                r3 = r4;
+            // Moving down
+            if (left < sTransitionData->tWipeCurrX)
+                left = sTransitionData->tWipeCurrX;
+            if (left > right)
+                left = right;
         }
         else
         {
-            if (r4 > TRANSITION_STRUCT.data[2])
-                r4 = TRANSITION_STRUCT.data[2];
-            if (r4 <= r3)
-                r4 = r3;
+            // Moving up
+            if (right > sTransitionData->tWipeCurrX)
+                right = sTransitionData->tWipeCurrX;
+            if (right <= left)
+                right = left;
         }
-        gScanlineEffectRegBuffers[0][TRANSITION_STRUCT.data[3]] = (r4) | (r3 << 8);
-        if (nextFunc)
+        gScanlineEffectRegBuffers[0][sTransitionData->tWipeCurrY] = (right) | (left << 8);
+        if (finished)
         {
             task->tState++;
             break;
         }
-        else
-            nextFunc = FrontierLogoWiggle_Init(TRANSITION_STRUCT.data, 1, 1);
+        finished = UpdateBlackWipe(sTransitionData->data, TRUE, TRUE);
     }
 
-    TRANSITION_STRUCT.VBlank_DMA++;
+    sTransitionData->VBlank_DMA++;
     return FALSE;
 }
 
-static bool8 Phase2_Transition_Shards_Func4(struct Task* task)
+static bool8 AngledWipes_TryEnd(struct Task *task)
 {
-    if (++task->data[1] < 7)
+    if (++task->tWipeId < NUM_ANGLED_WIPES)
     {
+        // Continue with next wipe
         task->tState++;
-        task->data[3] = sAngledWipes_EndDelays[task->data[1] - 1];
+        task->tDelay = sAngledWipes_EndDelays[task->tWipeId - 1];
         return TRUE;
     }
     else
     {
+        // End transition
         DmaStop(0);
         FadeScreenBlack();
-        DestroyTask(FindTaskIdByFunc(Phase2Task_Transition_Shards));
+        DestroyTask(FindTaskIdByFunc(Task_AngledWipes));
         return FALSE;
     }
 }
 
-static bool8 Phase2_Transition_Shards_Func5(struct Task* task)
+static bool8 AngledWipes_StartNext(struct Task *task)
 {
-    if (--task->data[3] == 0)
+    if (--task->tDelay == 0)
     {
+        // Return to AngledWipes_SetWipeData
         task->tState = 1;
         return TRUE;
     }
-    else
-        return FALSE;
+
+    return FALSE;
 }
 
-static void VBlankCB_Phase2_Transition_Shards(void)
+static void VBlankCB_AngledWipes(void)
 {
     DmaStop(0);
     VBlankCB_BattleTransition();
-    if (TRANSITION_STRUCT.VBlank_DMA)
-        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], 320);
-    REG_WININ = TRANSITION_STRUCT.WININ;
-    REG_WINOUT = TRANSITION_STRUCT.WINOUT;
-    REG_WIN0V = TRANSITION_STRUCT.WIN0V;
+    if (sTransitionData->VBlank_DMA)
+        DmaCopy16(3, gScanlineEffectRegBuffers[0], gScanlineEffectRegBuffers[1], DISPLAY_HEIGHT * 2);
+    REG_WININ = sTransitionData->WININ;
+    REG_WINOUT = sTransitionData->WINOUT;
+    REG_WIN0V = sTransitionData->WIN0V;
     REG_WIN0H = gScanlineEffectRegBuffers[1][0];
-    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, 0xA2400001);
+    DmaSet(0, gScanlineEffectRegBuffers[1], &REG_WIN0H, B_TRANS_DMA_FLAGS);
 }
 
-static void CreatePhase1Task(s16 a0, s16 a1, s16 a2, s16 a3, s16 a4)
+#undef tWipeId
+#undef tDir
+#undef tDelay
+
+//-----------------------------------
+// Transition intro
+//-----------------------------------
+
+#define tFadeToGrayDelay       data[1]
+#define tFadeFromGrayDelay     data[2]
+#define tNumFades              data[3]
+#define tFadeToGrayIncrement   data[4]
+#define tFadeFromGrayIncrement data[5]
+#define tDelayTimer            data[6]
+#define tBlend                 data[7]
+
+static void CreateIntroTask(s16 fadeToGrayDelay, s16 fadeFromGrayDelay, s16 numFades, s16 fadeToGrayIncrement, s16 fadeFromGrayIncrement)
 {
-    u8 taskID = CreateTask(Phase1_Task_RunFuncs, 3);
-    gTasks[taskID].data[1] = a0;
-    gTasks[taskID].data[2] = a1;
-    gTasks[taskID].data[3] = a2;
-    gTasks[taskID].data[4] = a3;
-    gTasks[taskID].data[5] = a4;
-    gTasks[taskID].data[6] = a0;
+    u8 taskId = CreateTask(Task_BattleTransition_Intro, 3);
+    gTasks[taskId].tFadeToGrayDelay = fadeToGrayDelay;
+    gTasks[taskId].tFadeFromGrayDelay = fadeFromGrayDelay;
+    gTasks[taskId].tNumFades = numFades;
+    gTasks[taskId].tFadeToGrayIncrement = fadeToGrayIncrement;
+    gTasks[taskId].tFadeFromGrayIncrement = fadeFromGrayIncrement;
+    gTasks[taskId].tDelayTimer = fadeToGrayDelay;
 }
 
 static bool8 IsIntroTaskDone(void)
 {
-    if (FindTaskIdByFunc(Phase1_Task_RunFuncs) == 0xFF)
+    if (FindTaskIdByFunc(Task_BattleTransition_Intro) == TASK_NONE)
         return TRUE;
     else
         return FALSE;
 }
 
-static void Phase1_Task_RunFuncs(u8 taskID)
+void Task_BattleTransition_Intro(u8 taskId)
 {
-    while (sPhase1_TransitionAll_Funcs[gTasks[taskID].tState](&gTasks[taskID]));
+    while (sTransitionIntroFuncs[gTasks[taskId].tState](&gTasks[taskId]));
 }
 
-static bool8 Phase1_TransitionAll_Func1(struct Task* task)
+static bool8 TransitionIntro_FadeToGray(struct Task *task)
 {
-    if (task->data[6] == 0 || --task->data[6] == 0)
+    if (task->tDelayTimer == 0 || --task->tDelayTimer == 0)
     {
-        task->data[6] = task->data[1];
-        task->data[7] += task->data[4];
-        if (task->data[7] > 16)
-            task->data[7] = 16;
-        BlendPalettes(0xFFFFFFFF, task->data[7], RGB(11, 11, 11));
+        task->tDelayTimer = task->tFadeToGrayDelay;
+        task->tBlend += task->tFadeToGrayIncrement;
+        if (task->tBlend > 16)
+            task->tBlend = 16;
+        BlendPalettes(PALETTES_ALL, task->tBlend, RGB(11, 11, 11));
     }
-    if (task->data[7] > 15)
+    if (task->tBlend >= 16)
     {
+        // Fade to gray complete, start fade back
         task->tState++;
-        task->data[6] = task->data[2];
+        task->tDelayTimer = task->tFadeFromGrayDelay;
     }
     return FALSE;
 }
 
-static bool8 Phase1_TransitionAll_Func2(struct Task* task)
+static bool8 TransitionIntro_FadeFromGray(struct Task *task)
 {
-    if (task->data[6] == 0 || --task->data[6] == 0)
+    if (task->tDelayTimer == 0 || --task->tDelayTimer == 0)
     {
-        task->data[6] = task->data[2];
-        task->data[7] -= task->data[5];
-        if (task->data[7] < 0)
-            task->data[7] = 0;
-        BlendPalettes(0xFFFFFFFF, task->data[7], RGB(11, 11, 11));
+        task->tDelayTimer = task->tFadeFromGrayDelay;
+        task->tBlend -= task->tFadeFromGrayIncrement;
+        if (task->tBlend < 0)
+            task->tBlend = 0;
+        BlendPalettes(PALETTES_ALL, task->tBlend, RGB(11, 11, 11));
     }
-    if (task->data[7] == 0)
+    if (task->tBlend == 0)
     {
-        if (--task->data[3] == 0)
-            DestroyTask(FindTaskIdByFunc(Phase1_Task_RunFuncs));
+        if (--task->tNumFades == 0)
+        {
+            // All fades done, end intro
+            DestroyTask(FindTaskIdByFunc(Task_BattleTransition_Intro));
+        }
         else
         {
-            task->data[6] = task->data[1];
+            // Fade from gray complete, start new fade
+            task->tDelayTimer = task->tFadeToGrayDelay;
             task->tState = 0;
         }
     }
     return FALSE;
 }
 
+#undef tFadeToGrayDelay
+#undef tFadeFromGrayDelay
+#undef tNumFades
+#undef tFadeToGrayIncrement
+#undef tFadeFromGrayIncrement
+#undef tDelayTimer
+#undef tBlend
+
+//-----------------------------------
+// General transition functions
+//-----------------------------------
+
 static void InitTransitionData(void)
 {
-    struct TransitionData* const* dummy = (struct TransitionData* const*)&sBattleTransitionEwramBuffer;
-    memset(*dummy, 0, sizeof(struct TransitionData));
-    GetCameraOffsetWithPan(&TRANSITION_STRUCT.field_14, &TRANSITION_STRUCT.field_16);
+    struct TransitionData *const *transitionData = &sTransitionData;
+
+    memset(*transitionData, 0, sizeof(*sTransitionData));
+    GetCameraOffsetWithPan(&sTransitionData->cameraX, &sTransitionData->cameraY);
 }
 
 static void VBlankCB_BattleTransition(void)
@@ -2371,162 +2624,171 @@ static void VBlankCB_BattleTransition(void)
     TransferPlttBuffer();
 }
 
-static void GetBg0TilemapDst(u16** a0)
+static void GetBg0TilemapDst(u16 **tileset)
 {
-    u16 reg, *vram;
-
-    reg = REG_BG0CNT >> 2;
-    reg <<= 0xE;
-    vram = (u16*)(VRAM + reg);
-
-    *a0 = vram;
+    u16 charBase = REG_BG0CNT >> 2;
+    charBase <<= 14;
+    *tileset = (u16 *)(BG_VRAM + charBase);
 }
 
-static void GetBg0TilesDst(u16** a0, u16** a1)
+void GetBg0TilesDst(u16 **tilemap, u16 **tileset)
 {
-    u16 reg0, reg1, *vram0, *vram1;
+    u16 screenBase = REG_BG0CNT >> 8;
+    u16 charBase = REG_BG0CNT >> 2;
 
-    reg0 = REG_BG0CNT >> 8;
-    reg1 = REG_BG0CNT >> 2;
+    screenBase <<= 11;
+    charBase <<= 14;
 
-    reg0 <<= 0xB;
-    reg1 <<= 0xE;
-
-    vram0 = (u16*)(VRAM + reg0);
-    *a0 = vram0;
-
-    vram1 = (u16*)(VRAM + reg1);
-    *a1 = vram1;
+    *tilemap = (u16 *)(BG_VRAM + screenBase);
+    *tileset = (u16 *)(BG_VRAM + charBase);
 }
 
 static void FadeScreenBlack(void)
 {
-    BlendPalettes(0xFFFFFFFF, 16, RGB(0, 0, 0));
+    BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
 }
 
-static void SetSinWave(s16* array, s16 sinAdd, s16 index, s16 indexIncrementer, s16 amplitude, s16 arrSize)
+static void SetSinWave(s16 *array, s16 sinAdd, s16 index, s16 indexIncrementer, s16 amplitude, s16 arrSize)
 {
     u8 i;
     for (i = 0; arrSize > 0; arrSize--, i++, index += indexIncrementer)
-    {
-        array[i] = sinAdd + Sin(0xFF & index, amplitude);
-    }
+        array[i] = sinAdd + Sin(index & 0xFF, amplitude);
 }
 
-static void SetCircularMask(u16* array, s16 a1, s16 a2, s16 a3)
+static void SetCircularMask(u16 *buffer, s16 centerX, s16 centerY, s16 radius)
 {
     s16 i;
 
-    memset(array, 0xA, 160 * sizeof(s16));
+    memset(buffer, 10, DISPLAY_HEIGHT * sizeof(u16));
     for (i = 0; i < 64; i++)
     {
         s16 sinResult, cosResult;
-        s16 toStoreOrr, r2, r3, toStore, r7, r8;
+        s16 drawXLeft, drawYBottNext, drawYTopNext, drawX, drawYTop, drawYBott;
 
-        sinResult = Sin(i, a3);
-        cosResult = Cos(i, a3);
+        sinResult = Sin(i, radius);
+        cosResult = Cos(i, radius);
 
-        toStoreOrr = a1 - sinResult;
-        toStore = a1 + sinResult;
-        r7 = a2 - cosResult;
-        r8 = a2 + cosResult;
+        drawXLeft = centerX - sinResult;
+        drawX = centerX + sinResult;
+        drawYTop = centerY - cosResult;
+        drawYBott = centerY + cosResult;
 
-        if (toStoreOrr < 0)
-            toStoreOrr = 0;
-        if (toStore > 0xF0)
-            toStore = 0xF0;
-        if (r7 < 0)
-            r7 = 0;
-        if (r8 > 0x9F)
-            r8 = 0x9F;
+        if (drawXLeft < 0)
+            drawXLeft = 0;
+        if (drawX > DISPLAY_WIDTH)
+            drawX = DISPLAY_WIDTH;
+        if (drawYTop < 0)
+            drawYTop = 0;
+        if (drawYBott > DISPLAY_HEIGHT - 1)
+            drawYBott = DISPLAY_HEIGHT - 1;
 
-        toStore |= (toStoreOrr << 8);
-        array[r7] = toStore;
-        array[r8] = toStore;
+        drawX |= (drawXLeft << 8);
+        buffer[drawYTop] = drawX;
+        buffer[drawYBott] = drawX;
 
-        cosResult = Cos(i + 1, a3);
-        r3 = a2 - cosResult;
-        r2 = a2 + cosResult;
+        cosResult = Cos(i + 1, radius);
+        drawYTopNext = centerY - cosResult;
+        drawYBottNext = centerY + cosResult;
 
-        if (r3 < 0)
-            r3 = 0;
-        if (r2 > 0x9F)
-            r2 = 0x9F;
+        if (drawYTopNext < 0)
+            drawYTopNext = 0;
+        if (drawYBottNext > DISPLAY_HEIGHT - 1)
+            drawYBottNext = DISPLAY_HEIGHT - 1;
 
-        while (r7 > r3)
-            array[--r7] = toStore;
-        while (r7 < r3)
-            array[++r7] = toStore;
+        while (drawYTop > drawYTopNext)
+            buffer[--drawYTop] = drawX;
+        while (drawYTop < drawYTopNext)
+            buffer[++drawYTop] = drawX;
 
-        while (r8 > r2)
-            array[--r8] = toStore;
-        while (r8 < r2)
-            array[++r8] = toStore;
+        while (drawYBott > drawYBottNext)
+            buffer[--drawYBott] = drawX;
+        while (drawYBott < drawYBottNext)
+            buffer[++drawYBott] = drawX;
     }
 }
 
-static void HandleStateArrSize(s16* data, s16 a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6)
+static void InitBlackWipe(s16 *data, s16 startX, s16 startY, s16 endX, s16 endY, s16 xMove, s16 yMove)
 {
-    data[0] = a1;
-    data[1] = a2;
-    data[2] = a1;
-    data[3] = a2;
-    data[4] = a3;
-    data[5] = a4;
-    data[6] = a5;
-    data[7] = a6;
-    data[8] = a3 - a1;
-    if (data[8] < 0)
+    tWipeStartX = startX;
+    tWipeStartY = startY;
+    tWipeCurrX = startX;
+    tWipeCurrY = startY;
+    tWipeEndX = endX;
+    tWipeEndY = endY;
+    tWipeXMove = xMove;
+    tWipeYMove = yMove;
+    tWipeXDist = endX - startX;
+    if (tWipeXDist < 0)
     {
-        data[8] = -data[8];
-        data[6] = -a5;
+        // If end was less than start, reverse direction
+        tWipeXDist = -tWipeXDist;
+        tWipeXMove = -xMove;
     }
-    data[9] = a4 - a2;
-    if (data[9] < 0)
+    tWipeYDist = endY - startY;
+    if (tWipeYDist < 0)
     {
-        data[9] = -data[9];
-        data[7] = -a6;
+        // If end was less than start, reverse direction
+        tWipeYDist = -tWipeYDist;
+        tWipeYMove = -yMove;
     }
-    data[10] = 0;
+    tWipeTemp = 0;
 }
 
-static bool8 FrontierLogoWiggle_Init(s16* data, bool8 a1, bool8 a2)
+static bool8 UpdateBlackWipe(s16 *data, bool8 xExact, bool8 yExact)
 {
-    u8 var;
-    if (data[8] > data[9])
+    u8 numFinished;
+
+    if (tWipeXDist > tWipeYDist)
     {
-        data[2] += data[6];
-        data[10] += data[9];
-        if (data[10] > data[8])
+        // X has further to move, move it first
+        tWipeCurrX += tWipeXMove;
+
+        // If it has been far enough since Y's
+        // last move then move it too
+        tWipeTemp += tWipeYDist;
+        if (tWipeTemp > tWipeXDist)
         {
-            data[3] += data[7];
-            data[10] -= data[8];
+            tWipeCurrY += tWipeYMove;
+            tWipeTemp -= tWipeXDist;
         }
     }
     else
     {
-        data[3] += data[7];
-        data[10] += data[8];
-        if (data[10] > data[9])
+        // Y has further to move, move it first
+        tWipeCurrY += tWipeYMove;
+
+        // If it has been far enough since X's
+        // last move then move it too
+        tWipeTemp += tWipeXDist;
+        if (tWipeTemp > tWipeYDist)
         {
-            data[2] += data[6];
-            data[10] -= data[9];
+            tWipeCurrX += tWipeXMove;
+            tWipeTemp -= tWipeYDist;
         }
     }
-    var = 0;
-    if ((data[6] > 0 && data[2] >= data[4]) || (data[6] < 0 && data[2] <= data[4]))
+
+    numFinished = 0;
+
+    // Has X coord reached end?
+    if ((tWipeXMove > 0 && tWipeCurrX >= tWipeEndX)
+     || (tWipeXMove < 0 && tWipeCurrX <= tWipeEndX))
     {
-        var++;
-        if (a1)
-            data[2] = data[4];
+        numFinished++;
+        if (xExact)
+            tWipeCurrX = tWipeEndX;
     }
-    if ((data[7] > 0 && data[3] >= data[5]) || (data[7] < 0 && data[3] <= data[5]))
+
+    // Has Y coord reached end?
+    if ((tWipeYMove > 0 && tWipeCurrY >= tWipeEndY)
+     || (tWipeYMove < 0 && tWipeCurrY <= tWipeEndY))
     {
-        var++;
-        if (a2)
-            data[3] = data[5];
+        numFinished++;
+        if (yExact)
+            tWipeCurrY = tWipeEndY;
     }
-    if (var == 2)
+
+    // Return TRUE if both coords have reached end
+    if (numFinished == 2)
         return TRUE;
     else
         return FALSE;

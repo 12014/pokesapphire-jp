@@ -1,9 +1,10 @@
 #include "global.h"
-#include "cable_club.h"
+#include "main.h"
 #include "battle.h"
+#include "battle_main.h"
 #include "battle_records.h"
-#include "constants/songs.h"
-#include "script_pokemon_util.h"
+#include "cable_club.h"
+#include "contest_util.h"
 #include "event_data.h"
 #include "field_message_box.h"
 #include "field_specials.h"
@@ -11,12 +12,12 @@
 #include "link.h"
 #include "load_save.h"
 #include "m4a.h"
-#include "main.h"
 #include "menu.h"
 #include "overworld.h"
 #include "palette.h"
 #include "record_mixing.h"
 #include "script.h"
+#include "script_pokemon_util.h"
 #include "sound.h"
 #include "start_menu.h"
 #include "string_util.h"
@@ -25,17 +26,18 @@
 #include "text.h"
 #include "trade.h"
 #include "trainer_card.h"
+#include "constants/characters.h"
+#include "constants/songs.h"
+#include "constants/maps.h"
 
-extern u16 gBattleTypeFlags;
-extern const u8 gCableClubData006[];
-extern const u8 gCableClubData007[];
-extern const u8 gCableClubData008[];
-extern const u8 gCableClubData005[];
-extern struct
+static const u8 sTrainerCardColorNames[][5] =
 {
-    u8 field0;
-    u8 field1;
-} sTradeMenuCursorState;
+    _("せつぞく"),
+    _("ブロンズ"),
+    _("カッパー"),
+    _("シルバー"),
+    _("ゴールド"),
+};
 
 static void Task_LinkupStart(u8 taskId);
 static void Task_LinkupAwaitConnection(u8 taskId);
@@ -54,63 +56,50 @@ static void Task_ReestablishLink(u8 taskId);
 static void Task_ReestablishLinkAwaitConnection(u8 taskId);
 static void Task_ReestablishLinkLeader(u8 taskId);
 static void Task_ReestablishLinkAwaitConfirmation(u8 taskId);
-static void Task_StartWiredCableClubBattle(u8 taskId);
-static void CB2_ReturnFromCableClubBattle(void);
-static void Task_EnterCableClubSeat(u8 taskId);
-static void Task_StartWiredTrade(u8 taskId);
-static void Task_StartWirelessTrade(u8 taskId);
 static void CreateTask_StartWiredTrade(void);
-static void Task_WaitExitToScript(u8 taskId);
+#define tState      data[0]
 
-// Player-count placeholder stored with the reference NUL terminator.
-const u8 gOtherText_PLink[] = { 0xFD, 0x02, 0x16, 0x2E, 0x00 };
 
-const u8 gTrainerCardColorNames[][5] =
+#define tMinPlayers data[1]
+#define tMaxPlayers data[2]
+#define tNumPlayers data[3]
+#define tTimer      data[4]
+
+static void CreateLinkupTask(u8 minPlayers, u8 maxPlayers)
 {
-    _("せつぞく"),
-    _("ブロンズ"),
-    _("カッパー"),
-    _("シルバー"),
-    _("ゴールド"),
-};
-
-
-static void CreateLinkupTask(u8 arg0, u8 arg1)
-{
-    if (FindTaskIdByFunc(Task_LinkupStart) == 0xFF)
+    if (FindTaskIdByFunc(Task_LinkupStart) == TASK_NONE)
     {
         u8 taskId1;
-
         taskId1 = CreateTask(Task_LinkupStart, 80);
-        gTasks[taskId1].data[1] = arg0;
-        gTasks[taskId1].data[2] = arg1;
+        gTasks[taskId1].tMinPlayers = minPlayers;
+        gTasks[taskId1].tMaxPlayers = maxPlayers;
 
     }
 }
 
-static void PrintNumPlayersInLink(u32 value)
+static void PrintNumPlayersInLink(u32 numPlayers)
 {
-    ConvertIntToDecimalStringN(gStringVar1, value, STR_CONV_MODE_LEFT_ALIGN, 1);
+    ConvertIntToDecimalStringN(gStringVar1, numPlayers, STR_CONV_MODE_LEFT_ALIGN, 1);
     Menu_DrawStdWindowFrame(18, 10, 28, 13);
-    Menu_PrintText(gOtherText_PLink, 20, 11);
+    Menu_PrintText(gText_NumPlayerLink, 20, 11);
 }
 
-static void HandleMenuEraseWindowRectPrepare()
+static void ClearLinkPlayerCountWindow()
 {
     Menu_EraseWindowRect(18, 10, 28, 13);
 }
 
-static void UpdateLinkPlayerCountDisplay(u8 taskId, u8 arg1)
+static void UpdateLinkPlayerCountDisplay(u8 taskId, u8 numPlayers)
 {
-    s16 *data = &gTasks[taskId].data[3];
+    s16 *data = &gTasks[taskId].tNumPlayers;
 
-    if (arg1 != *data)
+    if (numPlayers != *data)
     {
-        if (arg1 <= 1)
-            HandleMenuEraseWindowRectPrepare();
+        if (numPlayers <= 1)
+            ClearLinkPlayerCountWindow();
         else
-            PrintNumPlayersInLink(arg1);
-        *data = arg1;
+            PrintNumPlayersInLink(numPlayers);
+        *data = numPlayers;
     }
 }
 
@@ -123,15 +112,15 @@ static u32 ExchangeDataAndGetLinkupStatus(u8 minPlayers, u8 maxPlayers)
     case EXCHANGE_COMPLETE:
         playerCount = GetLinkPlayerCount_2();
         if (minPlayers <= playerCount && playerCount <= maxPlayers)
-            return 1;
+            return LINKUP_SUCCESS;
         ConvertIntToDecimalStringN(gStringVar1, playerCount, STR_CONV_MODE_LEFT_ALIGN, 1);
-        return 4;
+        return LINKUP_WRONG_NUM_PLAYERS;
     case EXCHANGE_TIMED_OUT:
-        return 0;
-    case EXCHANGE_IN_PROGRESS:
-        return 3;
+        return LINKUP_ONGOING;
+    case EXCHANGE_DIFF_SELECTIONS:
+        return LINKUP_DIFF_SELECTIONS;
     default:
-        return 0;
+        return LINKUP_ONGOING;
     }
 }
 
@@ -171,7 +160,7 @@ static bool32 CheckLinkCanceled(u8 taskId)
 
 static bool32 CheckSioErrored(u8 taskId)
 {
-    if (GetSioMultiSI() == 1)
+    if (GetSioMultiSI() == TRUE)
     {
         gTasks[taskId].func = Task_LinkupConnectionError;
         return TRUE;
@@ -179,12 +168,12 @@ static bool32 CheckSioErrored(u8 taskId)
     return FALSE;
 }
 
-void Task_RequestLinkBlock(u8 taskId)
+static void UNUSED Task_DelayedBlockRequest(u8 taskId)
 {
     gTasks[taskId].data[0]++;
     if (gTasks[taskId].data[0] == 10)
     {
-        Link_RequestBlock(2);
+        SendBlockRequest(BLOCK_REQ_SIZE_100);
         DestroyTask(taskId);
     }
 }
@@ -196,7 +185,7 @@ static void Task_LinkupStart(u8 taskId)
     if (data[0] == 0)
     {
         OpenLinkTimed();
-        Link_ClearSavedPlayers();
+        ResetLinkPlayerCount();
         ResetLinkPlayers();
     }
     else if (data[0] > 9)
@@ -216,17 +205,17 @@ static void Task_LinkupAwaitConnection(u8 taskId)
         return;
 
     SetSuppressLinkErrorMessage(TRUE);
-    gTasks[taskId].data[3] = 0;
+    gTasks[taskId].tNumPlayers = 0;
     if (IsLinkMaster() == TRUE)
     {
         PlaySE(SE_PIN);
-        ShowFieldAutoScrollMessage(gCableClubData006);
+        ShowFieldAutoScrollMessage(gText_ConfirmLinkWhenPlayersReady);
         gTasks[taskId].func = Task_LinkupConfirmWhenReady;
     }
     else
     {
         PlaySE(SE_BOO);
-        ShowFieldAutoScrollMessage(gCableClubData008);
+        ShowFieldAutoScrollMessage(gText_AwaitingLinkup);
         gTasks[taskId].func = Task_LinkupExchangeDataWithLeader;
     }
 }
@@ -240,14 +229,14 @@ static void Task_LinkupConfirmWhenReady(u8 taskId)
 
     if (GetFieldMessageBoxMode() == FIELD_MESSAGE_BOX_HIDDEN)
     {
-        gTasks[taskId].data[3] = 0;
+        gTasks[taskId].tNumPlayers = 0;
         gTasks[taskId].func = Task_LinkupAwaitConfirmation;
     }
 }
 
 static void Task_LinkupAwaitConfirmation(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
     s32 linkPlayerCount = GetLinkPlayerCount_2();
 
     if (CheckLinkCanceledBeforeConnection(taskId) == TRUE
@@ -260,13 +249,13 @@ static void Task_LinkupAwaitConfirmation(u8 taskId)
     if (!JOY_NEW(A_BUTTON))
         return;
 
-    if (linkPlayerCount < taskData[1])
+    if (linkPlayerCount < tMinPlayers)
         return;
 
-    Link_SavePlayers(linkPlayerCount);
-    HandleMenuEraseWindowRectPrepare();
+    SaveLinkPlayers(linkPlayerCount);
+    ClearLinkPlayerCountWindow();
     ConvertIntToDecimalStringN(gStringVar1, linkPlayerCount, STR_CONV_MODE_LEFT_ALIGN, 1);
-    ShowFieldAutoScrollMessage((u8 *)gCableClubData007);
+    ShowFieldAutoScrollMessage(gText_ConfirmStartLinkWithXPlayers);
     gTasks[taskId].func = Task_LinkupTryConfirmation;
 }
 
@@ -279,20 +268,20 @@ static void Task_LinkupTryConfirmation(u8 taskId)
 
     if (GetFieldMessageBoxMode() == FIELD_MESSAGE_BOX_HIDDEN)
     {
-        if (Link_GetSavedPlayerCount() != GetLinkPlayerCount_2())
+        if (GetSavedPlayerCount() != GetLinkPlayerCount_2())
         {
-            ShowFieldAutoScrollMessage(gCableClubData006);
+            ShowFieldAutoScrollMessage(gText_ConfirmLinkWhenPlayersReady);
             gTasks[taskId].func = Task_LinkupConfirmWhenReady;
         }
         else if (JOY_HELD(B_BUTTON))
         {
-            ShowFieldAutoScrollMessage(gCableClubData006);
+            ShowFieldAutoScrollMessage(gText_ConfirmLinkWhenPlayersReady);
             gTasks[taskId].func = Task_LinkupConfirmWhenReady;
         }
         else if (JOY_HELD(A_BUTTON))
         {
             PlaySE(SE_SELECT);
-            Link_AdvanceStateIfMaster();
+            CheckShouldAdvanceLinkState();
             gTasks[taskId].func = Task_LinkupConfirm;
         }
     }
@@ -300,41 +289,40 @@ static void Task_LinkupTryConfirmation(u8 taskId)
 
 static void Task_LinkupConfirm(u8 taskId)
 {
-    u8 local1 = gTasks[taskId].data[1];
-    u8 local2 = gTasks[taskId].data[2];
+    u8 minPlayers = gTasks[taskId].tMinPlayers;
+    u8 maxPlayers = gTasks[taskId].tMaxPlayers;
 
     if (CheckLinkErrored(taskId) == TRUE
      || TryLinkTimeout(taskId) == TRUE)
         return;
 
-    if (GetLinkPlayerCount_2() != Link_GetSavedPlayerCount())
+    if (GetLinkPlayerCount_2() != GetSavedPlayerCount())
     {
         gTasks[taskId].func = Task_LinkupConnectionError;
     }
     else
     {
-        gSpecialVar_Result = ExchangeDataAndGetLinkupStatus(local1, local2);
-        if (gSpecialVar_Result != 0)
+        gSpecialVar_Result = ExchangeDataAndGetLinkupStatus(minPlayers, maxPlayers);
+        if (gSpecialVar_Result != LINKUP_ONGOING)
             gTasks[taskId].func = Task_LinkupCheckStatusAfterConfirm;
     }
 }
 
 static void Task_LinkupExchangeDataWithLeader(u8 taskId)
 {
-    u8 local1, local2;
+    u8 minPlayers, maxPlayers;
 
-    local1 = gTasks[taskId].data[1];
-    local2 = gTasks[taskId].data[2];
+    minPlayers = gTasks[taskId].tMinPlayers;
+    maxPlayers = gTasks[taskId].tMaxPlayers;
 
     if (CheckLinkCanceledBeforeConnection(taskId) == TRUE
      || CheckLinkErrored(taskId) == TRUE)
         return;
 
-
-    gSpecialVar_Result = ExchangeDataAndGetLinkupStatus(local1, local2);
-    if (gSpecialVar_Result == 0)
+    gSpecialVar_Result = ExchangeDataAndGetLinkupStatus(minPlayers, maxPlayers);
+    if (gSpecialVar_Result == LINKUP_ONGOING)
         return;
-    if (gSpecialVar_Result == 3)
+    if (gSpecialVar_Result == LINKUP_DIFF_SELECTIONS)
     {
         SetCloseLinkCallback();
         HideFieldMessageBox();
@@ -344,7 +332,7 @@ static void Task_LinkupExchangeDataWithLeader(u8 taskId)
     {
         gFieldLinkPlayerCount = GetLinkPlayerCount_2();
         gLocalLinkPlayerId = GetMultiplayerId();
-        Link_SavePlayers(gFieldLinkPlayerCount);
+        SaveLinkPlayers(gFieldLinkPlayerCount);
         TrainerCard_GenerateCardForPlayer((struct TrainerCard *)gBlockSendBuffer);
         gTasks[taskId].func = Task_LinkupAwaitTrainerCardData;
     }
@@ -355,7 +343,7 @@ static void Task_LinkupCheckStatusAfterConfirm(u8 taskId)
     if (CheckLinkErrored(taskId) == TRUE)
         return;
 
-    if (gSpecialVar_Result == 3)
+    if (gSpecialVar_Result == LINKUP_DIFF_SELECTIONS)
     {
         SetCloseLinkCallback();
         HideFieldMessageBox();
@@ -365,10 +353,10 @@ static void Task_LinkupCheckStatusAfterConfirm(u8 taskId)
     {
         gFieldLinkPlayerCount = GetLinkPlayerCount_2();
         gLocalLinkPlayerId = GetMultiplayerId();
-        Link_SavePlayers(gFieldLinkPlayerCount);
+        SaveLinkPlayers(gFieldLinkPlayerCount);
         TrainerCard_GenerateCardForPlayer((struct TrainerCard *)gBlockSendBuffer);
         gTasks[taskId].func = Task_LinkupAwaitTrainerCardData;
-        Link_RequestBlock(2);
+        SendBlockRequest(BLOCK_REQ_SIZE_100);
     }
 }
 
@@ -380,7 +368,7 @@ static void Task_LinkupAwaitTrainerCardData(u8 taskId)
     if (CheckLinkErrored(taskId) == TRUE)
         return;
 
-    if (GetBlockReceivedStatus() != Link_GetSavedPlayerMask())
+    if (GetBlockReceivedStatus() != GetSavedLinkPlayerCountAsBitFlags())
         return;
 
     index = 0;
@@ -396,11 +384,12 @@ static void Task_LinkupAwaitTrainerCardData(u8 taskId)
     ResetBlockReceivedFlags();
     HideFieldMessageBox();
 
-    if (gSpecialVar_Result == 1)
+    if (gSpecialVar_Result == LINKUP_SUCCESS)
     {
         u16 linkType;
         linkType = gLinkType;
-        HandleMenuEraseWindowRectPrepare(0x4411, linkType);
+        // FIXME: ClearLinkPlayerCountWindow doesn't take any arguments
+        ClearLinkPlayerCountWindow(0x4411, linkType);
         ScriptContext_Enable();
         DestroyTask(taskId);
         return;
@@ -414,7 +403,7 @@ static void Task_StopLinkup(u8 taskId)
 {
     if (gReceivedRemoteLinkPlayers == FALSE)
     {
-        HandleMenuEraseWindowRectPrepare();
+        ClearLinkPlayerCountWindow();
         ScriptContext_Enable();
         DestroyTask(taskId);
     }
@@ -422,8 +411,8 @@ static void Task_StopLinkup(u8 taskId)
 
 static void Task_LinkupFailed(u8 taskId)
 {
-    gSpecialVar_Result = 5;
-    HandleMenuEraseWindowRectPrepare();
+    gSpecialVar_Result = LINKUP_FAILED;
+    ClearLinkPlayerCountWindow();
     HideFieldMessageBox();
     ScriptContext_Enable();
     DestroyTask(taskId);
@@ -431,8 +420,8 @@ static void Task_LinkupFailed(u8 taskId)
 
 static void Task_LinkupConnectionError(u8 taskId)
 {
-    gSpecialVar_Result = 6;
-    HandleMenuEraseWindowRectPrepare();
+    gSpecialVar_Result = LINKUP_CONNECTION_ERROR;
+    ClearLinkPlayerCountWindow();
     HideFieldMessageBox();
     ScriptContext_Enable();
     DestroyTask(taskId);
@@ -440,8 +429,8 @@ static void Task_LinkupConnectionError(u8 taskId)
 
 static bool8 TryLinkTimeout(u8 taskId)
 {
-    gTasks[taskId].data[4]++;
-    if (gTasks[taskId].data[4] > 600)
+    gTasks[taskId].tTimer++;
+    if (gTasks[taskId].tTimer > 600)
     {
         gTasks[taskId].func = Task_LinkupConnectionError;
         return TRUE;
@@ -450,81 +439,86 @@ static bool8 TryLinkTimeout(u8 taskId)
     return FALSE;
 }
 
-void TryBattleLinkup(u8 arg0)
+void TryBattleLinkup(void)
 {
-    u32 r3 = 2;
-    u32 r2 = 2;
+    u8 minPlayers = 2;
+    u8 maxPlayers = 2;
 
     switch (gSpecialVar_0x8004)
     {
-    case 1:
-        r3 = 2;
-        gLinkType = 0x2233;
+    case USING_SINGLE_BATTLE:
+        minPlayers = 2;
+        gLinkType = LINKTYPE_SINGLE_BATTLE;
         break;
-    case 2:
-        r3 = 2;
-        gLinkType = 0x2244;
+    case USING_DOUBLE_BATTLE:
+        minPlayers = 2;
+        gLinkType = LINKTYPE_DOUBLE_BATTLE;
         break;
-    case 5:
-        r3 = 4;
-        r2 = 4;
-        gLinkType = 0x2255;
+    case USING_MULTI_BATTLE:
+        minPlayers = MAX_LINK_PLAYERS;
+        maxPlayers = MAX_LINK_PLAYERS;
+        gLinkType = LINKTYPE_MULTI_BATTLE;
         break;
     }
 
-    CreateLinkupTask(r3, r2);
+    CreateLinkupTask(minPlayers, maxPlayers);
 }
+
+#undef tMinPlayers
+#undef tMaxPlayers
+#undef tNumPlayers
+#undef tTimer
 
 void TryTradeLinkup(void)
 {
-    gLinkType = 0x1133;
+    gLinkType = LINKTYPE_TRADE_SETUP;
     gBattleTypeFlags = 0;
     CreateLinkupTask(2, 2);
 }
 
 void TryRecordMixLinkup(void)
 {
-    gSpecialVar_Result = 0;
-    gLinkType = 0x3311;
+    gSpecialVar_Result = LINKUP_ONGOING;
+    gLinkType = LINKTYPE_RECORD_MIX_BEFORE;
     gBattleTypeFlags = 0;
-    CreateLinkupTask(2, 4);
+    CreateLinkupTask(2, MAX_LINK_PLAYERS);
 }
 
 void TryBerryBlenderLinkup(void)
 {
-    gLinkType = 0x4411;
+    gLinkType = LINKTYPE_BERRY_BLENDER_SETUP;
     gBattleTypeFlags = 0;
-    CreateLinkupTask(2, 4);
+    CreateLinkupTask(2, MAX_LINK_PLAYERS);
 }
 
 void TryContestGModeLinkup(void)
 {
-    gLinkType = 0x6601;
+    gLinkType = LINKTYPE_CONTEST_GMODE;
     gBattleTypeFlags = 0;
-    CreateLinkupTask(4, 4);
+    CreateLinkupTask(MAX_LINK_PLAYERS, MAX_LINK_PLAYERS);
 }
 
 u8 CreateTask_ReestablishCableClubLink(void)
 {
     if (FuncIsActiveTask(Task_ReestablishLink) != FALSE)
-        return 0xFF;
+        return TASK_NONE;
 
     switch (gSpecialVar_0x8004)
     {
-    case 1:
-        gLinkType = 0x2233;
+    case USING_SINGLE_BATTLE:
+        gLinkType = LINKTYPE_SINGLE_BATTLE;
         break;
-    case 2:
-        gLinkType = 0x2244;
+    case USING_DOUBLE_BATTLE:
+        gLinkType = LINKTYPE_DOUBLE_BATTLE;
         break;
-    case 5:
-        gLinkType = 0x2255;
+    case USING_MULTI_BATTLE:
+        gLinkType = LINKTYPE_MULTI_BATTLE;
         break;
-    case 3:
-        gLinkType = 0x1111;
+    case USING_TRADE_CENTER:
+        gLinkType = LINKTYPE_TRADE;
         break;
-    case 4:
-        gLinkType = 0x3322;
+    case USING_RECORD_CORNER:
+        gLinkType = LINKTYPE_RECORD_MIX_AFTER;
         break;
     }
 
@@ -539,7 +533,7 @@ static void Task_ReestablishLink(u8 taskId)
     {
         OpenLink();
         ResetLinkPlayers();
-        CreateTask(Task_WaitForTradePartner, 80);
+        CreateTask(Task_WaitForLinkPlayerConnection, 80);
     }
     else if (data[0] >= 10)
     {
@@ -561,9 +555,9 @@ static void Task_ReestablishLinkAwaitConnection(u8 taskId)
 
 static void Task_ReestablishLinkLeader(u8 taskId)
 {
-    if (Link_GetSavedPlayerCount() == GetLinkPlayerCount_2())
+    if (GetSavedPlayerCount() == GetLinkPlayerCount_2())
     {
-        Link_AdvanceStateIfMaster();
+        CheckShouldAdvanceLinkState();
         gTasks[taskId].func = Task_ReestablishLinkAwaitConfirmation;
     }
 }
@@ -573,8 +567,8 @@ static void Task_ReestablishLinkAwaitConfirmation(u8 taskId)
     if (gReceivedRemoteLinkPlayers == TRUE
      && IsLinkPlayerDataExchangeComplete() == TRUE)
     {
-        Link_CheckSavedPlayers();
-        Link_SetCancelCallback();
+        CheckLinkPlayersMatchSaved();
+        StartSendingKeysToLink();
         DestroyTask(taskId);
     }
 }
@@ -584,51 +578,53 @@ void CableClubSaveGame(void)
     SaveGame();
 }
 
+#define tTimer data[1]
+
 static void Task_StartWiredCableClubBattle(u8 taskId)
 {
-    struct Task* task = &gTasks[taskId];
+    struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
-        FadeScreen(1, 0);
-        gLinkType = 0x2211;
+        FadeScreen(FADE_TO_BLACK, 0);
+        gLinkType = LINKTYPE_BATTLE;
         ClearLinkCallback_2();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (!gPaletteFade.active)
-            task->data[0]++;
+            task->tState++;
         break;
     case 2:
-        task->data[1]++;
-        if (task->data[1] > 20)
-            task->data[0]++;
+        task->tTimer++;
+        if (task->tTimer > 20)
+            task->tState++;
         break;
     case 3:
         SetCloseLinkCallback();
-        task->data[0]++;
+        task->tState++;
         break;
     case 4:
         if (!gReceivedRemoteLinkPlayers)
-            task->data[0]++;
+            task->tState++;
         break;
     case 5:
         if (gLinkPlayers[0].trainerId & 1)
-            current_map_music_set__default_for_battle(MUS_VS_GYM_LEADER);
+            PlayMapChosenOrBattleBGM(MUS_VS_GYM_LEADER);
         else
-            current_map_music_set__default_for_battle(MUS_VS_TRAINER);
+            PlayMapChosenOrBattleBGM(MUS_VS_TRAINER);
 
         switch (gSpecialVar_0x8004)
         {
-        case 1:
+        case USING_SINGLE_BATTLE:
             gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_LINK;
             break;
-        case 2:
+        case USING_DOUBLE_BATTLE:
             gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_LINK | BATTLE_TYPE_DOUBLE;
             break;
-        case 5:
-            ReducePlayerPartyToThree();
+        case USING_MULTI_BATTLE:
+            ReducePlayerPartyToSelectedMons();
             gBattleTypeFlags = BATTLE_TYPE_TRAINER | BATTLE_TYPE_LINK | BATTLE_TYPE_DOUBLE | BATTLE_TYPE_MULTI;
             break;
         }
@@ -640,70 +636,75 @@ static void Task_StartWiredCableClubBattle(u8 taskId)
     }
 }
 
-static void CB2_ReturnFromCableClubBattle(void)
+#undef tTimer
+
+void CB2_ReturnFromCableClubBattle(void)
 {
     Overworld_ResetMapMusic();
     LoadPlayerParty();
     SavePlayerBag();
     UpdateTrainerFansAfterLinkBattle();
 
-    if (gSpecialVar_0x8004 != 5)
-        UpdateLinkBattleRecords(gLocalLinkPlayerId ^ 1);
+    if (gSpecialVar_0x8004 != USING_MULTI_BATTLE)
+        UpdatePlayerLinkBattleRecords(gLocalLinkPlayerId ^ 1);
 
-    gMain.savedCallback = CB2_ReturnToFieldFromTrade;
+    gMain.savedCallback = CB2_ReturnToFieldFromMultiplayer;
     SetMainCallback2(CB2_SetUpSaveAfterLinkBattle);
 }
 
 void CleanupLinkRoomState(void)
 {
-    if (gSpecialVar_0x8004 == 1 || gSpecialVar_0x8004 == 2 || gSpecialVar_0x8004 == 5)
+    if (gSpecialVar_0x8004 == USING_SINGLE_BATTLE || gSpecialVar_0x8004 == USING_DOUBLE_BATTLE || gSpecialVar_0x8004 == USING_MULTI_BATTLE)
     {
         LoadPlayerParty();
         SavePlayerBag();
     }
-    copy_saved_warp2_bank_and_enter_x_to_warp1(0x7F);
+    SetWarpDestinationToDynamicWarp(WARP_ID_DYNAMIC);
 }
 
-void HandleStateCableClub(void)
+void ExitLinkRoom(void)
 {
-    HandleStateCtionOverworld();
+    QueueExitLinkRoomKey();
 }
 
+// Note: gSpecialVar_0x8005 contains the id of the seat the player entered
 static void Task_EnterCableClubSeat(u8 taskId)
 {
-    struct Task* task = &gTasks[taskId];
+    struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
-        ShowFieldMessage(gCableClubData005);
-        task->data[0] = 1;
+        ShowFieldMessage(gText_PleaseWaitForLink);
+        task->tState = 1;
         break;
     case 1:
         if (IsFieldMessageBoxHidden())
         {
-            HandleStateStateInput();
-            Link_SetLocalPlayerId(gSpecialVar_0x8005);
-            task->data[0] = 2;
+            SetInCableClubSeat();
+            SetLocalLinkPlayerId(gSpecialVar_0x8005);
+            task->tState = 2;
         }
         break;
     case 2:
         switch (GetCableClubPartnersReady())
         {
-        case 0:
+        case CABLE_SEAT_WAITING:
             break;
-        case 1:
+        case CABLE_SEAT_SUCCESS:
+            // Partners linked and ready, switch to relevant link function
             HideFieldMessageBox();
-            task->data[0] = 0;
+            task->tState = 0;
             SwitchTaskToFollowupFunc(taskId);
             break;
-        case 2:
-            task->data[0] = 3;
+        case CABLE_SEAT_FAILED:
+            task->tState = 3;
             break;
         }
         break;
     case 3:
-        HandleStateStateState();
+        // Exit, failure
+        SetLinkWaitingForScript();
         HideFieldMessageBox();
         Menu_EraseScreen();
         DestroyTask(taskId);
@@ -723,24 +724,24 @@ static void Task_StartWiredTrade(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    switch (task->data[0])
+    switch (task->tState)
     {
     case 0:
         LockPlayerFieldControls();
-        FadeScreen(1, 0);
+        FadeScreen(FADE_TO_BLACK, 0);
         ClearLinkCallback_2();
-        task->data[0]++;
+        task->tState++;
         break;
     case 1:
         if (!gPaletteFade.active)
-            task->data[0]++;
+            task->tState++;
         break;
     case 2:
-        sTradeMenuCursorState.field0 = 0;
-        sTradeMenuCursorState.field1 = 0;
+        gSelectedTradeMonPositions[TRADE_PLAYER] = 0;
+        gSelectedTradeMonPositions[TRADE_PARTNER] = 0;
         m4aMPlayAllStop();
         SetCloseLinkCallback();
-        task->data[0]++;
+        task->tState++;
         break;
     case 3:
         if (!gReceivedRemoteLinkPlayers)
@@ -752,7 +753,7 @@ static void Task_StartWiredTrade(u8 taskId)
     }
 }
 
-static void Task_StartWirelessTrade(u8 taskId)
+static void Task_StartWiredTradeFromCableClubSeat(u8 taskId)
 {
     CreateTask_StartWiredTrade();
     DestroyTask(taskId);
@@ -760,7 +761,7 @@ static void Task_StartWirelessTrade(u8 taskId)
 
 void PlayerEnteredTradeSeat(void)
 {
-    CreateTask_EnterCableClubSeat(Task_StartWirelessTrade);
+    CreateTask_EnterCableClubSeat(Task_StartWiredTradeFromCableClubSeat);
 }
 
 static void CreateTask_StartWiredTrade(void)
@@ -768,7 +769,7 @@ static void CreateTask_StartWiredTrade(void)
     CreateTask(Task_StartWiredTrade, 80);
 }
 
-void CreateTaskStartWiredTrade(void)
+void Script_StartWiredTrade(void)
 {
     CreateTask_StartWiredTrade();
     ScriptContext_Stop();
@@ -776,11 +777,11 @@ void CreateTaskStartWiredTrade(void)
 
 void ColosseumPlayerSpotTriggered(void)
 {
-    gLinkType = 0x2211;
+    gLinkType = LINKTYPE_BATTLE;
     CreateTask_EnterCableClubSeat(Task_StartWiredCableClubBattle);
 }
 
-void Task_StartRecordMixing(void)
+void CreateTask_EnterCableClubSeatForRecordMixing(void)
 {
     u8 taskId = CreateTask(Task_EnterCableClubSeat, 80);
     SetTaskFuncWithFollowupFunc(taskId, Task_EnterCableClubSeat, Task_RecordMixing_Main);
@@ -789,30 +790,34 @@ void Task_StartRecordMixing(void)
 
 void Script_ShowLinkTrainerCard(void)
 {
-    TrainerCard_ShowLinkCard(gSpecialVar_0x8006, CB2_ReturnToFieldContinueScriptPlayMapMusic);
+    ShowTrainerCardInLink(gSpecialVar_0x8006, CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
 
+// Returns FALSE if the player has no stars. Returns TRUE otherwise, and puts the name of the
+// color into gStringVar2.
 bool32 GetLinkTrainerCardColor(u8 linkPlayerIndex)
 {
-    u32 trainerCardColorIndex;
+    u32 numStars;
 
     gSpecialVar_0x8006 = linkPlayerIndex;
     StringCopy(gStringVar1, gLinkPlayers[linkPlayerIndex].name);
 
-    trainerCardColorIndex = GetTrainerCards(linkPlayerIndex);
-    if (trainerCardColorIndex == 0)
+    numStars = GetTrainerCardStars(linkPlayerIndex);
+    if (numStars == 0)
         return FALSE;
 
-    StringCopy(gStringVar2, gTrainerCardColorNames[trainerCardColorIndex]);
+    StringCopy(gStringVar2, sTrainerCardColorNames[numStars]);
     return TRUE;
 }
 
-void Task_WaitForTradePartner(u8 taskId)
+#define tTimer data[0]
+
+void Task_WaitForLinkPlayerConnection(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
-    task->data[0]++;
-    if (task->data[0] > 300)
+    task->tTimer++;
+    if (task->tTimer > 300)
     {
         CloseLink();
         SetMainCallback2(CB2_LinkError);
@@ -820,9 +825,13 @@ void Task_WaitForTradePartner(u8 taskId)
     }
 
     if (gReceivedRemoteLinkPlayers)
+    {
+        // Players connected, destroy task
         DestroyTask(taskId);
+    }
 }
 
+#undef tTimer
 
 static void Task_WaitExitToScript(u8 taskId)
 {
@@ -833,9 +842,10 @@ static void Task_WaitExitToScript(u8 taskId)
     }
 }
 
-void Task_CloseLinkAndWait(u8 taskId)
+static void UNUSED ExitLinkToScript(u8 taskId)
 {
     SetCloseLinkCallback();
     gTasks[taskId].func = Task_WaitExitToScript;
 }
 
+#undef tState

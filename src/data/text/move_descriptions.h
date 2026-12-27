@@ -1,8 +1,5 @@
-// Japanese reference text decoded through charmap.txt.
-#ifndef GUARD_DATA_TEXT_MOVE_DESCRIPTIONS_H
-#define GUARD_DATA_TEXT_MOVE_DESCRIPTIONS_H
-
-const u8 gMoveDescriptions[][56] = {
+const u8 gMoveDescriptions[MOVES_COUNT - 1][56] =
+{
     _("てや　しっぽなどを　つかい\nてきを　はたいて　こうげき"),
     _("チョップで　てきを　こうげき\nきゅうしょに　あたりやすい"),
     _("てきを　おうふくビンタで\n2ー5かい　れんぞくで　こうげき"),
@@ -358,5 +355,3 @@ const u8 gMoveDescriptions[][56] = {
     _("たくさんの　ひかりが　ふりそそぐ\n2ターンごに　てきを　こうげきする"),
     _("フルパワーで　こうげき　できるが\nとくこうが　ガクッと　さがってしまう"),
 };
-
-#endif

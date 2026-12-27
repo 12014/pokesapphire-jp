@@ -22,4 +22,3 @@ FallarborTown_ContestLobby_Text_YourSketchIsUp::
 	.string "やあ　ゆうしょう　おめでとう！\p"
 	.string "きみの　ポケモンの　にがおえは\n"
 	.string "ここに　バッチリ　かざって　おいたからね！$"
-

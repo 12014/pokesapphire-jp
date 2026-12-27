@@ -1,4 +1,4 @@
-VerdanturfTown_Text_ManTryingToDigTunnel::
+VerdanturfTown_Text_ManTryingToDigTunnel:
 	.string "わたしの　パパが　いってたの\p"
 	.string "この　トンネルって　おーきな　おとに\n"
 	.string "はんのうして　さわぎだす　おくびょうな\l"
@@ -7,12 +7,12 @@ VerdanturfTown_Text_ManTryingToDigTunnel::
 	.string "おとこの　ひとが　ひとりで\l"
 	.string "トンネルを　ほろうと　してるんだって！$"
 
-VerdanturfTown_Text_ManDugTunnelForLove::
+VerdanturfTown_Text_ManDugTunnelForLove:
 	.string "あいする　ひとの　ために\n"
 	.string "どうくつを　ほっていた　ひとが　いるの！\p"
 	.string "なんだか　すごーい！$"
 
-VerdanturfTown_Text_AirCleanHere::
+VerdanturfTown_Text_AirCleanHere:
 	.string "かざむきの　かんけいで　このまち　には\n"
 	.string "かざんばいが　とんでくることは　ない！\p"
 	.string "くうきの　おいしい　このまちで　くらせば\n"
@@ -25,7 +25,7 @@ VerdanturfTown_Text_MakeContestDebut::
 	.string "コンテスト　デビュー　させたくて\n"
 	.string "この　まちに　きたんだ！$"
 
-VerdanturfTown_Text_GuyTryingToBustThroughCave::
+VerdanturfTown_Text_GuyTryingToBustThroughCave:
 	.string "フレンドリィ　ショップの　となりに\n"
 	.string "どうくつが　あるだろ？\p"
 	.string "なかを　ふさいでいる　いわを　こわし\n"
@@ -34,24 +34,24 @@ VerdanturfTown_Text_GuyTryingToBustThroughCave::
 	.string "とおれるように　なると　いいのに‥‥\n"
 	.string "カナズミにも　いきやすく　なるから！$"
 
-VerdanturfTown_Text_EasyToGetToRustboroNow::
+VerdanturfTown_Text_EasyToGetToRustboroNow:
 	.string "フレンドリィ　ショップの　となりの\n"
 	.string "どうくつが　とおれるように　なっただろ！\p"
 	.string "カナズミまで　デボンの　しんせいひんを\n"
 	.string "かいに　いきやすくなって　うれしいよ！$"
 
-VerdanturfTown_Text_TownSign::
+VerdanturfTown_Text_TownSign:
 	.string "ここは　シダケ　タウン\n"
 	.string "くさの　においの　かぜふく　こうげん$"
 
-VerdanturfTown_Text_WandasHouse::
+VerdanturfTown_Text_WandasHouse:
 	.string "「ミチルの　いえ」$"
 
 VerdanturfTown_Text_ContestHallSign::
 	.string "ポケモンコンテスト　ノーマルランク　うけつけ\n"
 	.string "あつまれ！　ポケモン　トレーナー！$"
 
-VerdanturfTown_Text_RusturfTunnelSign::
+VerdanturfTown_Text_RusturfTunnelSign:
 	.string "カナズミと　シダケを　むすぶ\n"
 	.string "「カナシダ　トンネル」\p"
 	.string "かいつう　こうじは　ちゅうしに　なりました$"

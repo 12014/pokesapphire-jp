@@ -1,4 +1,4 @@
-PacifidlogTown_House3_Text_WillingToTradeIt::
+PacifidlogTown_House3_Text_WillingToTradeIt:
 	.string "トレーナーさん！　よかったら\n"
 	.string "ポケモンを　こうかん　して　くださいな\p"
 	.string "キナギだけに　いると　つかまえられる\n"
@@ -20,7 +20,7 @@ PacifidlogTown_House3_Text_NowWereFriends::
 	.string "こうやって　ポケモン　こうかん　したら\n"
 	.string "あなたと　あたし　もう　ともだち　よね！$"
 
-PacifidlogTown_House3_Text_IsThatAPokedex::
+PacifidlogTown_House3_Text_IsThatAPokedex:
 	.string "それって　ポケモンずかん？\p"
 	.string "それって　あなた　たくさんの\n"
 	.string "ポケモンと　であった　ってこと？\p"

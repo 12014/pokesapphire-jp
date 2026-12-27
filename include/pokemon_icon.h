@@ -1,22 +1,23 @@
 #ifndef GUARD_POKEMON_ICON_H
 #define GUARD_POKEMON_ICON_H
 
-extern const u8 * const gMonIconTable[];
 extern const u8 gMonIconPaletteIndices[];
+extern const u8 *const gMonIconTable[];
+extern const struct SpritePalette gMonIconPaletteTable[];
 
+const u8 *GetMonIconPtr(u16 species, u32 personality);
+u16 GetIconSpecies(u16 species, u32 personality);
+u16 GetUnownLetterByPersonality(u32 personality);
+u16 GetIconSpeciesNoPersonality(u16 species);
+void LoadMonIconPalettes(void);
+void LoadMonIconPalette(u16 species);
+void FreeMonIconPalettes(void);
+u8 CreateMonIconNoPersonality(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority);
+void FreeMonIconPalette(u16 species);
+void FreeAndDestroyMonIconSprite(struct Sprite *sprite);
 u8 CreateMonIcon(u16 species, void (*callback)(struct Sprite *), s16 x, s16 y, u8 subpriority, u32 personality);
 u8 UpdateMonIconFrame(struct Sprite *sprite);
-u8 CreateMonIconNoPersonality(u16 arg0, void (*)(struct Sprite *), int, u8 arg3, u32 arg4);
-u16 GetUnownLetterByPersonality(u32);
-u16 GetIconSpeciesNoPersonality(u16);
-void DestroyPokemonIconSpriteInitialize(struct Sprite *);
-void LoadMonIconPalettes(void);
-void LoadMonIconPalette(u16);
-void FreeMonIconPalette(u16);
-void SpriteCB_PokemonIcon(struct Sprite *sprite);
+void SpriteCB_MonIcon(struct Sprite *sprite);
 void SetPartyHPBarSprite(struct Sprite *sprite, u8 animNum);
-const u8 *GetMonIconPtr(u16 species, u32 personality);
-u16 mon_icon_convert_unown_species_id(u16 species, u32 personality);
-extern const u8 gMonIconPaletteIndices[];
 
 #endif // GUARD_POKEMON_ICON_H

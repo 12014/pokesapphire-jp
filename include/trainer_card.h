@@ -1,40 +1,46 @@
 #ifndef GUARD_TRAINER_CARD_H
 #define GUARD_TRAINER_CARD_H
 
-struct TrainerCard {
+#define TRAINER_CARD_PROFILE_LENGTH  4
+
+struct TrainerCard
+{
     /*0x00*/ u8 gender;
     /*0x01*/ u8 stars;
     /*0x02*/ bool8 hasPokedex;
-    /*0x03*/ bool8 var_3;
-    /*0x04*/ bool8 var_4;
-    /*0x05*/ u8 var_5;
-    /*0x06*/ u16 firstHallOfFameA;
-    /*0x08*/ u16 firstHallOfFameB;
-    /*0x0A*/ u16 firstHallOfFameC;
-    /*0x0C*/ u16 pokedexSeen;
+    /*0x03*/ bool8 caughtAllHoenn;
+    /*0x04*/ bool8 hasAllPaintings;
+    /*0x06*/ u16 hofDebutHours;
+    /*0x08*/ u16 hofDebutMinutes;
+    /*0x0A*/ u16 hofDebutSeconds;
+    /*0x0C*/ u16 caughtMonsCount;
     /*0x0E*/ u16 trainerId;
     /*0x10*/ u16 playTimeHours;
     /*0x12*/ u16 playTimeMinutes;
     /*0x14*/ u16 linkBattleWins;
     /*0x16*/ u16 linkBattleLosses;
     /*0x18*/ u16 battleTowerWins;
-    /*0x1A*/ u16 battleTowerLosses;
+    /*0x1A*/ u16 battleTowerStraightWins;
     /*0x1C*/ u16 contestsWithFriends;
     /*0x1E*/ u16 pokeblocksWithFriends;
     /*0x20*/ u16 pokemonTrades;
-    /*0x22*/ u16 var_22;
     /*0x24*/ u32 money;
-    /*0x28*/ u16 var_28[4];
-    /*0x30*/ u8 playerName[8];
+    /*0x28*/ u16 easyChatProfile[TRAINER_CARD_PROFILE_LENGTH];
+    /*0x30*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
 };
 
-void TrainerCard_ShowPlayerCard(void (*)(void));
-void TrainerCard_ShowLinkCard(u8, void (*)(void));
-void TrainerCard_GenerateCardForPlayer(struct TrainerCard *);
-u8 GetTrainerCards(u8 id);
-void sTrainerCardData001(void (*)(void));
-void sTrainerCardData002(void (*)(void));
-
 extern struct TrainerCard gTrainerCards[4];
+
+u8 GetTrainerCardStars(u8 cardId);
+void ShowPlayerTrainerCard(void (*callback)(void));
+void ShowTrainerCardInLink(u8 cardId, void (*callback)(void));
+void TrainerCard_GenerateCardForPlayer(struct TrainerCard *trainerCard);
+
+void PrintPlayerNameAt(s16 left, s16 top);
+void PrintPlayTimeAt(s16 x, s16 y);
+void PrintPlayTimeOpAt(s16 left, s16 top);
+void PrintPokedexCountAt(s16 left, s16 top);
+void PrintPokedexCountOpAt(s16 left, s16 top);
+void PrintBadgeCountAt(s16 left, s16 top);
 
 #endif // GUARD_TRAINER_CARD_H

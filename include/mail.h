@@ -3,45 +3,22 @@
 
 #include "main.h"
 
-struct UnkMailStruct
-{
-    u8 unk_0_0:2;
-    u8 unk_0_2:2;
-    u8 unk_0_4:4;
-};
+#define IS_ITEM_MAIL(itemId) ((itemId) >= ITEM_ORANGE_MAIL && (itemId) <= ITEM_RETRO_MAIL)
 
-struct MailLayout
-{
-    u8 var0;
-    u8 var1;
-    u8 var2;
-    u8 var3_0:4;
-    u8 var3_4:4;
-    const struct UnkMailStruct *var4;
-};
+// mail.c
+void ReadMail(struct Mail *mail, MainCallback exitCallback, bool8 hasText);
 
-struct MailGraphics
-{
-    const u16 *palette;
-    const u8 *tiles;
-    const u8 *tileMap;
-    u16 var0C;
-    u16 var0E;
-    u16 color10;
-    u16 color12;
-};
-
-void HandleReadMail(struct MailStruct *arg0, MainCallback arg1, bool8 arg2);
-
-void ClearMailData(void);
-void ClearMailStruct(struct MailStruct *);
-u8 GiveMailToMon(struct Pokemon *, u16);
-u16 SpeciesToMailSpecies(u16, u32);
-u16 MailSpeciesToSpecies(u16, u16 *);
-u8 GiveMailToMon2(struct Pokemon *, struct MailStruct *);
-void TakeMailFromMon(struct Pokemon *);
-u8 TakeMailFromMon2(struct Pokemon *);
-bool8 ItemIsMail(u16);
-bool8 MonHasMail(struct Pokemon *);
+// mail_data.c
+void ClearAllMail(void);
+void ClearMail(struct Mail *mail);
+bool8 MonHasMail(struct Pokemon *mon);
+u8 GiveMailToMonByItemId(struct Pokemon *mon, u16 itemId);
+u16 SpeciesToMailSpecies(u16 species, u32 personality);
+u16 MailSpeciesToSpecies(u16 mailSpecies, u16 *buffer);
+u8 GiveMailToMon(struct Pokemon *mon, struct Mail *mail);
+void TakeMailFromMon(struct Pokemon *mon);
+void ClearMailItemId(u8 mailId);
+u8 TakeMailFromMonAndSave(struct Pokemon *mon);
+bool8 ItemIsMail(u16 itemId);
 
 #endif // GUARD_MAIL_H

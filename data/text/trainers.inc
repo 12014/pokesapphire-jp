@@ -1,2750 +1,2750 @@
-Route102_Text_1B79C3:: @ 81B79C3
+Route102_Text_CalvinIntro:
 	.string "ポケモン　つれていれば\n"
 	.string "キミも　りっぱな　ポケモントレーナー！\l"
 	.string "ボクの　ちょうせん　うけるよね！$"
 
-Route102_Text_1B7A2C:: @ 81B7A2C
+Route102_Text_CalvinDefeated:
 	.string "ああ　まけた‥‥\n"
 	.string "もっと　そだてておけば　よかったよ$"
 
-Route102_Text_1B7A60:: @ 81B7A60
+Route102_Text_CalvinPostBattle:
 	.string "キミ　つよいなら　つよいって\n"
 	.string "さいしょから　いって　くれよな！$"
 
-Route102_Text_1B7A9F:: @ 81B7A9F
+Route102_Text_CalvinRematchIntro:
 	.string "キミに　まけてから　ひっしに\n"
 	.string "ポケモン　そだてたんだ！　もちろん\l"
 	.string "ボクの　ちょうせん　うけるよね！$"
 
-Route102_Text_1B7AFD:: @ 81B7AFD
+Route102_Text_CalvinRematchDefeated:
 	.string "ああ　まけた‥‥\n"
 	.string "そだてかた　わるいのかな$"
 
-Route102_Text_1B7B2F:: @ 81B7B2F
+Route102_Text_CalvinRematchPostBattle:
 	.string "キミが　つよくなるなら\n"
 	.string "ボクも　もっと　つよくなって　みせるよ！$"
 
-Route102_Text_1B7B68:: @ 81B7B68
+Route102_Text_AllenIntro:
 	.string "きみ　トレーナーに　なったばかり？\n"
 	.string "おたがい　しょしんしゃ　だね！$"
 
-Route102_Text_1B7B9D:: @ 81B7B9D
+Route102_Text_AllenDefeated:
 	.string "かてると　おもったから\n"
 	.string "こえを　かけたのに！$"
 
-Route102_Text_1B7BD0:: @ 81B7BD0
+Route102_Text_AllenPostBattle:
 	.string "まだ　1かいも　かってない‥‥\n"
 	.string "はやく　かちたいなあ‥‥$"
 
-Route102_Text_1B7C05:: @ 81B7C05
+Route102_Text_RickIntro:
 	.string "おっと！　めが　あったな！\n"
 	.string "むしポケモンで　あいてを　するぜ！$"
 
-Route102_Text_1B7C40:: @ 81B7C40
+Route102_Text_RickDefeated:
 	.string "まけてしまった！$"
 
-Route102_Text_1B7C52:: @ 81B7C52
+Route102_Text_RickPostBattle:
 	.string "めが　あった　トレーナーには\n"
 	.string "しょうぶを　いどむのが　きまりさ！$"
 
-Route102_Text_1B7C97:: @ 81B7C97
+Route102_Text_TianaIntro:
 	.string "わたしは　どんどん　かちぬいて\n"
 	.string "さいきょうの　トレーナーを　めざすのよ！\p"
 	.string "あなたも　きょうりょく　してね！$"
 
-Route102_Text_1B7CEC:: @ 81B7CEC
+Route102_Text_TianaDefeated:
 	.string "わたしが　あなたに\n"
 	.string "きょうりょく　しちゃった　みたいね‥‥$"
 
-Route102_Text_1B7D11:: @ 81B7D11
+Route102_Text_TianaPostBattle:
 	.string "どんどん　かちぬくには\n"
 	.string "もっと　たくさん　ポケモンを\l"
 	.string "つかまえないと　いけない　みたいね！$"
 
-Route103_Text_1B7D55:: @ 81B7D55
+Route103_Text_DaisyIntro:
 	.string "こころ　やすらぐ　かおりに\n"
 	.string "あなたも　さそわれたのですね‥‥$"
 
-Route103_Text_1B7D8B:: @ 81B7D8B
+Route103_Text_DaisyDefeated:
 	.string "わたくしの　かおりに\n"
 	.string "まどわされませんでしたね‥‥$"
 
-Route103_Text_1B7DB2:: @ 81B7DB2
+Route103_Text_DaisyPostBattle:
 	.string "アロマとは　かおりのこと‥‥\n"
 	.string "かおりは　こころと　からだを　いやすのです$"
 
-Route103_Text_1B7DF7:: @ 81B7DF7
+Route103_Text_AmyIntro:
 	.string "クミ『あたしは　クミ！\n"
 	.string "こっちは　いもうとの　ルミ！\l"
 	.string "ふたりで　いっしょに　たたかうのよ！$"
 
-Route103_Text_1B7E3B:: @ 81B7E3B
+Route103_Text_AmyDefeated:
 	.string "クミ『まけっちゃったよぉ‥‥$"
 
-Route103_Text_1B7E50:: @ 81B7E50
+Route103_Text_AmyPostBattle:
 	.string "クミ『ふたりを　あいてに　するのって\n"
 	.string "いろんな　ことを　かんがえるよね！$"
 
-Route103_Text_1B7EAC:: @ 81B7EAC
+Route103_Text_AmyNotEnoughPokemon:
 	.string "クミ『あら？\n"
 	.string "ポケモン　1ひきしか　つれてないんだね！\l"
 	.string "それじゃあ　あたしたちと　たたかえないわ！$"
 
-Route103_Text_1B7EFB:: @ 81B7EFB
+Route103_Text_LivIntro:
 	.string "ルミ『あたしたちは　ふたりで　ひとり\n"
 	.string "いっしょに　たたかうんだよ！$"
 
-Route103_Text_1B7F20:: @ 81B7F20
+Route103_Text_LivDefeated:
 	.string "ルミ『まけちゃったよぉ　おねえちゃぁん‥‥$"
 
-Route103_Text_1B7F40:: @ 81B7F40
+Route103_Text_LivPostBattle:
 	.string "ルミ『おねえちゃんと　あたしは\n"
 	.string "いきが　ぴったり　あってるのに‥‥\p"
 	.string "まけちゃったよぉ‥‥$"
 
-Route103_Text_1B7F8E:: @ 81B7F8E
+Route103_Text_LivNotEnoughPokemon:
 	.string "ルミ『あたしたちと　たたかいたいなら\n"
 	.string "ポケモンを　2ひき　つれてないと　ダメよ！\l"
 	.string "じゃないと　しょうぶに　ならないんだから！$"
 
-Route103_Text_1B7FE7:: @ 81B7FE7
+Route103_Text_AmyRematchIntro:
 	.string "クミ『あたしは　クミ！\n"
 	.string "こっちは　いもうとの　ルミ！\l"
 	.string "ふたりで　いっしょに　たたかうのよ！$"
 
-Route103_Text_1B802B:: @ 81B802B
+Route103_Text_AmyRematchDefeated:
 	.string "クミ『くやしい‥‥\n"
 	.string "また　かてなかったよぉ‥‥$"
 
-Route103_Text_1B8053:: @ 81B8053
+Route103_Text_AmyRematchPostBattle:
 	.string "クミ『ふたりを　あいてに　するのって\n"
 	.string "いろんな　ことを　かんがえるよね！$"
 
-Route103_Text_1B80AF:: @ 81B80AF
+Route103_Text_AmyRematchNotEnoughPokemon:
 	.string "クミ『あら？\n"
 	.string "ポケモン　1ひきしか　つれてないんだね！\l"
 	.string "それじゃあ　あたしたちと　たたかえないわ！$"
 
-Route103_Text_1B80FE:: @ 81B80FE
+Route103_Text_LivRematchIntro:
 	.string "ルミ『あたしたちは　ふたりで　ひとり\n"
 	.string "いつも　いっしょに　たたかうんだよ！$"
 
-Route103_Text_1B8123:: @ 81B8123
+Route103_Text_LivRematchDefeated:
 	.string "ルミ『また　まけちゃったよぉ\n"
 	.string "おねえちゃぁん‥‥$"
 
-Route103_Text_1B814D:: @ 81B814D
+Route103_Text_LivRematchPostBattle:
 	.string "ルミ『おねえちゃんと　あたしは\n"
 	.string "いきが　ぴったり　あってるのに‥‥\p"
 	.string "どうして　また　まけちゃったの？$"
 
-Route103_Text_1B81A1:: @ 81B81A1
+Route103_Text_LivRematchNotEnoughPokemon:
 	.string "ルミ『あたしたちと　たたかいたいなら\n"
 	.string "ポケモンを　2ひき　つれてないと　ダメよ！\l"
 	.string "じゃないと　しょうぶに　ならないんだから！$"
 
-Route103_Text_1B81FA:: @ 81B81FA
+Route103_Text_AndrewIntro:
 	.string "つりいとが　からまって　イライラするーっ！\n"
 	.string "ええいっ　しょうぶだっ！$"
 
-Route103_Text_1B8258:: @ 81B8258
+Route103_Text_AndrewDefeated:
 	.string "まけたっ！\n"
 	.string "よけいに　イライラするぞーっ！$"
 
-Route103_Text_1B8281:: @ 81B8281
+Route103_Text_AndrewPostBattle:
 	.string "ええい　はらだたしい‥‥！\n"
 	.string "イライライライラ‥‥$"
 
-Route103_Text_1B82A9:: @ 81B82A9
+Route103_Text_MiguelIntro:
 	.string "わたしの　ポケモンちゃん\n"
 	.string "すごく　かわいいから　みていきたまえ！$"
 
-Route103_Text_1B82EC:: @ 81B82EC
+Route103_Text_MiguelDefeated:
 	.string "あわわ‥‥\n"
 	.string "わたしの　ポケモンちゃん！$"
 
-Route103_Text_1B830D:: @ 81B830D
+Route103_Text_MiguelPostBattle:
 	.string "かわいい　ポケモンちゃんは\n"
 	.string "やられた　すがたも　かわいいな‥‥$"
 
-Route103_Text_1B8349:: @ 81B8349
+Route103_Text_MiguelRematchIntro:
 	.string "きみ！　わたしの　ポケモンちゃん\n"
 	.string "さらに　かわいく　なったのだ！$"
 
-Route103_Text_1B838C:: @ 81B838C
+Route103_Text_MiguelRematchDefeated:
 	.string "ああ！\n"
 	.string "わたしの　ポケモンちゃん！$"
 
-Route103_Text_1B83A4:: @ 81B83A4
+Route103_Text_MiguelRematchPostBattle:
 	.string "いっしょに　いれば　いるほど\n"
 	.string "ポケモンが　かわいくなって　たまらん！$"
 
-Route104_Text_1B83E9:: @ 81B83E9
+Route104_Text_GinaIntro:
 	.string "ナオ『よーし！\n"
 	.string "あたしたちの　ポケモンと　たたかうです！$"
 
-Route104_Text_1B8414:: @ 81B8414
+Route104_Text_GinaDefeat:
 	.string "ナオ『まけて　すごく　くやしいです$"
 
-Route104_Text_1B842C:: @ 81B842C
+Route104_Text_GinaPostBattle:
 	.string "ナオ『うわー　{STR_VAR_1}　つよいです！\n"
 	.string "あたしたち　もっと　しゅぎょう　するです$"
 
-Route104_Text_1B845C:: @ 81B845C
+Route104_Text_GinaNotEnoughMons:
 	.string "ナオ『あら？　ポケモン　1ひき　だけですか！\n"
 	.string "じゃあ　あたしたち　たたかわない　です！\p"
 	.string "だって　ポケモン　1ひき　だけだと\n"
 	.string "ポケモンが　さびしそうで　かわいそう　です！$"
 
-Route104_Text_1B84DB:: @ 81B84DB
+Route104_Text_MiaIntro:
 	.string "ミオ『あたしたち　ふたご　だから\n"
 	.string "ポケモンしょうぶも　いっしょに　するです！$"
 
-Route104_Text_1B850D:: @ 81B850D
+Route104_Text_MiaDefeat:
 	.string "ミオ『ふたりで　しょうぶ　したのに\n"
 	.string "まけちゃったです‥‥$"
 
-Route104_Text_1B853B:: @ 81B853B
+Route104_Text_MiaPostBattle:
 	.string "ミオ『もっと　ポケモン　そだてて\n"
 	.string "{STR_VAR_1}　みたいに　つよく　なるです！$"
 
-Route104_Text_1B8577:: @ 81B8577
+Route104_Text_MiaNotEnoughMons:
 	.string "ミオ『あたしたちと　たたかうですか？\p"
 	.string "じゃあ　ポケモンを\n"
 	.string "2ひき　つれてないと　ダメですよ！\l"
 	.string "だって　あたしたち　つよいもん！$"
 
-Route104_Text_1B85EB:: @ 81B85EB
+Route104_Text_IvanIntro:
 	.string "みずポケモンの　エキスパートとは\n"
 	.string "なにを　かくそう　オレのこと！\p"
 	.string "‥‥え？\n"
 	.string "しらないの？$"
 
-Route104_Text_1B8637:: @ 81B8637
+Route104_Text_IvanDefeat:
 	.string "けっこう　つよいと　おもってたんだけどな\n"
 	.string "じぶんのこと‥‥　がっかり‥‥$"
 
-Route104_Text_1B8680:: @ 81B8680
+Route104_Text_IvanPostBattle:
 	.string "つりに　むちゅうに　なってて\n"
 	.string "ポケモン　そだてるのを　わすれてたよ‥‥$"
 
-Route104_Text_1B86BE:: @ 81B86BE
+Route104_Text_BillyIntro:
 	.string "すなはまに　あしあと　つけるのって\n"
 	.string "たのしーよねー！$"
 
-Route104_Text_1B86E8:: @ 81B86E8
+Route104_Text_BillyDefeat:
 	.string "うへーっ！\n"
 	.string "クツに　すなが　はいって　ジャリジャリする！$"
 
-Route104_Text_1B871C:: @ 81B871C
+Route104_Text_BillyPostBattle:
 	.string "すなはまを　ボクの　あしあとで\n"
 	.string "いっぱいに　したいんだけど\l"
 	.string "すぐに　きえちゃうんだよなぁ$"
 
-Route104_Text_1B8770:: @ 81B8770
+Route104_Text_HaleyIntro:
 	.string "しょうぶ　しようかな‥‥\n"
 	.string "やめとこうかな‥‥\p"
 	.string "えーい！　たたかっちゃえ！$"
 
-Route104_Text_1B87A7:: @ 81B87A7
+Route104_Text_HaleyDefeat:
 	.string "たたかわなければ　よかったかな‥‥$"
 
-Route104_Text_1B87C3:: @ 81B87C3
+Route104_Text_HaleyPostBattle:
 	.string "どっちに　しようか　まよってる　とき\n"
 	.string "じぶんで　きめないで　たにんに　まかせると\l"
 	.string "どっちに　なっても　こうかいするね‥‥$"
 
-Route104_Text_1B8839:: @ 81B8839
+Route104_Text_HaleyRematchIntro:
 	.string "あたしと　しょうぶ　してもらうわよ！$"
 
-Route104_Text_1B8852:: @ 81B8852
+Route104_Text_HaleyRematchDefeat:
 	.string "うーん‥‥\n"
 	.string "かてると　おもったのにな$"
 
-Route104_Text_1B8872:: @ 81B8872
+Route104_Text_HaleyPostRematch:
 	.string "たたかうって　じぶんで　きめたから\n"
 	.string "まけても　すっきり　してるわ！\p"
 	.string "‥‥もちろん　まけて　くやしいけどね$"
 
-Route104_Text_1B88D4:: @ 81B88D4
+Route104_Text_WinstonIntro:
 	.string "ボクが　あいてして　あげるよ\n"
 	.string "この　おかねもちの　ボクがね$"
 
-Route104_Text_1B8911:: @ 81B8911
+Route104_Text_WinstonDefeat:
 	.string "どうして　かてないんだ‥‥！？$"
 
-Route104_Text_1B8925:: @ 81B8925
+Route104_Text_WinstonPostBattle:
 	.string "おかねじゃ　かてない　ものが　ある‥‥\n"
 	.string "それが　ポケモンなんだね‥‥$"
 
-Route104_Text_1B895E:: @ 81B895E
+Route104_Text_WinstonRematchIntro:
 	.string "きみに　まけてから　いろいろ\n"
 	.string "ポケモンのこと　べんきょう　したんだ！$"
 
-Route104_Text_1B899E:: @ 81B899E
+Route104_Text_WinstonRematchDefeat:
 	.string "また　まけた‥‥\n"
 	.string "どうして　かてないんだ‥‥！？$"
 
-Route104_Text_1B89C0:: @ 81B89C0
+Route104_Text_WinstonPostRematch:
 	.string "おかねもちの　ボク　なのに\n"
 	.string "なかなか　ポケモンに　かてない‥‥\p"
 	.string "なんて　おくが　ふかいんだろう\n"
 	.string "ポケモンって‥‥$"
 
-Route104_Text_1B8A24:: @ 81B8A24
+Route104_Text_CindyIntro:
 	.string "あなたと　であったのも　なにかの　ごえん\n"
 	.string "おてあわせを　おねがい　できるかしら$"
 
-Route104_Text_1B8A61:: @ 81B8A61
+Route104_Text_CindyDefeat:
 	.string "まあ！$"
 
-Route104_Text_1B8A69:: @ 81B8A69
+Route104_Text_CindyPostBattle:
 	.string "であいは　わかれの　はじまり‥‥\n"
 	.string "また　どこかで　おあいしましょう$"
 
-Route104_Text_1B8AA7:: @ 81B8AA7
+Route104_Text_CindyRematchIntro:
 	.string "また　おあい　しましたわね\n"
 	.string "おてあわせ　おねがい　できるかしら$"
 
-Route104_Text_1B8AD9:: @ 81B8AD9
+Route104_Text_CindyRematchDefeat:
 	.string "あら‥‥\n"
 	.string "わたくし　ベストを　つくしましたのに‥‥$"
 
-Route104_Text_1B8B02:: @ 81B8B02
+Route104_Text_CindyPostRematch:
 	.string "であいは　わかれの　はじまり‥‥\n"
 	.string "また　どこかで　おあいしましょう$"
 
-Route105_Text_1B8B40:: @ 81B8B40
+Route105_Text_FosterIntro:
 	.string "この　あたりに\n"
 	.string "ふしぎな　いわが　あるらしいが\l"
 	.string "きみ　しらないかい？$"
 
-Route105_Text_1B8B93:: @ 81B8B93
+Route105_Text_FosterDefeated:
 	.string "いわのこと　ばかり　かんがえて\n"
 	.string "ポケモン　よわいまま　だったか‥‥$"
 
-Route105_Text_1B8BDE:: @ 81B8BDE
+Route105_Text_FosterPostBattle:
 	.string "すてきな　いわ　だったら\n"
 	.string "なんじかん　みていても　あきないよ‥‥$"
 
-Route105_Text_1B8C28:: @ 81B8C28
+Route105_Text_LuisIntro:
 	.string "よかった！　こどもが\n"
 	.string "おぼれているのかと　しんぱい　したよ！\p"
 	.string "だいじょうぶ　そうだから　しょうぶ　だな！$"
 
-Route105_Text_1B8C99:: @ 81B8C99
+Route105_Text_LuisDefeated:
 	.string "ゴボゴボ‥‥$"
 
-Route105_Text_1B8CA9:: @ 81B8CA9
+Route105_Text_LuisPostBattle:
 	.string "すなはまに　むかって　かたてを　ふるのが\n"
 	.string "おぼれたときの　サインだぜ！$"
 
-Route105_Text_1B8CEE:: @ 81B8CEE
+Route105_Text_AustinIntro::
 	.string "あおい　うみで　およいでいると\n"
 	.string "さいこうの　きぶん　だな！$"
 
-Route105_Text_1B8D23:: @ 81B8D23
+Route105_Text_AustinDefeated::
 	.string "まけた‥‥\n"
 	.string "ブルーな　きぶん‥‥$"
 
-Route105_Text_1B8D45:: @ 81B8D45
+Route105_Text_AustinPostBattle::
 	.string "うみが　あおい　りゆう！？\p"
 	.string "カイナの　はくぶつかんで　きいたけど\n"
 	.string "そんなの　わすれちまったよ！$"
 
-Route105_Text_1B8D99:: @ 81B8D99
+Route105_Text_BeverlyIntro:
 	.string "みずに　はいると　からだが　かるくなるわね\n"
 	.string "なんだか　スリムに　なったみたい！$"
 
-Route105_Text_1B8DDD:: @ 81B8DDD
+Route105_Text_BeverlyDefeated:
 	.string "ぷかぷか‥‥$"
 
-Route105_Text_1B8DED:: @ 81B8DED
+Route105_Text_PostBattle:
 	.string "みずの　なかでは　たいじゅうが\n"
 	.string "10ぶんの1　くらいに　なるのよ\p"
 	.string "と　すると　いま　わたしは‥‥\n"
 	.string "いけない！　たいじゅうが　バレちゃうわ！$"
 
-Route105_Text_1B8E66:: @ 81B8E66
+Route105_Text_DawnIntro::
 	.string "あおい　そら‥‥\n"
 	.string "ひろい　うみ‥‥\l"
 	.string "のどか　よねー‥‥$"
 
-Route105_Text_1B8EA0:: @ 81B8EA0
+Route105_Text_DawnDefeated::
 	.string "なごんでいる　うちに\n"
 	.string "まけちゃったわーっ！$"
 
-Route105_Text_1B8EBD:: @ 81B8EBD
+Route105_Text_DawnPostBattle::
 	.string "あたしと　いると　なごむって　いわれたいの\n"
 	.string "うふふふふ！$"
 
-Route106_Text_1B8EF0:: @ 81B8EF0
+Route106_Text_ElliotIntro:
 	.string "うみづりと　かわづり\n"
 	.string "キミは　どっちが　すき？$"
 
-Route106_Text_1B8F25:: @ 81B8F25
+Route106_Text_ElliotDefeated:
 	.string "まるで　うみづりの　ように\n"
 	.string "ごうかいに　まけたぞーっ！$"
 
-Route106_Text_1B8F55:: @ 81B8F55
+Route106_Text_ElliotPostBattle:
 	.string "うみでも　かわでも　つりは　サイコーだ！\n"
 	.string "キミも　そう　おもうだろ！？$"
 
-Route106_Text_1B8FAC:: @ 81B8FAC
+Route106_Text_ElliotRematchIntro:
 	.string "ポケモン　つりまくったからね\n"
 	.string "すごい　しょうぶを　してみせるぞー！$"
 
-Route106_Text_1B8FF5:: @ 81B8FF5
+Route106_Text_ElliotRematchDefeated:
 	.string "また　ごうかいに　まけたぞーっ！$"
 
-Route106_Text_1B9011:: @ 81B9011
+Route106_Text_ElliotRematchPostBattle:
 	.string "かっても　まけても　ポケモンは　サイコーだ！\n"
 	.string "キミも　そう　おもうだろ！？$"
 
-Route106_Text_1B9052:: @ 81B9052
+Route106_Text_NedIntro:
 	.string "トイレに　いきたくなったとき\n"
 	.string "みんなは　どうしてるんだろう‥‥？\p"
 	.string "トイレに　いっている　あいだに\n"
 	.string "もし　おおものが　かかったらと　おもうと‥‥$"
 
-Route106_Text_1B90D3:: @ 81B90D3
+Route106_Text_NedDefeated:
 	.string "トイレを　がまん　してたから\n"
 	.string "まけたんだよ　きっと‥‥$"
 
-Route106_Text_1B910A:: @ 81B910A
+Route106_Text_NedPostBattle:
 	.string "ああっ！\n"
 	.string "おおものが　つれそうな　よかん‥‥！$"
 
-Route106_Text_1B913D:: @ 81B913D
+Route106_Text_DouglasIntro:
 	.string "はっはっはっ！\n"
 	.string "りくでは　はやく　はしれないが\l"
 	.string "みずの　なかなら　まけないぞ！$"
 
-Route106_Text_1B917F:: @ 81B917F
+Route106_Text_DouglasDefeated:
 	.string "まいりましたーっ！$"
 
-Route106_Text_1B918A:: @ 81B918A
+Route106_Text_DouglasPostBattle:
 	.string "すいえいの　きょうそうなら　まけないのに‥‥$"
 
-Route106_Text_1B91AC:: @ 81B91AC
+Route106_Text_NicoleIntro::
 	.string "うみは　わたしの　にわ\n"
 	.string "こども　だからって　てかげん　しないわよ！$"
 
-Route106_Text_1B91F8:: @ 81B91F8
+Route106_Text_NicoleDefeated::
 	.string "ひょっとして\n"
 	.string "てかげん　してないよね？$"
 
-Route106_Text_1B9222:: @ 81B9222
+Route106_Text_NicolePostBattle::
 	.string "なみに　ゆられて　ただようのが　だいすき\n"
 	.string "あなたも　やってみない？$"
 
-Route107_Text_1B926B:: @ 81B926B
+Route107_Text_DarrinIntro:
 	.string "むにゃむにゃ‥‥\p"
 	.string "なみに　ゆられてたら　きもちよくなって\n"
 	.string "うっかり　ねてしまった！$"
 
-Route107_Text_1B92B7:: @ 81B92B7
+Route107_Text_DarrinDefeated:
 	.string "あはは　まけた‥‥\n"
 	.string "また　ねますか‥‥$"
 
-Route107_Text_1B92E7:: @ 81B92E7
+Route107_Text_DarrinPostBattle:
 	.string "うみに　うかんで　なみに　ゆられてると\n"
 	.string "ふかふかの　ベッドで　ねてる　みたいだよ！$"
 
-Route107_Text_1B933A:: @ 81B933A
+Route107_Text_TonyIntro:
 	.string "うみは　オレの　にわ　みたいな　もの！\n"
 	.string "しょうぶ　しようぜ！$"
 
-Route107_Text_1B9365:: @ 81B9365
+Route107_Text_TonyDefeated:
 	.string "ホームグラウンドで　まけた‥‥\n"
 	.string "ショック！$"
 
-Route107_Text_1B938E:: @ 81B938E
+Route107_Text_TonyPostBattle:
 	.string "おおきな　ユメを　いっぱい　つめてー\n"
 	.string "でっかい　うみを　ひとおよぎー\p"
 	.string "さぁて　まだまだ　およぐぞー！$"
 
-Route107_Text_1B93EB:: @ 81B93EB
+Route107_Text_TonyRematchIntro:
 	.string "でっかい　うみを　およいでいたら\n"
 	.string "ポケモンが　すっごく　つよくなったぞー！$"
 
-Route107_Text_1B9429:: @ 81B9429
+Route107_Text_TonyRematchDefeated:
 	.string "ショック！！\p"
 	.string "ポケモンは　つよくなったが\n"
 	.string "トレーナーの　おれが　よわいまま！？$"
 
-Route107_Text_1B9477:: @ 81B9477
+Route107_Text_TonyRematchPostBattle:
 	.string "たたかいの　なかで　おぼえたことが\n"
 	.string "トレーナーとしての　つよさに　つながる！\l"
 	.string "でっかい　うみが　そう　いっていたぞー！$"
 
-Route107_Text_1B94C8:: @ 81B94C8
+Route107_Text_DeniseIntro:
 	.string "ムロタウン　っていう\n"
 	.string "ちいさな　まちを　しってる？$"
 
-Route107_Text_1B94F2:: @ 81B94F2
+Route107_Text_DeniseDefeated:
 	.string "ヤダ　もーっ！$"
 
-Route107_Text_1B94FF:: @ 81B94FF
+Route107_Text_DenisePostBattle:
 	.string "ムロタウンの　しゅうかいじょで\n"
 	.string "ふしぎな　ことばが　はやって　いるのよ！$"
 
-Route107_Text_1B9538:: @ 81B9538
+Route107_Text_BethIntro:
 	.string "わたしと　しょうぶが　したいの？\n"
 	.string "いいわ！　あいてに　なって　あげる！$"
 
-Route107_Text_1B956B:: @ 81B956B
+Route107_Text_BethDefeated:
 	.string "わたしじゃ　あいてに　ならなかったわ！$"
 
-Route107_Text_1B9589:: @ 81B9589
+Route107_Text_BethPostBattle:
 	.string "あなた　まだまだ　つよく　なりそうね\n"
 	.string "わたしも　がんばろうっと！$"
 
-Route107_Text_1B95CB:: @ 81B95CB
+Route107_Text_LisaIntro:
 	.string "ユミ『あたしたち　きょうだい　ふたりで\n"
 	.string "しょうぶを　させてもらうわ！$"
 
-Route107_Text_1B95FB:: @ 81B95FB
+Route107_Text_LisaDefeated:
 	.string "ユミ『すごいわ\n"
 	.string "つよさの　レベルが　ちがうのね$"
 
-Route107_Text_1B9630:: @ 81B9630
+Route107_Text_LisaPostBattle:
 	.string "ユミ『あなたは　いっしょに\n"
 	.string "うみに　あそびに　いくような\l"
 	.string "おともだち　いるのかしら？$"
 
-Route107_Text_1B9672:: @ 81B9672
+Route107_Text_LisaNotEnoughPokemon:
 	.string "ユミ『アタシたちと　たたかうなら\n"
 	.string "ポケモン　もっと　つれてきなさいな$"
 
-Route107_Text_1B96AB:: @ 81B96AB
+Route107_Text_RayIntro:
 	.string "シン『いつも　きょうだいで\n"
 	.string "ポケモンしょうぶ　してるんだ！\p"
 	.string "‥‥いっつも　おれが　まけるけど\n"
 	.string "2たい2なら　きみに　かてるよ！$"
 
-Route107_Text_1B9707:: @ 81B9707
+Route107_Text_RayDefeated:
 	.string "シン『ひゃー\n"
 	.string "つよさの　レベルが　ちがいすぎるや$"
 
-Route107_Text_1B9735:: @ 81B9735
+Route107_Text_RayPostBattle:
 	.string "シン『おれの　ポケモン\n"
 	.string "ねえちゃんから　もらって　そだてた\l"
 	.string "だいじな　あいぼう　なんだぜ！$"
 
-Route107_Text_1B9788:: @ 81B9788
+Route107_Text_RayNotEnoughPokemon:
 	.string "シン『オレらと　たたかうなら\n"
 	.string "もっと　ポケモン　つれてきてよ！$"
 
-Route108_Text_1B97C3:: @ 81B97C3
+Route108_Text_JeromeIntro:
 	.string "オレの　ユメは　せかいに　ある\n"
 	.string "7つのうみ　すべてで　およぐこと！$"
 
-Route108_Text_1B97EF:: @ 81B97EF
+Route108_Text_JeromeDefeated:
 	.string "これじゃ\n"
 	.string "7つのうみ　すべてで　およげない‥‥$"
 
-Route108_Text_1B9823:: @ 81B9823
+Route108_Text_JeromePostBattle:
 	.string "うみの　ポケモンと　あそぶことも\n"
 	.string "およいでいる　ときの　たのしみだね！$"
 
-Route108_Text_1B9864:: @ 81B9864
+Route108_Text_MatthewIntro:
 	.string "なあ　キミ！\n"
 	.string "キミも　すてられた　ふねに　いくのかい？$"
 
-Route108_Text_1B989F:: @ 81B989F
+Route108_Text_MatthewDefeated:
 	.string "ああ　ぼくが　しずむ‥‥\n"
 	.string "ぶくぶく‥‥$"
 
-Route108_Text_1B98BC:: @ 81B98BC
+Route108_Text_MatthewPostBattle:
 	.string "すてられぶねの　なかに\n"
 	.string "はいっていく　やつらが　いるんだよ！$"
 
-Route108_Text_1B98EC:: @ 81B98EC
+Route108_Text_TaraIntro:
 	.string "ウソつきな　カレに　いわれたのよ\n"
 	.string "ビキニが　にあってて　カワイイって‥‥$"
 
-Route108_Text_1B992C:: @ 81B992C
+Route108_Text_TaraDefeated:
 	.string "いやん　まけたわーっ！$"
 
-Route108_Text_1B9935:: @ 81B9935
+Route108_Text_TaraPostBattle:
 	.string "ウソでも　いいから　カワイイって　いわれたい\n"
 	.string "ふくざつな　おんなごころ‥‥$"
 
-Route108_Text_1B9986:: @ 81B9986
+Route108_Text_MissyIntro:
 	.string "うみって　だいすき！\n"
 	.string "およいでいれば　イヤなことも　わすれるわ！$"
 
-Route108_Text_1B99BB:: @ 81B99BB
+Route108_Text_MissyDefeated:
 	.string "しょうぶに　まけると\n"
 	.string "ストレスが　たまるーっ！$"
 
-Route108_Text_1B99E9:: @ 81B99E9
+Route108_Text_MissyPostBattle:
 	.string "ストレスは　およいで　はっさん！\n"
 	.string "けんこうてき　よねー！$"
 
-Route109_Text_1B9A1C:: @ 81B9A1C
+Route109_Text_DavidIntro:
 	.string "うりゃーっ！！\n"
 	.string "みごとに　われた　ふっきんを　みろーっ！！$"
 
-Route109_Text_1B9A59:: @ 81B9A59
+Route109_Text_DavidDefeated:
 	.string "うりゃーっ！！\n"
 	.string "まけたーっ！！$"
 
-Route109_Text_1B9A6D:: @ 81B9A6D
+Route109_Text_DavidPostBattle:
 	.string "うりゃーっ！！\p"
 	.string "ふっきんと　ポケモンの　しょうぶは\n"
 	.string "かんけい　ないぞーっ！！$"
 
-Route109_Text_1B9AAD:: @ 81B9AAD
+Route109_Text_AliceIntro:
 	.string "ひやけ　たいさく\n"
 	.string "あなたは　してる？$"
 
-Route109_Text_1B9AD9:: @ 81B9AD9
+Route109_Text_AliceDefeated:
 	.string "あちちちちっ！$"
 
-Route109_Text_1B9AEB:: @ 81B9AEB
+Route109_Text_AlicePostBattle:
 	.string "ほっぺの　あたりが　いちばん\n"
 	.string "ひやけ　しやすい　ばしょ　なのよ！$"
 
-Route109_Text_1B9B11:: @ 81B9B11
+Route109_Text_HueyIntro:
 	.string "せかいじゅうの　みなとを　おとずれたが\n"
 	.string "カイナは　さいこーの　みなとまち　だぜ！$"
 
-Route109_Text_1B9B57:: @ 81B9B57
+Route109_Text_HueyDefeated:
 	.string "あんた　さいこー　だぜ‥‥$"
 
-Route109_Text_1B9B68:: @ 81B9B68
+Route109_Text_HueyPostBattle:
 	.string "さいこーの　みなとまちには\n"
 	.string "さいこーの　トレーナーが　いたぜ‥‥$"
 
-Route109_Text_1B9B91:: @ 81B9B91
+Route109_Text_EdmondIntro:
 	.string "ううう‥‥\n"
 	.string "しょうぶ　するの？　オレと？$"
 
-Route109_Text_1B9BAE:: @ 81B9BAE
+Route109_Text_EdmondDefeated:
 	.string "げろげろ‥‥$"
 
-Route109_Text_1B9BD3:: @ 81B9BD3
+Route109_Text_EdmondPostBattle:
 	.string "いつもは　もっと　つよいんだぞ！\n"
 	.string "ふなよいで　ちょうしが　わるいだけだ！\p"
 	.string "ふなのり　だけど‥‥$"
 
-Route109_Text_1B9C23:: @ 81B9C23
+Route109_Text_RickyIntro:
 	.string "のどが　かわいたよ‥‥\n"
 	.string "うみのいえで　サイコソーダ　のみたいな‥‥$"
 
-Route109_Text_1B9C65:: @ 81B9C65
+Route109_Text_RickyDefeated:
 	.string "うーん‥‥$"
 
-Route109_Text_1B9C6E:: @ 81B9C6E
+Route109_Text_RickyPostBattle:
 	.string "おなかも　へってきた‥‥\n"
 	.string "うきわが　おっきな　ドーナッツに　みえるよ$"
 
-Route109_Text_1B9CB3:: @ 81B9CB3
+Route109_Text_RickyRematchIntro:
 	.string "おなか　へってるけど\n"
 	.string "しょうぶ　するなら　げんき　だよ！$"
 
-Route109_Text_1B9CEB:: @ 81B9CEB
+Route109_Text_RickyRematchDefeated:
 	.string "まけた‥‥\n"
 	.string "おなかが　へってるからだ$"
 
-Route109_Text_1B9D10:: @ 81B9D10
+Route109_Text_RickyRematchPostBattle:
 	.string "すなはまで　たべると\n"
 	.string "なんでも　おいしく　おもえるよね$"
 
-Route109_Text_1B9D54:: @ 81B9D54
+Route109_Text_LolaIntro:
 	.string "ビーチパラソルって\n"
 	.string "おおきな　おはな　みたいよねー！$"
 
-Route109_Text_1B9D87:: @ 81B9D87
+Route109_Text_LolaDefeated:
 	.string "ママーっ！$"
 
-Route109_Text_1B9D8E:: @ 81B9D8E
+Route109_Text_LolaPostBattle:
 	.string "おそらの　うえから　すなはまを　みたら\n"
 	.string "おはなばたけ　みたいに　みえるのよ！$"
 
-Route109_Text_1B9DD8:: @ 81B9DD8
+Route109_Text_LolaRematchIntro:
 	.string "もう　あなたには　まけません！\n"
 	.string "そのために　うきわ　してるんだから！$"
 
-Route109_Text_1B9E16:: @ 81B9E16
+Route109_Text_LolaRematchDefeated:
 	.string "ママーっ！$"
 
-Route109_Text_1B9E1D:: @ 81B9E1D
+Route109_Text_LolaRematchPostBattle:
 	.string "うきわ　もってると　あたしと　ポケモンの\n"
 	.string "かわいさが　ぐぐーんと　アップするの！$"
 
-Route109_Text_1B9E60:: @ 81B9E60
+Route109_Text_CarmenIntro::
 	.string "うきわが　ないと　およげないけど\n"
 	.string "ポケモンなら　だれにも　まけないよ！$"
 
-Route109_Text_1B9EA1:: @ 81B9EA1
+Route109_Text_CarmenDefeated::
 	.string "うきわが　あるから　まけちゃったのかな？$"
 
-Route109_Text_1B9ECA:: @ 81B9ECA
+Route109_Text_CarmenPostBattle::
 	.string "あたしの　うきわ\n"
 	.string "オシャレだから　てばなせないの$"
 
-Route109_Text_1B9F07:: @ 81B9F07
+Route109_Text_GwenIntro:
 	.string "そこの　トレーナーさん\n"
 	.string "あたしと　たたかう　でちゅ！$"
 
-Route109_Text_1B9F31:: @ 81B9F31
+Route109_Text_GwenDefeated:
 	.string "つよいでちゅね‥‥$"
 
-Route109_Text_1B9F44:: @ 81B9F44
+Route109_Text_GwenPostBattle:
 	.string "どうしたら　そんなに\n"
 	.string "つよくなれる　でちゅか‥‥？$"
 
-Route109_Text_1B9F65:: @ 81B9F65
+Route109_Text_CarterIntro:
 	.string "わはは！\n"
 	.string "おじさん　おおもの　つっちゃうぞ！$"
 
-Route109_Text_1B9F9C:: @ 81B9F9C
+Route109_Text_CarterDefeated:
 	.string "おじさん　まけちゃったな‥‥$"
 
-Route109_Text_1B9FB7:: @ 81B9FB7
+Route109_Text_CarterPostBattle:
 	.string "たしかに　きみは　おおもの　だな！\n"
 	.string "いや　きっと　おおものに　なるぞ！$"
 
-Route109_Text_1B9FF6:: @ 81B9FF6
+Route109_Text_PaulIntro:
 	.string "リキ『やあ　こまったなあ\p"
 	.string "ふたりっきりの　じかん\n"
 	.string "じゃま　して　ほしくないなあ$"
 
-Route109_Text_1BA052:: @ 81BA052
+Route109_Text_PaulDefeated:
 	.string "リキ『やあ　まいったな‥‥$"
 
-Route109_Text_1BA069:: @ 81BA069
+Route109_Text_PaulPostBattle:
 	.string "リキ『やあ　ぼくたちが　ここに　いること\n"
 	.string "だれにも　いわないで　くれよ！\l"
 	.string "ふたりっきりの　せかい　なんだからさ！$"
 
-Route109_Text_1BA0BF:: @ 81BA0BF
+Route109_Text_PaulNotEnoughPokemon:
 	.string "リキ『ぼくたち　ラブラブ　だからね\n"
 	.string "ぼくたちの　ポケモンも\l"
 	.string "2ひき　いっしょに　たたかわせるんだ！$"
 
-Route109_Text_1BA114:: @ 81BA114
+Route109_Text_MelIntro:
 	.string "シキ『あたしたちが　ラブラブだから\n"
 	.string "ホウエンは　あっついのよお！$"
 
-Route109_Text_1BA15F:: @ 81BA15F
+Route109_Text_MelDefeated:
 	.string "シキ『あたしの　せいで　まけたんだわ‥‥\n"
 	.string "こんなんじゃ　リキに　きらわれちゃう！$"
 
-Route109_Text_1BA193:: @ 81BA193
+Route109_Text_MelPostBattle:
 	.string "シキ『ねえ　リキ\n"
 	.string "あたしのこと　おこってない？\l"
 	.string "おこっちゃ　いやよ$"
 
-Route109_Text_1BA1D0:: @ 81BA1D0
+Route109_Text_MelNotEnoughPokemon:
 	.string "シキ『あたしたち　ラブラブ　だからね\n"
 	.string "あたしたちの　ポケモンも\l"
 	.string "2ひき　いっしょに　たたかわせるんだ！$"
 
-Route110_Text_1BA22C:: @ 81BA22C
+Route110_Text_JacobIntro:
 	.string "おっと　あぶない！\n"
 	.string "バイク　レースに　なれてない　ようだな！$"
 
-Route110_Text_1BA264:: @ 81BA264
+Route110_Text_JacobDefeated:
 	.string "キキーッ！\n"
 	.string "ブレーキが　こしょうした！$"
 
-Route110_Text_1BA27C:: @ 81BA27C
+Route110_Text_JacobPostBattle:
 	.string "タイヤの　パンクや\n"
 	.string "ブレーキの　こしょうは　ケガのもと\l"
 	.string "ちゃんと　てんけん　しないとな$"
 
-Route110_Text_1BA2D4:: @ 81BA2D4
+Route110_Text_AnthonyIntro:
 	.string "ヘイ　ユー！\n"
 	.string "ワタシの　スピードに　ついてこれるかな！？$"
 
-Route110_Text_1BA2FC:: @ 81BA2FC
+Route110_Text_AnthonyDefeated:
 	.string "オー　マイ　ガッ！$"
 
-Route110_Text_1BA30C:: @ 81BA30C
+Route110_Text_AnthonyPostBattle:
 	.string "スピードだけじゃ　ポケモンしょうぶ\n"
 	.string "かてませーん！　ハンセイしまーす！$"
 
-Route110_Text_1BA352:: @ 81BA352
+Route110_Text_BenjaminIntro:
 	.string "じてんしゃの　スピード　でても\n"
 	.string "あせっちゃ　いけないよ！$"
 
-Route110_Text_1BA379:: @ 81BA379
+Route110_Text_BenjaminDefeated:
 	.string "ポケモンしょうぶも\n"
 	.string "あせっちゃ　いけないな‥‥$"
 
-Route110_Text_1BA3A5:: @ 81BA3A5
+Route110_Text_BenjaminPostBattle:
 	.string "あせらず　のんびり　いこうよ\n"
 	.string "じかんは　たっぷり　あるからね！$"
 
-Route110_Text_1BA3EF:: @ 81BA3EF
+Route110_Text_BenjaminRematchIntro:
 	.string "おっ！　スピード　だしすぎ　じゃない？\n"
 	.string "ちょっと　のんびり　しょうぶ　しようよ！$"
 
-Route110_Text_1BA432:: @ 81BA432
+Route110_Text_BenjaminRematchDefeated:
 	.string "べつに　あせってないけど\n"
 	.string "なぜだか　まけて　しまうな‥‥$"
 
-Route110_Text_1BA456:: @ 81BA456
+Route110_Text_BenjaminRematchPostBattle:
 	.string "あせらず　のんびり　いこうよ\n"
 	.string "じかんは　たっぷり　あるからね！$"
 
-Route110_Text_1BA4A0:: @ 81BA4A0
+Route110_Text_AbigailIntro:
 	.string "トライアスロンは　ハードな　スポーツ\n"
 	.string "すいえい　じてんしゃ　マラソンの\l"
 	.string "3しゅもくを　こなすのよ！$"
 
-Route110_Text_1BA50F:: @ 81BA50F
+Route110_Text_AbigailDefeated:
 	.string "ポケモン　しょうぶも　ハードだわ！$"
 
-Route110_Text_1BA52E:: @ 81BA52E
+Route110_Text_AbigailPostBattle:
 	.string "つかれたから　ひとやすみ\n"
 	.string "きゅうけいは　たいせつ　なのよ$"
 
-Route110_Text_1BA573:: @ 81BA573
+Route110_Text_AbigailRematchIntro:
 	.string "じてんしゃに　のりながら\n"
 	.string "ポケモンしょうぶ　ってのも　いいものよね！$"
 
-Route110_Text_1BA5A1:: @ 81BA5A1
+Route110_Text_AbigailRematchDefeated:
 	.string "うわー\n"
 	.string "どうして　そんなに　つよいの？$"
 
-Route110_Text_1BA5C4:: @ 81BA5C4
+Route110_Text_AbigailRematchPostBattle:
 	.string "ひょっとして　きろくに\n"
 	.string "ちょうせん　していたのかしら？\p"
 	.string "だったら　ジャマして　ゴメンねー$"
 
-Route110_Text_1BA5FF:: @ 81BA5FF
+Route110_Text_JasmineIntro:
 	.string "じてんしゃを　こぎつづけて\n"
 	.string "ふとももが　パンパンに　なっちゃった$"
 
-Route110_Text_1BA63C:: @ 81BA63C
+Route110_Text_JasmineDefeated:
 	.string "きんにくつうが　しんぱいだわ‥‥$"
 
-Route110_Text_1BA65F:: @ 81BA65F
+Route110_Text_JasminePostBattle:
 	.string "ジムの　バッチを　もってるの？\n"
 	.string "どうりで　つよい　はずだわ！$"
 
-Route110_Text_1BA699:: @ 81BA699
+Route110_Text_EdwardIntro:
 	.string "おまえの　さくせんは　すべて　みえた！\n"
 	.string "わたしが　まけるはず　ない！$"
 
-Route110_Text_1BA6D2:: @ 81BA6D2
+Route110_Text_EdwardDefeated:
 	.string "じぶんの　はいぼくは　みえなかった‥‥！$"
 
-Route110_Text_1BA6F8:: @ 81BA6F8
+Route110_Text_EdwardPostBattle:
 	.string "おまえの　みらいが　みえる‥‥\p"
 	.string "ふうむ‥‥\n"
 	.string "あかるい　ひかりが　みえるぞ‥‥！$"
 
-Route110_Text_1BA72D:: @ 81BA72D
+Route110_Text_JaclynIntro:
 	.string "おほほほほっ！\n"
 	.string "わたくしの　ミラクルを　みせてあげるわ！$"
 
-Route110_Text_1BA759:: @ 81BA759
+Route110_Text_JaclynDefeated:
 	.string "ミラクルに　まけたーっ！$"
 
-Route110_Text_1BA76C:: @ 81BA76C
+Route110_Text_JaclynPostBattle:
 	.string "わたくしに　かったことが　ミラクル‥‥\n"
 	.string "そう　きせき　なのよ！\l"
 	.string "いつでも　かてるなんて　おもわないことね！$"
 
-Route110_Text_1BA7D2:: @ 81BA7D2
+Route110_Text_EdwinIntro:
 	.string "キミの　ポケモン　みせてくれない？\n"
 	.string "ひとめで　いいから　おねがい！$"
 
-Route110_Text_1BA803:: @ 81BA803
+Route110_Text_EdwinDefeated:
 	.string "コンプリート　したかった‥‥！$"
 
-Route110_Text_1BA829:: @ 81BA829
+Route110_Text_EdwinPostBattle:
 	.string "みたことのない　ポケモンに　であうと\n"
 	.string "ボクの　コレクターだましいが　もえるなぁ！$"
 
-Route110_Text_1BA877:: @ 81BA877
+Route110_Text_EdwinRematchIntro:
 	.string "ねえ　キミ\n"
 	.string "あたらしい　ポケモン　つかまえた？\p"
 	.string "よかったら　ポケモン　みせてくれない？\n"
 	.string "ひとめで　いいから　おねがい！$"
 
-Route110_Text_1BA8CD:: @ 81BA8CD
+Route110_Text_EdwinRematchDefeated:
 	.string "キミの　ポケモン\n"
 	.string "うらやましいな‥‥$"
 
-Route110_Text_1BA8E9:: @ 81BA8E9
+Route110_Text_EdwinRematchPostBattle:
 	.string "ああ！　とにかく　めずらしい　ポケモン\n"
 	.string "ぜんぶ　ボクの　ものに　したいよー！$"
 
-Route110_Text_1BA913:: @ 81BA913
+Route110_Text_DaleIntro:
 	.string "ええーい！\n"
 	.string "うしろから　はなしかけるなー！$"
 
-Route110_Text_1BA93C:: @ 81BA93C
+Route110_Text_DaleDefeated:
 	.string "まけたっ！\n"
 	.string "くやしいっ！！$"
 
-Route110_Text_1BA94A:: @ 81BA94A
+Route110_Text_DalePostBattle:
 	.string "すいめんに　うかぶ　うきを　じっと　みる‥‥\n"
 	.string "しゅうちゅうりょくが　たいせつ　なんだ$"
 
-Route110_Text_1BA990:: @ 81BA990
+Route110_Text_IsabelIntro:
 	.string "おほほ！　だいじな　ポケモンを\n"
 	.string "じまん　するためなら　どこにでも　いきますわ$"
 
-Route110_Text_1BA9D0:: @ 81BA9D0
+Route110_Text_IsabelDefeated:
 	.string "あら　まあ　イヤですわ$"
 
-Route110_Text_1BA9E9:: @ 81BA9E9
+Route110_Text_IsabelPostBattle:
 	.string "しょうぶ　させるよりも\n"
 	.string "コンテストで　がんばろう　かしら？$"
 
-Route110_Text_1BAA2D:: @ 81BAA2D
+Route110_Text_IsabelRematchIntro:
 	.string "おほほ！　だいじな　ポケモンなら\n"
 	.string "なんどだって　じまん　しますわ！$"
 
-Route110_Text_1BAA76:: @ 81BAA76
+Route110_Text_IsabelRematchDefeated:
 	.string "あら　まあ　イヤですわ$"
 
-Route110_Text_1BAA8F:: @ 81BAA8F
+Route110_Text_IsabelRematchPostBattle:
 	.string "コンテストも　いいけど\n"
 	.string "しょうぶ　するのも　すきなのよ！$"
 
-Route110_Text_1BAAC3:: @ 81BAAC3
+Route110_Text_TimmyIntro:
 	.string "この　あたりの　くさむらで\n"
 	.string "かっこいい　ポケモン　みつけたんだぜ！$"
 
-Route110_Text_1BAAF7:: @ 81BAAF7
+Route110_Text_TimmyDefeated:
 	.string "かっこいい　だけじゃ　だめかぁ‥‥$"
 
-Route110_Text_1BAB19:: @ 81BAB19
+Route110_Text_TimmyPostBattle:
 	.string "つかまえた　ばかりの　ポケモンじゃ\n"
 	.string "うまく　たたかえないや！$"
 
-Route111_Text_1BAB4B:: @ 81BAB4B
+Route111_Text_DrewIntro:
 	.string "おっ！　ゴーゴーゴーグル　にあってるね！\n"
 	.string "でも　ぼくの　ほうが　にあってるだろ？\l"
 	.string "どっちが　にあうか　しょうぶだよ！$"
 
-Route111_Text_1BABC7:: @ 81BABC7
+Route111_Text_DrewDefeat:
 	.string "ゴーゴーゴーグルで　まわりが\n"
 	.string "よく　わからなかったよ$"
 
-Route111_Text_1BAC10:: @ 81BAC10
+Route111_Text_DrewPostBattle:
 	.string "ゴーゴーゴーグルが　あると\n"
 	.string "さばくの　すなあらしも　へいき　だから\l"
 	.string "それだけで　うれしくなるよ！$"
 
-Route111_Text_1BAC60:: @ 81BAC60
+Route111_Text_HeidiIntro:
 	.string "さばくの　なかでも　ピクニック！\p"
 	.string "どんな　ところでも　トレーナー　いるから\n"
 	.string "しょうぶも　できるもんね！$"
 
-Route111_Text_1BACC5:: @ 81BACC5
+Route111_Text_HeidiDefeat:
 	.string "いやーん　いじわるー！$"
 
-Route111_Text_1BACD8:: @ 81BACD8
+Route111_Text_HeidiPostBattle:
 	.string "すなあらしの　なかで　たたかうなら\n"
 	.string "ポケモンの　たいりょくに　きを　つけないと\l"
 	.string "すぐに　きぜつ　しちゃうわよ！$"
 
-Route111_Text_1BAD4B:: @ 81BAD4B
+Route111_Text_CliffIntro::
 	.string "ゴーゴーゴーグルを　つけてると\n"
 	.string "なんとなく　ヒーローきぶん！\l"
 	.string "いまの　ぼくなら　だれにだって　かてるさ！$"
 
-Route111_Text_1BADA3:: @ 81BADA3
+Route111_Text_CliffDefeat::
 	.string "きぶん　だけじゃ　かてないか‥‥$"
 
-Route111_Text_1BADC2:: @ 81BADC2
+Route111_Text_CliffPostBattle::
 	.string "いつかは　ほんものの　ヒーローに　なる！\n"
 	.string "そのために　もっと　がんばって\l"
 	.string "ポケモンと　じぶんを　きたえてみせるよ$"
 
-Route111_Text_1BAE24:: @ 81BAE24
+Route111_Text_BeckyIntro:
 	.string "さばくで　カセキが　みつかるって　きいたけど\n"
 	.string "どこに　あるのかなあ？$"
 
-Route111_Text_1BAE6E:: @ 81BAE6E
+Route111_Text_BeckyDefeat:
 	.string "いまいち　だわ‥‥$"
 
-Route111_Text_1BAE81:: @ 81BAE81
+Route111_Text_BeckyPostBattle:
 	.string "さばくで　カセキが　みつかると　いうことは\n"
 	.string "むかし　ここは　うみ　だったのね！$"
 
-Route111_Text_1BAEC9:: @ 81BAEC9
+Route111_Text_DustyIntro:
 	.string "いせきを　さがして　30ねん！\n"
 	.string "そんな　わたしと　たたかうのかね？$"
 
-Route111_Text_1BAF14:: @ 81BAF14
+Route111_Text_DustyDefeat:
 	.string "いせきを　さがしてるけど\n"
 	.string "つよい　ポケモンは　さがしてないんだ$"
 
-Route111_Text_1BAF5B:: @ 81BAF5B
+Route111_Text_DustyPostBattle:
 	.string "いせきを　さがして　30ねん！\p"
 	.string "いや　もう　40ねん　さがしているか？\n"
 	.string "あれ　どうだったかな？$"
 
-Route111_Text_1BAFC1:: @ 81BAFC1
+Route111_Text_DustyRematchIntro:
 	.string "いせきを　さがして　30ねん！\p"
 	.string "いや　いせきを　さがして　40ねん！\n"
 	.string "そんな　わたしと　たたかうのかね？$"
 
-Route111_Text_1BB034:: @ 81BB034
+Route111_Text_DustyRematchDefeat:
 	.string "いせきは　みつからない\n"
 	.string "つよい　ポケモンも　みつからない$"
 
-Route111_Text_1BB070:: @ 81BB070
+Route111_Text_DustyPostRematch:
 	.string "いせきを　さがして　30ねん！\p"
 	.string "いや　もう　40ねん　さがしているか？\p"
 	.string "うーん　50ねん　だった　きもする‥‥\n"
 	.string "あれ　どうだったかな？$"
 
-Route111_Text_1BB111:: @ 81BB111
+Route111_Text_TravisIntro:
 	.string "ぼくも　げんき　いっぱい！\n"
 	.string "ポケモンも　げんき　いっぱい　だよ！$"
 
-Route111_Text_1BB140:: @ 81BB140
+Route111_Text_TravisDefeat:
 	.string "ポケモンの　げんき　なくなったよ$"
 
-Route111_Text_1BB15B:: @ 81BB15B
+Route111_Text_TravisPostBattle:
 	.string "げんき　いっぱいに　はしりまわる\n"
 	.string "トレーナーが　いると\l"
 	.string "つい　そっちを　みちゃうよね！$"
 
-Route111_Text_1BB199:: @ 81BB199
+Route111_Text_IreneIntro:
 	.string "どこに　いくのか　しらないけど\n"
 	.string "ちょっと　しょうぶ　してみない？$"
 
-Route111_Text_1BB1D8:: @ 81BB1D8
+Route111_Text_IreneDefeat:
 	.string "にくらしいほど　つよいのね！$"
 
-Route111_Text_1BB1F6:: @ 81BB1F6
+Route111_Text_IrenePostBattle:
 	.string "えんとつやまに　いこうかな？　って\n"
 	.string "おもって　いるんだけど\l"
 	.string "このあたりの　けしきも　いいのよね！$"
 
-Route111_Text_1BB250:: @ 81BB250
+Route111_Text_DaisukeIntro:
 	.string "おのれを　きたえるため\n"
 	.string "であう　にんげん　すべてに\l"
 	.string "しょうぶを　もうしこんでるッス！$"
 
-Route111_Text_1BB27E:: @ 81BB27E
+Route111_Text_DaisukeDefeat:
 	.string "まいったッス‥‥！$"
 
-Route111_Text_1BB290:: @ 81BB290
+Route111_Text_DaisukePostBattle:
 	.string "おぬしの　ように\n"
 	.string "つよい　トレーナーに　かてるまで\l"
 	.string "しゅぎょう　あるのみッス！$"
 
-Route111_Text_1BB2E3:: @ 81BB2E3
+Route111_Text_WiltonIntro:
 	.string "きみが　ポケモンを　どこまで\n"
 	.string "きたえているか　みせて　もらおう！$"
 
-Route111_Text_1BB313:: @ 81BB313
+Route111_Text_WiltonDefeat:
 	.string "なるほど\n"
 	.string "かなり　きたえてるね！$"
 
-Route111_Text_1BB33E:: @ 81BB33E
+Route111_Text_WiltonPostBattle:
 	.string "ポケモンも　トレーナーも\n"
 	.string "たたかうことで　いろんなことを　まなぶ！\p"
 	.string "だいじ　なのは\n"
 	.string "まけても　あきらめないことさ！$"
 
-Route111_Text_1BB3A7:: @ 81BB3A7
+Route111_Text_WiltonRematchIntro:
 	.string "ぼくたちは　さらなる　たかみを　めざして\n"
 	.string "ここで　ポケモンを　きたえている\l"
 	.string "きみも　いっしょに　しゅぎょう　しよう！$"
 
-Route111_Text_1BB3FA:: @ 81BB3FA
+Route111_Text_WiltonRematchDefeat:
 	.string "なかなか　やるな！$"
 
-Route111_Text_1BB40E:: @ 81BB40E
+Route111_Text_WiltonPostRematch:
 	.string "そんなに　つよいなら\n"
 	.string "ポケモンリーグを　めざすと　いいよ！$"
 
-Route111_Text_1BB44F:: @ 81BB44F
+Route111_Text_BrookeIntro:
 	.string "あら　あなたの　ポケモン\n"
 	.string "かなり　つよそうだわ！\l"
 	.string "ぜひ　おてあわせ　してくれない？$"
 
-Route111_Text_1BB49F:: @ 81BB49F
+Route111_Text_BrookeDefeat:
 	.string "つよそう　じゃなくて\n"
 	.string "つよいのね！$"
 
-Route111_Text_1BB4CE:: @ 81BB4CE
+Route111_Text_BrookePostBattle:
 	.string "あたしも　がんばって\n"
 	.string "ポケモン　そだてた　つもりだけど\l"
 	.string "まだ　やること　いっぱい　あるわね！$"
 
-Route111_Text_1BB529:: @ 81BB529
+Route111_Text_BrookeRematchIntro:
 	.string "ポケモンは　つかう　わざによって\n"
 	.string "つよくなったり　よわくなったりも　するわ！\p"
 	.string "あなたの　ポケモン\n"
 	.string "どんな　わざを　おぼえているの？$"
 
-Route111_Text_1BB5A2:: @ 81BB5A2
+Route111_Text_BrookeRematchDefeat:
 	.string "いい　わざを　おぼえているのね！$"
 
-Route111_Text_1BB5C1:: @ 81BB5C1
+Route111_Text_BrookePostRematch:
 	.string "あたしの　ポケモン　しんか　させずに\n"
 	.string "さきに　わざを　おぼえさせてから\l"
 	.string "そだてた　ほうが　よかったかな？$"
 
-Route112_Text_1BB619:: @ 81BB619
+Route112_Text_BriceIntro:
 	.string "わっはっはっ！\n"
 	.string "どうだ？\l"
 	.string "オレと　しょうぶ　しないか？\l"
 	.string "わっはっはっ！$"
 
-Route112_Text_1BB655:: @ 81BB655
+Route112_Text_BriceDefeat:
 	.string "まけた‥‥\n"
 	.string "わっはっはっ！$"
 
-Route112_Text_1BB667:: @ 81BB667
+Route112_Text_BricePostBattle:
 	.string "いろあざやかな　キノコを　たべたら‥‥\n"
 	.string "わ　わらいが　とまらない！\l"
 	.string "わっはっはっ！$"
 
-Route112_Text_1BB6A0:: @ 81BB6A0
+Route112_Text_TrentIntro:
 	.string "やまのぼりで　きたえた　オレの　あしこし\n"
 	.string "ちょっとや　そっとじゃ　くじけないぜ！$"
 
-Route112_Text_1BB707:: @ 81BB707
+Route112_Text_TrentDefeat:
 	.string "あ‥‥\n"
 	.string "あしが　つった‥‥$"
 
-Route112_Text_1BB721:: @ 81BB721
+Route112_Text_TrentPostBattle:
 	.string "なんじゅっキロも　ある　にもつを　せおって\n"
 	.string "やまみちを　あるき　つづけるんだ\l"
 	.string "からだが　じょうぶに　なるぞ！$"
 
-Route112_Text_1BB7C7:: @ 81BB7C7
+Route112_Text_TrentRematchIntro:
 	.string "やまのぼりで　きたえてるからな\n"
 	.string "かなり　パワフルだぞ！$"
 
-Route112_Text_1BB801:: @ 81BB801
+Route112_Text_TrentRematchDefeat:
 	.string "パワーで　まけたか？$"
 
-Route112_Text_1BB819:: @ 81BB819
+Route112_Text_TrentRematchPostBattle:
 	.string "えんとつやまの　うえには\n"
 	.string "すごい　トレーナーが　いるらしいぞ！\l"
 	.string "こんど　しょうぶに　いくつもりだ！$"
 
-Route112_Text_1BB893:: @ 81BB893
+Route112_Text_LarryIntro:
 	.string "ぼくは　つよいんだ‥‥\n"
 	.string "まけても　ないたり　しないぞ‥‥！$"
 
-Route112_Text_1BB8B6:: @ 81BB8B6
+Route112_Text_LarryDefeat:
 	.string "うわーーーん！$"
 
-Route112_Text_1BB8BE:: @ 81BB8BE
+Route112_Text_LarryPostBattle:
 	.string "おかあさんに　あえなくて\n"
 	.string "さみしいから　ないてるんじゃ　ないよ！\l"
 	.string "ぐすん‥‥$"
 
-Route112_Text_1BB8F0:: @ 81BB8F0
+Route112_Text_CarolIntro:
 	.string "ピクニックと　いえば　うた！\n"
 	.string "さあ　いっしょに　うたいましょ！$"
 
-Route112_Text_1BB942:: @ 81BB942
+Route112_Text_CarolDefeat:
 	.string "こんなに　つよいなんて‥‥！$"
 
-Route112_Text_1BB958:: @ 81BB958
+Route112_Text_CarolPostBattle:
 	.string "うたも　ポケモンしょうぶも\n"
 	.string "うまい　へた　なんて　かんけい　ないよ！\l"
 	.string "たのしんだ　ほうが　かち　なのよ！$"
 
-Route113_Text_1BB9BA:: @ 81BB9BA
+Route113_Text_NealIntro::
 	.string "この　あたりが　わりと　すずしいの\n"
 	.string "なんでか　しってるかい？$"
 
-Route113_Text_1BB9E6:: @ 81BB9E6
+Route113_Text_NealDefeat::
 	.string "ぴゅーっ！\n"
 	.string "まけたーっ！$"
 
-Route113_Text_1BB9FB:: @ 81BB9FB
+Route113_Text_NealPostBattle::
 	.string "かざんばいが　たいようの　ひかりを\n"
 	.string "さえぎってるから　ひえるんだね！\l"
 	.string "あつがりの　オレには　たすかるよ！$"
 
-Route113_Text_1BBA62:: @ 81BBA62
+Route113_Text_DillonIntro:
 	.string "やまの　ふんかは\n"
 	.string "ちきゅうが　いきている　しょうこ！$"
 
-Route113_Text_1BBA9B:: @ 81BBA9B
+Route113_Text_DillonDefeat:
 	.string "つよいな　おまえーっ！$"
 
-Route113_Text_1BBAB7:: @ 81BBAB7
+Route113_Text_DillonPostBattle:
 	.string "ごほ　がへっ！\n"
 	.string "はいが　はいに　はいった‥‥\p"
 	.string "うけなかった‥‥\n"
 	.string "さむい‥‥　ブルブル‥‥$"
 
-Route113_Text_1BBB27:: @ 81BBB27
+Route113_Text_MadelineIntro:
 	.string "あたしの　ドンメルちゃんに\n"
 	.string "かざんばいが　かからないように\l"
 	.string "パラソルを　さしているの$"
 
-Route113_Text_1BBB7A:: @ 81BBB7A
+Route113_Text_MadelineDefeat:
 	.string "はあ　はあ‥‥\n"
 	.string "つかれましたわ‥‥$"
 
-Route113_Text_1BBB9A:: @ 81BBB9A
+Route113_Text_MadelinePostBattle:
 	.string "とても　おつよいのね\n"
 	.string "おねえさん　かんしん　しちゃったわ$"
 
-Route113_Text_1BBBCE:: @ 81BBBCE
+Route113_Text_MadelineRematchIntro:
 	.string "おひさしぶりね\n"
 	.string "よろしかったら　しょうぶ　しません？$"
 
-Route113_Text_1BBC0D:: @ 81BBC0D
+Route113_Text_MadelineRematchDefeat:
 	.string "おみごと　ですわ$"
 
-Route113_Text_1BBC1C:: @ 81BBC1C
+Route113_Text_MadelinePostRematch:
 	.string "あいかわらず　おつよいのね\n"
 	.string "おねえさん　かんしん　しちゃったわ$"
 
-Route113_Text_1BBC59:: @ 81BBC59
+Route113_Text_LaoIntro:
 	.string "はいの　なかから　ドロロンッ！！\n"
 	.string "しょうぶで　ござる！$"
 
-Route113_Text_1BBC90:: @ 81BBC90
+Route113_Text_LaoDefeat:
 	.string "まいったで　ござる$"
 
-Route113_Text_1BBCAB:: @ 81BBCAB
+Route113_Text_LaoPostBattle:
 	.string "もっと　かくれかたを　けんきゅう　しよう\n"
 	.string "それでは　しつれいするで　ござる$"
 
-Route113_Text_1BBCE6:: @ 81BBCE6
+Route113_Text_LaoRematchIntro:
 	.string "はいの　なかから　ドロロロンッ！！\n"
 	.string "しょうぶで　ござる！$"
 
-Route113_Text_1BBD1D:: @ 81BBD1D
+Route113_Text_LaoRematchDefeat:
 	.string "まいったで　ござる$"
 
-Route113_Text_1BBD38:: @ 81BBD38
+Route113_Text_LaoPostRematch:
 	.string "かくれかたは　よかったが\n"
 	.string "しょうぶが　いまいち　だった‥‥\p"
 	.string "それでは　しつれいするで　ござる$"
 
-Route113_Text_1BBD92:: @ 81BBD92
+Route113_Text_LungIntro:
 	.string "みつけてくれて　ありがとう！\n"
 	.string "でも　しょうぶは　べつだよ！$"
 
-Route113_Text_1BBDC6:: @ 81BBDC6
+Route113_Text_LungDefeat:
 	.string "にんぽう　かざんばい　がくれ！\p"
 	.string "‥‥　って　もう　おわり？$"
 
-Route113_Text_1BBE1D:: @ 81BBE1D
+Route113_Text_LungPostBattle:
 	.string "かくれていて　なにが　しんぱいって\n"
 	.string "だれも　とおらないと　さびしいんだよね$"
 
-Route113_Text_1BBE65:: @ 81BBE65
+Route113_Text_ToriIntro:
 	.string "ナナ『ふたりで　かざんばい　あつめてるよ\n"
 	.string "でも　ポケモンしょうぶも　するんだよ！$"
 
-Route113_Text_1BBEA1:: @ 81BBEA1
+Route113_Text_ToriDefeat:
 	.string "ナナ『まけちゃった\n"
 	.string "つまんないから　かざんばい　あつめよ！$"
 
-Route113_Text_1BBEE4:: @ 81BBEE4
+Route113_Text_ToriPostBattle:
 	.string "ナナ『かざんばい　どれくらい　たまったかな？\n"
 	.string "しろいビードロ　つくれると　いいのにね！$"
 
-Route113_Text_1BBF25:: @ 81BBF25
+Route113_Text_ToriNotEnoughMons:
 	.string "ナナ『あたしたち　2たい2で　たたかいたいの\n"
 	.string "そうしないと　まけちゃうもん！$"
 
-Route113_Text_1BBF62:: @ 81BBF62
+Route113_Text_TiaIntro:
 	.string "ネネ『ふたりで　かざんばい　あつめてるよ\n"
 	.string "でも　ポケモンしょうぶも　するんだよ！$"
 
-Route113_Text_1BBF9D:: @ 81BBF9D
+Route113_Text_TiaDefeat:
 	.string "ネネ『かてなかった\n"
 	.string "つまんないから　かざんばい　あつめよ！$"
 
-Route113_Text_1BBFE2:: @ 81BBFE2
+Route113_Text_TiaPostBattle:
 	.string "ネネ『かざんばい　けっこう　たまったよ！\n"
 	.string "もう　しろいビードロ　つくれるよ　きっと！$"
 
-Route113_Text_1BC021:: @ 81BC021
+Route113_Text_TiaNotEnoughMons:
 	.string "ネネ『あたしたち　2たい2で　たたかいたいの\n"
 	.string "そうしないと　かてないもん！$"
 
-Route114_Text_1BC05B:: @ 81BC05B
+Route114_Text_LennyIntro:
 	.string "やっほーっ！\p"
 	.string "‥‥\p"
 	.string "こだまの　かわりに\n"
 	.string "やっほー！　って　いってくれよ！$"
 
-Route114_Text_1BC0B5:: @ 81BC0B5
+Route114_Text_LennyDefeat:
 	.string "やっほーっ！$"
 
-Route114_Text_1BC0C3:: @ 81BC0C3
+Route114_Text_LennyPostBattle:
 	.string "こどものころ　こだま　って\n"
 	.string "むこうの　やまにいる　モノマネさんが\l"
 	.string "やっほー！　って　いってると　おもってた$"
 
-Route114_Text_1BC125:: @ 81BC125
+Route114_Text_LucasIntro:
 	.string "じゅんびを　おこたる　もの\n"
 	.string "やまに　のぼるべからず！$"
 
-Route114_Text_1BC163:: @ 81BC163
+Route114_Text_LucasDefeat:
 	.string "やまは　こわい　ところだ‥‥$"
 
-Route114_Text_1BC184:: @ 81BC184
+Route114_Text_LucasPostBattle:
 	.string "ふゆの　やまは　なだれや　ふぶきで\n"
 	.string "そうなんする　きけんが　おおいぞ！$"
 
-Route114_Text_1BC1C8:: @ 81BC1C8
+Route114_Text_ShaneIntro:
 	.string "キャンプの　たのしみと　いえば\n"
 	.string "つりに　はなびに　きもだめし！\p"
 	.string "だけど　いちばんは\n"
 	.string "ポケモンしょうぶ　だね！$"
 
-Route114_Text_1BC23F:: @ 81BC23F
+Route114_Text_ShaneDefeat:
 	.string "つよすぎるーっ！$"
 
-Route114_Text_1BC24F:: @ 81BC24F
+Route114_Text_ShanePostBattle:
 	.string "ぼくね　ポケモンと　いっしょに\n"
 	.string "キャンプ　できるだけで　しあわせ　だよ$"
 
-Route114_Text_1BC289:: @ 81BC289
+Route114_Text_NancyIntro:
 	.string "しょくごの　うんどう！\n"
 	.string "わたしと　しょうぶ　しましょうよ！$"
 
-Route114_Text_1BC2BE:: @ 81BC2BE
+Route114_Text_NancyDefeat:
 	.string "まけちゃったー！$"
 
-Route114_Text_1BC2C6:: @ 81BC2C6
+Route114_Text_NancyPostBattle:
 	.string "おいしい　ごはんも　たべたし\n"
 	.string "なんだか　ねむくなって　きたわ‥‥$"
 
-Route114_Text_1BC2F5:: @ 81BC2F5
+Route114_Text_SteveIntro:
 	.string "うふふふふふ‥‥\n"
 	.string "ボクの　ポケモンと　しょうぶしない？$"
 
-Route114_Text_1BC327:: @ 81BC327
+Route114_Text_SteveDefeat:
 	.string "ボ　ボクの　ポケモン‥‥$"
 
-Route114_Text_1BC337:: @ 81BC337
+Route114_Text_StevePostBattle:
 	.string "からだが　おおきくて　ゴツゴツ　かたくて\n"
 	.string "おおきな　ツノと　するどい　キバ‥‥\l"
 	.string "うふふふふ‥‥\l"
 	.string "そんな　ポケモンが　ほしいなぁ‥‥$"
 
-Route114_Text_1BC3B3:: @ 81BC3B3
+Route114_Text_SteveRematchIntro:
 	.string "うふふふふふ‥‥\n"
 	.string "ボクの　ポケモンと　しょうぶ　しようよ$"
 
-Route114_Text_1BC3E0:: @ 81BC3E0
+Route114_Text_SteveRematchDefeat:
 	.string "ああ　ポケモン　みることが　できて\n"
 	.string "しあわせ　だ‥‥$"
 
-Route114_Text_1BC40F:: @ 81BC40F
+Route114_Text_StevePostRematch:
 	.string "うふふふふふ‥‥\p"
 	.string "ポケモンの　たたかっている　すがたに\n"
 	.string "ぞくぞく　するんだ　ボク$"
 
-Route114_Text_1BC45A:: @ 81BC45A
+Route114_Text_BernieIntro:
 	.string "キャンプファイヤー　するとき\n"
 	.string "はなびを　するとき\l"
 	.string "みずを　ようい　しておけよ！$"
 
-Route114_Text_1BC499:: @ 81BC499
+Route114_Text_BernieDefeat:
 	.string "しょうか　かつどう\n"
 	.string "ありがとう！　ってか$"
 
-Route114_Text_1BC4B5:: @ 81BC4B5
+Route114_Text_BerniePostBattle:
 	.string "ほんと　ひのようじん　だけは　おこたるな！\n"
 	.string "ひを　あまく　みるんじゃないぜ！$"
 
-Route114_Text_1BC525:: @ 81BC525
+Route114_Text_BernieRematchIntro:
 	.string "キャンプファイヤー　するとき\n"
 	.string "はなびを　するとき\l"
 	.string "みずを　ようい　するように　なったか！？$"
 
-Route114_Text_1BC559:: @ 81BC559
+Route114_Text_BernieRematchDefeat:
 	.string "もえあがる　まえに\n"
 	.string "けされた！　ってか$"
 
-Route114_Text_1BC58C:: @ 81BC58C
+Route114_Text_BerniePostRematch:
 	.string "ほんと　ひのようじん　だけは　おこたるな！\n"
 	.string "ひを　あまく　みるんじゃないぜ！$"
 
-Route114_Text_1BC5FC:: @ 81BC5FC
+Route114_Text_ClaudeIntro:
 	.string "つりで　しょうぶ　すると\n"
 	.string "きみには　かちめが　ないだろう\l"
 	.string "ポケモンで　かかってきなさい！$"
 
-Route114_Text_1BC653:: @ 81BC653
+Route114_Text_ClaudeDefeat:
 	.string "つりの　しょうぶなら　かってた‥‥$"
 
-Route114_Text_1BC679:: @ 81BC679
+Route114_Text_ClaudePostBattle:
 	.string "りゅうせいのたきで\n"
 	.string "おおものでも　つると　しようかな\l"
 	.string "あそこの　たきには　なにか　いそうだからね$"
 
-Route114_Text_1BC6EC:: @ 81BC6EC
+Route114_Text_NolanIntro:
 	.string "つりも　すき　だが\n"
 	.string "しょうぶも　すき！\p"
 	.string "しょうぶを　いどまれたら\n"
 	.string "つりの　さいちゅうでも　ことわらないよ！$"
 
-Route114_Text_1BC750:: @ 81BC750
+Route114_Text_NolanDefeat:
 	.string "しょうぶは　すき　だが\n"
 	.string "つよい　わけじゃ　ないんだ‥‥$"
 
-Route114_Text_1BC78A:: @ 81BC78A
+Route114_Text_NolanPostBattle:
 	.string "こんどこそ！\p"
 	.string "と　おもっちゃうから\n"
 	.string "つりも　しょうぶも　やめられない$"
 
-Route114_Text_1BC7E3:: @ 81BC7E3
+Route114_Text_TyraIntro:
 	.string "カヨ『そうね\n"
 	.string "なんとなく　そんな　きぶん　だから\l"
 	.string "あなたにも　ポケモン　おしえたげよっか$"
 
-Route114_Text_1BC834:: @ 81BC834
+Route114_Text_TyraDefeat:
 	.string "カヨ『すごい　たたかいかた！$"
 
-Route114_Text_1BC858:: @ 81BC858
+Route114_Text_TyraPostBattle:
 	.string "カヨ『コウハイの　イヨに　あたしが\n"
 	.string "ポケモンを　おしえて　あげたの！$"
 
-Route114_Text_1BC88A:: @ 81BC88A
+Route114_Text_TyraNotEnoughMons:
 	.string "カヨ『うふふ！\n"
 	.string "あたしたちと　しょうぶ　するなら\l"
 	.string "ポケモン　いっぴきじゃ　ダメなのよ！$"
 
-Route114_Text_1BC8D8:: @ 81BC8D8
+Route114_Text_IvyIntro:
 	.string "イヨ『あなた\n"
 	.string "だれに　ポケモン　おそわったの？$"
 
-Route114_Text_1BC8FB:: @ 81BC8FB
+Route114_Text_IvyDefeat:
 	.string "イヨ『すごい　たたかいかた！$"
 
-Route114_Text_1BC91E:: @ 81BC91E
+Route114_Text_IvyPostBattle:
 	.string "イヨ『あたしが\n"
 	.string "ポケモン　はじめた　きっかけは\l"
 	.string "センパイが　おしえてくれた　からなの！$"
 
-Route114_Text_1BC96A:: @ 81BC96A
+Route114_Text_IvyNotEnoughMons:
 	.string "イヨ『ポケモン　いっぴき　だけなの？\n"
 	.string "なんだか　さみしい　かんじ　しちゃうね$"
 
-Route115_Text_1BC9AC:: @ 81BC9AC
+Route115_Text_TimothyIntro:
 	.string "ふむ‥‥\n"
 	.string "なかなか　できそうだな‥‥\l"
 	.string "わたしが　あいてを　してあげよう！$"
 
-Route115_Text_1BC9E6:: @ 81BC9E6
+Route115_Text_TimothyDefeat:
 	.string "そうぞう　いじょうの　つよさだ‥‥！$"
 
-Route115_Text_1BCA0E:: @ 81BCA0E
+Route115_Text_TimothyPostBattle:
 	.string "てんさい　など　いない\n"
 	.string "すべては　どりょく！\l"
 	.string "わたしは　そう　しんじている‥‥$"
 
-Route115_Text_1BCA6B:: @ 81BCA6B
+Route115_Text_TimothyRematchIntro:
 	.string "ふむ‥‥\n"
 	.string "あいかわらずの　みのこなし\l"
 	.string "わたしの　あいてを　してもらおう！$"
 
-Route115_Text_1BCAB3:: @ 81BCAB3
+Route115_Text_TimothyRematchDefeat:
 	.string "あいかわらずの　つよさだ‥‥！$"
 
-Route115_Text_1BCAC6:: @ 81BCAC6
+Route115_Text_TimothyPostRematch:
 	.string "どりょく　あるのみ！\p"
 	.string "まけたのは　まだまだ\n"
 	.string "どりょくが　たりないからだ！$"
 
-Route115_Text_1BCB0D:: @ 81BCB0D
+Route115_Text_KoichiIntro:
 	.string "おれのッ！\p"
 	.string "ワンリキーがッ！\p"
 	.string "たたかいを　のぞんでいるッ！$"
 
-Route115_Text_1BCB2E:: @ 81BCB2E
+Route115_Text_KoichiDefeat:
 	.string "いててててっ！$"
 
-Route115_Text_1BCB40:: @ 81BCB40
+Route115_Text_KoichiPostBattle:
 	.string "おれの　ワンリキー　たちがッ！\p"
 	.string "つよさを　のぞむかぎり\p"
 	.string "おれたちは　どこまでも　つよくなるぜッ！$"
 
-Route115_Text_1BCB8A:: @ 81BCB8A
+Route115_Text_NobIntro:
 	.string "オレの　とくいわざは\n"
 	.string "ずつきで　レンガを　くだく　ことだ！$"
 
-Route115_Text_1BCBC1:: @ 81BCBC1
+Route115_Text_NobDefeat:
 	.string "うがーっ！\n"
 	.string "あたまが　くだけたーっ！$"
 
-Route115_Text_1BCBDE:: @ 81BCBDE
+Route115_Text_NobPostBattle:
 	.string "ポケモンに　カラテを　おしえてるんだが\n"
 	.string "オレより　つよく　なりそうで\l"
 	.string "ちょっと　たのしみ　なんだ！$"
 
-Route115_Text_1BCC4C:: @ 81BCC4C
+Route115_Text_NobRematchIntro:
 	.string "きみに　まけてから　がんばって\n"
 	.string "ポケモンと　おのれを　きたえなおしたぞ！\l"
 	.string "さあ　もういちど　しょうぶ！$"
 
-Route115_Text_1BCCA2:: @ 81BCCA2
+Route115_Text_NobRematchDefeat:
 	.string "うがーっ！\n"
 	.string "また　まけたーっ！$"
 
-Route115_Text_1BCCBA:: @ 81BCCBA
+Route115_Text_NobPostRematch:
 	.string "おれの　ポケモンは　まだまだ　つよくなる！\n"
 	.string "がんばって　きたえるぞ！$"
 
-Route115_Text_1BCCF4:: @ 81BCCF4
+Route115_Text_CyndyIntro:
 	.string "この　すなはまは　わたしの\n"
 	.string "ヒミツの　しゅぎょう　ばしょ！\l"
 	.string "かってに　はいって　こないでよ！$"
 
-Route115_Text_1BCD32:: @ 81BCD32
+Route115_Text_CyndyDefeat:
 	.string "しゅぎょうが　たりないわ‥‥！$"
 
-Route115_Text_1BCD4C:: @ 81BCD4C
+Route115_Text_CyndyPostBattle:
 	.string "すなが　クッションに　なるから\n"
 	.string "からだを　いためないの\l"
 	.string "さいこうの　しゅぎょう　ばしょね！$"
 
-Route115_Text_1BCDB0:: @ 81BCDB0
+Route115_Text_CyndyRematchIntro:
 	.string "さあ　ポケモンしょうぶ　いくわよ！$"
 
-Route115_Text_1BCDD0:: @ 81BCDD0
+Route115_Text_CyndyRematchDefeat:
 	.string "わたしは　たたかえるけど\n"
 	.string "ポケモンが‥‥$"
 
-Route115_Text_1BCDEF:: @ 81BCDEF
+Route115_Text_CyndyPostRematch:
 	.string "まけても　ちょっと　たのしいのは\n"
 	.string "ほんとうに　ポケモンが　すき　だからかな？$"
 
-sTrainersData001: @ 81BCE47
+Route115_Text_HectorSapphireIntro:
 	.string "ぼく　めずらしい　ポケモン　もってるんだ！\n"
 	.string "よかったら　みせて　あげようか$"
 
-sTrainersData002: @ 81BCE7D
+Route115_Text_HectorSapphireDefeat:
 	.string "きみ‥‥\n"
 	.string "ぼくの　ポケモン　ほしいでしょ？$"
 
-sTrainersData003: @ 81BCEA4
+Route115_Text_HectorSapphirePostBattle:
 	.string "こんなに　めずらしい　ポケモン　もってるんだ\n"
 	.string "それだけで　ぼくは　まんぞく　なのさ！$"
 
-Route115_Text_1BCEE0:: @ 81BCEE0
+Route115_Text_HectorIntro:
 	.string "ぼく　めずらしい　ポケモン　もってるんだ！\n"
 	.string "よかったら　みせて　あげようか$"
 
-Route115_Text_1BCF16:: @ 81BCF16
+Route115_Text_HectorDefeat:
 	.string "きみ‥‥\n"
 	.string "ぼくの　ポケモン　ほしいでしょ？$"
 
-Route115_Text_1BCF3D:: @ 81BCF3D
+Route115_Text_HectorPostBattle:
 	.string "こんなに　めずらしい　ポケモン　もってるんだ\n"
 	.string "それだけで　ぼくは　まんぞく　なのさ！$"
 
-Route116_Text_1BCF79:: @ 81BCF79
+Route116_Text_ClarkIntro:
 	.string "トンネルが　つうじて　いないなら\n"
 	.string "やまを　こえて　いけば　いいのだ！$"
 
-Route116_Text_1BCFBB:: @ 81BCFBB
+Route116_Text_ClarkDefeat:
 	.string "ぜえ‥‥　ぜえ‥‥\n"
 	.string "まけて　つかれて　しまった$"
 
-Route116_Text_1BCFE3:: @ 81BCFE3
+Route116_Text_ClarkPostBattle:
 	.string "トンネルなど　なくても　かまわん\n"
 	.string "やまおとこは　やまが　みち　なのだ！$"
 
-Route116_Text_1BD02B:: @ 81BD02B
+Route116_Text_JoeyIntro:
 	.string "おれの　ポケモン　つえーぞ！\n"
 	.string "ちょっと　みてみろよ！$"
 
-Route116_Text_1BD04C:: @ 81BD04C
+Route116_Text_JoeyDefeat:
 	.string "あいたたたたっ！　キズが　できた！\n"
 	.string "バンソーコー　はらなきゃ！$"
 
-Route116_Text_1BD078:: @ 81BD078
+Route116_Text_JoeyPostBattle:
 	.string "バンソーコーは　おとこの　くんしょう！\n"
 	.string "また　ひとつ　ふえたぜ！$"
 
-Route116_Text_1BD0AF:: @ 81BD0AF
+Route116_Text_JoseIntro:
 	.string "ぼくの　むしポケモンは　つよいよ！\n"
 	.string "しょうぶ　しようよ！$"
 
-Route116_Text_1BD0D7:: @ 81BD0D7
+Route116_Text_JoseDefeat:
 	.string "まけた‥‥！\n"
 	.string "かてると　おもったのに‥‥！$"
 
-Route116_Text_1BD0F4:: @ 81BD0F4
+Route116_Text_JosePostBattle:
 	.string "むしポケモンは　しんかが　はやいから\n"
 	.string "つよく　なるのも　はやい！$"
 
-Route116_Text_1BD131:: @ 81BD131
+Route116_Text_JaniceIntro:
 	.string "わたしの　かわいい　ポケモンの　つよさ\n"
 	.string "じっくりと　おしえて　あげるわ！$"
 
-Route116_Text_1BD165:: @ 81BD165
+Route116_Text_JaniceDefeat:
 	.string "キミの　ほうが　いちまい　うわてね‥‥$"
 
-Route116_Text_1BD180:: @ 81BD180
+Route116_Text_JanicePostBattle:
 	.string "かわいさと　つよさを　かねそなえた　ポケモン\n"
 	.string "それが　わたしの　りそうなの！$"
 
-Route116_Text_1BD1C0:: @ 81BD1C0
+Route116_Text_JerryIntro:
 	.string "トレーナーズ　スクールで\n"
 	.string "いろいろ　べんきょう　したからね\l"
 	.string "じっせんで　たしかめるよ！$"
 
-Route116_Text_1BD21A:: @ 81BD21A
+Route116_Text_JerryDefeat:
 	.string "べんきょう　さぼってたから\n"
 	.string "まけちゃったよ$"
 
-Route116_Text_1BD248:: @ 81BD248
+Route116_Text_JerryPostBattle:
 	.string "トレーナーズ　スクールで\n"
 	.string "もういちど　べんきょう　しなおさなきゃ\l"
 	.string "ツツジさんに　おこられちゃうよ$"
 
-Route116_Text_1BD2A5:: @ 81BD2A5
+Route116_Text_JerryRematchIntro:
 	.string "あれから　トレーナーズ　スクールで\n"
 	.string "まじめに　べんきょう　したからね\l"
 	.string "このまえ　みたいに　まけたりしないよ！$"
 
-Route116_Text_1BD2FE:: @ 81BD2FE
+Route116_Text_JerryRematchDefeat:
 	.string "あれー？\n"
 	.string "きちんと　べんきょう　したのに$"
 
-Route116_Text_1BD31A:: @ 81BD31A
+Route116_Text_JerryPostRematch:
 	.string "トレーナーズ　スクールで\n"
 	.string "もういちど　べんきょう　しなおさなきゃ\l"
 	.string "ツツジさんに　おこられちゃうよ$"
 
-Route116_Text_1BD377:: @ 81BD377
+Route116_Text_KarenIntro:
 	.string "スクールでも　べんきょう\n"
 	.string "かえりみち　でも　べんきょうよ！$"
 
-Route116_Text_1BD3AC:: @ 81BD3AC
+Route116_Text_KarenDefeat:
 	.string "ショック\n"
 	.string "まけちゃったよ$"
 
-Route116_Text_1BD3C3:: @ 81BD3C3
+Route116_Text_KarenPostBattle:
 	.string "ああん！　これじゃ　ツツジさまのように\n"
 	.string "エレガントな　トレーナーに　なれないわ！$"
 
-Route116_Text_1BD405:: @ 81BD405
+Route116_Text_KarenRematchIntro:
 	.string "あれから　ものすっごく　べんきょう　したの！\n"
 	.string "その　せいか　みてもらうからね！$"
 
-Route116_Text_1BD44A:: @ 81BD44A
+Route116_Text_KarenRematchDefeat:
 	.string "ショック\n"
 	.string "また　まけちゃったよ$"
 
-Route116_Text_1BD466:: @ 81BD466
+Route116_Text_KarenPostRematch:
 	.string "ツツジさまに　かったことが　あるの？\n"
 	.string "それじゃ　いまの　あたしには　かてないわ$"
 
-Route117_Text_1BD49E:: @ 81BD49E
+Route117_Text_IsaacIntro:
 	.string "オレが　そだてている　ポケモンと\n"
 	.string "しょうぶ　してくれないか？$"
 
-Route117_Text_1BD4D9:: @ 81BD4D9
+Route117_Text_IsaacDefeat:
 	.string "みごとに　そだててるね‥‥$"
 
-Route117_Text_1BD4F9:: @ 81BD4F9
+Route117_Text_IsaacPostBattle:
 	.string "つよさ　だけが　ポケモンじゃないよ！\n"
 	.string "ポケモンの　こせいを　みがきあげるのも\l"
 	.string "たのしみかたの　ひとつ　だね！$"
 
-Route117_Text_1BD569:: @ 81BD569
+Route117_Text_IsaacRematchIntro:
 	.string "オレが　そだてている　ポケモン\n"
 	.string "あいかわらず　いい　かんじ　だよ！$"
 
-Route117_Text_1BD5AB:: @ 81BD5AB
+Route117_Text_IsaacRematchDefeat:
 	.string "いい　そだてかた　してるね‥‥\n"
 	.string "きみには　そだてやの　さいのう　あるかも$"
 
-Route117_Text_1BD5F2:: @ 81BD5F2
+Route117_Text_IsaacPostRematch:
 	.string "いい　ぐあいに　そだってるね！\n"
 	.string "コンテストに　でることを　おすすめ　するよ！$"
 
-Route117_Text_1BD634:: @ 81BD634
+Route117_Text_LydiaIntro:
 	.string "ポケモンを　ちゃんと　そだててるか\n"
 	.string "わたしが　たしかめて　あげますね$"
 
-Route117_Text_1BD67B:: @ 81BD67B
+Route117_Text_LydiaDefeat:
 	.string "ちゃんと　そだってますね$"
 
-Route117_Text_1BD69B:: @ 81BD69B
+Route117_Text_LydiaPostBattle:
 	.string "ポロックを　ポケモンに　たべさせれば\n"
 	.string "ポケモンの　こせいが　みがかれますよ$"
 
-Route117_Text_1BD6F2:: @ 81BD6F2
+Route117_Text_LydiaRematchIntro:
 	.string "ポケモンを　ちゃんと　そだててるか\n"
 	.string "また　わたしが　たしかめて　あげますね$"
 
-Route117_Text_1BD733:: @ 81BD733
+Route117_Text_LydiaRematchDefeat:
 	.string "みごとに　そだってますね$"
 
-Route117_Text_1BD74F:: @ 81BD74F
+Route117_Text_LydiaPostRematch:
 	.string "ポケモンの　せいかくに　よって\n"
 	.string "すきな　ポロックが　あるみたいなの$"
 
-Route117_Text_1BD79A:: @ 81BD79A
+Route117_Text_DylanIntro:
 	.string "トライアスロンの　まっさいちゅう　だけど\n"
 	.string "さくっと　しょうぶ　しようじゃ　ないか！$"
 
-Route117_Text_1BD7E0:: @ 81BD7E0
+Route117_Text_DylanDefeat:
 	.string "たいりょく　なくなった！$"
 
-Route117_Text_1BD7F5:: @ 81BD7F5
+Route117_Text_DylanPostBattle:
 	.string "まいったな‥‥\p"
 	.string "いまの　しょうぶの　あいだに\n"
 	.string "ビリに　なっちゃったかも‥‥？$"
 
-Route117_Text_1BD83F:: @ 81BD83F
+Route117_Text_DylanRematchIntro:
 	.string "トライアスロンの　まっさいちゅう　だけど\n"
 	.string "ぼくには　よゆうが　あるからね\l"
 	.string "さくっと　しょうぶ　しようじゃ　ないか！$"
 
-Route117_Text_1BD8A2:: @ 81BD8A2
+Route117_Text_DylanRematchDefeat:
 	.string "また　たいりょく　なくなった！$"
 
-Route117_Text_1BD8BD:: @ 81BD8BD
+Route117_Text_DylanPostRematch:
 	.string "およぎと　じてんしゃでは　トップだったけど\n"
 	.string "ポケモンは　いまいち　じしんが　ないよ$"
 
-Route117_Text_1BD914:: @ 81BD914
+Route117_Text_MariaIntro:
 	.string "トライアスロンの　れんしゅう\n"
 	.string "ポケモンと　いっしょに　してるからさ\l"
 	.string "スピードに　じしん　あるよ！$"
 
-Route117_Text_1BD965:: @ 81BD965
+Route117_Text_MariaDefeat:
 	.string "れんしゅうが　たりなかったかな？$"
 
-Route117_Text_1BD98F:: @ 81BD98F
+Route117_Text_MariaPostBattle:
 	.string "れんしゅうは　つづけてこそ\n"
 	.string "いみが　あるのよね\p"
 	.string "よーし！　また　れんしゅうよ\n"
 	.string "あしたから！$"
 
-Route117_Text_1BD9F1:: @ 81BD9F1
+Route117_Text_MariaRematchIntro:
 	.string "どう　れんしゅう　つづけてる？\n"
 	.string "あたしは　もちろん　つづけてるわ\l"
 	.string "その　しょうこ　みせちゃうから！$"
 
-Route117_Text_1BDA41:: @ 81BDA41
+Route117_Text_MariaRematchDefeat:
 	.string "れんしゅうが　たりなかったかな？$"
 
-Route117_Text_1BDA6B:: @ 81BDA6B
+Route117_Text_MariaPostRematch:
 	.string "あしたから　また　れんしゅう　するから\n"
 	.string "よかったら　また　しょうぶ　してね！$"
 
-Route117_Text_1BDAA7:: @ 81BDAA7
+Route117_Text_DerekIntro:
 	.string "むかしは　むしとりしょうねん！\n"
 	.string "いまは　こんちゅうマニア！\p"
 	.string "でも　ポケモンを　あいする　きもちは\n"
 	.string "ずっと　かわらないぜ！$"
 
-Route117_Text_1BDAFC:: @ 81BDAFC
+Route117_Text_DerekDefeat:
 	.string "ポケモンの　よわさも　かわらない‥‥$"
 
-Route117_Text_1BDB24:: @ 81BDB24
+Route117_Text_DerekPostBattle:
 	.string "すきな　ことばかり　していたら\n"
 	.string "いつのまにか　マニアって　よばれてるよ！\p"
 	.string "まあ　むしポケモンに　くわしいからね\n"
 	.string "マニアと　よばれて　とうぜん　なのさっ！$"
 
-Route117_Text_1BDBC3:: @ 81BDBC3
+Route117_Text_AnnaIntro:
 	.string "ミホ『かわいい　コウハイの　まえ　だもん\n"
 	.string "いいところ　みせちゃうんだから！$"
 
-Route117_Text_1BDC07:: @ 81BDC07
+Route117_Text_AnnaDefeat:
 	.string "ミホ『もう！\n"
 	.string "コウハイの　まえ　だから　かたせてよ！$"
 
-Route117_Text_1BDC44:: @ 81BDC44
+Route117_Text_AnnaPostBattle:
 	.string "ミホ『あなたの　ポケモン\n"
 	.string "なかなかの　コンビネーション　してる！\p"
 	.string "そうね　あたしたちの\n"
 	.string "つぎ　ぐらいに　すごいんじゃない？$"
 
-Route117_Text_1BDC96:: @ 81BDC96
+Route117_Text_AnnaNotEnoughMons:
 	.string "ミホ『あたしたちと　しょうぶ　したいなら\n"
 	.string "ポケモンを　2ひきは　もってきてね！$"
 
-Route117_Text_1BDCD2:: @ 81BDCD2
+Route117_Text_MegIntro:
 	.string "リコ『すてきな　センパイとの　タッグで\n"
 	.string "あなたを　まかしちゃうから！$"
 
-Route117_Text_1BDD1E:: @ 81BDD1E
+Route117_Text_MegDefeat:
 	.string "リコ『やーん\n"
 	.string "センパイ　ごめんなさい！$"
 
-Route117_Text_1BDD4E:: @ 81BDD4E
+Route117_Text_MegPostBattle:
 	.string "リコ『あたしが　センパイの\n"
 	.string "あしを　ひっぱっちゃったの‥‥\p"
 	.string "そうでなきゃ　あんた　かってないわよ！$"
 
-Route117_Text_1BDD8B:: @ 81BDD8B
+Route117_Text_MegNotEnoughMons:
 	.string "リコ『ポケモン　1ぴき　しか　いないの？\n"
 	.string "じゃあ　しょうぶは　できないわね\p"
 	.string "あたしたち　2たい2の\n"
 	.string "しょうぶを　たのしみたいの！$"
 
-Route117_Text_1BDDEF:: @ 81BDDEF
+Route117_Text_AnnaRematchIntro:
 	.string "ミホ『コウハイの　まえで\n"
 	.string "なんども　まけてられないのよね$"
 
-Route117_Text_1BDE2F:: @ 81BDE2F
+Route117_Text_AnnaRematchDefeat:
 	.string "ミホ『ちょうしが　でなかったのよ$"
 
-Route117_Text_1BDE55:: @ 81BDE55
+Route117_Text_AnnaPostRematch:
 	.string "ミホ『あなたの　ポケモン\n"
 	.string "なかなかの　コンビネーションしてる！\p"
 	.string "そうね　あたしたちの\n"
 	.string "つぎ　ぐらいに　すごいんじゃない？$"
 
-Route117_Text_1BDEA7:: @ 81BDEA7
+Route117_Text_AnnaRematchNotEnoughMons:
 	.string "ミホ『あたしたちと　しょうぶ　したいなら\n"
 	.string "ポケモンを　2ひきは　もってきてね！$"
 
-Route117_Text_1BDEE3:: @ 81BDEE3
+Route117_Text_MegRematchIntro:
 	.string "リコ『センパイとの　タッグで\n"
 	.string "こんどこそ　あなたを　まかしちゃうから！$"
 
-Route117_Text_1BDF26:: @ 81BDF26
+Route117_Text_MegRematchDefeat:
 	.string "リコ『つよすぎるわ$"
 
-Route117_Text_1BDF37:: @ 81BDF37
+Route117_Text_MegPostRematch:
 	.string "リコ『センパイと　いっしょに　たたかったのに\n"
 	.string "まけるだなんて‥‥　おちこんじゃう！$"
 
-Route117_Text_1BDF90:: @ 81BDF90
+Route117_Text_MegRematchNotEnoughMons:
 	.string "リコ『ポケモン　1ぴき　しか　いないの？\n"
 	.string "じゃあ　しょうぶは　できないわね\p"
 	.string "あたしたち　2たい2の\n"
 	.string "しょうぶを　たのしみたいの！$"
 
-Route118_Text_1BDFF4:: @ 81BDFF4
+Route118_Text_RoseIntro:
 	.string "はなの　かおりは　ふしぎな　ちから\n"
 	.string "からだも　こころも　きれいに　なるわ$"
 
-Route118_Text_1BE03C:: @ 81BE03C
+Route118_Text_RoseDefeat:
 	.string "あらら\n"
 	.string "まけちゃったわね$"
 
-Route118_Text_1BE05E:: @ 81BE05E
+Route118_Text_RosePostBattle:
 	.string "はなも　ポケモンも\n"
 	.string "いい　かおりの　ものが　だいすき！\l"
 	.string "クサイにおいは‥‥　かんべんね$"
 
-Route118_Text_1BE0AB:: @ 81BE0AB
+Route118_Text_RoseRematchIntro:
 	.string "いい　かおりに　さそわれて\n"
 	.string "いらしたのかしら？$"
 
-Route118_Text_1BE0D3:: @ 81BE0D3
+Route118_Text_RoseRematchDefeat:
 	.string "においの　こうか‥‥\n"
 	.string "あんまり　きかなかったわね$"
 
-Route118_Text_1BE104:: @ 81BE104
+Route118_Text_RosePostRematch:
 	.string "あまいかおりを　うまく　つかうと\n"
 	.string "ポケモンが　さそわれて　やってくるわね$"
 
-Route118_Text_1BE148:: @ 81BE148
+Route118_Text_PerryIntro:
 	.string "かれいに　おおぞらを　まう\n"
 	.string "とりポケモンが　さいこう　だぜ！$"
 
-Route118_Text_1BE188:: @ 81BE188
+Route118_Text_PerryDefeat:
 	.string "うう‥‥　まけた‥‥$"
 
-Route118_Text_1BE19D:: @ 81BE19D
+Route118_Text_PerryPostBattle:
 	.string "きみも　いい　ポケモンを　もってるね！\n"
 	.string "ぼくも　まけずに　そだてよっと！$"
 
-Route118_Text_1BE1D7:: @ 81BE1D7
+Route118_Text_ChesterIntro:
 	.string "はばたけ！\n"
 	.string "おいらの　とりポケモン！$"
 
-Route118_Text_1BE1F5:: @ 81BE1F5
+Route118_Text_ChesterDefeat:
 	.string "はばたいたけど‥‥$"
 
-Route118_Text_1BE20D:: @ 81BE20D
+Route118_Text_ChesterPostBattle:
 	.string "もっと　つよくなると\n"
 	.string "じゆうに　とべるように　なるのにな！$"
 
-Route118_Text_1BE24A:: @ 81BE24A
+Route118_Text_BarnyIntro:
 	.string "あたしゃ　つりびとだが　トレーナーでもある\n"
 	.string "つった　ポケモン　ちゃんと　そだててるよ！$"
 
-Route118_Text_1BE291:: @ 81BE291
+Route118_Text_BarnyDefeat:
 	.string "そだてたはず　なんだが‥‥？$"
 
-Route118_Text_1BE2BE:: @ 81BE2BE
+Route118_Text_BarnyPostBattle:
 	.string "つりを　しながら\n"
 	.string "ポケモン　そだてても　かてなかった‥‥\l"
 	.string "どっちも　はんぱ　だったのか！？$"
 
-Route118_Text_1BE318:: @ 81BE318
+Route118_Text_WadeIntro:
 	.string "つりびとに　だいじ　なのは　どうぐ！\n"
 	.string "トレーナーに　だいじ　なのは\l"
 	.string "もちろん　ポケモンと　ハートだな！$"
 
-Route118_Text_1BE385:: @ 81BE385
+Route118_Text_WadeDefeat:
 	.string "ハートの　しょうぶで　まけたのか？$"
 
-Route118_Text_1BE39C:: @ 81BE39C
+Route118_Text_WadePostBattle:
 	.string "つり　というのも\n"
 	.string "ひとと　ポケモンとの\l"
 	.string "しんけん　しょうぶ　だな！$"
 
-Route118_Text_1BE3E8:: @ 81BE3E8
+Route118_Text_DaltonIntro:
 	.string "ぼくの　メロディ\n"
 	.string "あなたの　こころに　とどけるよ$"
 
-Route118_Text_1BE406:: @ 81BE406
+Route118_Text_DaltonDefeat:
 	.string "ルー　ルルルー$"
 
-Route118_Text_1BE413:: @ 81BE413
+Route118_Text_DaltonPostBattle:
 	.string "エレキギターって\n"
 	.string "ただ　うるさい　だけじゃ　ないんだ‥‥\p"
 	.string "こうして　こころに　しみる\n"
 	.string "メロディも　かなでられるのさ‥‥$"
 
-Route118_Text_1BE489:: @ 81BE489
+Route118_Text_DaltonRematchIntro:
 	.string "ぼくと　ポケモンの　メロディ\n"
 	.string "あなたの　こころに　とどけるよ$"
 
-Route118_Text_1BE4CC:: @ 81BE4CC
+Route118_Text_DaltonRematchDefeat:
 	.string "ルー　ルルルー$"
 
-Route118_Text_1BE4D9:: @ 81BE4D9
+Route118_Text_DaltonPostRematch:
 	.string "ひいてるときの　ぼくの　きもちが\n"
 	.string "エレキギターを　とおして\l"
 	.string "あなたに　とどく　はずなのさ‥‥$"
 
-Route119_Text_1BE521:: @ 81BE521
+Route119_Text_BrentIntro:
 	.string "ボクらは　モノマネサークル！\n"
 	.string "キミの　うごきを　マネするよ！$"
 
-Route119_Text_1BE54F:: @ 81BE54F
+Route119_Text_BrentDefeat:
 	.string "うわあ　まけたーっ！$"
 
-Route119_Text_1BE561:: @ 81BE561
+Route119_Text_BrentPostBattle:
 	.string "マネを　して　なにが　たのしいか‥‥\p"
 	.string "ふふふ‥‥\n"
 	.string "キミには　わからない　だろうよ$"
 
-Route119_Text_1BE5A4:: @ 81BE5A4
+Route119_Text_DonaldIntro:
 	.string "ようやく　であえたね！\n"
 	.string "ぼくの　むしポケモンが　あいて　するよ！$"
 
-Route119_Text_1BE5DF:: @ 81BE5DF
+Route119_Text_DonaldDefeat:
 	.string "であわなければ　よかった‥‥$"
 
-Route119_Text_1BE5F8:: @ 81BE5F8
+Route119_Text_DonaldPostBattle:
 	.string "もっと　キミの　マネを　したい！\n"
 	.string "ほら　はやく　うごいてよ！$"
 
-Route119_Text_1BE632:: @ 81BE632
+Route119_Text_TaylorIntro:
 	.string "きみが　まえに　すすんだら\n"
 	.string "ぼくらも　すすむ\p"
 	.string "きみが　みぎへ　まがれば\n"
 	.string "ぼくらも　まがる‥‥$"
 
-Route119_Text_1BE67B:: @ 81BE67B
+Route119_Text_TaylorDefeat:
 	.string "キミが　かっても\n"
 	.string "ぼくは　まける‥‥$"
 
-Route119_Text_1BE695:: @ 81BE695
+Route119_Text_TaylorPostBattle:
 	.string "うーん　しょうぶの　しょうはい　だけは\n"
 	.string "マネ　できないよなあ‥‥\l"
 	.string "なんか　くやしい‥‥$"
 
-Route119_Text_1BE6EA:: @ 81BE6EA
+Route119_Text_DougIntro:
 	.string "やっと　ボクを　つかまえられたね！\n"
 	.string "それとも　にげようと　していたのかな？$"
 
-Route119_Text_1BE729:: @ 81BE729
+Route119_Text_DougDefeat:
 	.string "すばらしい　たたかい　だったな！$"
 
-Route119_Text_1BE748:: @ 81BE748
+Route119_Text_DougPostBattle:
 	.string "ボクらは　モノマネサークル！\n"
 	.string "たのしんで　もらえたかな？$"
 
-Route119_Text_1BE784:: @ 81BE784
+Route119_Text_GregIntro:
 	.string "ボクが　だれなのか　わからないだろう？\p"
 	.string "‥‥まあ　ボクも　キミのこと　しらないから\n"
 	.string "こうして　たたかうんだけどね！$"
 
-Route119_Text_1BE7D3:: @ 81BE7D3
+Route119_Text_GregDefeat:
 	.string "けっこう　つよい　じゃんか！$"
 
-Route119_Text_1BE7E9:: @ 81BE7E9
+Route119_Text_GregPostBattle:
 	.string "キミが　どこかに　いくまで\n"
 	.string "ボクらは　マネを　つづけるよ！$"
 
-Route119_Text_1BE82F:: @ 81BE82F
+Route119_Text_KentIntro:
 	.string "モノマネ　だいすきな　ひとが\n"
 	.string "あつまって　つくった　モノマネサークル！\p"
 	.string "であった　そのとき\n"
 	.string "しょうぶが　はじまる！$"
 
-Route119_Text_1BE88D:: @ 81BE88D
+Route119_Text_KentDefeat:
 	.string "まいりましたーっ！$"
 
-Route119_Text_1BE89A:: @ 81BE89A
+Route119_Text_KentPostBattle:
 	.string "キミも　モノマネサークルに　はいらない？$"
 
-Route119_Text_1BE8BB:: @ 81BE8BB
+Route119_Text_JacksonIntro:
 	.string "サバイバルに　ひつような\n"
 	.string "ちしきと　ぎじゅつを　もつ　もの！\l"
 	.string "それが　ポケモンレンジャーさ！$"
 
-Route119_Text_1BE90E:: @ 81BE90E
+Route119_Text_JacksonDefeat:
 	.string "ポケモンの　ちしきは　たらなかった‥‥$"
 
-Route119_Text_1BE937:: @ 81BE937
+Route119_Text_JacksonPostBattle:
 	.string "ぶんめい　から　はなれて\n"
 	.string "にんげんの　やせいを　めざめさせる！\l"
 	.string "それが　オレたちの　テーマさ！$"
 
-Route119_Text_1BE98D:: @ 81BE98D
+Route119_Text_JacksonRematchIntro:
 	.string "ポケモンと　いることで\n"
 	.string "やせいを　とりもどすのさ！$"
 
-Route119_Text_1BE9D0:: @ 81BE9D0
+Route119_Text_JacksonRematchDefeat:
 	.string "あいかわらず　つよいな！$"
 
-Route119_Text_1BE9E8:: @ 81BE9E8
+Route119_Text_JacksonPostRematch:
 	.string "とにかく　ポケモンを　しんじろ！\n"
 	.string "じぶんを　しんじろ！\l"
 	.string "そうすれば　みちは　ひらける！$"
 
-Route119_Text_1BEA3A:: @ 81BEA3A
+Route119_Text_CatherineIntro:
 	.string "あら　あなた‥‥\n"
 	.string "ぼうけんを　している　わりには\l"
 	.string "ずいぶん　みがるな　かっこうね！$"
 
-Route119_Text_1BEA88:: @ 81BEA88
+Route119_Text_CatherineDefeat:
 	.string "じゅんび　ぶそくは　じこの　もと‥‥$"
 
-Route119_Text_1BEAB3:: @ 81BEAB3
+Route119_Text_CatherinePostBattle:
 	.string "ずいぶん　みがるな　かっこう　だけど\n"
 	.string "ひつような　どうぐは　もってるし\l"
 	.string "きりょく　たいりょく　じゅうぶんね！$"
 
-Route119_Text_1BEB22:: @ 81BEB22
+Route119_Text_CatherineRematchIntro:
 	.string "ポケモンと　いっしょの　ぼうけんは\n"
 	.string "うまく　いってるかしら？$"
 
-Route119_Text_1BEB49:: @ 81BEB49
+Route119_Text_CatherineRematchDefeat:
 	.string "まだ　なにかが\n"
 	.string "たりなかったわね‥‥$"
 
-Route119_Text_1BEB68:: @ 81BEB68
+Route119_Text_CatherinePostRematch:
 	.string "トレーナーの　あなたが\n"
 	.string "ポケモンを　たよって　いるように\l"
 	.string "ポケモンも　あなたを　たよっているのよ！$"
 
-Route119_Text_1BEBC0:: @ 81BEBC0
+Route119_Text_HughIntro:
 	.string "おおぞらは　おとこの　ロマン！\p"
 	.string "じゆうに　そらを　とぶ　きもちよさは\n"
 	.string "なにごとにも　かえがたい！$"
 
-Route119_Text_1BEC1C:: @ 81BEC1C
+Route119_Text_HughDefeat:
 	.string "まけたーっ！$"
 
-Route119_Text_1BEC2A:: @ 81BEC2A
+Route119_Text_HughPostBattle:
 	.string "そらを　とびまわる　ユメは\n"
 	.string "とりポケモンの　おかげで　かなえられたよ！$"
 
-Route119_Text_1BEC5E:: @ 81BEC5E
+Route119_Text_PhilIntro:
 	.string "ぼくの　とりポケモンの　じつりょくを\n"
 	.string "みせて　あげるよ！$"
 
-Route119_Text_1BEC9A:: @ 81BEC9A
+Route119_Text_PhilDefeat:
 	.string "じつりょく　ぶそく　だった‥‥$"
 
-Route119_Text_1BECB1:: @ 81BECB1
+Route119_Text_PhilPostBattle:
 	.string "ぼくは　ちいさい　ころから\n"
 	.string "とりポケモンに　あこがれて　いたんだ！$"
 
-Route119_Text_1BECF1:: @ 81BECF1
+Route119_Text_YasuIntro:
 	.string "かげに　ひそみ　やみに　いきる\n"
 	.string "それが　オレの　さだめ‥‥！\l"
 	.string "いざ　ポケモンしょうぶ！$"
 
-Route119_Text_1BED4C:: @ 81BED4C
+Route119_Text_YasuDefeat:
 	.string "まいった‥‥！$"
 
-Route119_Text_1BED5C:: @ 81BED5C
+Route119_Text_YasuPostBattle:
 	.string "しょうぶに　やぶれた　ものは\n"
 	.string "いさぎよく　かげに　もどる‥‥\l"
 	.string "それも　さだめ‥‥$"
 
-Route119_Text_1BEDB6:: @ 81BEDB6
+Route119_Text_TakashiIntro:
 	.string "ゆだん　してると\n"
 	.string "いたい　めに　あうぜ！$"
 
-Route119_Text_1BEDEC:: @ 81BEDEC
+Route119_Text_TakashiDefeat:
 	.string "つよいな　きみーっ！$"
 
-Route119_Text_1BEE06:: @ 81BEE06
+Route119_Text_TakashiPostBattle:
 	.string "きしゅう　さくせんは　シッパイだった‥‥$"
 
-Route119_Text_1BEE2D:: @ 81BEE2D
+Route119_Text_HideoIntro:
 	.string "きを　かくすなら　もりのなか！$"
 
-Route119_Text_1BEE4B:: @ 81BEE4B
+Route119_Text_HideoDefeat:
 	.string "つわもので　ござるな$"
 
-Route119_Text_1BEE66:: @ 81BEE66
+Route119_Text_HideoPostBattle:
 	.string "きを　かくすなら　もりのなか！\n"
 	.string "ポケモンを　かくすなら　ポケモンのなか！\p"
 	.string "とくに　いみは　ないでござる$"
 
-Route119_Text_1BEED0:: @ 81BEED0
+Route119_Text_EugeneIntro::
 	.string "わたしに　はなしかけた‥‥\n"
 	.string "つまり　しょうぶを　いどむ　つもりだな！\p"
 	.string "よーし！　なみのり　しながら\n"
 	.string "つりあげた　ポケモンで　たたかうぞ！$"
 
-Route119_Text_1BEF37:: @ 81BEF37
+Route119_Text_EugeneDefeat::
 	.string "かつための　ポイントが\n"
 	.string "ちっとも　わからん！$"
 
-Route119_Text_1BEF67:: @ 81BEF67
+Route119_Text_EugenePostBattle::
 	.string "なみのりを　つかう！\p"
 	.string "ポケモンの　せなかに　のって\n"
 	.string "つりを　たのしむ！\p"
 	.string "なんて　ゆうがな　ひととき　だろう！$"
 
-Route120_Text_1BEFC8:: @ 81BEFC8
+Route120_Text_ColinIntro:
 	.string "そらを　とんでいる　ポケモンに\n"
 	.string "ダメージを　あたえる　ワザを　もってる？$"
 
-Route120_Text_1BF000:: @ 81BF000
+Route120_Text_ColinDefeat:
 	.string "キミの　ほうが\n"
 	.string "いちまい　うわて　だった！$"
 
-Route120_Text_1BF015:: @ 81BF015
+Route120_Text_ColinPostBattle:
 	.string "そらをとぶ　って　ワザは　べんりだな！\p"
 	.string "そらを　とんでいる　あいだは\n"
 	.string "ほとんどの　ワザが　あたらないだろ？$"
 
-Route120_Text_1BF07E:: @ 81BF07E
+Route120_Text_RobertIntro:
 	.string "ボクの　ポケモンは　つよいぜ！\n"
 	.string "キミの　ポケモンは　どうかな？$"
 
-Route120_Text_1BF0A5:: @ 81BF0A5
+Route120_Text_RobertDefeat:
 	.string "キミの　ポケモンの　ほうが\n"
 	.string "つよかった‥‥！$"
 
-Route120_Text_1BF0C3:: @ 81BF0C3
+Route120_Text_RobertPostBattle:
 	.string "どんどん　つよくなる　ポケモンは\n"
 	.string "ほんと　たよりに　なるよなー！$"
 
-Route120_Text_1BF0FA:: @ 81BF0FA
+Route120_Text_RobertRematchIntro:
 	.string "どんどん　つよくなる　ポケモンは\n"
 	.string "ほんと　たよりに　なるよなー！$"
 
-Route120_Text_1BF131:: @ 81BF131
+Route120_Text_RobertRematchDefeat:
 	.string "キミの　ポケモン\n"
 	.string "ほんとうに　つよいんだな‥‥$"
 
-Route120_Text_1BF154:: @ 81BF154
+Route120_Text_RobertPostRematch:
 	.string "ポケモンが　つよくなるのと　いっしょに\n"
 	.string "おれも　つよくならないとなー！$"
 
-Route120_Text_1BF193:: @ 81BF193
+Route120_Text_CarlosIntro::
 	.string "きみの　ポケモン\n"
 	.string "そうなん　しないか　みてあげよう！$"
 
-Route120_Text_1BF1D4:: @ 81BF1D4
+Route120_Text_CarlosDefeat::
 	.string "そんなに　つよい　ポケモンと　いっしょなら\n"
 	.string "そうなんの　おそれは　ないな！$"
 
-Route120_Text_1BF215:: @ 81BF215
+Route120_Text_CarlosPostBattle::
 	.string "ポケモンと　いっしょに　どこまでもいく\n"
 	.string "トレーナーの　よろこびと　いえるだろう！$"
 
-Route120_Text_1BF26E:: @ 81BF26E
+Route120_Text_JennaIntro:
 	.string "あなたの　たいりょく　どう？\n"
 	.string "たいりょく　ぶそくだと\l"
 	.string "いざと　いうとき　こまるわよ！$"
 
-Route120_Text_1BF2D2:: @ 81BF2D2
+Route120_Text_JennaDefeat:
 	.string "たいりょく　だけは　あったのに‥‥$"
 
-Route120_Text_1BF2EA:: @ 81BF2EA
+Route120_Text_JennaPostBattle:
 	.string "たいりょく　づくりが　わたしの　にっか\n"
 	.string "まいにち　ポケモンと　ランニングよ！$"
 
-Route120_Text_1BF32B:: @ 81BF32B
+Route120_Text_BrandonIntro::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥\l"
 	.string "しょうぶ　する‥‥？$"
 
-Route120_Text_1BF36B:: @ 81BF36B
+Route120_Text_BrandonDefeat::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "まけた‥‥$"
 
-Route120_Text_1BF38D:: @ 81BF38D
+Route120_Text_BrandonPostBattle::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥\l"
 	.string "がんばろう‥‥$"
 
-Route120_Text_1BF3D0:: @ 81BF3D0
+Route120_Text_BrandonRematchIntro::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥\l"
 	.string "また　しょうぶ　する‥‥？$"
 
-Route120_Text_1BF416:: @ 81BF416
+Route120_Text_BrandonRematchDefeat::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "また　まけた‥‥$"
 
-Route120_Text_1BF43E:: @ 81BF43E
+Route120_Text_BrandonPostRematch::
 	.string "‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥\l"
 	.string "また　がんばろう‥‥\l"
 	.string "だいじな　むしポケモンの　ために‥‥$"
 
-Route120_Text_1BF4A0:: @ 81BF4A0
+Route120_Text_JenniferIntro:
 	.string "ポケモンには　いろんな　とくせいが　ある\n"
 	.string "それを　かんがえてこそ\l"
 	.string "いちりゅうの　トレーナーに　なれるのよ！$"
 
-Route120_Text_1BF504:: @ 81BF504
+Route120_Text_JenniferDefeat:
 	.string "なかなか　かんがえてるのね$"
 
-Route120_Text_1BF51F:: @ 81BF51F
+Route120_Text_JenniferPostBattle:
 	.string "そう　ポケモンの　とくせいに　よって\n"
 	.string "たたかいかたも　いろいろ　かわってくるわ！$"
 
-Route120_Text_1BF560:: @ 81BF560
+Route120_Text_ChipIntro:
 	.string "なんだね　きみは？\p"
 	.string "もしかして　ひょっとすると\n"
 	.string "あるかもしれない　といわれる\l"
 	.string "こだいの　いせきを　さがしに　きたのかね！？$"
 
-Route120_Text_1BF5D6:: @ 81BF5D6
+Route120_Text_ChipDefeat:
 	.string "まいったね　こりゃ$"
 
-Route120_Text_1BF5F4:: @ 81BF5F4
+Route120_Text_ChipPostBattle:
 	.string "あの　おおきな　いわ\n"
 	.string "わたしは　いせき　だと　おもいたいが\l"
 	.string "それにしては　いりぐちが　ないね‥‥$"
 
-Route120_Text_1BF65B:: @ 81BF65B
+Route120_Text_ClarissaIntro:
 	.string "あたしが　パラソルを　もってる　りゆう？\p"
 	.string "うふふ　あたしに　かてたら\n"
 	.string "おしえて　あげても　いいかな？$"
 
-Route120_Text_1BF6A4:: @ 81BF6A4
+Route120_Text_ClarissaDefeat:
 	.string "パラソルで　ポケモンの　こうげきは\n"
 	.string "しのげないのね‥‥$"
 
-Route120_Text_1BF6D0:: @ 81BF6D0
+Route120_Text_ClarissaPostBattle:
 	.string "あたしの　ポケモンたちも\n"
 	.string "あつい　ひざしは　にがてだと　おもうの\l"
 	.string "だから　こうして　パラソルを　もってるのよ$"
 
-Route120_Text_1BF728:: @ 81BF728
+Route120_Text_AngelicaIntro:
 	.string "あたしと　ポケモンと　パラソル\n"
 	.string "どれか　ひとつ　かけていても\l"
 	.string "うつくしさが　そこなわれるんだわ$"
 
-Route120_Text_1BF78C:: @ 81BF78C
+Route120_Text_AngelicaDefeat:
 	.string "うつくしさが\n"
 	.string "だいなしに　なっちゃったわ$"
 
-Route120_Text_1BF7B2:: @ 81BF7B2
+Route120_Text_AngelicaPostBattle:
 	.string "あなたに　パラソルは　にあわないわ！\p"
 	.string "だって　こんなの　もっていたら\n"
 	.string "すっごく　ジャマに　なりそう　なんだもの$"
 
-Route120_Text_1BF80B:: @ 81BF80B
+Route120_Text_KeigoIntro:
 	.string "ポケモンの　うごきを　とりいれて\n"
 	.string "あたらしい　にんぽうを　あみだすんだ！$"
 
-Route120_Text_1BF852:: @ 81BF852
+Route120_Text_KeigoDefeat:
 	.string "あたらしい　にんぽう\n"
 	.string "かんせいまで　まだまだ　かかりそうだ$"
 
-Route120_Text_1BF891:: @ 81BF891
+Route120_Text_KeigoPostBattle:
 	.string "ニンジャの　せんせいを　さがして\n"
 	.string "でしいり　しようかな？$"
 
-Route120_Text_1BF8C5:: @ 81BF8C5
+Route120_Text_TsunaoIntro::
 	.string "ぼくたち　ニンジャごっこの　かくれぬの！\n"
 	.string "どこに　いるのか　わからなかっただろ！$"
 
-Route120_Text_1BF920:: @ 81BF920
+Route120_Text_TsunaoDefeat::
 	.string "まけた！\n"
 	.string "かくれぬので　かくれるか？$"
 
-Route120_Text_1BF946:: @ 81BF946
+Route120_Text_TsunaoPostBattle::
 	.string "ぼくたち　ニンジャごっこの　かくれぬの！\n"
 	.string "これって　てづくり　なんだぜ！$"
 
-Route121_Text_1BF96E:: @ 81BF96E
+Route121_Text_VanessaIntro:
 	.string "あたしの　とっても　プリティな\n"
 	.string "ポケモンを　かわいがってよ！$"
 
-Route121_Text_1BF9A1:: @ 81BF9A1
+Route121_Text_VanessaDefeat:
 	.string "かわいがるの　いみが　ちがうわ！$"
 
-Route121_Text_1BF9BA:: @ 81BF9BA
+Route121_Text_VanessaPostBattle:
 	.string "ミナモの　コンテストに　いくのよ\n"
 	.string "あたしの　ポケモンなら\l"
 	.string "マスター　ランクでも　らくしょうよ！$"
 
-Route121_Text_1BFA1B:: @ 81BFA1B
+Route121_Text_WalterIntro:
 	.string "せかい　かっこくを\n"
 	.string "ポケモンと　いっしょに　まわってきた\p"
 	.string "すこしは　うでに　じしんが　ありますよ！$"
 
-Route121_Text_1BFA8C:: @ 81BFA8C
+Route121_Text_WalterDefeat:
 	.string "おみごと　ですな$"
 
-Route121_Text_1BFA9D:: @ 81BFA9D
+Route121_Text_WalterPostBattle:
 	.string "また　ポケモンと　いっしょに\n"
 	.string "せかいを　まわってみたい　ものです$"
 
-Route121_Text_1BFADA:: @ 81BFADA
+Route121_Text_WalterRematchIntro:
 	.string "せかい　かっこくを\n"
 	.string "ポケモンと　いっしょに　まわってきた\p"
 	.string "すこしは　うでに　じしんが　ありますよ！$"
 
-Route121_Text_1BFB4B:: @ 81BFB4B
+Route121_Text_WalterRematchDefeat:
 	.string "おみごと　ですな！$"
 
-Route121_Text_1BFB5C:: @ 81BFB5C
+Route121_Text_WalterPostRematch:
 	.string "あなたと　その　ポケモンなら\n"
 	.string "がいこくでも　つよいと　いわれるでしょう！$"
 
-Route121_Text_1BFBB4:: @ 81BFBB4
+Route121_Text_TammyIntro:
 	.string "よの　なかには　ふしぎな　ちからが\n"
 	.string "いっぱい　あるの‥‥$"
 
-Route121_Text_1BFBEE:: @ 81BFBEE
+Route121_Text_TammyDefeat:
 	.string "あたし　まけたのね‥‥$"
 
-Route121_Text_1BFBFD:: @ 81BFBFD
+Route121_Text_TammyPostBattle:
 	.string "おくりびやま‥‥\n"
 	.string "あそこに　ふしぎな　ちからが　あるの‥‥$"
 
-Route121_Text_1BFC36:: @ 81BFC36
+Route121_Text_KateIntro:
 	.string "マナ『ふたり　そろえば　こわいもの　なし！\n"
 	.string "あたしたちの　つよさ　みせつけちゃうから！$"
 
-Route121_Text_1BFC7A:: @ 81BFC7A
+Route121_Text_KateDefeat:
 	.string "マナ『コウハイの　まえで　かっこわるいわ‥‥$"
 
-Route121_Text_1BFCB3:: @ 81BFCB3
+Route121_Text_KatePostBattle:
 	.string "マナ『あたしって　たよられちゃうと\n"
 	.string "つい　かっこいい　ところ\l"
 	.string "みせたく　なっちゃうのよね‥‥$"
 
-Route121_Text_1BFD08:: @ 81BFD08
+Route121_Text_KateNotEnoughMons:
 	.string "マナ『ポケモン　1ぴき　しか　いないのね\n"
 	.string "じゃあ　しょうぶは　できないわ！\p"
 	.string "だって　よわいもの　いじめに　なるもの$"
 
-Route121_Text_1BFD60:: @ 81BFD60
+Route121_Text_JoyIntro:
 	.string "ユイ『ふたり　そろえば　こわいもの　なし！\n"
 	.string "あたしたちの　つよさ　みせつけちゃうから！$"
 
-Route121_Text_1BFDA3:: @ 81BFDA3
+Route121_Text_JoyDefeat:
 	.string "ユイ『センパイ　ごめんなさーい$"
 
-Route121_Text_1BFDC1:: @ 81BFDC1
+Route121_Text_JoyPostBattle:
 	.string "ユイ『えへっ！\n"
 	.string "また　センパイと　いっしょに　とっくんね！$"
 
-Route121_Text_1BFE0D:: @ 81BFE0D
+Route121_Text_JoyNotEnoughMons:
 	.string "ユイ『あたしたちに　しょうぶを　いどむなら\n"
 	.string "ポケモン　2ひきは　ひつよう　だからね！$"
 
-Route121_Text_1BFE51:: @ 81BFE51
+Route121_Text_JessicaIntro:
 	.string "あたくしの　だいじな　ポケモン\n"
 	.string "ちょっと　みなさいよ！$"
 
-Route121_Text_1BFE80:: @ 81BFE80
+Route121_Text_JessicaDefeat:
 	.string "ぷんぷん！\n"
 	.string "なによ　ほんき　だしちゃって！$"
 
-Route121_Text_1BFEAE:: @ 81BFEAE
+Route121_Text_JessicaPostBattle:
 	.string "サファリで　あたらしい　ポケモン\n"
 	.string "つかまえようかな？$"
 
-Route121_Text_1BFEDE:: @ 81BFEDE
+Route121_Text_JessicaRematchIntro:
 	.string "だいじな　ポケモン　そだったのよ！\n"
 	.string "ちょっと　みていきなさいよ！$"
 
-Route121_Text_1BFF0A:: @ 81BFF0A
+Route121_Text_JessicaRematchDefeat:
 	.string "ぷんぷん！\n"
 	.string "また　てかげん　してくれないのね！$"
 
-Route121_Text_1BFF3A:: @ 81BFF3A
+Route121_Text_JessicaPostRematch:
 	.string "サファリで　あたらしい　ポケモン\n"
 	.string "つかまえようかな？$"
 
-Route123_Text_1BFF6A:: @ 81BFF6A
+Route123_Text_WendyIntro:
 	.string "あなたの　じつりょくが\n"
 	.string "どれほどの　ものか‥‥\l"
 	.string "わたしが　たしかめて　あげる！$"
 
-Route123_Text_1BFFA2:: @ 81BFFA2
+Route123_Text_WendyDefeat:
 	.string "すばらしいわ‥‥！$"
 
-Route123_Text_1BFFC1:: @ 81BFFC1
+Route123_Text_WendyPostBattle:
 	.string "わたしに　かつなんて‥‥\n"
 	.string "あなたの　じつりょくも　そうとうな　もの！$"
 
-Route123_Text_1BFFF0:: @ 81BFFF0
+Route123_Text_ClydeIntro::
 	.string "たくさん　ジムの　バッジを\n"
 	.string "もっている　みたいだね！\p"
 	.string "ほんとうに　それだけの　ちからが　あるか\n"
 	.string "たしかめさせて　もらうよ！$"
 
-Route123_Text_1C0057:: @ 81C0057
+Route123_Text_ClydeDefeat::
 	.string "たしかに　ちからは　ある！$"
 
-Route123_Text_1C0075:: @ 81C0075
+Route123_Text_ClydePostBattle::
 	.string "ジムバッジに　はじない\n"
 	.string "たたかい　だったよ！$"
 
-Route123_Text_1C009E:: @ 81C009E
+Route123_Text_VioletIntro:
 	.string "たのしい　ことが　あるとき　って\n"
 	.string "いい　においで　いっぱいに　なってるのね$"
 
-Route123_Text_1C00D4:: @ 81C00D4
+Route123_Text_VioletDefeat:
 	.string "あぁ\n"
 	.string "かなしみの　におい　だわ‥‥$"
 
-Route123_Text_1C0100:: @ 81C0100
+Route123_Text_VioletPostBattle:
 	.string "きのみ　めいじんの　はなばたけ\n"
 	.string "すっごく　いいかんじの　においで　いっぱい！$"
 
-Route123_Text_1C013F:: @ 81C013F
+Route123_Text_CameronIntro:
 	.string "サイキックとは　きもちの　つよさ‥‥\p"
 	.string "そう　ぼくは　だれにも　まけないと\n"
 	.string "おもっているから　つよいよ！$"
 
-Route123_Text_1C01A3:: @ 81C01A3
+Route123_Text_CameronDefeat:
 	.string "しょんぼり‥‥$"
 
-Route123_Text_1C01B1:: @ 81C01B1
+Route123_Text_CameronPostBattle:
 	.string "サイキックとは　きもちの　つよさ\n"
 	.string "きみには　まけないと　おもっていたのに‥‥$"
 
-Route123_Text_1C01F9:: @ 81C01F9
+Route123_Text_CameronRematchIntro:
 	.string "ぼくは　もう　だれにも　まけないと\n"
 	.string "おもっているから　つよいよ！！$"
 
-Route123_Text_1C0240:: @ 81C0240
+Route123_Text_CameronRematchDefeat:
 	.string "しょんぼり‥‥$"
 
-Route123_Text_1C024E:: @ 81C024E
+Route123_Text_CameronPostRematch:
 	.string "おくりびやまで　しゅぎょうでも　しようかな\n"
 	.string "このままじゃ　ずっと　きみに　かてないよ$"
 
-Route123_Text_1C028C:: @ 81C028C
+Route123_Text_JackiIntro:
 	.string "ポケモンも　ちょうのうりょくも\n"
 	.string "つかえるだけじゃ　いみ　ないわ\l"
 	.string "きたえてこそ　ほんものに　なるのよ$"
 
-Route123_Text_1C0303:: @ 81C0303
+Route123_Text_JackiDefeat:
 	.string "すごい！$"
 
-Route123_Text_1C030F:: @ 81C030F
+Route123_Text_JackiPostBattle:
 	.string "だれでも　ちょうのうりょくを　もっているの\n"
 	.string "ただ　つかいかたを　わすれている　だけよ$"
 
-Route123_Text_1C0351:: @ 81C0351
+Route123_Text_JackiRematchIntro:
 	.string "どう？　あなたの　なかの\n"
 	.string "ちょうのうりょく　めばえたり　した？$"
 
-Route123_Text_1C0380:: @ 81C0380
+Route123_Text_JackiRematchDefeat:
 	.string "すごいわ！$"
 
-Route123_Text_1C038C:: @ 81C038C
+Route123_Text_JackiPostRematch:
 	.string "あなたの　つよさ\n"
 	.string "それも　ちょうのうりょく　かもね$"
 
-Route123_Text_1C03CB:: @ 81C03CB
+Route123_Text_MiuIntro:
 	.string "ミウ『トレーナーさんの　ポケモン\n"
 	.string "まけても　なかないで　くださいね！$"
 
-Route123_Text_1C040E:: @ 81C040E
+Route123_Text_MiuDefeat:
 	.string "ミウ『まけちゃったね‥‥$"
 
-Route123_Text_1C0423:: @ 81C0423
+Route123_Text_MiuPostBattle:
 	.string "ミウ『トレーナーさんの　ポケモン\n"
 	.string "なかが　いいから　つよいんですね！$"
 
-Route123_Text_1C0462:: @ 81C0462
+Route123_Text_MiuNotEnoughMons:
 	.string "ミウ『ポケモンさん　2ひきは　いないと\n"
 	.string "たたかっても　つまらないもん！$"
 
-Route123_Text_1C049C:: @ 81C049C
+Route123_Text_YukiIntro:
 	.string "ユキ『よーし！\n"
 	.string "トレーナーさんの　ポケモン　やっつけます！$"
 
-Route123_Text_1C04CD:: @ 81C04CD
+Route123_Text_YukiDefeat:
 	.string "ユキ『まけちゃったね‥‥$"
 
-Route123_Text_1C04E3:: @ 81C04E3
+Route123_Text_YukiPostBattle:
 	.string "ユキ『どーして　そんなに　つよいの？\n"
 	.string "あたちたち　たたかって　まけたの　はじめて！$"
 
-Route123_Text_1C0519:: @ 81C0519
+Route123_Text_YukiNotEnoughMons:
 	.string "ユキ『ポケモンさん　2ひきは　いないと\n"
 	.string "たたかっても　つまらないもん！$"
 
-Route123_Text_1C0554:: @ 81C0554
+Route123_Text_KindraIntro:
 	.string "おくりびやまは‥‥\n"
 	.string "ポケモンの　たましいが　ねむるところ‥‥\l"
 	.string "あなたの　ポケモンも　ねむる‥‥？$"
 
-Route123_Text_1C059F:: @ 81C059F
+Route123_Text_KindraDefeat:
 	.string "げんき　いっぱいね‥‥$"
 
-Route123_Text_1C05BC:: @ 81C05BC
+Route123_Text_KindraPostBattle:
 	.string "おくりびやまは‥‥\n"
 	.string "ポケモンの　たましいが　ねむるところ‥‥\p"
 	.string "きっと　たましいを　なぐさめる\n"
 	.string "ちからに　あふれてるのよ‥‥$"
 
-Route124_Text_1C0624:: @ 81C0624
+Route124_Text_SpencerIntro:
 	.string "おっと　みちに　まよったのか？\p"
 	.string "わたしの　ポケモンに　かてたら\n"
 	.string "みずさき　あんないにんに　なってあげようか？$"
 
-Route124_Text_1C0675:: @ 81C0675
+Route124_Text_SpencerDefeat:
 	.string "たたかいかたを　まよってしまった‥‥$"
 
-Route124_Text_1C0693:: @ 81C0693
+Route124_Text_SpencerPostBattle:
 	.string "うみで　まよってしまう　ひとは　おおい！\p"
 	.string "そんな　ひとは　ポケナビで\n"
 	.string "マップを　たしかめながら　すすむと　いい！$"
 
-Route124_Text_1C06F7:: @ 81C06F7
+Route124_Text_RolandIntro:
 	.string "むっ！　じぶんで　およがずに\n"
 	.string "ポケモンに　のっている‥‥\p"
 	.string "なんて　うらやましいんだ！$"
 
-Route124_Text_1C0741:: @ 81C0741
+Route124_Text_RolandDefeat:
 	.string "ああ！\n"
 	.string "ダメだ‥‥！$"
 
-Route124_Text_1C0750:: @ 81C0750
+Route124_Text_RolandPostBattle:
 	.string "からだが　ひえてきた‥‥\n"
 	.string "ながいこと　みずの　なかに　いるからだ\p"
 	.string "きみのように　ポケモンに　のりたいよ$"
 
-Route124_Text_1C07B4:: @ 81C07B4
+Route124_Text_JennyIntro:
 	.string "こうして　うみに　うかんでいると\n"
 	.string "ポケモンたちが　あそびに　くるのよ！$"
 
-Route124_Text_1C07F9:: @ 81C07F9
+Route124_Text_JennyDefeat:
 	.string "あーあ\n"
 	.string "まけちゃった‥‥$"
 
-Route124_Text_1C080E:: @ 81C080E
+Route124_Text_JennyPostBattle:
 	.string "うみを　およいでいると\n"
 	.string "おそってくる　ポケモンと\l"
 	.string "ただ　みているだけの　ポケモンが　いるの\p"
 	.string "ポケモンにも　こせいが　あるのね！$"
 
-Route124_Text_1C0888:: @ 81C0888
+Route124_Text_JennyRematchIntro:
 	.string "こうして　うみに　うかんでいると\n"
 	.string "トレーナーが　いどんで　くるのよね！$"
 
-Route124_Text_1C08C8:: @ 81C08C8
+Route124_Text_JennyRematchDefeat:
 	.string "おかしいなあ\n"
 	.string "また　まけちゃった‥‥$"
 
-Route124_Text_1C08EA:: @ 81C08EA
+Route124_Text_JennyPostRematch:
 	.string "なんとなく　だけど\n"
 	.string "カラクリやしきに　いってみようかな‥‥$"
 
-Route124_Text_1C0936:: @ 81C0936
+Route124_Text_GraceIntro:
 	.string "およぐのにも　あきた　ところだし‥‥\n"
 	.string "わたしと　しょうぶ　しようよ！$"
 
-Route124_Text_1C096B:: @ 81C096B
+Route124_Text_GraceDefeat:
 	.string "こんなに　つよいなんて\n"
 	.string "おもいも　しなかったわ！$"
 
-Route124_Text_1C0994:: @ 81C0994
+Route124_Text_GracePostBattle:
 	.string "ずっと　がんばって　きたことが\n"
 	.string "あなたの　つよさなのね‥‥！$"
 
-Route124_Text_1C09CE:: @ 81C09CE
+Route124_Text_ChadIntro:
 	.string "うふふふふ\n"
 	.string "オレは　モグリの　スイマー\l"
 	.string "もぐりは　とくいちゅうの　とくいだぜ！$"
 
-Route124_Text_1C0A2F:: @ 81C0A2F
+Route124_Text_ChadDefeat:
 	.string "ゴボゴボゴボ‥‥\n"
 	.string "しずんでいく‥‥$"
 
-Route124_Text_1C0A52:: @ 81C0A52
+Route124_Text_ChadPostBattle:
 	.string "うみの　そこに　もぐれる　ポイントが\n"
 	.string "この　あたりには　あるらしいぜ！\l"
 	.string "モグリの　ちが　さわぐなあ‥‥$"
 
-Route124_Text_1C0ABD:: @ 81C0ABD
+Route124_Text_RitaIntro::
 	.string "ナミ『はーあ\p"
 	.string "せっかくの　うみ　なのに\n"
 	.string "いっしょに　いるのが　おとうと　なんて‥‥\p"
 	.string "あなた　きばらしに　ポケモン　しようか！？$"
 
-Route124_Text_1C0B36:: @ 81C0B36
+Route124_Text_RitaDefeat::
 	.string "ナミ『コウの　せいで　まけたのよ！\n"
 	.string "あとで　おしおき　だかんね！！$"
 
-Route124_Text_1C0B72:: @ 81C0B72
+Route124_Text_RitaPostBattle::
 	.string "ナミ『はーあ\p"
 	.string "となりに　いるのが　おとうと　じゃなくて\n"
 	.string "すてきな　かれし　だったら　いいのに‥‥$"
 
-Route124_Text_1C0BC8:: @ 81C0BC8
+Route124_Text_RitaNotEnoughMons::
 	.string "ナミ『あたしたちと　たたかう　つもり？\n"
 	.string "ポケモン　2ひき　いないと　ダメよ$"
 
-Route124_Text_1C0C0E:: @ 81C0C0E
+Route124_Text_SamIntro::
 	.string "コウ『オレの　ねえちゃん\n"
 	.string "ポケモン　つよいぞ！\l"
 	.string "まけて　ないたり　するなよ！$"
 
-Route124_Text_1C0C4F:: @ 81C0C4F
+Route124_Text_SamDefeat::
 	.string "コウ『うわぁ‥‥\n"
 	.string "あとで　ねえちゃんに　おこられる‥‥$"
 
-Route124_Text_1C0C7F:: @ 81C0C7F
+Route124_Text_SamPostBattle::
 	.string "コウ『オレの　ねえちゃん\n"
 	.string "おこると　むちゃくちゃ　こわいんだ‥‥\p"
 	.string "だから　こいびと　いないんだぜ‥‥$"
 
-Route124_Text_1C0CE0:: @ 81C0CE0
+Route124_Text_SamNotEnoughMons::
 	.string "コウ『オレらと　たたかう　つもり？\n"
 	.string "ポケモン　2ひき　つれてきなよ！$"
 
-Route124_Text_1C0D1F:: @ 81C0D1F
+Route124_Text_RitaRematchIntro::
 	.string "ナミ『はーあ\p"
 	.string "せっかくの　うみ　なのに\n"
 	.string "いっしょに　いるのが　おとうと　なんて‥‥\p"
 	.string "あら　あなた　ひさしぶりね\n"
 	.string "きばらしに　ポケモン　しようか！？$"
 
-Route124_Text_1C0DB5:: @ 81C0DB5
+Route124_Text_RitaRematchDefeat::
 	.string "ナミ『コウったら！\n"
 	.string "あんたの　せいで　また　まけたでしょ！\l"
 	.string "あとで　とっくん　だかんね！！$"
 
-Route124_Text_1C0E06:: @ 81C0E06
+Route124_Text_RitaPostRematch::
 	.string "ナミ『はーあ\p"
 	.string "あたしに　すてきな　かれしが　いたらなぁ\n"
 	.string "すてきな　コンビネーションで\l"
 	.string "どんな　あいてにでも　かっちゃうのに$"
 
-Route124_Text_1C0E5C:: @ 81C0E5C
+Route124_Text_RitaRematchNotEnoughMons::
 	.string "ナミ『あたしたちと　たたかう　つもり？\n"
 	.string "ポケモン　2ひき　いないと　ダメよ$"
 
-Route124_Text_1C0EA2:: @ 81C0EA2
+Route124_Text_SamRematchIntro::
 	.string "コウ『まけたら　オレが　おこられるから\n"
 	.string "むちゃくちゃ　ほんきで　がんばるぞ！$"
 
-Route124_Text_1C0EE5:: @ 81C0EE5
+Route124_Text_SamRematchDefeat::
 	.string "コウ『うわぁ‥‥\n"
 	.string "また　ねえちゃんに　おこられる‥‥$"
 
-Route124_Text_1C0F19:: @ 81C0F19
+Route124_Text_SamPostRematch::
 	.string "コウ『オレの　ねえちゃん\n"
 	.string "おこると　むちゃくちゃ　こわいんだ‥‥\p"
 	.string "あとで　オレと　ポケモン\n"
 	.string "もうとっくん　だよ‥‥$"
 
-Route124_Text_1C0F90:: @ 81C0F90
+Route124_Text_SamRematchNotEnoughMons::
 	.string "コウ『オレらと　たたかう　つもり？\n"
 	.string "ポケモン　2ひき　つれてきなよ！$"
 
-Route125_Text_1C0FCF:: @ 81C0FCF
+Route125_Text_CodyIntro::
 	.string "キミが　やってくる　おとが\n"
 	.string "きこえて　いたから　まってたよ！$"
 
-Route125_Text_1C1002:: @ 81C1002
+Route125_Text_CodyDefeat::
 	.string "まいりました‥‥！$"
 
-Route125_Text_1C1013:: @ 81C1013
+Route125_Text_CodyPostBattle::
 	.string "くうきちゅう　よりも\n"
 	.string "すいちゅうの　ほうが　おとの　つたわる\l"
 	.string "スピードが　はやいんだよ！$"
 
-Route125_Text_1C104B:: @ 81C104B
+Route125_Text_StanIntro:
 	.string "おらーっ！！\n"
 	.string "おれの　かわいい　ポケモンだー！！$"
 
-Route125_Text_1C1073:: @ 81C1073
+Route125_Text_StanDefeat:
 	.string "まいったぜ‥‥！$"
 
-Route125_Text_1C1083:: @ 81C1083
+Route125_Text_StanPostBattle:
 	.string "タッツーの　みりょくに　まいって\n"
 	.string "おれも　およぐように　なったんだー！$"
 
-Route125_Text_1C10C3:: @ 81C10C3
+Route125_Text_TanyaIntro:
 	.string "およぎ　つかれちゃった！\n"
 	.string "わたしと　ひとしょうぶ　どう？$"
 
-Route125_Text_1C10FB:: @ 81C10FB
+Route125_Text_TanyaDefeat:
 	.string "あんた　つよすぎ！$"
 
-Route125_Text_1C110C:: @ 81C110C
+Route125_Text_TanyaPostBattle:
 	.string "ふう　ふう‥‥\n"
 	.string "トクサネシティは　どっち　だったっけ？$"
 
-Route125_Text_1C1136:: @ 81C1136
+Route125_Text_SharonIntro:
 	.string "わたしの　そだてた　みずポケモンと\n"
 	.string "たたかって　みない？$"
 
-Route125_Text_1C1175:: @ 81C1175
+Route125_Text_SharonDefeat:
 	.string "まけた‥‥$"
 
-Route125_Text_1C117F:: @ 81C117F
+Route125_Text_SharonPostBattle:
 	.string "あなたの　つよさは　ホンモノね！\n"
 	.string "おどろいたわ！$"
 
-Route125_Text_1C11AF:: @ 81C11AF
+Route125_Text_ErnestIntro:
 	.string "オレさまは　たくましい　ふなのり！\n"
 	.string "せかいの　うみを　わたりあるく　おとこ！$"
 
-Route125_Text_1C11ED:: @ 81C11ED
+Route125_Text_ErnestDefeat:
 	.string "ぐおおおーっ！\n"
 	.string "かてねえ‥‥！$"
 
-Route125_Text_1C1208:: @ 81C1208
+Route125_Text_ErnestPostBattle:
 	.string "あさせのほらあな　は　じかんによって\n"
 	.string "しおが　みちたり　ひいたり　するんだ！\p"
 	.string "ちなみに　みちしお　から　ひきしお　まで\n"
 	.string "およそ　6じかんだぞ！　しっていたか？$"
 
-Route125_Text_1C1282:: @ 81C1282
+Route125_Text_ErnestRematchIntro:
 	.string "おっと　ここで　あったが　100ねんめ！\n"
 	.string "とにかく　ポケモンしょうぶ　だっ！$"
 
-Route125_Text_1C12C5:: @ 81C12C5
+Route125_Text_ErnestRematchDefeat:
 	.string "かてねえ\n"
 	.string "ちっとも　かてねえよ！$"
 
-Route125_Text_1C12EE:: @ 81C12EE
+Route125_Text_ErnestRematchPostBattle:
 	.string "あさせのほらあな‥‥\p"
 	.string "しおの　みちひきに　よって\n"
 	.string "いけたり　いけなかったり　する\l"
@@ -2752,580 +2752,580 @@ Route125_Text_1C12EE:: @ 81C12EE
 	.string "ちなみに　みちしお　から　ひきしお　まで\n"
 	.string "およそ　6じかんだぞ！　おぼえておけよ！$"
 
-Route125_Text_1C13A1:: @ 81C13A1
+Route125_Text_KimIntro:
 	.string "マホ『あさせのほらあなに\n"
 	.string "へんな　じいさんが　いるんだって！\l"
 	.string "あなたも　あいにいく　とちゅう？$"
 
-Route125_Text_1C13FF:: @ 81C13FF
+Route125_Text_KimDefeat:
 	.string "マホ『かてると　おもったのに$"
 
-Route125_Text_1C141C:: @ 81C141C
+Route125_Text_KimPostBattle:
 	.string "マホ『あさせのほらあなに\n"
 	.string "へんな　じいさんが　いるんでしょ？\p"
 	.string "さっ　ナホちゃん　あいに　いくよ！$"
 
-Route125_Text_1C146E:: @ 81C146E
+Route125_Text_KimNotEnoughMons:
 	.string "マホ『ダメだって！\n"
 	.string "ポケモン　2ひき　いないと　ダメだって！$"
 
-Route125_Text_1C14AB:: @ 81C14AB
+Route125_Text_IrisIntro:
 	.string "ナホ『センパイ\n"
 	.string "こんな　ところに　なにが　あるんですかぁ？$"
 
-Route125_Text_1C14E7:: @ 81C14E7
+Route125_Text_IrisDefeat:
 	.string "ナホ『とちゅう　おしいところ　あったのに$"
 
-Route125_Text_1C1508:: @ 81C1508
+Route125_Text_IrisPostBattle:
 	.string "ナホ『センパイ‥‥　ほんとに\n"
 	.string "あさせのほらあなに　はいりますぅ？\l"
 	.string "ぬれちゃいますよぉ？$"
 
-Route125_Text_1C154F:: @ 81C154F
+Route125_Text_IrisNotEnoughMons:
 	.string "ナホ『2たい1で　しょうぶ　なんて\n"
 	.string "そんな　まね　あたしたちに　できないわ$"
 
-Route126_Text_1C1590:: @ 81C1590
+Route126_Text_BarryIntro:
 	.string "すいえいは　ぜんしん　うんどう！\n"
 	.string "たいりょくが　つくぞー！$"
 
-Route126_Text_1C15C3:: @ 81C15C3
+Route126_Text_BarryDefeat:
 	.string "まけましたーっ！$"
 
-Route126_Text_1C15D8:: @ 81C15D8
+Route126_Text_BarryPostBattle:
 	.string "まいにち　およいでる　おかげで\n"
 	.string "みよ！　この　きんにくっ！！$"
 
-Route126_Text_1C1627:: @ 81C1627
+Route126_Text_DeanIntro:
 	.string "この　しろく　そびえる　いわやまが\n"
 	.string "ルネシティ　なんだぜー！$"
 
-Route126_Text_1C1660:: @ 81C1660
+Route126_Text_DeanDefeat:
 	.string "やられたか！？$"
 
-Route126_Text_1C166F:: @ 81C166F
+Route126_Text_DeanPostBattle:
 	.string "ルネシティの　いりぐちが　みつからん！\n"
 	.string "どこに　あるんだ？$"
 
-Route126_Text_1C16AB:: @ 81C16AB
+Route126_Text_NikkiIntro:
 	.string "おほほほっ\n"
 	.string "わたしは　にんぎょ！$"
 
-Route126_Text_1C16C5:: @ 81C16C5
+Route126_Text_NikkiDefeat:
 	.string "アワと　なって　きえていく‥‥\n"
 	.string "ぶくぶくぶく‥‥$"
 
-Route126_Text_1C1702:: @ 81C1702
+Route126_Text_NikkiPostBattle:
 	.string "こっぴどく　やられちゃったわ‥‥\n"
 	.string "アワくって　にげだしたい　きぶん‥‥$"
 
-Route126_Text_1C1741:: @ 81C1741
+Route126_Text_BrendaIntro:
 	.string "ねえ　ねえ\n"
 	.string "おねえさんと　しょうぶ　しない？$"
 
-Route126_Text_1C1766:: @ 81C1766
+Route126_Text_BrendaDefeat:
 	.string "いやーんっ！$"
 
-Route126_Text_1C1773:: @ 81C1773
+Route126_Text_BrendaPostBattle:
 	.string "こうして　ポケモンと\n"
 	.string "うみで　あそぶのが　だいすきなの！$"
 
-Route127_Text_1C17A8:: @ 81C17A8
+Route127_Text_CalebIntro::
 	.string "オレと　しょうぶ　したいって\n"
 	.string "かおに　かいてあるぜ！$"
 
-Route127_Text_1C17DD:: @ 81C17DD
+Route127_Text_CalebDefeat::
 	.string "あわわわわ‥‥$"
 
-Route127_Text_1C17EC:: @ 81C17EC
+Route127_Text_CalebPostBattle::
 	.string "いい　しょうぶを　した　あとは\n"
 	.string "すがすがしい　きもちに　なるなー$"
 
-Route127_Text_1C1828:: @ 81C1828
+Route127_Text_ConnorIntro::
 	.string "あいつには　まけたくない　って\n"
 	.string "ライバル　きみには　いるの？$"
 
-Route127_Text_1C1860:: @ 81C1860
+Route127_Text_ConnorDefeat::
 	.string "あぁ　すっごく　くやしい！$"
 
-Route127_Text_1C1877:: @ 81C1877
+Route127_Text_ConnorPostBattle::
 	.string "ライバルが　いると\n"
 	.string "つよくなりたい　って　きもちが\l"
 	.string "どんどん　あふれて　くるよね$"
 
-Route127_Text_1C18CC:: @ 81C18CC
+Route127_Text_JonahIntro:
 	.string "つりを　することで　てにいれた\n"
 	.string "おだやかな　こころ‥‥\l"
 	.string "それを　みせて　あげましょう‥‥$"
 
-Route127_Text_1C1930:: @ 81C1930
+Route127_Text_JonahDefeat:
 	.string "‥‥　まけても\n"
 	.string "こころは　おだやかです$"
 
-Route127_Text_1C195D:: @ 81C195D
+Route127_Text_JonahPostBattle:
 	.string "つれなくても　かまいません\n"
 	.string "ずっと　いとを　たらしているのです‥‥$"
 
-Route127_Text_1C19A3:: @ 81C19A3
+Route127_Text_HenryIntro:
 	.string "おっと！？　なみのり　している\n"
 	.string "ポケモンを　つりあげて　しまったか？$"
 
-Route127_Text_1C19D6:: @ 81C19D6
+Route127_Text_HenryDefeat:
 	.string "かなわん！$"
 
-Route127_Text_1C19E7:: @ 81C19E7
+Route127_Text_HenryPostBattle:
 	.string "きみの　ポケモン　つよそうだから\n"
 	.string "つりあげたら　かなりの　てごたえ　だろうな！$"
 
-Route127_Text_1C1A2E:: @ 81C1A2E
+Route127_Text_RogerIntro:
 	.string "よーし！\n"
 	.string "ポケモンずきと　つりずきの　たいけつだ！$"
 
-Route127_Text_1C1A73:: @ 81C1A73
+Route127_Text_RogerDefeat:
 	.string "わあ！　いとが　からまった！\n"
 	.string "まさに　あとの　まつり$"
 
-Route127_Text_1C1AA0:: @ 81C1AA0
+Route127_Text_RogerPostBattle:
 	.string "つりでは　いとが　からまることを\n"
 	.string "マツリ　と　いうんだよ$"
 
-Route127_Text_1C1AE2:: @ 81C1AE2
+Route127_Text_KojiIntro:
 	.string "ムロの　ポケモンジムで　まなんだこと\n"
 	.string "いま　ここで　ためす！！$"
 
-Route127_Text_1C1B2A:: @ 81C1B2A
+Route127_Text_KojiDefeat:
 	.string "あらなみに　もまれた！$"
 
-Route127_Text_1C1B39:: @ 81C1B39
+Route127_Text_KojiPostBattle:
 	.string "ムロの　ジムリーダー　トウキは\n"
 	.string "むかし　カントーで　シバという　おとこと\l"
 	.string "いっしょに　とっくん　したらしいな$"
 
-Route127_Text_1C1B92:: @ 81C1B92
+Route127_Text_ByronIntro::
 	.string "とりポケモンは　すごく　めが　いい！\n"
 	.string "おおぞら　たかくから　えものを　みつけるぜ！$"
 
-Route127_Text_1C1BD9:: @ 81C1BD9
+Route127_Text_ByronDefeat::
 	.string "ふぅ‥‥　まいったぜ$"
 
-Route127_Text_1C1BEC:: @ 81C1BEC
+Route127_Text_ByronPostBattle::
 	.string "この　ちかくには　いっぱい\n"
 	.string "もぐれそうな　ところが　あるな！\p"
 	.string "そらから　みてると\n"
 	.string "うみの　いろが　ちがうから　よくわかる！$"
 
-Route128_Text_1C1C67:: @ 81C1C67
+Route128_Text_IsaiahIntro:
 	.string "サイユウシティは　まだ　とおい‥‥$"
 
-Route128_Text_1C1C95:: @ 81C1C95
+Route128_Text_IsaiahDefeat:
 	.string "ボクの　はつしょうりも　とおい‥‥$"
 
-Route128_Text_1C1CC3:: @ 81C1CC3
+Route128_Text_IsaiahPostBattle:
 	.string "まけつづけている　じんせい　ですが\n"
 	.string "けっして　あきらめませんよ‥‥！$"
 
-Route128_Text_1C1D02:: @ 81C1D02
+Route128_Text_IsaiahRematchIntro:
 	.string "まだまだ　げんき　ですからね\n"
 	.string "サイユウシティ　めざして　およぎますよ！$"
 
-Route128_Text_1C1D45:: @ 81C1D45
+Route128_Text_IsaiahRematchDefeat:
 	.string "また　はつしょうり　ならず‥‥$"
 
-Route128_Text_1C1D6B:: @ 81C1D6B
+Route128_Text_IsaiahPostRematch:
 	.string "あきらめなきゃ　いつかは　かてる\n"
 	.string "サイユウシティにも　たどりつく‥‥！$"
 
-Route128_Text_1C1DB0:: @ 81C1DB0
+Route128_Text_KatelynIntro:
 	.string "トライアスロンは\n"
 	.string "すいえい　じてんしゃ　マラソン\p"
 	.string "3つの　しゅもくを　つづけて　こなす\n"
 	.string "かこくな　レースなの！$"
 
-Route128_Text_1C1E25:: @ 81C1E25
+Route128_Text_KatelynDefeat:
 	.string "ポケモンしょうぶも　かこく　よね‥‥$"
 
-Route128_Text_1C1E4A:: @ 81C1E4A
+Route128_Text_KatelynPostBattle:
 	.string "つぎは　じてんしゃ　だけど‥‥\n"
 	.string "くじけそうだわ‥‥$"
 
-Route128_Text_1C1E90:: @ 81C1E90
+Route128_Text_KatelynRematchIntro:
 	.string "トライアスロンも　ながいけど\n"
 	.string "ポケモン　チャンピオンを　めざすのも\l"
 	.string "ながい　みちのり　なのね！$"
 
-Route128_Text_1C1EFA:: @ 81C1EFA
+Route128_Text_KatelynRematchDefeat:
 	.string "ほんとっ\n"
 	.string "ポケモンしょうぶ　って　きびしい‥‥$"
 
-Route128_Text_1C1F2E:: @ 81C1F2E
+Route128_Text_KatelynPostRematch:
 	.string "そろそろ　チャンピオンロードに\n"
 	.string "ちょうせん　してみるのも　あり　かな？$"
 
-Route128_Text_1C1F6D:: @ 81C1F6D
+Route128_Text_AlexaIntro:
 	.string "ポケモンリーグに　ちょうせん　するため\n"
 	.string "いままで　がんばって　きた‥‥\p"
 	.string "ここで　まけるわけには　いかないわ！$"
 
-Route128_Text_1C1FCC:: @ 81C1FCC
+Route128_Text_AlexaDefeat:
 	.string "ああっ！\n"
 	.string "なんてこと$"
 
-Route128_Text_1C1FE8:: @ 81C1FE8
+Route128_Text_AlexaPostBattle:
 	.string "ここまで　きたんですもの\n"
 	.string "いちど　まけたからって　あきらめない$"
 
-Route128_Text_1C202C:: @ 81C202C
+Route128_Text_RubenIntro:
 	.string "わたしの　ように　つよい\n"
 	.string "ポケモントレーナーは　ほかに　いない！$"
 
-Route128_Text_1C2051:: @ 81C2051
+Route128_Text_RubenDefeat:
 	.string "なんて　ことだ‥‥！$"
 
-Route128_Text_1C2060:: @ 81C2060
+Route128_Text_RubenPostBattle:
 	.string "きみの　ように　つよい\n"
 	.string "ポケモントレーナーは　ほかに　いないだろう！$"
 
-Route128_Text_1C2090:: @ 81C2090
+Route128_Text_WayneIntro:
 	.string "サイユウに　いってみたいから\n"
 	.string "たきのぼりを　おぼえた\l"
 	.string "ポケモンを　つりあげたんだよ！$"
 
-Route128_Text_1C20FC:: @ 81C20FC
+Route128_Text_WayneDefeat:
 	.string "その　いきおい\n"
 	.string "まさに　たきのぼり！$"
 
-Route128_Text_1C210D:: @ 81C210D
+Route128_Text_WaynePostBattle:
 	.string "しまった！\p"
 	.string "たきのぼりを　おぼえた　ポケモン　つっても\n"
 	.string "ルネの　ジムバッジ　もってない！$"
 
-Route129_Text_1C2161:: @ 81C2161
+Route129_Text_ChaseIntro:
 	.string "オレは　しょしんしゃ　トライアスリート\n"
 	.string "はじめての　レースで　きんちょう！$"
 
-Route129_Text_1C2198:: @ 81C2198
+Route129_Text_ChaseDefeat:
 	.string "うおー！\n"
 	.string "まけてしまったーっ！$"
 
-Route129_Text_1C21B4:: @ 81C21B4
+Route129_Text_ChasePostBattle:
 	.string "きんちょう　していたら\n"
 	.string "じつりょくが　だせないよな！$"
 
-Route129_Text_1C21ED:: @ 81C21ED
+Route129_Text_AllisonIntro:
 	.string "トライアスロンの　とちゅう　だけど‥‥\n"
 	.string "ポケモンしょうぶを　しようよ！$"
 
-Route129_Text_1C222F:: @ 81C222F
+Route129_Text_AllisonDefeat:
 	.string "かてると　おもったのにーっ！$"
 
-Route129_Text_1C2243:: @ 81C2243
+Route129_Text_AllisonPostBattle:
 	.string "だいしぜんを　あいてに\n"
 	.string "じぶんの　ちからを　ためす　ことも\l"
 	.string "トライアスロンの　だいごみ！$"
 
-Route129_Text_1C22C8:: @ 81C22C8
+Route129_Text_ReedIntro:
 	.string "ホラホラ！\n"
 	.string "とっとと　しょうぶ　しようぜ！$"
 
-Route129_Text_1C22EC:: @ 81C22EC
+Route129_Text_ReedDefeat:
 	.string "まけた　まけたよ\n"
 	.string "とっとと　おわろうぜ！$"
 
-Route129_Text_1C230F:: @ 81C230F
+Route129_Text_ReedPostBattle:
 	.string "まけたら　なにも　ないさ\n"
 	.string "とっとと　かえると　するか！$"
 
-Route129_Text_1C2349:: @ 81C2349
+Route129_Text_TishaIntro:
 	.string "のーんびり　のーんびり　やりましょうか？$"
 
-Route129_Text_1C2378:: @ 81C2378
+Route129_Text_TishaDefeat:
 	.string "あらら\n"
 	.string "もっと　のんびり　したかったなあ$"
 
-Route129_Text_1C23A3:: @ 81C23A3
+Route129_Text_TishaPostBattle:
 	.string "あせって　ミスを　するのって　イヤでしょ？\n"
 	.string "のんびり　やることに　してるのよ$"
 
-Route130_Text_1C2401:: @ 81C2401
+Route130_Text_RodneyIntro:
 	.string "うみの　ドまんなかで\n"
 	.string "トレーナーに　であうとは　めずらしいな\l"
 	.string "イッパツ　しょうぶ　するか！？$"
 
-Route130_Text_1C245D:: @ 81C245D
+Route130_Text_RodneyDefeat:
 	.string "なんて　つよい　こどもだ‥‥$"
 
-Route130_Text_1C2479:: @ 81C2479
+Route130_Text_RodneyPostBattle:
 	.string "きびしい　たたかいを　くぐりぬけてきた\n"
 	.string "いい　めを　しているぜ！$"
 
-Route130_Text_1C24DC:: @ 81C24DC
+Route130_Text_KatieIntro:
 	.string "あおい　うみ\n"
 	.string "ブルーな　こころ\l"
 	.string "いやされる‥‥$"
 
-Route130_Text_1C2525:: @ 81C2525
+Route130_Text_KatieDefeat:
 	.string "うみ　ひろく\n"
 	.string "ポケモン　せかい\l"
 	.string "また　ひろし‥‥$"
 
-Route130_Text_1C256E:: @ 81C256E
+Route130_Text_KatiePostBattle:
 	.string "こどもたち\n"
 	.string "ポケモン　チャンプ\l"
 	.string "めざしてる‥‥$"
 
-Route131_Text_1C25B3:: @ 81C25B3
+Route131_Text_RichardIntro:
 	.string "うみには　ポケモンが　たくさん　いるからね\n"
 	.string "およいで　わたるのも　くろう　するよ！$"
 
-Route131_Text_1C25F8:: @ 81C25F8
+Route131_Text_RichardDefeat:
 	.string "トレーナーの　そだてた　ポケモンは\n"
 	.string "ホントに　つよいなぁ‥‥$"
 
-Route131_Text_1C262A:: @ 81C262A
+Route131_Text_RichardPostBattle:
 	.string "ひいひい‥‥　つかれた‥‥\n"
 	.string "いきは　よいよい　かえりは　こわい‥‥\l"
 	.string "かえりの　たいりょく　のこってるかなあ‥‥$"
 
-Route131_Text_1C26B9:: @ 81C26B9
+Route131_Text_HermanIntro:
 	.string "うみ　うみ　うみ‥‥\n"
 	.string "みわたす　かぎり　うみ‥‥\l"
 	.string "うみは　もう　あきたぞーっ！$"
 
-Route131_Text_1C271F:: @ 81C271F
+Route131_Text_HermanDefeat:
 	.string "ひょえええええっ！$"
 
-Route131_Text_1C2726:: @ 81C2726
+Route131_Text_HermanPostBattle:
 	.string "うみに　あきても\n"
 	.string "およぎ　つづけるしか　ないのか\p"
 	.string "そんな　オレは\n"
 	.string "ねっからの　スイマー‥‥$"
 
-Route131_Text_1C2774:: @ 81C2774
+Route131_Text_SusieIntro:
 	.string "ちょっと　あんた\n"
 	.string "わたしと　しょうぶ　しましょ！$"
 
-Route131_Text_1C27A4:: @ 81C27A4
+Route131_Text_SusieDefeat:
 	.string "みかけに　よらず\n"
 	.string "つよいわねーっ！$"
 
-Route131_Text_1C27CF:: @ 81C27CF
+Route131_Text_SusiePostBattle:
 	.string "あっちで　うみは　あきた　とか　いってる\n"
 	.string "おとこが　いるでしょ？\p"
 	.string "アレ　くちだけ　なのよ\n"
 	.string "ホントは　うみが　すきで　しょうがないの！$"
 
-Route131_Text_1C284A:: @ 81C284A
+Route131_Text_KaraIntro:
 	.string "なんで　オトコって\n"
 	.string "ビキニが　すき　なのかしらね！\p"
 	.string "みんな　わたしの　こと\n"
 	.string "ジロジロ　みるのよ！$"
 
-Route131_Text_1C2883:: @ 81C2883
+Route131_Text_KaraDefeat:
 	.string "じつりょくが　ちがい　すぎるわ‥‥！$"
 
-Route131_Text_1C2898:: @ 81C2898
+Route131_Text_KaraPostBattle:
 	.string "みんな　ビキニを　みてるんじゃなくて\n"
 	.string "わたしの　びぼうが　げんいん　かしら‥‥？$"
 
-Route131_Text_1C28E2:: @ 81C28E2
+Route131_Text_ReliIntro:
 	.string "アミ『きょうだい　ちからを　あわせて\n"
 	.string "がんばっちゃおうかな！？$"
 
-Route131_Text_1C2918:: @ 81C2918
+Route131_Text_ReliDefeat:
 	.string "アミ『きょうだいで　ちからを　あわせても\n"
 	.string "かてなかったわ$"
 
-Route131_Text_1C2950:: @ 81C2950
+Route131_Text_ReliPostBattle:
 	.string "アミ『キナギの　にんげんは\n"
 	.string "うまれた　ときから\l"
 	.string "うみと　ポケモンと　いっしょ　なんだ$"
 
-Route131_Text_1C29B2:: @ 81C29B2
+Route131_Text_ReliNotEnoughMons:
 	.string "アミ『ポケモン　2ひき　いないの？\n"
 	.string "ポケモンしょうぶ　たのしめないわね$"
 
-Route131_Text_1C29F3:: @ 81C29F3
+Route131_Text_IanIntro:
 	.string "カツ『きょうだい　ちからを　あわせて\n"
 	.string "がんばりまーす！！$"
 
-Route131_Text_1C2A20:: @ 81C2A20
+Route131_Text_IanDefeat:
 	.string "カツ『あねきと　がんばったのに\n"
 	.string "かてなかったよ‥‥$"
 
-Route131_Text_1C2A5D:: @ 81C2A5D
+Route131_Text_IanPostBattle:
 	.string "カツ『キナギって　うみの　うえに\n"
 	.string "うかんでる　まち　だろ？\p"
 	.string "だから　うみが　つづくかぎり\n"
 	.string "そこは　キナギ　なんだよ！$"
 
-Route131_Text_1C2ACA:: @ 81C2ACA
+Route131_Text_IanNotEnoughMons:
 	.string "カツ『ポケモン　2ひき　いたら\n"
 	.string "ポケモンしょうぶ　してやるよ！$"
 
-Route132_Text_1C2AFB:: @ 81C2AFB
+Route132_Text_GilbertIntro:
 	.string "ちいさい　ころは　よく　カゼを　ひいたけど\n"
 	.string "すいえいを　はじめて　こんなに　じょうぶ！$"
 
-Route132_Text_1C2B5B:: @ 81C2B5B
+Route132_Text_GilbertDefeat:
 	.string "もっと　つよくなりたい‥‥！$"
 
-Route132_Text_1C2B71:: @ 81C2B71
+Route132_Text_GilbertPostBattle:
 	.string "ポケモン　トレーナーも\n"
 	.string "のやまを　あるき　まわるから\l"
 	.string "とっても　けんこうてき　だよねー！$"
 
-Route132_Text_1C2BB5:: @ 81C2BB5
+Route132_Text_DanaIntro:
 	.string "ながれの　つよい　ところでは\n"
 	.string "およがないように　しているのよ$"
 
-Route132_Text_1C2BEA:: @ 81C2BEA
+Route132_Text_DanaDefeat:
 	.string "いやああああんっ！$"
 
-Route132_Text_1C2BFA:: @ 81C2BFA
+Route132_Text_DanaPostBattle:
 	.string "ながされると　じぶんが　どこに　いるのか\n"
 	.string "わからなく　なっちゃうの‥‥$"
 
-Route132_Text_1C2C32:: @ 81C2C32
+Route132_Text_RonaldIntro:
 	.string "かつか　まけるか\n"
 	.string "やれば　わかることだろ！$"
 
-Route132_Text_1C2C60:: @ 81C2C60
+Route132_Text_RonaldDefeat:
 	.string "わーん\n"
 	.string "まけて　しまった$"
 
-Route132_Text_1C2C78:: @ 81C2C78
+Route132_Text_RonaldPostBattle:
 	.string "かてると　わかる　しょうぶは　しない！\n"
 	.string "かつか　まけるか\l"
 	.string "その　ギリギリの　かんじが　いいんだ！$"
 
-Route132_Text_1C2CD9:: @ 81C2CD9
+Route132_Text_KiyoIntro:
 	.string "24じかん　ポケモンのこと　かんがえてる\n"
 	.string "そんな　おれに　かてると　おもうか！？$"
 
-Route132_Text_1C2D1F:: @ 81C2D1F
+Route132_Text_KiyoDefeat:
 	.string "まけた\n"
 	.string "おまえさんには　まけたわ$"
 
-Route132_Text_1C2D3E:: @ 81C2D3E
+Route132_Text_KiyoPostBattle:
 	.string "くう‥‥\n"
 	.string "おまえも　ポケモンばか　だな！\p"
 	.string "24じかん　ポケモンのこと　ばかり\n"
 	.string "かんがえて　いるんだろ！$"
 
-Route133_Text_1C2DA5:: @ 81C2DA5
+Route133_Text_FranklinIntro:
 	.string "キミも　しおに　ながされて　きたの？\n"
 	.string "これも　なにかの　えんだね\l"
 	.string "しょうぶ　しようよ！$"
 
-Route133_Text_1C2DF4:: @ 81C2DF4
+Route133_Text_FranklinDefeat:
 	.string "つよい！\n"
 	.string "つよすぎっ！$"
 
-Route133_Text_1C2E09:: @ 81C2E09
+Route133_Text_FranklinPostBattle:
 	.string "キミみたいな　つよい　トレーナーが\n"
 	.string "ながされて　くるなんて‥‥\l"
 	.string "オレも　ツキが　ないなぁ‥‥$"
 
-Route133_Text_1C2E61:: @ 81C2E61
+Route133_Text_DebraIntro:
 	.string "わたしは　かなしい　おんな‥‥\n"
 	.string "ながれ　ながれて　ここまで　きたの‥‥$"
 
-Route133_Text_1C2EBD:: @ 81C2EBD
+Route133_Text_DebraDefeat:
 	.string "まけたぁ‥‥$"
 
-Route133_Text_1C2ECD:: @ 81C2ECD
+Route133_Text_DebraPostBattle:
 	.string "ながされる　だけの　じんせい　なんて‥‥\n"
 	.string "もう　イヤっ！$"
 
-Route133_Text_1C2EF7:: @ 81C2EF7
+Route133_Text_LindaIntro:
 	.string "いらっしゃーい！\n"
 	.string "おまち　してましたわ！$"
 
-Route133_Text_1C2F19:: @ 81C2F19
+Route133_Text_LindaDefeat:
 	.string "いやーん！$"
 
-Route133_Text_1C2F25:: @ 81C2F25
+Route133_Text_LindaPostBattle:
 	.string "つよい　こどもの　トレーナーなんて‥‥\n"
 	.string "おねえさん　こまっちゃうぅ！$"
 
-Route133_Text_1C2F53:: @ 81C2F53
+Route133_Text_WarrenIntro:
 	.string "かちたいから　って\n"
 	.string "ひとと　おなじように　そだては　しないぜ！$"
 
-Route133_Text_1C2FA3:: @ 81C2FA3
+Route133_Text_WarrenDefeat:
 	.string "くそー！\n"
 	.string "おれの　やりかたは　まだまだ　あまい！$"
 
-Route133_Text_1C2FC7:: @ 81C2FC7
+Route133_Text_WarrenPostBattle:
 	.string "ひとと　おなじこと　するより\n"
 	.string "じぶんの　したいこと　したほうが\l"
 	.string "たのしいに　きまってるだろ！$"
 
-Route133_Text_1C302D:: @ 81C302D
+Route133_Text_BeckIntro:
 	.string "とりポケモンと　いっしょに\n"
 	.string "こんな　ところまで　きました$"
 
-Route133_Text_1C305F:: @ 81C305F
+Route133_Text_BeckDefeat:
 	.string "きみ‥‥\n"
 	.string "なんて　かっこいいんだ！$"
 
-Route133_Text_1C307E:: @ 81C307E
+Route133_Text_BeckPostBattle:
 	.string "そろそろ　ヒワマキに　かえりたいけど\n"
 	.string "なんとなく　ここ　すきに　なっちゃったぞ！？$"
 
-Route134_Text_1C30C6:: @ 81C30C6
+Route134_Text_JackIntro:
 	.string "およぎの　とくいな　ポケモンだって\n"
 	.string "ながされる　しおの　ながれだ！$"
 
-Route134_Text_1C3110:: @ 81C3110
+Route134_Text_JackDefeat:
 	.string "ひえーっ！$"
 
-Route134_Text_1C311A:: @ 81C311A
+Route134_Text_JackPostBattle:
 	.string "ポケモンたちは　この　ながれを\n"
 	.string "たのしんでる　みたいだよ！$"
 
-Route134_Text_1C315E:: @ 81C315E
+Route134_Text_LaurelIntro:
 	.string "わたしの　ラブカスたちと\n"
 	.string "たのしく　しょうぶ　しましょうよ！$"
 
-Route134_Text_1C3198:: @ 81C3198
+Route134_Text_LaurelDefeat:
 	.string "あらららららっ！$"
 
-Route134_Text_1C31A0:: @ 81C31A0
+Route134_Text_LaurelPostBattle:
 	.string "どこかの　マニアが\n"
 	.string "ラブカスの　ウロコを　あつめてるのよねー$"
 
-Route134_Text_1C31D7:: @ 81C31D7
+Route134_Text_AlexIntro:
 	.string "よーしっ！　きゅうけい　おわり！\n"
 	.string "ポケモンしょうぶ　しようぜ！$"
 
-Route134_Text_1C3213:: @ 81C3213
+Route134_Text_AlexDefeat:
 	.string "また　バテた‥‥$"
 
-Route134_Text_1C3229:: @ 81C3229
+Route134_Text_AlexPostBattle:
 	.string "オレの　とりポケモンたち‥‥\n"
 	.string "ながいあいだ　とぶと　すぐに　バテるんだ$"
 
-Route134_Text_1C3262:: @ 81C3262
+Route134_Text_HitoshiIntro:
 	.string "ポケモントレーナーなら\n"
 	.string "だまって　ポケモンしょうぶ！$"
 
-Route134_Text_1C329E:: @ 81C329E
+Route134_Text_HitoshiDefeat:
 	.string "‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥$"
 
-Route134_Text_1C32D6:: @ 81C32D6
+Route134_Text_HitoshiPostBattle:
 	.string "じぶんから　しょうぶを　いどんでおいて\n"
 	.string "まけるとは‥‥　はずかしすぎる‥‥$"
 
-Route134_Text_1C3319:: @ 81C3319
+Route134_Text_AaronIntro:
 	.string "このあたりの　はげしい　しおの　ながれ！\n"
 	.string "それもまた　おれたちを　きたえてくれる！$"
 
-Route134_Text_1C335C:: @ 81C335C
+Route134_Text_AaronDefeat:
 	.string "すなおに　まけを　みとめよう$"
 
-Route134_Text_1C336E:: @ 81C336E
+Route134_Text_AaronPostBattle:
 	.string "りゅうせいのたきで\n"
 	.string "しゅぎょう　しなおすと　しよう！\p"
 	.string "よければ　きみも　いってみたまえ\n"

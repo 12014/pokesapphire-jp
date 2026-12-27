@@ -3,21 +3,21 @@ FallarborTown_Text_ShadyFellowAtLab::
 	.string "ソライシはかせの　けんきゅうじょに\n"
 	.string "あやしい　おとこが　ではいり　しておったぞ！$"
 
-FallarborTown_Text_RegionKnownForMeteors::
+FallarborTown_Text_RegionKnownForMeteors:
 	.string "ここいら　いったいは\n"
 	.string "むかしから　いんせきが　おおくてな\p"
 	.string "りゅうせいのたきも　いんせきが　おちて\n"
 	.string "できたとか　そう　いわれておる$"
 
-FallarborTown_Text_MyPreciousAzurill::
+FallarborTown_Text_MyPreciousAzurill:
 	.string "ほら！　みてちょうだい！\n"
 	.string "わたしの　たいせつな　ルリリ！\p"
 	.string "ツヤツヤの　ナデナデの　フカフカよ！$"
 
-FallarborTown_Text_Azurill::
+FallarborTown_Text_Azurill:
 	.string "ルリリ『るーりーるー$"
 
-FallarborTown_Text_HaveYouChallengedFlannery::
+FallarborTown_Text_HaveYouChallengedFlannery:
 	.string "フエンタウンの　ジムリーダー\n"
 	.string "アスナとは　たたかったかね？\p"
 	.string "あのこの　おじいさんは　すごかったよ\n"
@@ -30,11 +30,11 @@ FallarborTown_Text_ContestHallSign::
 	.string "ポケモンコンテスト　スーパーランク　うけつけ\n"
 	.string "はじけろ！　ポケモン　トレーナー！$"
 
-FallarborTown_Text_TownSign::
+FallarborTown_Text_TownSign:
 	.string "ここは　ハジツゲ　タウン\n"
 	.string "ちいさな　はたけが　ある　のうそん$"
 
-FallarborTown_Text_MoveTutorSign::
+FallarborTown_Text_MoveTutorSign:
 	.string "「わざおしえマニアの　いえ」\n"
 	.string "ポケモンの　わざ　おしえます！$"
 

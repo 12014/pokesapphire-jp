@@ -1,35 +1,55 @@
 #include "constants/global.h"
+#include "constants/battle.h"
+#include "constants/battle_setup.h"
+#include "constants/battle_tower.h"
+#include "constants/berry.h"
+#include "constants/cable_club.h"
+#include "constants/coins.h"
+#include "constants/comparison_operators.h"
+#include "constants/contest.h"
+#include "constants/daycare.h"
 #include "constants/decorations.h"
+#include "constants/easy_chat.h"
+#include "constants/event_objects.h"
+#include "constants/event_object_movement.h"
 #include "constants/field_effects.h"
+#include "constants/field_poison.h"
+#include "constants/field_specials.h"
+#include "constants/field_tasks.h"
+#include "constants/field_weather.h"
 #include "constants/flags.h"
 #include "constants/game_stat.h"
+#include "constants/item.h"
 #include "constants/items.h"
-#include "constants/event_objects.h"
-#include "constants/maps.h"
-#include "constants/moves.h"
-#include "constants/opponents.h"
-#include "constants/songs.h"
-#include "constants/species.h"
-#include "constants/weather.h"
 #include "constants/heal_locations.h"
-#include "constants/vars.h"
-#include "constants/metatile_labels.h"
-#include "constants/battle_setup.h"
+#include "constants/layouts.h"
 #include "constants/map_scripts.h"
+#include "constants/maps.h"
+#include "constants/metatile_labels.h"
+#include "constants/moves.h"
+#include "constants/party_menu.h"
 #include "constants/pokemon.h"
-#include "constants/berry.h"
+#include "constants/pokemon_size_record.h"
+#include "constants/roulette.h"
 #include "constants/script_menu.h"
-#include "constants/field_weather.h"
+#include "constants/secret_bases.h"
+#include "constants/songs.h"
+#include "constants/sound.h"
+#include "constants/species.h"
+#include "constants/trade.h"
+#include "constants/trainers.h"
+#include "constants/tv.h"
+#include "constants/vars.h"
+#include "constants/weather.h"
 	.include "asm/macros.inc"
 	.include "asm/macros/event.inc"
 	.include "constants/constants.inc"
 
-	.section .rodata, "a", %progbits
+	.section script_data, "aw", %progbits
 
-@ 814AE30
+	.set ALLOCATE_SCRIPT_CMD_TABLE, 1
 	.include "data/script_cmd_table.inc"
 
-	.align 2
 gSpecialVars::
 	.4byte gSpecialVar_0x8000
 	.4byte gSpecialVar_0x8001
@@ -50,9 +70,10 @@ gSpecialVars::
 	.4byte gSpecialVar_ContestRank
 	.4byte gSpecialVar_ContestCategory
 
+	.purgem def_special
+	.set ALLOCATE_SPECIAL_TABLE, 1
 	.include "data/specials.inc"
 
-	.align 2
 gStdScripts::
 	.4byte Std_ObtainItem              @ STD_OBTAIN_ITEM
 	.4byte Std_FindItem                @ STD_FIND_ITEM
@@ -105,13 +126,10 @@ gStdScripts_End::
 	.include "data/maps/Route104/scripts.inc"
 	.include "data/maps/Route104/text.inc"
 	.include "data/maps/Route105/scripts.inc"
-	.include "data/maps/Route105/text.inc"
 	.include "data/maps/Route106/scripts.inc"
 	.include "data/maps/Route106/text.inc"
 	.include "data/maps/Route107/scripts.inc"
-	.include "data/maps/Route107/text.inc"
 	.include "data/maps/Route108/scripts.inc"
-	.include "data/maps/Route108/text.inc"
 	.include "data/maps/Route109/scripts.inc"
 	.include "data/maps/Route109/text.inc"
 	.include "data/maps/Route110/scripts.inc"
@@ -154,20 +172,22 @@ gStdScripts_End::
 	.include "data/maps/Route132/scripts.inc"
 	.include "data/maps/Route133/scripts.inc"
 	.include "data/maps/Route134/scripts.inc"
-	.include "data/maps/Underwater1/scripts.inc"
-	.include "data/maps/Underwater2/scripts.inc"
-	.include "data/maps/Underwater3/scripts.inc"
-	.include "data/maps/Underwater4/scripts.inc"
+	.include "data/maps/Underwater_Route124/scripts.inc"
+	.include "data/maps/Underwater_Route126/scripts.inc"
+	.include "data/maps/Underwater_Route127/scripts.inc"
+	.include "data/maps/Underwater_Route128/scripts.inc"
 	.include "data/maps/LittlerootTown_BrendansHouse_1F/scripts.inc"
 	.include "data/maps/LittlerootTown_BrendansHouse_1F/text.inc"
 	.include "data/maps/LittlerootTown_BrendansHouse_2F/scripts.inc"
+	PlayersHouse_1F_GauGauText
 	.include "data/maps/LittlerootTown_BrendansHouse_2F/text.inc"
 	.include "data/maps/LittlerootTown_MaysHouse_1F/scripts.inc"
 	.include "data/maps/LittlerootTown_MaysHouse_1F/text.inc"
 	.include "data/maps/LittlerootTown_MaysHouse_2F/scripts.inc"
 	.include "data/maps/LittlerootTown_MaysHouse_2F/text.inc"
-	.include "data/maps/LittlerootTown_ProfessorBirchsLab/scripts.inc"
 	.include "data/maps/LittlerootTown_ProfessorBirchsLab/text.inc"
+	.include "data/maps/LittlerootTown_ProfessorBirchsLab/scripts.inc"
+	LittlerootTown_ProfessorBirchsLab_Text
 	.include "data/maps/OldaleTown_House1/scripts.inc"
 	.include "data/maps/OldaleTown_House1/text.inc"
 	.include "data/maps/OldaleTown_House2/scripts.inc"
@@ -209,10 +229,10 @@ gStdScripts_End::
 	.include "data/maps/FallarborTown_PokemonCenter_1F/scripts.inc"
 	.include "data/maps/FallarborTown_PokemonCenter_1F/text.inc"
 	.include "data/maps/FallarborTown_PokemonCenter_2F/scripts.inc"
-	.include "data/maps/FallarborTown_House1/scripts.inc"
-	.include "data/maps/FallarborTown_House1/text.inc"
-	.include "data/maps/FallarborTown_House2/scripts.inc"
-	.include "data/maps/FallarborTown_House2/text.inc"
+	.include "data/maps/FallarborTown_CozmosHouse/scripts.inc"
+	.include "data/maps/FallarborTown_CozmosHouse/text.inc"
+	.include "data/maps/FallarborTown_MoveRelearnersHouse/scripts.inc"
+	.include "data/maps/FallarborTown_MoveRelearnersHouse/text.inc"
 	.include "data/maps/VerdanturfTown_ContestLobby/scripts.inc"
 	.include "data/maps/VerdanturfTown_ContestLobby/text.inc"
 	.include "data/maps/VerdanturfTown_ContestHall/scripts.inc"
@@ -262,8 +282,8 @@ gStdScripts_End::
 	.include "data/maps/SlateportCity_ContestLobby/text.inc"
 	.include "data/maps/SlateportCity_ContestHall/scripts.inc"
 	.include "data/maps/SlateportCity_ContestHall/text.inc"
-	.include "data/maps/SlateportCity_House1/scripts.inc"
-	.include "data/maps/SlateportCity_House1/text.inc"
+	.include "data/maps/SlateportCity_NameRatersHouse/scripts.inc"
+	.include "data/maps/SlateportCity_NameRatersHouse/text.inc"
 	.include "data/maps/SlateportCity_PokemonFanClub/scripts.inc"
 	.include "data/maps/SlateportCity_PokemonFanClub/text.inc"
 	.include "data/maps/SlateportCity_OceanicMuseum_1F/scripts.inc"
@@ -272,8 +292,8 @@ gStdScripts_End::
 	.include "data/maps/SlateportCity_OceanicMuseum_2F/text.inc"
 	.include "data/maps/SlateportCity_Harbor/scripts.inc"
 	.include "data/maps/SlateportCity_Harbor/text.inc"
-	.include "data/maps/SlateportCity_House2/scripts.inc"
-	.include "data/maps/SlateportCity_House2/text.inc"
+	.include "data/maps/SlateportCity_House/scripts.inc"
+	.include "data/maps/SlateportCity_House/text.inc"
 	.include "data/maps/SlateportCity_PokemonCenter_1F/scripts.inc"
 	.include "data/maps/SlateportCity_PokemonCenter_1F/text.inc"
 	.include "data/maps/SlateportCity_PokemonCenter_2F/scripts.inc"
@@ -363,7 +383,7 @@ gStdScripts_End::
 	.include "data/maps/LilycoveCity_PokemonCenter_1F/text.inc"
 	.include "data/maps/LilycoveCity_PokemonCenter_2F/scripts.inc"
 	.include "data/maps/LilycoveCity_UnusedMart/scripts.inc"
-	.include "data/maps/LilycoveCity_UnusedMart/text.inc"
+	LilycoveCity_UnusedMart_Text
 	.include "data/maps/LilycoveCity_PokemonTrainerFanClub/scripts.inc"
 	.include "data/maps/LilycoveCity_PokemonTrainerFanClub/text.inc"
 	.include "data/maps/LilycoveCity_Harbor/scripts.inc"
@@ -414,9 +434,9 @@ gStdScripts_End::
 	.include "data/maps/MossdeepCity_SpaceCenter_1F/text.inc"
 	.include "data/maps/MossdeepCity_SpaceCenter_2F/scripts.inc"
 	.include "data/maps/MossdeepCity_SpaceCenter_2F/text.inc"
-	.include "data/maps/MossdeepCity_GameCorner_1F/scripts.inc"
-	.include "data/maps/MossdeepCity_GameCorner_1F/text.inc"
-	.include "data/maps/MossdeepCity_GameCorner_B1F/scripts.inc"
+	.include "data/maps/MossdeepCity_MysteryEventsHouse_1F/scripts.inc"
+	.include "data/maps/MossdeepCity_MysteryEventsHouse_1F/text.inc"
+	.include "data/maps/MossdeepCity_MysteryEventsHouse_B1F/scripts.inc"
 	.include "data/maps/SootopolisCity_Gym_1F/scripts.inc"
 	.include "data/maps/SootopolisCity_Gym_1F/text.inc"
 	.include "data/maps/SootopolisCity_Gym_B1F/scripts.inc"
@@ -439,8 +459,8 @@ gStdScripts_End::
 	.include "data/maps/SootopolisCity_House6/text.inc"
 	.include "data/maps/SootopolisCity_House7/scripts.inc"
 	.include "data/maps/SootopolisCity_House7/text.inc"
-	.include "data/maps/SootopolisCity_House8/scripts.inc"
-	.include "data/maps/SootopolisCity_House8/text.inc"
+	.include "data/maps/SootopolisCity_BarboachAndShroomishHouse/scripts.inc"
+	.include "data/maps/SootopolisCity_BarboachAndShroomishHouse/text.inc"
 	.include "data/maps/EverGrandeCity_SidneysRoom/scripts.inc"
 	.include "data/maps/EverGrandeCity_SidneysRoom/text.inc"
 	.include "data/maps/EverGrandeCity_PhoebesRoom/scripts.inc"
@@ -451,13 +471,13 @@ gStdScripts_End::
 	.include "data/maps/EverGrandeCity_DrakesRoom/text.inc"
 	.include "data/maps/EverGrandeCity_ChampionsRoom/scripts.inc"
 	.include "data/maps/EverGrandeCity_ChampionsRoom/text.inc"
-	.include "data/maps/EverGrandeCity_Corridor1/scripts.inc"
-	.include "data/maps/EverGrandeCity_Corridor2/scripts.inc"
-	.include "data/maps/EverGrandeCity_Corridor3/scripts.inc"
-	.include "data/maps/EverGrandeCity_Corridor4/scripts.inc"
-	.include "data/maps/EverGrandeCity_Corridor5/scripts.inc"
-	.include "data/maps/EverGrandeCity_PokemonLeague/scripts.inc"
-	.include "data/maps/EverGrandeCity_PokemonLeague/text.inc"
+	.include "data/maps/EverGrandeCity_Hall1/scripts.inc"
+	.include "data/maps/EverGrandeCity_Hall2/scripts.inc"
+	.include "data/maps/EverGrandeCity_Hall3/scripts.inc"
+	.include "data/maps/EverGrandeCity_Hall4/scripts.inc"
+	.include "data/maps/EverGrandeCity_Hall5/scripts.inc"
+	.include "data/maps/EverGrandeCity_PokemonLeague_1F/scripts.inc"
+	.include "data/maps/EverGrandeCity_PokemonLeague_1F/text.inc"
 	.include "data/maps/EverGrandeCity_HallOfFame/scripts.inc"
 	.include "data/maps/EverGrandeCity_HallOfFame/text.inc"
 	.include "data/maps/EverGrandeCity_PokemonCenter_1F/scripts.inc"
@@ -509,8 +529,9 @@ gStdScripts_End::
 	.include "data/maps/FieryPath/scripts.inc"
 	.include "data/maps/MtPyre_1F/scripts.inc"
 	.include "data/maps/MtPyre_1F/text.inc"
-	.include "data/maps/MtPyre_2F/scripts.inc"
 	.include "data/maps/MtPyre_2F/text.inc"
+	.include "data/maps/MtPyre_2F/scripts.inc"
+	MtPyre_2F_Text
 	.include "data/maps/MtPyre_3F/scripts.inc"
 	.include "data/maps/MtPyre_3F/text.inc"
 	.include "data/maps/MtPyre_4F/scripts.inc"
@@ -521,7 +542,6 @@ gStdScripts_End::
 	.include "data/maps/MtPyre_6F/text.inc"
 	.include "data/maps/MtPyre_Exterior/scripts.inc"
 	.include "data/maps/MtPyre_Summit/scripts.inc"
-	.include "data/maps/MtPyre_Summit/text.inc"
 	.include "data/maps/AquaHideout_1F/scripts.inc"
 	.include "data/maps/AquaHideout_1F/text.inc"
 	.include "data/maps/AquaHideout_B1F/scripts.inc"
@@ -543,7 +563,6 @@ gStdScripts_End::
 	.include "data/maps/SeafloorCavern_Room7/scripts.inc"
 	.include "data/maps/SeafloorCavern_Room8/scripts.inc"
 	.include "data/maps/SeafloorCavern_Room9/scripts.inc"
-	.include "data/maps/SeafloorCavern_Room9/text.inc"
 	.include "data/maps/CaveOfOrigin_Entrance/scripts.inc"
 	.include "data/maps/CaveOfOrigin_1F/scripts.inc"
 	.include "data/maps/CaveOfOrigin_B1F/scripts.inc"
@@ -610,22 +629,11 @@ gStdScripts_End::
 	.include "data/maps/SkyPillar_Top/scripts.inc"
 	.include "data/scripts/shared_secret_base.inc"
 	.include "data/text/shared_secret_base.inc"
-	.include "data/maps/SingleBattleColosseum/scripts.inc"
+	.include "data/maps/BattleColosseum_2P/scripts.inc"
 	.include "data/maps/TradeCenter/scripts.inc"
 	.include "data/maps/RecordCorner/scripts.inc"
-	.include "data/maps/DoubleBattleColosseum/scripts.inc"
-	.include "data/maps/LinkContestRoom1/scripts.inc"
-	.include "data/maps/UnknownMap_25_29/scripts.inc"
-	.include "data/maps/UnknownMap_25_30/scripts.inc"
-	.include "data/maps/UnknownMap_25_31/scripts.inc"
-	.include "data/maps/UnknownMap_25_32/scripts.inc"
-	.include "data/maps/UnknownMap_25_33/scripts.inc"
-	.include "data/maps/UnknownMap_25_34/scripts.inc"
-	.include "data/maps/LinkContestRoom2/scripts.inc"
-	.include "data/maps/LinkContestRoom3/scripts.inc"
-	.include "data/maps/LinkContestRoom4/scripts.inc"
-	.include "data/maps/LinkContestRoom5/scripts.inc"
-	.include "data/maps/LinkContestRoom6/scripts.inc"
+	.include "data/maps/BattleColosseum_4P/scripts.inc"
+	.include "data/maps/ContestHall/scripts.inc"
 	.include "data/maps/InsideOfTruck/scripts.inc"
 	.include "data/maps/InsideOfTruck/text.inc"
 	.include "data/maps/SSTidalCorridor/scripts.inc"
@@ -635,9 +643,9 @@ gStdScripts_End::
 	.include "data/maps/SSTidalRooms/scripts.inc"
 	.include "data/maps/SSTidalRooms/text.inc"
 	.include "data/maps/SafariZone_Northwest/scripts.inc"
-	.include "data/maps/SafariZone_Northeast/scripts.inc"
+	.include "data/maps/SafariZone_North/scripts.inc"
 	.include "data/maps/SafariZone_Southwest/scripts.inc"
-	.include "data/maps/SafariZone_Southeast/scripts.inc"
+	.include "data/maps/SafariZone_South/scripts.inc"
 	.include "data/maps/BattleTower_Outside/scripts.inc"
 	.include "data/maps/BattleTower_Outside/text.inc"
 	.include "data/maps/BattleTower_Lobby/scripts.inc"
@@ -683,7 +691,6 @@ gStdScripts_End::
 	.include "data/maps/Route113_GlassWorkshop/scripts.inc"
 	.include "data/maps/Route113_GlassWorkshop/text.inc"
 	.include "data/maps/Route123_BerryMastersHouse/scripts.inc"
-	.include "data/maps/Route123_BerryMastersHouse/text.inc"
 	.include "data/maps/Route119_WeatherInstitute_1F/scripts.inc"
 	.include "data/maps/Route119_WeatherInstitute_1F/text.inc"
 	.include "data/maps/Route119_WeatherInstitute_2F/scripts.inc"
@@ -698,85 +705,82 @@ gStdScripts_End::
 	.include "data/scripts/new_game.inc"
 	.include "data/scripts/hall_of_fame.inc"
 
-EventScript_WhiteOut:: @ 819FC74
+EventScript_WhiteOut::
 	call EverGrandeCity_HallOfFame_EventScript_ResetEliteFour
 	call EventScript_TryReadyRivalForGoGoggles
 	goto EventScript_ResetMrBriney
 	end
 
 EventScript_TryReadyRivalForGoGoggles:
-	goto_if_set FLAG_RECEIVED_GO_GOGGLES, Common_EventScript_Return
-	goto_if_unset FLAG_DEFEATED_LAVARIDGE_GYM, Common_EventScript_Return
-	clearflag FLAG_HIDE_RIVAL_LAVARIDGE_1
+	goto_if_set FLAG_RECEIVED_GO_GOGGLES, Common_EventScript_NopReturn
+	goto_if_unset FLAG_DEFEATED_LAVARIDGE_GYM, Common_EventScript_NopReturn
+	clearflag FLAG_HIDE_LAVARIDGE_TOWN_RIVAL
 	setvar VAR_LAVARIDGE_RIVAL_STATE, 2
 	return
 
-EventScript_ResetMrBriney:: @ 819FC9F
-	compare VAR_BRINEY_LOCATION, 1
-	goto_if_eq EventScript_MoveMrBrineyToHouse
-	compare VAR_BRINEY_LOCATION, 2
-	goto_if_eq EventScript_MoveMrBrineyToDewford
-	compare VAR_BRINEY_LOCATION, 3
-	goto_if_eq EventScript_MoveMrBrineyToRoute109
+EventScript_ResetMrBriney::
+	goto_if_eq VAR_BRINEY_LOCATION, 1, EventScript_MoveMrBrineyToHouse
+	goto_if_eq VAR_BRINEY_LOCATION, 2, EventScript_MoveMrBrineyToDewford
+	goto_if_eq VAR_BRINEY_LOCATION, 3, EventScript_MoveMrBrineyToRoute109
 	end
 
-EventScript_MoveMrBrineyToHouse:
+EventScript_MoveMrBrineyToHouse::
 	setflag FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE109
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE109
-	clearflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE104
-	clearflag FLAG_HIDE_MR_BRINEY_ROUTE104_HOUSE
-	clearflag FLAG_HIDE_PEEKO_BRINEY_HOUSE
+	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY_BOAT
+	clearflag FLAG_HIDE_ROUTE_104_MR_BRINEY_BOAT
+	clearflag FLAG_HIDE_BRINEYS_HOUSE_MR_BRINEY
+	clearflag FLAG_HIDE_BRINEYS_HOUSE_PEEKO
 	end
 
-EventScript_MoveMrBrineyToDewford:
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE109
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE109
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104_HOUSE
-	setflag FLAG_HIDE_PEEKO_BRINEY_HOUSE
+EventScript_MoveMrBrineyToDewford::
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY_BOAT
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY_BOAT
+	setflag FLAG_HIDE_BRINEYS_HOUSE_MR_BRINEY
+	setflag FLAG_HIDE_BRINEYS_HOUSE_PEEKO
 	clearflag FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN
-	clearflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD
+	clearflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN
 	end
 
-EventScript_MoveMrBrineyToRoute109:
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104_HOUSE
-	setflag FLAG_HIDE_PEEKO_BRINEY_HOUSE
+EventScript_MoveMrBrineyToRoute109::
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY_BOAT
+	setflag FLAG_HIDE_BRINEYS_HOUSE_MR_BRINEY
+	setflag FLAG_HIDE_BRINEYS_HOUSE_PEEKO
 	setflag FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD
-	clearflag FLAG_HIDE_MR_BRINEY_ROUTE109
-	clearflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE109
+	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN
+	clearflag FLAG_HIDE_ROUTE_109_MR_BRINEY
+	clearflag FLAG_HIDE_ROUTE_109_MR_BRINEY_BOAT
 	end
 
-EverGrandeCity_HallOfFame_EventScript_ResetEliteFour:: @ 819FD09
-	clearflag FLAG_DEFEATED_ELITE_4_SYDNEY
+EverGrandeCity_HallOfFame_EventScript_ResetEliteFour::
+	clearflag FLAG_DEFEATED_ELITE_4_SIDNEY
 	clearflag FLAG_DEFEATED_ELITE_4_PHOEBE
 	clearflag FLAG_DEFEATED_ELITE_4_GLACIA
 	clearflag FLAG_DEFEATED_ELITE_4_DRAKE
 	setvar VAR_ELITE_4_STATE, 0
 	return
 
-Common_EventScript_UpdateBrineyLocation:: @ 819FD1B
-	goto_if_unset FLAG_RECEIVED_POKENAV, Common_EventScript_Return
-	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, Common_EventScript_Return
-	goto_if_unset FLAG_HIDE_MR_BRINEY_BOAT_ROUTE104, EventScript_SetBrineyLocation_House
+Common_EventScript_UpdateBrineyLocation::
+	goto_if_unset FLAG_RECEIVED_POKENAV, Common_EventScript_NopReturn
+	goto_if_set FLAG_DEFEATED_PETALBURG_GYM, Common_EventScript_NopReturn
+	goto_if_unset FLAG_HIDE_ROUTE_104_MR_BRINEY_BOAT, EventScript_SetBrineyLocation_House
 	goto_if_unset FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN, EventScript_SetBrineyLocation_Dewford
-	goto_if_unset FLAG_HIDE_MR_BRINEY_ROUTE109, EventScript_SetBrineyLocation_Route109
+	goto_if_unset FLAG_HIDE_ROUTE_109_MR_BRINEY, EventScript_SetBrineyLocation_Route109
 	return
 
-EventScript_SetBrineyLocation_House:: @ 819FD49
+EventScript_SetBrineyLocation_House::
 	setvar VAR_BRINEY_LOCATION, 1
 	return
 
-EventScript_SetBrineyLocation_Dewford:: @ 819FD4F
+EventScript_SetBrineyLocation_Dewford::
 	setvar VAR_BRINEY_LOCATION, 2
 	return
 
-EventScript_SetBrineyLocation_Route109:: @ 819FD55
+EventScript_SetBrineyLocation_Route109::
 	setvar VAR_BRINEY_LOCATION, 3
 	return
 
@@ -785,107 +789,107 @@ EventScript_SetBrineyLocation_Route109:: @ 819FD55
 	.include "data/scripts/record_mix.inc"
 	.include "data/scripts/pc.inc"
 
-Common_EventScript_PokemartSign:: @ 81A00E1
-	msgbox Text_PokemartSign, MSGBOX_SIGN
+Common_EventScript_ShowPokemartSign::
+	msgbox gText_PokemartSign, MSGBOX_SIGN
 	end
 
-Common_EventScript_PokemonCenterSign:: @ 81A00EA
-	msgbox Text_PokemonCenterSign, MSGBOX_SIGN
+Common_EventScript_ShowPokemonCenterSign::
+	msgbox gText_PokemonCenterSign, MSGBOX_SIGN
 	end
 
-Common_EventScript_ShowEasyChatScreen:: @ 81A00F3
+Common_ShowEasyChatScreen::
 	fadescreen FADE_TO_BLACK
 	special ShowEasyChatScreen
 	fadescreen FADE_FROM_BLACK
 	return
 
-Common_EventScript_ReadyPetalburgGymForBattle:: @ 81A00FB
-	clearflag FLAG_HIDE_PETALBURG_GYM_GUIDE
+Common_EventScript_ReadyPetalburgGymForBattle::
+	clearflag FLAG_HIDE_PETALBURG_GYM_GREETER
 	setflag FLAG_PETALBURG_MART_EXPANDED_ITEMS
 	return
 
-Common_EventScript_BufferTrendyPhrase:: @ 81A0102
+Common_EventScript_BufferTrendyPhrase::
 	dotimebasedevents
 	setvar VAR_0x8004, 0
 	special BufferTrendyPhraseString
 	return
 
-EventScript_BackupMrBrineyLocation:: @ 81A010C
+EventScript_BackupMrBrineyLocation::
 	copyvar VAR_0x8008, VAR_BRINEY_LOCATION
 	setvar VAR_BRINEY_LOCATION, 0
 	return
 
 	.include "data/scripts/surf.inc"
+	.include "data/scripts/rival_graphics.inc"
 	.include "data/scripts/dynamic_npc_graphics.inc"
 	.include "data/scripts/set_gym_trainers.inc"
 
-Common_EventScript_ShowBagIsFull:: @ 81A029B
-	msgbox Text_TooBadBagIsFull, MSGBOX_DEFAULT
+Common_EventScript_ShowBagIsFull::
+	msgbox gText_TooBadBagIsFull, MSGBOX_DEFAULT
 	release
 	end
 
-Common_EventScript_BagIsFull:: @ 81A02A5
-	msgbox Text_TooBadBagIsFull, MSGBOX_DEFAULT
+Common_EventScript_BagIsFull::
+	msgbox gText_TooBadBagIsFull, MSGBOX_DEFAULT
 	return
 
-Common_EventScript_ShowNoRoomForDecor:: @ 81A02AE
-	msgbox Text_NoRoomLeftForAnother, MSGBOX_DEFAULT
+Common_EventScript_ShowNoRoomForDecor::
+	msgbox gText_NoRoomLeftForAnother, MSGBOX_DEFAULT
 	release
 	end
 
-Common_EventScript_NoRoomForDecor:: @ 81A02B8
-	msgbox Text_NoRoomLeftForAnother, MSGBOX_DEFAULT
+Common_EventScript_NoRoomForDecor::
+	msgbox gText_NoRoomLeftForAnother, MSGBOX_DEFAULT
 	return
 
-Common_EventScript_SetLegendaryWeather:: @ 81A02C1
+Common_EventScript_SetLegendaryWeather::
 	.ifdef SAPPHIRE
-	setweather WEATHER_RAIN_HEAVY
+	setweather WEATHER_DOWNPOUR
 	.else
 	setweather WEATHER_DROUGHT
 	.endif
 	return
 
-Common_EventScript_PlayGymBadgeFanfare:: @ 81A02C5
+Common_EventScript_PlayGymBadgeFanfare::
 	playfanfare MUS_OBTAIN_BADGE
 	waitfanfare
 	return
 
-Common_EventScript_OutOfCenterPartyHeal:: @ 81A02CA
+Common_EventScript_OutOfCenterPartyHeal::
 	fadescreen FADE_TO_BLACK
 	playfanfare MUS_HEAL
 	waitfanfare
-	special ScrSpecial_HealPlayerParty
+	special HealPlayerParty
 	fadescreen FADE_FROM_BLACK
 	return
 
-EventScript_RegionMap:: @ 81A02D6
+EventScript_RegionMap::
 	lockall
 	msgbox Common_Text_LookCloserAtMap, MSGBOX_DEFAULT
 	fadescreen FADE_TO_BLACK
 	special FieldShowRegionMap
-	waitstate
 	releaseall
 	end
 
-Common_EventScript_PlayBrineysBoatMusic:: @ 81A02E7
+Common_EventScript_PlayBrineysBoatMusic::
 	setflag FLAG_DONT_TRANSITION_MUSIC
 	playbgm MUS_SAILING, FALSE
 	return
 
-Common_EventScript_StopBrineysBoatMusic:: @ 81A02EF
+Common_EventScript_StopBrineysBoatMusic::
 	clearflag FLAG_DONT_TRANSITION_MUSIC
 	fadedefaultbgm
 	return
 
 	.include "data/scripts/prof_birch.inc"
 
-Common_EventScript_FerryDepart:: @ 81A040E
+@ Below could be split as ferry.inc aside from the Rusturf tunnel script
+Common_EventScript_FerryDepart::
 	delay 60
-	applymovement VAR_0x8004, Movement_FerryDepart
-	waitmovement 0
+	applywaitmovement VAR_0x8004, Movement_FerryDepart
 	return
 
-Movement_FerryDepart:: @ 81A041C
+Movement_FerryDepart:
 	walk_slow_right
 	walk_slow_right
 	walk_slow_right
@@ -895,35 +899,33 @@ Movement_FerryDepart:: @ 81A041C
 	walk_right
 	step_end
 
-EventScript_HideMrBriney:: @ 81A0424
+EventScript_HideMrBriney::
 	setflag FLAG_HIDE_MR_BRINEY_DEWFORD_TOWN
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE109
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE109
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_BOAT_ROUTE104
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104_HOUSE
-	setflag FLAG_HIDE_PEEKO_BRINEY_HOUSE
+	setflag FLAG_HIDE_MR_BRINEY_BOAT_DEWFORD_TOWN
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_109_MR_BRINEY_BOAT
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY
+	setflag FLAG_HIDE_ROUTE_104_MR_BRINEY_BOAT
+	setflag FLAG_HIDE_BRINEYS_HOUSE_MR_BRINEY
+	setflag FLAG_HIDE_BRINEYS_HOUSE_PEEKO
 	setvar VAR_BRINEY_LOCATION, 0
 	return
 
-RusturfTunnel_EventScript_SetRusturfTunnelOpen:: @ 81A0442
-	removeobject 1
-	removeobject 10
-	clearflag FLAG_HIDE_BOYFRIEND_WANDAS_HOUSE
-	clearflag FLAG_HIDE_GIRLFRIEND_WANDAS_HOUSE
+RusturfTunnel_EventScript_SetRusturfTunnelOpen::
+	removeobject LOCALID_RUSTURF_TUNNEL_WANDAS_BF
+	removeobject LOCALID_RUSTURF_TUNNEL_WANDA
+	clearflag FLAG_HIDE_VERDANTURF_TOWN_WANDAS_HOUSE_WANDAS_BOYFRIEND
+	clearflag FLAG_HIDE_VERDANTURF_TOWN_WANDAS_HOUSE_WANDA
 	setvar VAR_RUSTURF_TUNNEL_STATE, 6
 	setflag FLAG_RUSTURF_TUNNEL_OPENED
 	return
 
-EventScript_UnusedBoardFerry:
+EventScript_UnusedBoardFerry::
 	delay 30
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
-	showobjectat LOCALID_PLAYER, 0
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
+	showplayer
 	delay 30
-	applymovement LOCALID_PLAYER, Movement_UnusedBoardFerry
-	waitmovement 0
+	applywaitmovement LOCALID_PLAYER, Movement_UnusedBoardFerry
 	delay 30
 	return
 
@@ -931,32 +933,30 @@ Movement_UnusedBoardFerry:
 	walk_up
 	step_end
 
-Common_EventScript_FerryDepartIsland:: @ 81A047C
-	compare VAR_FACING, DIR_SOUTH
-	call_if_eq Ferry_EventScript_DepartIslandSouth
-	compare VAR_FACING, DIR_WEST
-	call_if_eq Ferry_EventScript_DepartIslandWest
+Common_EventScript_FerryDepartIsland::
+	call_if_eq VAR_FACING, DIR_SOUTH, Ferry_EventScript_DepartIslandSouth
+	call_if_eq VAR_FACING, DIR_WEST, Ferry_EventScript_DepartIslandWest
 	delay 30
-	hideobjectat LOCALID_PLAYER, 0
+	hideplayer
 	call Common_EventScript_FerryDepart
 	return
 
 	.include "data/scripts/cave_of_origin.inc"
 	.include "data/scripts/static_pokemon.inc"
+	.include "data/scripts/kecleon.inc"
 
-Common_EventScript_NameReceivedPartyMon:: @ 81A0678
+Common_EventScript_NameReceivedPartyMon::
 	fadescreen FADE_TO_BLACK
 	special ChangePokemonNickname
-	waitstate
 	return
 
-Common_EventScript_PlayerHandedOverTheItem:: @ 81A067F
-	bufferitemname 0, VAR_0x8004
+Common_EventScript_PlayerHandedOverTheItem::
+	bufferitemname STR_VAR_1, VAR_0x8004
 	playfanfare MUS_OBTAIN_TMHM
-	message FallarborTown_House1_Text_1A1498
+	message gText_PlayerHandedOverTheItem
 	waitmessage
 	waitfanfare
-	removeitem VAR_0x8004, 1
+	removeitem VAR_0x8004
 	return
 
 	.include "data/scripts/elite_four.inc"
@@ -969,192 +969,22 @@ Common_EventScript_PlayerHandedOverTheItem:: @ 81A067F
 	.include "data/text/mart_clerk.inc"
 	.include "data/text/obtain_item.inc"
 
-Text_PokemartSign:: @ 81A0D41
-	.string "べんりなどうぐ　いろいろ　あります\n"
-	.string "「フレンドリィショップ」$"
+	.include "data/text/general.inc"
 
-Text_PokemonCenterSign:: @ 81A0D75
-	.string "つかれた　ポケモンも　ひとやすみ！\n"
-	.string "「ポケモンセンター」$"
-
-sEventScriptsData001: @ 81A0DA6
-	.string "フフフ‥‥$"
-
-sEventScriptsData002: @ 81A0DB0
-	.string "ぶつぶつ$"
-
-sEventScriptsData003: @ 81A0DC2
-	.string "おー！$"
-
-sEventScriptsData004: @ 81A0DC6
-	.string "きょうは　やすみ　だったんだ！$"
-
-sEventScriptsData005: @ 81A0DD4
-	.string "{STR_VAR_3}の　ポケモン\n"
-	.string "{STR_VAR_1}が　きに　いったんだね！？$"
-
-sEventScriptsData006: @ 81A0DF5
-	.string "ポケモンが　はいってる！$"
-
-sEventScriptsData007: @ 81A0E0C
-	.string "じゅんびちゅうです！$"
-
-sEventScriptsData008: @ 81A0E27
-	.string "インタビューよう　かり　ジムリーダーです！$"
-
-sEventScriptsData009: @ 81A0E4F
-	.string "テスト　せんとうに　はいります$"
-
-sEventScriptsData010: @ 81A0E68
-	.string "{STR_VAR_1}が　すきそうな　ばんぐみをやってる！\n"
-	.string "‥‥‥‥‥‥‥‥‥‥‥‥‥‥‥‥‥‥‥\p"
-	.string "さきを　いそがなきゃ！$"
-
-sEventScriptsData011: @ 81A0ED6
-	.string "きょうは　なにして　あそぼっかな！$"
-
-LilycoveCity_DepartmentStoreElevator_Text_WhichFloorWouldYouLike:: @ 81A0EF6
-	.string "ミナモ　デパートへ　ようこそ！\p"
-	.string "なんかいへ　いきますか？$"
-
-sEventScriptsData012: @ 81A0F38
-	.string "バトルタワーに　ワープします$"
-
-sEventScriptsData013: @ 81A0F4E
-	.string "ミナモに　ワープします$"
-
-sEventScriptsData014: @ 81A0F60
-	.string "タイムは　{STR_VAR_1}！$"
-
-sEventScriptsData015: @ 81A0F70
-	.string "でんどういりが　よばれます$"
-
-Route111_Text_1A0F93:: @ 81A0F93
-	.string "さばくの　すなあらしが　ひどくて\n"
-	.string "さきに　すすめない！$"
-
-Text_NoRegisteredItem: @ 81A0FCC
-	.string "バッグに　いれてある　どうぐを\n"
-	.string "べんりボタンに　とうろく　できます$"
-
-gText_PokemonTrainerSchoolEmail:: @ 81A100C
-	.string "パソコンに\n"
-	.string "ポケモン　トレーナー　こうざの\l"
-	.string "メールが　きている！\p"
-	.string "‥‥　‥‥　‥‥\p"
-	.string "ポケモンが　おぼえられる　わざは　4つ！\p"
-	.string "どんな　わざを　おぼえさせるかで\n"
-	.string "トレーナーの　じつりょくが　とわれます！\p"
-	.string "‥‥　‥‥　‥‥$"
-
-gText_PlayerHouseBootPC:: @ 81A10D6
-	.string "{PLAYER}は　パソコンの\n"
-	.string "スイッチを　いれた！$"
-
-FallarborTown_ContestLobby_Text_1A10EB:: @ 81A10EB
-	.string "つうしんは　キャンセルされました$"
-
-gText_NicknameReceivedPokemon:: @ 81A1102
-	.string "もらった　{STR_VAR_2}に\n"
-	.string "ニックネームを　つけますか？$"
-
-fieldPoisonText_PokemonFainted:: @ 81A1132
-	.string "{STR_VAR_1}は\n"
-	.string "ちからつきた\p$"
-
-sEventScriptsData016: @ 81A1141
-	.string "{PLAYER}の　てもとには\n"
-	.string "たたかえるポケモンが　もういない！\p"
-	.string "{PLAYER}は　めのまえが　まっくらに　なった！$"
-
-gText_ComeBackWithSecretPower:: @ 81A116E
-	.string "「ひみつのちから」って\n"
-	.string "わざマシン　しってる？\p"
-	.string "おれら　わざマシン　「ひみつのちから」が\n"
-	.string "だいすき　なんだ\p"
-	.string "おれらの　メンバーが　どこかで　くれるから\n"
-	.string "それを　もらったら　また　おいで！\p"
-	.string "きみも　メンバーとして\n"
-	.string "ひみつで　いいものを　うってあげるよ$"
-
-gText_NurseJoy_OkayIllTakeYourPokemon:: @ 81A1245
-	.string "それでは\n"
-	.string "おあずかり　いたします！$"
-
-gText_NurseJoy_Pokerus:: @ 81A1275
-	.string "おあずかりした　ポケモンに\n"
-	.string "ポケルスが　ついて　いるようです\p"
-	.string "くわしいことは　わかって　いないのですが\n"
-	.string "ポケルスと　いうのは　ポケモンに　くっつく\l"
-	.string "ちいさな　せいめいたいで\l"
-	.string "これが　ついている　あいだ\l"
-	.string "ポケモンが　よく　そだつ　みたいです$"
-
-	.include "data/text/surf.inc"
-
-SealedChamber_InnerRoom_Text_1A138B:: @ 81A138B
-	.string "どこか　とおくの　とびらが\n"
-	.string "ひらいたような　おとだ‥‥$"
-
-AncientTomb_Text_1A13BE:: @ 81A13BE
-DesertRuins_Text_1A13BE:: @ 81A13BE
-IslandCave_Text_1A13BE:: @ 81A13BE
-SealedChamber_OuterRoom_Text_1A13BE:: @ 81A13BE
-	.string "かべに　おおきな　あなが　あいている！$"
-
-OldaleTown_PokemonCenter_2F_Text_1A13DF:: @ 81A13DF
-	.string "もうしわけ　ございません\n"
-	.string "ただいま　こちらの　コロシアムは\l"
-	.string "ちょうせいちゅう　です$"
-
-OldaleTown_PokemonCenter_2F_Text_1A141C:: @ 81A141C
-	.string "もうしわけ　ございません\n"
-	.string "ただいま　こちらの　トレードセンターは\l"
-	.string "てんけんちゅう　です$"
-
-OldaleTown_PokemonCenter_2F_Text_1A145C:: @ 81A145C
-	.string "もうしわけ　ございません\n"
-	.string "ただいま　こちらの　レコードコーナーは\l"
-	.string "じゅんびちゅう　です$"
-
-FallarborTown_House1_Text_1A1498:: @ 81A1498
-	.string "{PLAYER}は\n"
-	.string "{STR_VAR_1}を　わたした！$"
-
-Event_NoRegisteredItem:: @ 81A14AF
-	msgbox Text_NoRegisteredItem, MSGBOX_SIGN
+EventScript_SelectWithoutRegisteredItem::
+	msgbox gText_SelectWithoutRegisteredItem, MSGBOX_SIGN
 	end
 
-gFieldControlAvatarData011:: @ 81A14B8
-	lockall
-	special ExecuteWhiteOut
-	waitstate
-	compare VAR_RESULT, 1
-	goto_if_eq EventScript_1A14CA
-	releaseall
-	end
+	.include "data/scripts/field_poison.inc"
 
-EventScript_1A14CA::
-	message sEventScriptsData016
-	waitmessage
-	waitbuttonpress
-	special Script_FadeOutMapMusic
-	waitstate
-	fadescreen FADE_TO_BLACK
-	special sp0C8_whiteout_maybe
-	waitstate
-	end
-
-Common_EventScript_Return:: @ 81A14DC
+Common_EventScript_NopReturn::
 	return
 
-	.include "data/scripts/debug.inc"
 	.include "data/scripts/berry_tree.inc"
 	.include "data/text/berry_tree.inc"
+	.include "data/text/secret_power.inc"
 	.include "data/text/secret_base_trainers.inc"
 	.include "data/scripts/secret_base.inc"
-	.include "data/text/secret_power_tm.inc"
-	.include "data/scripts/secret_power_tm.inc"
 	.include "data/text/secret_base.inc"
 	.include "data/scripts/cable_club.inc"
 	.include "data/text/cable_club.inc"
@@ -1162,454 +992,39 @@ Common_EventScript_Return:: @ 81A14DC
 	.include "data/text/contest_hall.inc"
 	.include "data/scripts/tv.inc"
 	.include "data/text/tv.inc"
-	.include "data/text/gabby_and_ty.inc"
 	.include "data/text/pokemon_news.inc"
-
-BattleTower_Lobby_EventScript_1ADE46:: @ 81ADE46
-FallarborTown_ContestLobby_EventScript_1ADE46:: @ 81ADE46
-SlateportCity_OceanicMuseum_1F_EventScript_1ADE46:: @ 81ADE46
-SlateportCity_PokemonFanClub_EventScript_1ADE46:: @ 81ADE46
-	special InterviewAfter
-	incrementgamestat GAME_STAT_GOT_INTERVIEWED
-	release
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADE4D:: @ 81ADE4D
-	setvar VAR_0x8005, 1
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADED6
-	copyvar VAR_0x8009, VAR_0x8006
-	msgbox SlateportCity_PokemonFanClub_Text_1A8704, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADE84
-	compare VAR_RESULT, NO
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADEB9
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADE84:: @ 81ADE84
-	msgbox SlateportCity_PokemonFanClub_Text_1A87CA, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 5
-	copyvar VAR_0x8005, VAR_0x8009
-	setvar VAR_0x8006, 1
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 1
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADEC3
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADEB9
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADEB9:: @ 81ADEB9
-	msgbox SlateportCity_PokemonFanClub_Text_1A8667, MSGBOX_DEFAULT
-	release
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADEC3:: @ 81ADEC3
-	msgbox SlateportCity_PokemonFanClub_Text_1A8818, MSGBOX_DEFAULT
-	setvar VAR_0x8005, 1
-	goto SlateportCity_PokemonFanClub_EventScript_1ADE46
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADED6:: @ 81ADED6
-	msgbox SlateportCity_PokemonFanClub_Text_1A86B5, MSGBOX_DEFAULT
-	release
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADEE0:: @ 81ADEE0
-	lock
-	faceplayer
-	setvar VAR_0x8005, 2
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF96
-	copyvar VAR_0x8009, VAR_0x8006
-	goto_if_set FLAG_OCEANIC_MUSEUM_MET_REPORTER, SlateportCity_OceanicMuseum_1F_EventScript_1ADF25
-	setflag FLAG_OCEANIC_MUSEUM_MET_REPORTER
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A927F, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF44
-	compare VAR_RESULT, NO
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF79
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADF25:: @ 81ADF25
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A934C, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF44
-	compare VAR_RESULT, NO
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF79
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADF44:: @ 81ADF44
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A93D1, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 5
-	copyvar VAR_0x8005, VAR_0x8009
-	setvar VAR_0x8006, 0
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 1
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF83
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_OceanicMuseum_1F_EventScript_1ADF79
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADF79:: @ 81ADF79
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A9446, MSGBOX_DEFAULT
-	release
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADF83:: @ 81ADF83
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A949A, MSGBOX_DEFAULT
-	setvar VAR_0x8005, 2
-	goto SlateportCity_OceanicMuseum_1F_EventScript_1ADE46
-	end
-
-SlateportCity_OceanicMuseum_1F_EventScript_1ADF96:: @ 81ADF96
-	msgbox SlateportCity_OceanicMuseum_1F_Text_1A952E, MSGBOX_DEFAULT
-	release
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADFA0:: @ 81ADFA0
-	lock
-	faceplayer
-	specialvar VAR_RESULT, LeadMonNicknamed
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADE4D
-	setvar VAR_0x8005, 3
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1AE0AC
-	copyvar VAR_0x8009, VAR_0x8006
-	msgbox SlateportCity_PokemonFanClub_Text_1A82F1, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1ADFE9
-	compare VAR_RESULT, NO
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1AE0A2
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1ADFE9:: @ 81ADFE9
-	msgbox SlateportCity_PokemonFanClub_Text_1A83D0, MSGBOX_DEFAULT
-	random 3
-	copyvar VAR_0x800A, VAR_RESULT
-	switch VAR_RESULT
-	case 0, SlateportCity_PokemonFanClub_EventScript_1AE020
-	case 1, SlateportCity_PokemonFanClub_EventScript_1AE02E
-	case 2, SlateportCity_PokemonFanClub_EventScript_1AE03C
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE020:: @ 81AE020
-	msgbox SlateportCity_PokemonFanClub_Text_1A8414, MSGBOX_DEFAULT
-	goto SlateportCity_PokemonFanClub_EventScript_1AE04A
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE02E:: @ 81AE02E
-	msgbox SlateportCity_PokemonFanClub_Text_1A8470, MSGBOX_DEFAULT
-	goto SlateportCity_PokemonFanClub_EventScript_1AE04A
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE03C:: @ 81AE03C
-	msgbox SlateportCity_PokemonFanClub_Text_1A84D5, MSGBOX_DEFAULT
-	goto SlateportCity_PokemonFanClub_EventScript_1AE04A
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE04A:: @ 81AE04A
-	setvar VAR_0x8004, 7
-	copyvar VAR_0x8005, VAR_0x8009
-	setvar VAR_0x8006, 0
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1AE0A2
-	msgbox SlateportCity_PokemonFanClub_Text_1A852D, MSGBOX_DEFAULT
-	setvar VAR_0x8006, 1
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 0
-	goto_if_eq SlateportCity_PokemonFanClub_EventScript_1AE0A2
-	msgbox SlateportCity_PokemonFanClub_Text_1A85A6, MSGBOX_DEFAULT
-	copyvar VAR_0x8007, VAR_0x800A
-	setvar VAR_0x8005, 3
-	goto SlateportCity_PokemonFanClub_EventScript_1ADE46
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE0A2:: @ 81AE0A2
-	msgbox SlateportCity_PokemonFanClub_Text_1A8667, MSGBOX_DEFAULT
-	release
-	end
-
-SlateportCity_PokemonFanClub_EventScript_1AE0AC:: @ 81AE0AC
-	msgbox SlateportCity_PokemonFanClub_Text_1A86B5, MSGBOX_DEFAULT
-	release
-	end
-
-FallarborTown_ContestLobby_EventScript_Reporter:: @ 81AE0B6
-LilycoveCity_ContestLobby_EventScript_Reporter:: @ 81AE0B6
-SlateportCity_ContestLobby_EventScript_Reporter:: @ 81AE0B6
-VerdanturfTown_ContestLobby_EventScript_1AE0B6:: @ 81AE0B6
-	lock
-	faceplayer
-	goto_if_set FLAG_TEMP_2, FallarborTown_ContestLobby_EventScript_1AE17E
-	setvar VAR_0x8005, 6
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE17E
-	copyvar VAR_0x8009, VAR_0x8006
-	msgbox FallarborTown_ContestLobby_Text_1A6F7C, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE0F8
-	compare VAR_RESULT, NO
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE12D
-	end
-
-FallarborTown_ContestLobby_EventScript_1AE0F8:: @ 81AE0F8
-	msgbox FallarborTown_ContestLobby_Text_1A704E, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 11
-	copyvar VAR_0x8005, VAR_0x8009
-	setvar VAR_0x8006, 0
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 1
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE137
-	compare VAR_RESULT, 0
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE12D
-	end
-
-FallarborTown_ContestLobby_EventScript_1AE12D:: @ 81AE12D
-	msgbox FallarborTown_ContestLobby_Text_1A7256, MSGBOX_DEFAULT
-	release
-	end
-
-FallarborTown_ContestLobby_EventScript_1AE137:: @ 81AE137
-	setvar VAR_0x8004, 24
-	special SetContestCategoryStringVarForInterview
-	msgbox FallarborTown_ContestLobby_Text_1A70A5, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 11
-	copyvar VAR_0x8005, VAR_0x8009
-	setvar VAR_0x8006, 1
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 0
-	goto_if_eq FallarborTown_ContestLobby_EventScript_1AE12D
-	msgbox FallarborTown_ContestLobby_Text_1A7153, MSGBOX_DEFAULT
-	setflag FLAG_TEMP_2
-	setvar VAR_0x8005, 6
-	goto FallarborTown_ContestLobby_EventScript_1ADE46
-	end
-
-FallarborTown_ContestLobby_EventScript_1AE17E:: @ 81AE17E
-	msgbox FallarborTown_ContestLobby_Text_1A72A8, MSGBOX_DEFAULT
-	release
-	end
-
-LilycoveCity_ContestLobby_EventScript_TryShowContestReporter:: @ 81AE188
-	compare VAR_LINK_CONTEST_ROOM_STATE, 2
-	goto_if_ne LilycoveCity_ContestLobby_EventScript_DontShowContestReporter
-	setvar VAR_0x8005, 6
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq LilycoveCity_ContestLobby_EventScript_DontShowContestReporter
-	switch VAR_CONTEST_LOCATION
-	case 0, LilycoveCity_ContestLobby_EventScript_DontShowContestReporter
-	case 2, FallarborTown_ContestLobby_EventScript_ShowFallarborContestReporter
-	case 1, FallarborTown_ContestLobby_EventScript_ShowVerdanturfContestReporter
-	case 3, FallarborTown_ContestLobby_EventScript_ShowSlateportContestReporter
-	case 4, FallarborTown_ContestLobby_EventScript_ShowLilycoveContestReporter
-	case 5, LilycoveCity_ContestLobby_EventScript_DontShowContestReporter
-	end
-
-FallarborTown_ContestLobby_EventScript_ShowFallarborContestReporter:: @ 81AE1EE
-	clearflag FLAG_HIDE_CONTEST_REPORTER_FALLARBOR
-	return
-
-FallarborTown_ContestLobby_EventScript_ShowVerdanturfContestReporter:: @ 81AE1F2
-	clearflag FLAG_HIDE_CONTEST_REPORTER_VERDANTURF
-	return
-
-FallarborTown_ContestLobby_EventScript_ShowSlateportContestReporter:: @ 81AE1F6
-	clearflag FLAG_HIDE_CONTEST_REPORTER_SLATEPORT
-	return
-
-FallarborTown_ContestLobby_EventScript_ShowLilycoveContestReporter:: @ 81AE1FA
-	clearflag FLAG_HIDE_LILYCOVE_CONTEST_HALL_REPORTER
-	return
-
-LilycoveCity_ContestLobby_EventScript_DontShowContestReporter:: @ 81AE1FE
-	return
-
-BattleTower_Lobby_EventScript_1AE1FF:: @ 81AE1FF
-	lock
-	faceplayer
-	goto_if_set FLAG_TEMP_2, BattleTower_Lobby_EventScript_1AE2E3
-	setvar VAR_0x8005, 7
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq BattleTower_Lobby_EventScript_1AE2E3
-	copyvar VAR_0x8009, VAR_0x8006
-	msgbox BattleTower_Lobby_Text_1A776D, MSGBOX_YESNO
-	compare VAR_RESULT, YES
-	goto_if_eq BattleTower_Lobby_EventScript_1AE241
-	compare VAR_RESULT, NO
-	goto_if_eq BattleTower_Lobby_EventScript_1AE297
-	end
-
-BattleTower_Lobby_EventScript_1AE241:: @ 81AE241
-	message BattleTower_Lobby_Text_1A7823
-	waitmessage
-	multichoice 20, 8, 45, 1
-	copyvar VAR_0x8008, VAR_RESULT
-	compare VAR_RESULT, 0
-	call_if_eq BattleTower_Lobby_EventScript_1AE2A1
-	compare VAR_RESULT, 1
-	call_if_eq BattleTower_Lobby_EventScript_1AE2AA
-	msgbox BattleTower_Lobby_Text_1A79EB, MSGBOX_DEFAULT
-	setvar VAR_0x8004, 12
-	copyvar VAR_0x8005, VAR_0x8009
-	call Common_EventScript_ShowEasyChatScreen
-	lock
-	faceplayer
-	compare VAR_RESULT, 1
-	goto_if_eq BattleTower_Lobby_EventScript_1AE2B3
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_1AE2D9
-	end
-
-BattleTower_Lobby_EventScript_1AE297:: @ 81AE297
-	msgbox BattleTower_Lobby_Text_1A78B7, MSGBOX_DEFAULT
-	release
-	end
-
-BattleTower_Lobby_EventScript_1AE2A1:: @ 81AE2A1
-	msgbox BattleTower_Lobby_Text_1A791B, MSGBOX_DEFAULT
-	return
-
-BattleTower_Lobby_EventScript_1AE2AA:: @ 81AE2AA
-	msgbox BattleTower_Lobby_Text_1A7990, MSGBOX_DEFAULT
-	return
-
-BattleTower_Lobby_EventScript_1AE2B3:: @ 81AE2B3
-	compare VAR_RESULT, 0
-	goto_if_eq BattleTower_Lobby_EventScript_1AE2D9
-	msgbox BattleTower_Lobby_Text_1A7A6E, MSGBOX_DEFAULT
-	setflag FLAG_TEMP_2
-	copyvar VAR_0x8004, VAR_0x8008
-	setvar VAR_0x8005, 7
-	goto BattleTower_Lobby_EventScript_1ADE46
-	end
-
-BattleTower_Lobby_EventScript_1AE2D9:: @ 81AE2D9
-	msgbox BattleTower_Lobby_Text_1A7AE0, MSGBOX_DEFAULT
-	release
-	end
-
-BattleTower_Lobby_EventScript_1AE2E3:: @ 81AE2E3
-	msgbox BattleTower_Lobby_Text_1A7B66, MSGBOX_DEFAULT
-	release
-	end
-
-BattleTower_Lobby_EventScript_1AE2ED:: @ 81AE2ED
-	compare VAR_BRAVO_TRAINER_BATTLE_TOWER_ON, 0
-	goto_if_eq BattleTower_Lobby_EventScript_1AE30F
-	setvar VAR_0x8005, 7
-	special InterviewBefore
-	compare VAR_RESULT, 1
-	goto_if_eq BattleTower_Lobby_EventScript_1AE30F
-	clearflag FLAG_HIDE_REPORTER_BATTLE_TOWER
-	return
-
-BattleTower_Lobby_EventScript_1AE30F:: @ 81AE30F
-	setflag FLAG_HIDE_REPORTER_BATTLE_TOWER
-	return
-
+	.include "data/scripts/interview.inc"
 	.include "data/scripts/gabby_and_ty.inc"
-
 	.include "data/scripts/mauville_man.inc"
-
-	.include "data/field_move_scripts.inc"
-	.include "data/item_ball_scripts.inc"
-
-	.include "data/scripts/mystery_event_club.inc"
-	.include "data/text/mystery_event_club.inc"
+	.include "data/scripts/field_move_scripts.inc"
+	.include "data/scripts/item_ball_scripts.inc"
+	.include "data/scripts/profile_man.inc"
+	.include "data/text/profile_man.inc"
 
 	.include "data/scripts/day_care.inc"
-	.include "data/text/day_care.inc"
 
-	.include "data/scripts/magma_chimney.inc"
-	.include "data/text/aqua_chimney.inc"
-	.include "data/text/magma_chimney.inc"
-	.include "data/text/aqua_awakening.inc"
-	.include "data/text/magma_awakening.inc"
-	.include "data/text/aqua_settled.inc"
-	.include "data/text/magma_settled.inc"
+	MtChimney_LeaderScripts
+	MtChimney_TeamText
+	.include "data/maps/SeafloorCavern_Room9/text.inc"
+	.include "data/maps/CaveOfOrigin_B4F/text.inc"
 
-	.include "data/scripts/magma_summit.inc"
+	MtPyre_Summit_GruntScripts
 
-	.include "data/text/aqua_summit.inc"
-	.include "data/text/magma_summit.inc"
+	.include "data/maps/MtPyre_Summit/text.inc"
 
-gFldeffFlashData002:: @ 81B694A
-	animateflash 1
-	setflashradius 1
-	end
-
+	.include "data/scripts/flash.inc"
 	.include "data/scripts/players_house.inc"
-
-S_RunningShoesManual:: @ 81B6E5A
-	msgbox sTextData134, MSGBOX_SIGN
-	end
-
-	.include "data/text/pokeblocks.inc"
-	.include "data/scripts/pokeblocks.inc"
+	.include "data/scripts/berry_blender.inc"
 
 	.include "data/text/trainers.inc"
 
-S_RepelWoreOff:: @ 81C33E6
-	msgbox Text_RepelWoreOff, MSGBOX_SIGN
-	end
-
-Text_RepelWoreOff: @ 81C33EF
-	.string "スプレーのこうかが　きれた$"
-
+	.include "data/scripts/repel.inc"
 	.include "data/scripts/safari_zone.inc"
 	.include "data/text/safari_zone.inc"
 
-MauvilleCity_GameCorner_EventScript_1C407E:: @ 81C407E
-	checkitem ITEM_COIN_CASE, 1
-	compare VAR_RESULT, 0
-	goto_if_eq MauvilleCity_GameCorner_EventScript_NoCoinCase
-	setvar VAR_0x8004, 0
-	getpricereduction 2
-	compare VAR_RESULT, 0
-	goto_if_eq MauvilleCity_GameCorner_EventScript_1C40DA
-	addvar VAR_0x8004, 128
-	goto MauvilleCity_GameCorner_EventScript_1C40DA
-	end
-
-MauvilleCity_GameCorner_EventScript_1C40AC:: @ 81C40AC
-	checkitem ITEM_COIN_CASE, 1
-	compare VAR_RESULT, 0
-	goto_if_eq MauvilleCity_GameCorner_EventScript_NoCoinCase
-	setvar VAR_0x8004, 1
-	getpricereduction 2
-	compare VAR_RESULT, 0
-	goto_if_eq MauvilleCity_GameCorner_EventScript_1C40DA
-	addvar VAR_0x8004, 128
-	goto MauvilleCity_GameCorner_EventScript_1C40DA
-	end
-
-MauvilleCity_GameCorner_EventScript_1C40DA:: @ 81C40DA
-	special PlayRoulette
-	waitstate
-	end
-
+	.include "data/scripts/roulette.inc"
 	.include "data/text/roulette.inc"
-	.include "data/text/barboach.inc"
+	.include "data/text/pokemon_size_record.inc"
 	.include "data/text/pokedex_rating.inc"
 	.include "data/text/lottery_corner.inc"
 	.include "data/text/eon_ticket.inc"
@@ -1618,58 +1033,11 @@ MauvilleCity_GameCorner_EventScript_1C40DA:: @ 81C40DA
 	.include "data/text/shoal_cave.inc"
 	.include "data/text/check_furniture.inc"
 	.include "data/scripts/cave_hole.inc"
+	.include "data/scripts/test_signpost.inc"
 
-@ 81C6BF9
-	msgbox Text_1C6C2B, MSGBOX_NPC
-	end
-
-gBattleSetupData002:: @ 81C6C02
-	msgbox Text_1C6C4B, MSGBOX_SIGN
-	end
-
-@ 81C6C0B
-	end
-
-@ 81C6C0C
-	msgbox Text_1C6C62, MSGBOX_SIGN
-	end
-
-@ 81C6C15
-	lockall
-	call LittlerootTown_BrendansHouse_2F_EventScript_1B6A9B
-	releaseall
-	end
-
-@ 81C6C1D
-	lockall
-	braillemessage Underwater_SealedChamber_Braille_GoUpHere
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
-	releaseall
-	end
-
-Text_1C6C2B: @ 81C6C2B
-	@ This is a test message!
-	@ Welcome to the world of Pokémon!
-	.string "テストよう　メッセージです！\n"
-	.string "ポケモンの　せかいへ　ようこそ！$"
-
-Text_1C6C4B: @ 81C6C4B
-	@ This is a test message!
-	@ This is a sign.
-	.string "テストよう　メッセージです！\n"
-	.string "かんばん　です$"
-
-Text_1C6C62: @ 81C6C62
-	@ This is a test message!
-	@ This is a coordinate-check event.
-	.string "テストよう　メッセージです！\n"
-	.string "ざひょう　チェックの　イベントです$"
-
-@ 81C6C84
 @ object file boundary?
 	.align 2
 	.string "$"
 
 	.include "data/text/save.inc"
-	.include "data/text/late_global.inc"
+	.include "data/text/birch_speech.inc"

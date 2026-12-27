@@ -1,12 +1,14 @@
 #include "global.h"
 #include "braille_puzzles.h"
+#include "event_data.h"
 #include "event_object_movement.h"
+#include "event_scripts.h"
 #include "field_effect.h"
 #include "field_player_avatar.h"
+#include "fldeff.h"
 #include "item_use.h"
 #include "overworld.h"
-#include "pokemon_menu.h"
-#include "fldeff.h"
+#include "party_menu.h"
 #include "script.h"
 #include "sound.h"
 #include "sprite.h"
@@ -17,19 +19,12 @@
 #include "constants/map_types.h"
 #include "constants/songs.h"
 
-extern u16 gSpecialVar_LastTalked;
-extern void (*gFieldCallback)(void);
-extern u8 gLastFieldPokeMenuOpened;
-extern void (*gPostMenuFieldCallback)(void);
-extern u8 S_UseRockSmash[];
+static void Task_DoFieldMove_Init(u8 taskId);
+static void Task_DoFieldMove_ShowMonAfterPose(u8 taskId);
+static void Task_DoFieldMove_WaitForMon(u8 taskId);
+static void Task_DoFieldMove_RunFunc(u8 taskId);
 
-EWRAM_DATA struct MapPosition gPlayerFacingPosition = {0};
-
-static void Task_StartFieldMoveShowMon(u8);
-static void Task_DoFieldMove_ShowMonAfterPose(u8);
-static void Task_DoFieldMove_WaitForMon(u8);
-static void HandleVoid(u8);
-static void HandleScriptContextSetupScriptInitialize(void);
+static void FieldCallback_RockSmash(void);
 static void FieldMove_RockSmash(void);
 
 bool8 CheckObjectGraphicsInFrontOfPlayer(u8 graphicsId)
@@ -37,8 +32,8 @@ bool8 CheckObjectGraphicsInFrontOfPlayer(u8 graphicsId)
     u8 objEventId;
 
     GetXYCoordsOneStepInFrontOfPlayer(&gPlayerFacingPosition.x, &gPlayerFacingPosition.y);
-    gPlayerFacingPosition.height = PlayerGetZCoord();
-    objEventId = GetObjectEventIdByXYZ(gPlayerFacingPosition.x, gPlayerFacingPosition.y, gPlayerFacingPosition.height);
+    gPlayerFacingPosition.elevation = PlayerGetElevation();
+    objEventId = GetObjectEventIdByPosition(gPlayerFacingPosition.x, gPlayerFacingPosition.y, gPlayerFacingPosition.elevation);
     if (gObjectEvents[objEventId].graphicsId != graphicsId)
     {
         return FALSE;
@@ -50,13 +45,13 @@ bool8 CheckObjectGraphicsInFrontOfPlayer(u8 graphicsId)
     }
 }
 
-u8 oei_task_add(void)
+u8 CreateFieldMoveTask(void)
 {
     GetXYCoordsOneStepInFrontOfPlayer(&gPlayerFacingPosition.x, &gPlayerFacingPosition.y);
-    return CreateTask(Task_StartFieldMoveShowMon, 8);
+    return CreateTask(Task_DoFieldMove_Init, 8);
 }
 
-static void Task_StartFieldMoveShowMon(u8 taskId)
+static void Task_DoFieldMove_Init(u8 taskId)
 {
     u8 objEventId;
 
@@ -68,11 +63,13 @@ static void Task_StartFieldMoveShowMon(u8 taskId)
     {
         if (gMapHeader.mapType == MAP_TYPE_UNDERWATER)
         {
+            // Skip field move pose underwater
             FieldEffectStart(FLDEFF_FIELD_MOVE_SHOW_MON_INIT);
             gTasks[taskId].func = Task_DoFieldMove_WaitForMon;
         }
         else
         {
+            // Do field move pose
             SetPlayerAvatarFieldMove();
             ObjectEventSetHeldMovement(&gObjectEvents[objEventId], MOVEMENT_ACTION_START_ANIM_IN_DIRECTION);
             gTasks[taskId].func = Task_DoFieldMove_ShowMonAfterPose;
@@ -94,37 +91,39 @@ static void Task_DoFieldMove_WaitForMon(u8 taskId)
     if (!FieldEffectActiveListContains(FLDEFF_FIELD_MOVE_SHOW_MON))
     {
         gFieldEffectArguments[1] = GetPlayerFacingDirection();
-        if (gFieldEffectArguments[1] == 1)
-            gFieldEffectArguments[2] = 0;
-        if (gFieldEffectArguments[1] == 2)
-            gFieldEffectArguments[2] = 1;
-        if (gFieldEffectArguments[1] == 3)
-            gFieldEffectArguments[2] = 2;
-        if (gFieldEffectArguments[1] == 4)
-            gFieldEffectArguments[2] = 3;
+        if (gFieldEffectArguments[1] == DIR_SOUTH)
+            gFieldEffectArguments[2] = ANIM_STD_FACE_SOUTH;
+        if (gFieldEffectArguments[1] == DIR_NORTH)
+            gFieldEffectArguments[2] = ANIM_STD_FACE_NORTH;
+        if (gFieldEffectArguments[1] == DIR_WEST)
+            gFieldEffectArguments[2] = ANIM_STD_FACE_WEST;
+        if (gFieldEffectArguments[1] == DIR_EAST)
+            gFieldEffectArguments[2] = ANIM_STD_FACE_EAST;
         ObjectEventSetGraphicsId(&gObjectEvents[gPlayerAvatar.objectEventId], GetPlayerAvatarGraphicsIdByCurrentState());
         StartSpriteAnim(&gSprites[gPlayerAvatar.spriteId], gFieldEffectArguments[2]);
-        FieldEffectActiveListRemove(6);
-        gTasks[taskId].func = HandleVoid;
+        FieldEffectActiveListRemove(FLDEFF_FIELD_MOVE_SHOW_MON);
+        gTasks[taskId].func = Task_DoFieldMove_RunFunc;
     }
 }
 
-static void HandleVoid(u8 taskId)
+static void Task_DoFieldMove_RunFunc(u8 taskId)
 {
-    void (*func)(void) = (void (*)(void))(((u16)gTasks[taskId].data[8] << 16) | (u16)gTasks[taskId].data[9]);
+    // The function for the field move to do is stored in halves across data[8] and data[9]
+    void (*fieldMoveFunc)(void) = (void (*)(void))(((u16)gTasks[taskId].data[8] << 16) | (u16)gTasks[taskId].data[9]);
 
-    func();
+    fieldMoveFunc();
     gPlayerAvatar.preventStep = FALSE;
     DestroyTask(taskId);
 }
 
-
+// Called when Rock Smash is used from the party menu
+// For interacting with a smashable rock in the field, see EventScript_RockSmash
 bool8 SetUpFieldMove_RockSmash(void)
 {
     if (CheckObjectGraphicsInFrontOfPlayer(OBJ_EVENT_GFX_BREAKABLE_ROCK) == TRUE)
     {
         gFieldCallback = FieldCallback_PrepareFadeInFromMenu;
-        gPostMenuFieldCallback = HandleScriptContextSetupScriptInitialize;
+        gPostMenuFieldCallback = FieldCallback_RockSmash;
         return TRUE;
     }
     else
@@ -133,22 +132,23 @@ bool8 SetUpFieldMove_RockSmash(void)
     }
 }
 
-static void HandleScriptContextSetupScriptInitialize(void)
+static void FieldCallback_RockSmash(void)
 {
-    gFieldEffectArguments[0] = gLastFieldPokeMenuOpened;
-    ScriptContext_SetupScript(S_UseRockSmash);
+    gFieldEffectArguments[0] = gMonMenuSelection;
+    ScriptContext_SetupScript(EventScript_UseRockSmash);
 }
 
-int FldEff_RockSmash(void)
+bool8 FldEff_UseRockSmash(void)
 {
-    u8 taskId = oei_task_add();
+    u8 taskId = CreateFieldMoveTask();
 
-    gTasks[taskId].data[8] = (u32)FieldMove_RockSmash >> 16;
-    gTasks[taskId].data[9] = (u32)FieldMove_RockSmash;
+    gTasks[taskId].data[8] = HIHALF((u32)FieldMove_RockSmash);
+    gTasks[taskId].data[9] = LOHALF((u32)FieldMove_RockSmash);
     IncrementGameStat(GAME_STAT_USED_ROCK_SMASH);
-    return 0;
+    return FALSE;
 }
 
+// The actual rock smashing is handled by EventScript_SmashRock, so this function does very little
 static void FieldMove_RockSmash(void)
 {
     PlaySE(SE_M_ROCK_THROW);

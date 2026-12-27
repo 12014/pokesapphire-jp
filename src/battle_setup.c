@@ -1,90 +1,54 @@
 #include "global.h"
-#include "battle_setup.h"
 #include "battle.h"
+#include "battle_setup.h"
+#include "battle_main.h"
 #include "battle_transition.h"
+#include "main.h"
+#include "task.h"
+#include "safari_zone.h"
+#include "script.h"
+#include "event_data.h"
+#include "metatile_behavior.h"
+#include "field_player_avatar.h"
+#include "fieldmap.h"
+#include "random.h"
+#include "starter_choose.h"
+#include "script_pokemon_util.h"
+#include "palette.h"
+#include "event_object_movement.h"
+#include "event_scripts.h"
+#include "field_message_box.h"
+#include "sound.h"
+#include "strings.h"
+#include "text.h"
+#include "secret_base.h"
+#include "string_util.h"
+#include "overworld.h"
+#include "field_weather.h"
+#include "fldeff_misc.h"
+#include "field_control_avatar.h"
+#include "field_screen_effect.h"
+#include "data.h"
 #include "constants/battle_setup.h"
 #include "constants/event_objects.h"
 #include "constants/items.h"
+#include "constants/songs.h"
+#include "constants/species.h"
 #include "constants/map_types.h"
 #include "constants/maps.h"
 #include "constants/opponents.h"
-#include "constants/songs.h"
-#include "constants/species.h"
-#include "script_pokemon_util.h"
-#include "data.h"
-#include "event_data.h"
-#include "field_control_avatar.h"
-#include "field_screen_effect.h"
-#include "field_message_box.h"
-#include "field_player_avatar.h"
-#include "field_weather.h"
-#include "fieldmap.h"
-#include "fldeff_misc.h"
-#include "main.h"
-#include "metatile_behavior.h"
-#include "overworld.h"
-#include "palette.h"
-#include "random.h"
-#include "safari_zone.h"
-#include "script.h"
-#include "secret_base.h"
-#include "sound.h"
-#include "starter_choose.h"
-#include "string_util.h"
-#include "strings.h"
-#include "task.h"
-#include "text.h"
 #include "constants/trainers.h"
+#include "constants/weather.h"
+#include "constants/rgb.h"
 
-extern u16 gSpecialVar_Result;
-extern const u8 gText_EmptyString[];
-
-extern void (*gFieldCallback)(void);
-
-EWRAM_DATA static u16 sTrainerBattleMode = 0;
-EWRAM_DATA u16 gTrainerBattleOpponent = 0;
-EWRAM_DATA static u16 sTrainerObjectEventLocalId = 0;
-EWRAM_DATA static u8 *sTrainerIntroSpeech = NULL;
-EWRAM_DATA static u8 *sTrainerDefeatSpeech = NULL;
-EWRAM_DATA static u8 *sTrainerVictorySpeech = NULL;
-EWRAM_DATA static u8 *sTrainerCannotBattleSpeech = NULL;
-EWRAM_DATA static u8 *sTrainerBattleScriptRetAddr = NULL;
-EWRAM_DATA static u8 *sTrainerBattleEndScript = NULL;
-
-extern u16 gBattleTypeFlags;
-extern u16 gSpecialVar_LastTalked;
-extern u8 gBattleOutcome;
-
-extern struct ObjectEvent gObjectEvents[];
-
-extern u8 EventScript_TryDoNormalTrainerBattle[];
-extern u8 EventScript_TryDoDoubleTrainerBattle[];
-extern u8 EventScript_DoNoIntroTrainerBattle[];
-extern u8 EventScript_TryDoRematchBattle[];
-extern u8 EventScript_TryDoDoubleRematchBattle[];
-
-extern u8 EventScript_StartTrainerBattle[];
-extern u8 gBattleSetupData002[];
-
-// The first transition is used if the enemy pokemon are lower level than our pokemon.
-// Otherwise, the second transition is used.
-static const u8 gBattleTransitionTable_Wild[][2] =
-{
-    {B_TRANSITION_SLICE,               B_TRANSITION_WHITEFADE},     // Normal
-    {B_TRANSITION_CLOCKWISE_BLACKFADE, B_TRANSITION_GRID_SQUARES},  // Cave
-    {B_TRANSITION_BLUR,                B_TRANSITION_GRID_SQUARES},  // Cave with flash used
-    {B_TRANSITION_WAVE,                B_TRANSITION_RIPPLE},        // Water
-};
-static const u8 gBattleTransitionTable_Trainer[][2] =
-{
-    {B_TRANSITION_POKEBALLS_TRAIL, B_TRANSITION_SHARDS},        // Normal
-    {B_TRANSITION_SHUFFLE,         B_TRANSITION_BIG_POKEBALL},  // Cave
-    {B_TRANSITION_BLUR,            B_TRANSITION_GRID_SQUARES},  // Cave with flash used
-    {B_TRANSITION_SWIRL,           B_TRANSITION_RIPPLE},        // Water
+enum {
+    TRANSITION_TYPE_NORMAL,
+    TRANSITION_TYPE_CAVE,
+    TRANSITION_TYPE_FLASH,
+    TRANSITION_TYPE_WATER,
 };
 
-enum
-{
+enum {
     TRAINER_PARAM_LOAD_VAL_8BIT,
     TRAINER_PARAM_LOAD_VAL_16BIT,
     TRAINER_PARAM_LOAD_VAL_32BIT,
@@ -100,366 +64,9 @@ struct TrainerBattleParameter
     u8 ptrType;
 };
 
-static const struct TrainerBattleParameter gTrainerBattleSpecs_0[] =
-{
-    {&sTrainerBattleMode,          TRAINER_PARAM_LOAD_VAL_8BIT},
-    {&gTrainerBattleOpponent,      TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerObjectEventLocalId,    TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,       TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,  TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleEndScript,     TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleScriptRetAddr, TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
-};
-static const struct TrainerBattleParameter gTrainerBattleSpecs_1[] =
-{
-    {&sTrainerBattleMode,          TRAINER_PARAM_LOAD_VAL_8BIT},
-    {&gTrainerBattleOpponent,      TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerObjectEventLocalId,    TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,       TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,  TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleEndScript,     TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBattleScriptRetAddr, TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
-};
-static const struct TrainerBattleParameter gTrainerBattleSpecs_2[] =
-{
-    {&sTrainerBattleMode,          TRAINER_PARAM_LOAD_VAL_8BIT},
-    {&gTrainerBattleOpponent,      TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerObjectEventLocalId,    TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,       TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,  TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBattleEndScript,     TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleScriptRetAddr, TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
-};
-static const struct TrainerBattleParameter gTrainerBattleSpecs_3[] =
-{
-    {&sTrainerBattleMode,          TRAINER_PARAM_LOAD_VAL_8BIT},
-    {&gTrainerBattleOpponent,      TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerObjectEventLocalId,    TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerIntroSpeech,         TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,       TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,  TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleEndScript,     TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerBattleScriptRetAddr, TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
-};
-static const struct TrainerBattleParameter gTrainerBattleSpecs_4[] =
-{
-    {&sTrainerBattleMode,          TRAINER_PARAM_LOAD_VAL_8BIT},
-    {&gTrainerBattleOpponent,      TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerObjectEventLocalId,    TRAINER_PARAM_LOAD_VAL_16BIT},
-    {&sTrainerIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerDefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerVictorySpeech,       TRAINER_PARAM_CLEAR_VAL_32BIT},
-    {&sTrainerCannotBattleSpeech,  TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBattleEndScript,     TRAINER_PARAM_LOAD_VAL_32BIT},
-    {&sTrainerBattleScriptRetAddr, TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
-};
-
-const struct TrainerEyeTrainer gTrainerEyeTrainers[] =
-{
-    {
-        {TRAINER_ROSE_1, TRAINER_ROSE_2, TRAINER_ROSE_3, TRAINER_ROSE_4, TRAINER_ROSE_5},
-        MAP_GROUP(MAP_ROUTE118),
-        MAP_NUM(MAP_ROUTE118),
-    },
-    {
-        {TRAINER_DUSTY_1, TRAINER_DUSTY_2, TRAINER_DUSTY_3, TRAINER_DUSTY_4, TRAINER_DUSTY_5},
-        MAP_GROUP(MAP_ROUTE111),
-        MAP_NUM(MAP_ROUTE111),
-    },
-    {
-        {TRAINER_LOLA_1, TRAINER_LOLA_2, TRAINER_LOLA_3, TRAINER_LOLA_4, TRAINER_LOLA_5},
-        MAP_GROUP(MAP_ROUTE109),
-        MAP_NUM(MAP_ROUTE109),
-    },
-    {
-        {TRAINER_RICKY_1, TRAINER_RICKY_2, TRAINER_RICKY_3, TRAINER_RICKY_4, TRAINER_RICKY_5},
-        MAP_GROUP(MAP_ROUTE109),
-        MAP_NUM(MAP_ROUTE109),
-    },
-    {
-        {TRAINER_RITA_AND_SAM_1, TRAINER_RITA_AND_SAM_2, TRAINER_RITA_AND_SAM_3, TRAINER_RITA_AND_SAM_4, TRAINER_RITA_AND_SAM_5},
-        MAP_GROUP(MAP_ROUTE124),
-        MAP_NUM(MAP_ROUTE124),
-    },
-    {
-        {TRAINER_BROOKE_1, TRAINER_BROOKE_2, TRAINER_BROOKE_3, TRAINER_BROOKE_4, TRAINER_BROOKE_5},
-        MAP_GROUP(MAP_ROUTE111),
-        MAP_NUM(MAP_ROUTE111),
-    },
-    {
-        {TRAINER_WILTON_1, TRAINER_WILTON_2, TRAINER_WILTON_3, TRAINER_WILTON_4, TRAINER_WILTON_5},
-        MAP_GROUP(MAP_ROUTE111),
-        MAP_NUM(MAP_ROUTE111),
-    },
-    {
-        {TRAINER_VALERIE_1, TRAINER_VALERIE_2, TRAINER_VALERIE_3, TRAINER_VALERIE_4, TRAINER_VALERIE_5},
-        MAP_GROUP(MAP_MT_PYRE_6F),
-        MAP_NUM(MAP_MT_PYRE_6F),
-    },
-    {
-        {TRAINER_CINDY_1, TRAINER_CINDY_3, TRAINER_CINDY_4, TRAINER_CINDY_5, TRAINER_CINDY_6},
-        MAP_GROUP(MAP_ROUTE104),
-        MAP_NUM(MAP_ROUTE104),
-    },
-    {
-        {TRAINER_JESSICA_1, TRAINER_JESSICA_2, TRAINER_JESSICA_3, TRAINER_JESSICA_4, TRAINER_JESSICA_5},
-        MAP_GROUP(MAP_ROUTE121),
-        MAP_NUM(MAP_ROUTE121),
-    },
-    {
-        {TRAINER_WINSTON_1, TRAINER_WINSTON_2, TRAINER_WINSTON_3, TRAINER_WINSTON_4, TRAINER_WINSTON_5},
-        MAP_GROUP(MAP_ROUTE104),
-        MAP_NUM(MAP_ROUTE104),
-    },
-    {
-        {TRAINER_STEVE_1, TRAINER_STEVE_2, TRAINER_STEVE_3, TRAINER_STEVE_4, TRAINER_STEVE_5},
-        MAP_GROUP(MAP_ROUTE114),
-        MAP_NUM(MAP_ROUTE114),
-    },
-    {
-        {TRAINER_TONY_1, TRAINER_TONY_2, TRAINER_TONY_3, TRAINER_TONY_4, TRAINER_TONY_5},
-        MAP_GROUP(MAP_ROUTE107),
-        MAP_NUM(MAP_ROUTE107),
-    },
-    {
-        {TRAINER_NOB_1, TRAINER_NOB_2, TRAINER_NOB_3, TRAINER_NOB_4, TRAINER_NOB_5},
-        MAP_GROUP(MAP_ROUTE115),
-        MAP_NUM(MAP_ROUTE115),
-    },
-    {
-        {TRAINER_DALTON_1, TRAINER_DALTON_2, TRAINER_DALTON_3, TRAINER_DALTON_4, TRAINER_DALTON_5},
-        MAP_GROUP(MAP_ROUTE118),
-        MAP_NUM(MAP_ROUTE118),
-    },
-    {
-        {TRAINER_BERNIE_1, TRAINER_BERNIE_2, TRAINER_BERNIE_3, TRAINER_BERNIE_4, TRAINER_BERNIE_5},
-        MAP_GROUP(MAP_ROUTE114),
-        MAP_NUM(MAP_ROUTE114),
-    },
-    {
-        {TRAINER_ETHAN_1, TRAINER_ETHAN_2, TRAINER_ETHAN_3, TRAINER_ETHAN_4, TRAINER_ETHAN_5},
-        MAP_GROUP(MAP_JAGGED_PASS),
-        MAP_NUM(MAP_JAGGED_PASS),
-    },
-    {
-        {TRAINER_JOHN_AND_JAY_1, TRAINER_JOHN_AND_JAY_2, TRAINER_JOHN_AND_JAY_3, TRAINER_JOHN_AND_JAY_4, TRAINER_JOHN_AND_JAY_5},
-        MAP_GROUP(MAP_METEOR_FALLS_1F_2R),
-        MAP_NUM(MAP_METEOR_FALLS_1F_2R),
-    },
-    {
-        {TRAINER_BRANDON_1, TRAINER_BRANDON_2, TRAINER_BRANDON_3, TRAINER_BRANDON_4, TRAINER_BRANDON_5},
-        MAP_GROUP(MAP_ROUTE120),
-        MAP_NUM(MAP_ROUTE120),
-    },
-    {
-        {TRAINER_CAMERON_1, TRAINER_CAMERON_2, TRAINER_CAMERON_3, TRAINER_CAMERON_4, TRAINER_CAMERON_5},
-        MAP_GROUP(MAP_ROUTE123),
-        MAP_NUM(MAP_ROUTE123),
-    },
-    {
-        {TRAINER_JACKI_1, TRAINER_JACKI_2, TRAINER_JACKI_3, TRAINER_JACKI_4, TRAINER_JACKI_5},
-        MAP_GROUP(MAP_ROUTE123),
-        MAP_NUM(MAP_ROUTE123),
-    },
-    {
-        {TRAINER_WALTER_1, TRAINER_WALTER_2, TRAINER_WALTER_3, TRAINER_WALTER_4, TRAINER_WALTER_5},
-        MAP_GROUP(MAP_ROUTE121),
-        MAP_NUM(MAP_ROUTE121),
-    },
-    {
-        {TRAINER_KAREN_1, TRAINER_KAREN_2, TRAINER_KAREN_3, TRAINER_KAREN_4, TRAINER_KAREN_5},
-        MAP_GROUP(MAP_ROUTE116),
-        MAP_NUM(MAP_ROUTE116),
-    },
-    {
-        {TRAINER_JERRY_1, TRAINER_JERRY_2, TRAINER_JERRY_3, TRAINER_JERRY_4, TRAINER_JERRY_5},
-        MAP_GROUP(MAP_ROUTE116),
-        MAP_NUM(MAP_ROUTE116),
-    },
-    {
-        {TRAINER_ANNA_AND_MEG_1, TRAINER_ANNA_AND_MEG_2, TRAINER_ANNA_AND_MEG_3, TRAINER_ANNA_AND_MEG_4, TRAINER_ANNA_AND_MEG_5},
-        MAP_GROUP(MAP_ROUTE117),
-        MAP_NUM(MAP_ROUTE117),
-    },
-    {
-        {TRAINER_ISABEL_1, TRAINER_ISABEL_2, TRAINER_ISABEL_3, TRAINER_ISABEL_4, TRAINER_ISABEL_5},
-        MAP_GROUP(MAP_ROUTE110),
-        MAP_NUM(MAP_ROUTE110),
-    },
-    {
-        {TRAINER_MIGUEL_1, TRAINER_MIGUEL_2, TRAINER_MIGUEL_3, TRAINER_MIGUEL_4, TRAINER_MIGUEL_5},
-        MAP_GROUP(MAP_ROUTE103),
-        MAP_NUM(MAP_ROUTE103),
-    },
-    {
-        {TRAINER_TIMOTHY_1, TRAINER_TIMOTHY_2, TRAINER_TIMOTHY_3, TRAINER_TIMOTHY_4, TRAINER_TIMOTHY_5},
-        MAP_GROUP(MAP_ROUTE115),
-        MAP_NUM(MAP_ROUTE115),
-    },
-    {
-        {TRAINER_SHELBY_1, TRAINER_SHELBY_2, TRAINER_SHELBY_3, TRAINER_SHELBY_4, TRAINER_SHELBY_5},
-        MAP_GROUP(MAP_MT_CHIMNEY),
-        MAP_NUM(MAP_MT_CHIMNEY),
-    },
-    {
-        {TRAINER_CALVIN_1, TRAINER_CALVIN_2, TRAINER_CALVIN_3, TRAINER_CALVIN_4, TRAINER_CALVIN_5},
-        MAP_GROUP(MAP_ROUTE102),
-        MAP_NUM(MAP_ROUTE102),
-    },
-    {
-        {TRAINER_ELLIOT_1, TRAINER_ELLIOT_2, TRAINER_ELLIOT_3, TRAINER_ELLIOT_4, TRAINER_ELLIOT_5},
-        MAP_GROUP(MAP_ROUTE106),
-        MAP_NUM(MAP_ROUTE106),
-    },
-    {
-        {TRAINER_ABIGAIL_1, TRAINER_ABIGAIL_2, TRAINER_ABIGAIL_3, TRAINER_ABIGAIL_4, TRAINER_ABIGAIL_5},
-        MAP_GROUP(MAP_ROUTE110),
-        MAP_NUM(MAP_ROUTE110),
-    },
-    {
-        {TRAINER_BENJAMIN_1, TRAINER_BENJAMIN_2, TRAINER_BENJAMIN_3, TRAINER_BENJAMIN_4, TRAINER_BENJAMIN_5},
-        MAP_GROUP(MAP_ROUTE110),
-        MAP_NUM(MAP_ROUTE110),
-    },
-    {
-        {TRAINER_ISAIAH_1, TRAINER_ISAIAH_2, TRAINER_ISAIAH_3, TRAINER_ISAIAH_4, TRAINER_ISAIAH_5},
-        MAP_GROUP(MAP_ROUTE128),
-        MAP_NUM(MAP_ROUTE128),
-    },
-    {
-        {TRAINER_KATELYN_1, TRAINER_KATELYN_2, TRAINER_KATELYN_3, TRAINER_KATELYN_4, TRAINER_KATELYN_5},
-        MAP_GROUP(MAP_ROUTE128),
-        MAP_NUM(MAP_ROUTE128),
-    },
-    {
-        {TRAINER_MARIA_1, TRAINER_MARIA_2, TRAINER_MARIA_3, TRAINER_MARIA_4, TRAINER_MARIA_5},
-        MAP_GROUP(MAP_ROUTE117),
-        MAP_NUM(MAP_ROUTE117),
-    },
-    {
-        {TRAINER_DYLAN_1, TRAINER_DYLAN_2, TRAINER_DYLAN_3, TRAINER_DYLAN_4, TRAINER_DYLAN_5},
-        MAP_GROUP(MAP_ROUTE117),
-        MAP_NUM(MAP_ROUTE117),
-    },
-    {
-        {TRAINER_NICOLAS_1, TRAINER_NICOLAS_2, TRAINER_NICOLAS_3, TRAINER_NICOLAS_4, TRAINER_NICOLAS_5},
-        MAP_GROUP(MAP_METEOR_FALLS_1F_2R),
-        MAP_NUM(MAP_METEOR_FALLS_1F_2R),
-    },
-    {
-        {TRAINER_ROBERT_1, TRAINER_ROBERT_2, TRAINER_ROBERT_3, TRAINER_ROBERT_4, TRAINER_ROBERT_5},
-        MAP_GROUP(MAP_ROUTE120),
-        MAP_NUM(MAP_ROUTE120),
-    },
-    {
-        {TRAINER_LAO_1, TRAINER_LAO_2, TRAINER_LAO_3, TRAINER_LAO_4, TRAINER_LAO_5},
-        MAP_GROUP(MAP_ROUTE113),
-        MAP_NUM(MAP_ROUTE113),
-    },
-    {
-        {TRAINER_CYNDY_1, TRAINER_CYNDY_2, TRAINER_CYNDY_3, TRAINER_CYNDY_4, TRAINER_CYNDY_5},
-        MAP_GROUP(MAP_ROUTE115),
-        MAP_NUM(MAP_ROUTE115),
-    },
-    {
-        {TRAINER_MADELINE_1, TRAINER_MADELINE_2, TRAINER_MADELINE_3, TRAINER_MADELINE_4, TRAINER_MADELINE_5},
-        MAP_GROUP(MAP_ROUTE113),
-        MAP_NUM(MAP_ROUTE113),
-    },
-    {
-        {TRAINER_JENNY_1, TRAINER_JENNY_2, TRAINER_JENNY_3, TRAINER_JENNY_4, TRAINER_JENNY_5},
-        MAP_GROUP(MAP_ROUTE124),
-        MAP_NUM(MAP_ROUTE124),
-    },
-    {
-        {TRAINER_DIANA_1, TRAINER_DIANA_2, TRAINER_DIANA_3, TRAINER_DIANA_4, TRAINER_DIANA_5},
-        MAP_GROUP(MAP_JAGGED_PASS),
-        MAP_NUM(MAP_JAGGED_PASS),
-    },
-    {
-        {TRAINER_AMY_AND_LIV_1, TRAINER_AMY_AND_LIV_2, TRAINER_AMY_AND_LIV_4, TRAINER_AMY_AND_LIV_5, TRAINER_AMY_AND_LIV_6},
-        MAP_GROUP(MAP_ROUTE103),
-        MAP_NUM(MAP_ROUTE103),
-    },
-    {
-        {TRAINER_ERNEST_1, TRAINER_ERNEST_2, TRAINER_ERNEST_3, TRAINER_ERNEST_4, TRAINER_ERNEST_5},
-        MAP_GROUP(MAP_ROUTE125),
-        MAP_NUM(MAP_ROUTE125),
-    },
-    {
-        {TRAINER_EDWIN_1, TRAINER_EDWIN_2, TRAINER_EDWIN_3, TRAINER_EDWIN_4, TRAINER_EDWIN_5},
-        MAP_GROUP(MAP_ROUTE110),
-        MAP_NUM(MAP_ROUTE110),
-    },
-    {
-        {TRAINER_LYDIA_1, TRAINER_LYDIA_2, TRAINER_LYDIA_3, TRAINER_LYDIA_4, TRAINER_LYDIA_5},
-        MAP_GROUP(MAP_ROUTE117),
-        MAP_NUM(MAP_ROUTE117),
-    },
-    {
-        {TRAINER_ISAAC_1, TRAINER_ISAAC_2, TRAINER_ISAAC_3, TRAINER_ISAAC_4, TRAINER_ISAAC_5},
-        MAP_GROUP(MAP_ROUTE117),
-        MAP_NUM(MAP_ROUTE117),
-    },
-    {
-        {TRAINER_CATHERINE_1, TRAINER_CATHERINE_2, TRAINER_CATHERINE_3, TRAINER_CATHERINE_4, TRAINER_CATHERINE_5},
-        MAP_GROUP(MAP_ROUTE119),
-        MAP_NUM(MAP_ROUTE119),
-    },
-    {
-        {TRAINER_JACKSON_1, TRAINER_JACKSON_2, TRAINER_JACKSON_3, TRAINER_JACKSON_4, TRAINER_JACKSON_5},
-        MAP_GROUP(MAP_ROUTE119),
-        MAP_NUM(MAP_ROUTE119),
-    },
-    {
-        {TRAINER_HALEY_1, TRAINER_HALEY_2, TRAINER_HALEY_3, TRAINER_HALEY_4, TRAINER_HALEY_5},
-        MAP_GROUP(MAP_ROUTE104),
-        MAP_NUM(MAP_ROUTE104),
-    },
-    {
-        {TRAINER_JAMES_1, TRAINER_JAMES_2, TRAINER_JAMES_3, TRAINER_JAMES_4, TRAINER_JAMES_5},
-        MAP_GROUP(MAP_PETALBURG_WOODS),
-        MAP_NUM(MAP_PETALBURG_WOODS),
-    },
-    {
-        {TRAINER_TRENT_1, TRAINER_TRENT_2, TRAINER_TRENT_3, TRAINER_TRENT_4, TRAINER_TRENT_5},
-        MAP_GROUP(MAP_ROUTE112),
-        MAP_NUM(MAP_ROUTE112),
-    },
-    {
-        {TRAINER_LOIS_AND_HAL_1, TRAINER_LOIS_AND_HAL_2, TRAINER_LOIS_AND_HAL_3, TRAINER_LOIS_AND_HAL_4, TRAINER_LOIS_AND_HAL_5},
-        MAP_GROUP(MAP_ABANDONED_SHIP_ROOMS2_1F),
-        MAP_NUM(MAP_ABANDONED_SHIP_ROOMS2_1F),
-    },
-    {
-        {TRAINER_WALLY_3, TRAINER_WALLY_4, TRAINER_WALLY_5, TRAINER_WALLY_6, TRAINER_NONE},
-        MAP_GROUP(MAP_VICTORY_ROAD_1F),
-        MAP_NUM(MAP_VICTORY_ROAD_1F),
-    },
-};
-
-static const u16 sBadgeFlags[] =
-{
-    FLAG_BADGE01_GET,
-    FLAG_BADGE02_GET,
-    FLAG_BADGE03_GET,
-    FLAG_BADGE04_GET,
-    FLAG_BADGE05_GET,
-    FLAG_BADGE06_GET,
-    FLAG_BADGE07_GET,
-    FLAG_BADGE08_GET,
-};
-
-static void DoStandardWildBattle(void);
+// this file's functions
 static void DoSafariBattle(void);
-static void SetTrainerFlagsAfterTrainerEyeRematch(void);
+static void DoStandardWildBattle(void);
 static void CB2_EndWildBattle(void);
 static void CB2_EndScriptedWildBattle(void);
 static u8 GetWildBattleTransition(void);
@@ -467,7 +74,178 @@ static u8 GetTrainerBattleTransition(void);
 static void CB2_GiveStarter(void);
 static void CB2_StartFirstBattle(void);
 static void CB2_EndFirstBattle(void);
-static bool32 IsPlayerDefeated(u32 a1);
+static void CB2_EndTrainerBattle(void);
+static bool32 IsPlayerDefeated(u32 battleOutcome);
+static u16 GetRematchTrainerId(u16 trainerId);
+static void HandleRematchVarsOnBattleEnd(void);
+static const u8 *GetIntroSpeechOfApproachingTrainer(void);
+static const u8 *GetTrainerCantBattleSpeech(void);
+
+EWRAM_DATA static u16 sTrainerBattleMode = TRAINER_BATTLE_SINGLE;
+EWRAM_DATA u16 gTrainerBattleOpponent_A = TRAINER_NONE;
+EWRAM_DATA static u16 sTrainerObjectEventLocalId = LOCALID_NONE;
+EWRAM_DATA static u8 *sTrainerAIntroSpeech = NULL;
+EWRAM_DATA static u8 *sTrainerADefeatSpeech = NULL;
+EWRAM_DATA static u8 *sTrainerVictorySpeech = NULL;
+EWRAM_DATA static u8 *sTrainerCannotBattleSpeech = NULL;
+EWRAM_DATA static u8 *sTrainerBattleEndScript = NULL;
+EWRAM_DATA static u8 *sTrainerABattleScriptRetAddr = NULL;
+
+// The first transition is used if the enemy Pokémon are lower level than our Pokémon.
+// Otherwise, the second transition is used.
+static const u8 sBattleTransitionTable_Wild[][2] =
+{
+    [TRANSITION_TYPE_NORMAL] = {B_TRANSITION_SLICE,          B_TRANSITION_WHITE_BARS_FADE},
+    [TRANSITION_TYPE_CAVE]   = {B_TRANSITION_CLOCKWISE_WIPE, B_TRANSITION_GRID_SQUARES},
+    [TRANSITION_TYPE_FLASH]  = {B_TRANSITION_BLUR,           B_TRANSITION_GRID_SQUARES},
+    [TRANSITION_TYPE_WATER]  = {B_TRANSITION_WAVE,           B_TRANSITION_RIPPLE},
+};
+
+static const u8 sBattleTransitionTable_Trainer[][2] =
+{
+    [TRANSITION_TYPE_NORMAL] = {B_TRANSITION_POKEBALLS_TRAIL, B_TRANSITION_ANGLED_WIPES},
+    [TRANSITION_TYPE_CAVE]   = {B_TRANSITION_SHUFFLE,         B_TRANSITION_BIG_POKEBALL},
+    [TRANSITION_TYPE_FLASH]  = {B_TRANSITION_BLUR,            B_TRANSITION_GRID_SQUARES},
+    [TRANSITION_TYPE_WATER]  = {B_TRANSITION_SWIRL,           B_TRANSITION_RIPPLE},
+};
+
+static const struct TrainerBattleParameter sOrdinaryBattleParams[] =
+{
+    {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
+    {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
+};
+
+static const struct TrainerBattleParameter sContinueScriptBattleParams[] =
+{
+    {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
+    {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
+};
+
+static const struct TrainerBattleParameter sDoubleBattleParams[] =
+{
+    {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
+    {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
+};
+
+static const struct TrainerBattleParameter sOrdinaryNoIntroBattleParams[] =
+{
+    {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
+    {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
+};
+
+static const struct TrainerBattleParameter sContinueScriptDoubleBattleParams[] =
+{
+    {&sTrainerBattleMode,           TRAINER_PARAM_LOAD_VAL_8BIT},
+    {&gTrainerBattleOpponent_A,     TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerObjectEventLocalId,   TRAINER_PARAM_LOAD_VAL_16BIT},
+    {&sTrainerAIntroSpeech,         TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerADefeatSpeech,        TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerVictorySpeech,        TRAINER_PARAM_CLEAR_VAL_32BIT},
+    {&sTrainerCannotBattleSpeech,   TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerABattleScriptRetAddr, TRAINER_PARAM_LOAD_VAL_32BIT},
+    {&sTrainerBattleEndScript,      TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR},
+};
+
+#define REMATCH(trainer1, trainer2, trainer3, trainer4, trainer5, map)  \
+{                                                                       \
+    .trainerIds = {trainer1, trainer2, trainer3, trainer4, trainer5},   \
+    .mapGroup = MAP_GROUP(map),                                         \
+    .mapNum = MAP_NUM(map),                                             \
+}
+
+const struct RematchTrainer gRematchTable[REMATCH_TABLE_ENTRIES] =
+{
+    [REMATCH_ROSE] = REMATCH(TRAINER_ROSE_1, TRAINER_ROSE_2, TRAINER_ROSE_3, TRAINER_ROSE_4, TRAINER_ROSE_5, MAP_ROUTE118),
+    [REMATCH_DUSTY] = REMATCH(TRAINER_DUSTY_1, TRAINER_DUSTY_2, TRAINER_DUSTY_3, TRAINER_DUSTY_4, TRAINER_DUSTY_5, MAP_ROUTE111),
+    [REMATCH_LOLA] = REMATCH(TRAINER_LOLA_1, TRAINER_LOLA_2, TRAINER_LOLA_3, TRAINER_LOLA_4, TRAINER_LOLA_5, MAP_ROUTE109),
+    [REMATCH_RICKY] = REMATCH(TRAINER_RICKY_1, TRAINER_RICKY_2, TRAINER_RICKY_3, TRAINER_RICKY_4, TRAINER_RICKY_5, MAP_ROUTE109),
+    [REMATCH_RITA_AND_SAM] = REMATCH(TRAINER_RITA_AND_SAM_1, TRAINER_RITA_AND_SAM_2, TRAINER_RITA_AND_SAM_3, TRAINER_RITA_AND_SAM_4, TRAINER_RITA_AND_SAM_5, MAP_ROUTE124),
+    [REMATCH_BROOKE] = REMATCH(TRAINER_BROOKE_1, TRAINER_BROOKE_2, TRAINER_BROOKE_3, TRAINER_BROOKE_4, TRAINER_BROOKE_5, MAP_ROUTE111),
+    [REMATCH_WILTON] = REMATCH(TRAINER_WILTON_1, TRAINER_WILTON_2, TRAINER_WILTON_3, TRAINER_WILTON_4, TRAINER_WILTON_5, MAP_ROUTE111),
+    [REMATCH_VALERIE] = REMATCH(TRAINER_VALERIE_1, TRAINER_VALERIE_2, TRAINER_VALERIE_3, TRAINER_VALERIE_4, TRAINER_VALERIE_5, MAP_MT_PYRE_6F),
+    [REMATCH_CINDY] = REMATCH(TRAINER_CINDY_1, TRAINER_CINDY_3, TRAINER_CINDY_4, TRAINER_CINDY_5, TRAINER_CINDY_6, MAP_ROUTE104),
+    [REMATCH_JESSICA] = REMATCH(TRAINER_JESSICA_1, TRAINER_JESSICA_2, TRAINER_JESSICA_3, TRAINER_JESSICA_4, TRAINER_JESSICA_5, MAP_ROUTE121),
+    [REMATCH_WINSTON] = REMATCH(TRAINER_WINSTON_1, TRAINER_WINSTON_2, TRAINER_WINSTON_3, TRAINER_WINSTON_4, TRAINER_WINSTON_5, MAP_ROUTE104),
+    [REMATCH_STEVE] = REMATCH(TRAINER_STEVE_1, TRAINER_STEVE_2, TRAINER_STEVE_3, TRAINER_STEVE_4, TRAINER_STEVE_5, MAP_ROUTE114),
+    [REMATCH_TONY] = REMATCH(TRAINER_TONY_1, TRAINER_TONY_2, TRAINER_TONY_3, TRAINER_TONY_4, TRAINER_TONY_5, MAP_ROUTE107),
+    [REMATCH_NOB] = REMATCH(TRAINER_NOB_1, TRAINER_NOB_2, TRAINER_NOB_3, TRAINER_NOB_4, TRAINER_NOB_5, MAP_ROUTE115),
+    [REMATCH_DALTON] = REMATCH(TRAINER_DALTON_1, TRAINER_DALTON_2, TRAINER_DALTON_3, TRAINER_DALTON_4, TRAINER_DALTON_5, MAP_ROUTE118),
+    [REMATCH_BERNIE] = REMATCH(TRAINER_BERNIE_1, TRAINER_BERNIE_2, TRAINER_BERNIE_3, TRAINER_BERNIE_4, TRAINER_BERNIE_5, MAP_ROUTE114),
+    [REMATCH_ETHAN] = REMATCH(TRAINER_ETHAN_1, TRAINER_ETHAN_2, TRAINER_ETHAN_3, TRAINER_ETHAN_4, TRAINER_ETHAN_5, MAP_JAGGED_PASS),
+    [REMATCH_JOHN_AND_JAY] = REMATCH(TRAINER_JOHN_AND_JAY_1, TRAINER_JOHN_AND_JAY_2, TRAINER_JOHN_AND_JAY_3, TRAINER_JOHN_AND_JAY_4, TRAINER_JOHN_AND_JAY_5, MAP_METEOR_FALLS_1F_2R),
+    [REMATCH_BRANDON] = REMATCH(TRAINER_BRANDON_1, TRAINER_BRANDON_2, TRAINER_BRANDON_3, TRAINER_BRANDON_4, TRAINER_BRANDON_5, MAP_ROUTE120),
+    [REMATCH_CAMERON] = REMATCH(TRAINER_CAMERON_1, TRAINER_CAMERON_2, TRAINER_CAMERON_3, TRAINER_CAMERON_4, TRAINER_CAMERON_5, MAP_ROUTE123),
+    [REMATCH_JACKI] = REMATCH(TRAINER_JACKI_1, TRAINER_JACKI_2, TRAINER_JACKI_3, TRAINER_JACKI_4, TRAINER_JACKI_5, MAP_ROUTE123),
+    [REMATCH_WALTER] = REMATCH(TRAINER_WALTER_1, TRAINER_WALTER_2, TRAINER_WALTER_3, TRAINER_WALTER_4, TRAINER_WALTER_5, MAP_ROUTE121),
+    [REMATCH_KAREN] = REMATCH(TRAINER_KAREN_1, TRAINER_KAREN_2, TRAINER_KAREN_3, TRAINER_KAREN_4, TRAINER_KAREN_5, MAP_ROUTE116),
+    [REMATCH_JERRY] = REMATCH(TRAINER_JERRY_1, TRAINER_JERRY_2, TRAINER_JERRY_3, TRAINER_JERRY_4, TRAINER_JERRY_5, MAP_ROUTE116),
+    [REMATCH_ANNA_AND_MEG] = REMATCH(TRAINER_ANNA_AND_MEG_1, TRAINER_ANNA_AND_MEG_2, TRAINER_ANNA_AND_MEG_3, TRAINER_ANNA_AND_MEG_4, TRAINER_ANNA_AND_MEG_5, MAP_ROUTE117),
+    [REMATCH_ISABEL] = REMATCH(TRAINER_ISABEL_1, TRAINER_ISABEL_2, TRAINER_ISABEL_3, TRAINER_ISABEL_4, TRAINER_ISABEL_5, MAP_ROUTE110),
+    [REMATCH_MIGUEL] = REMATCH(TRAINER_MIGUEL_1, TRAINER_MIGUEL_2, TRAINER_MIGUEL_3, TRAINER_MIGUEL_4, TRAINER_MIGUEL_5, MAP_ROUTE103),
+    [REMATCH_TIMOTHY] = REMATCH(TRAINER_TIMOTHY_1, TRAINER_TIMOTHY_2, TRAINER_TIMOTHY_3, TRAINER_TIMOTHY_4, TRAINER_TIMOTHY_5, MAP_ROUTE115),
+    [REMATCH_SHELBY] = REMATCH(TRAINER_SHELBY_1, TRAINER_SHELBY_2, TRAINER_SHELBY_3, TRAINER_SHELBY_4, TRAINER_SHELBY_5, MAP_MT_CHIMNEY),
+    [REMATCH_CALVIN] = REMATCH(TRAINER_CALVIN_1, TRAINER_CALVIN_2, TRAINER_CALVIN_3, TRAINER_CALVIN_4, TRAINER_CALVIN_5, MAP_ROUTE102),
+    [REMATCH_ELLIOT] = REMATCH(TRAINER_ELLIOT_1, TRAINER_ELLIOT_2, TRAINER_ELLIOT_3, TRAINER_ELLIOT_4, TRAINER_ELLIOT_5, MAP_ROUTE106),
+    [REMATCH_ABIGAIL] = REMATCH(TRAINER_ABIGAIL_1, TRAINER_ABIGAIL_2, TRAINER_ABIGAIL_3, TRAINER_ABIGAIL_4, TRAINER_ABIGAIL_5, MAP_ROUTE110),
+    [REMATCH_BENJAMIN] = REMATCH(TRAINER_BENJAMIN_1, TRAINER_BENJAMIN_2, TRAINER_BENJAMIN_3, TRAINER_BENJAMIN_4, TRAINER_BENJAMIN_5, MAP_ROUTE110),
+    [REMATCH_ISAIAH] = REMATCH(TRAINER_ISAIAH_1, TRAINER_ISAIAH_2, TRAINER_ISAIAH_3, TRAINER_ISAIAH_4, TRAINER_ISAIAH_5, MAP_ROUTE128),
+    [REMATCH_KATELYN] = REMATCH(TRAINER_KATELYN_1, TRAINER_KATELYN_2, TRAINER_KATELYN_3, TRAINER_KATELYN_4, TRAINER_KATELYN_5, MAP_ROUTE128),
+    [REMATCH_MARIA] = REMATCH(TRAINER_MARIA_1, TRAINER_MARIA_2, TRAINER_MARIA_3, TRAINER_MARIA_4, TRAINER_MARIA_5, MAP_ROUTE117),
+    [REMATCH_DYLAN] = REMATCH(TRAINER_DYLAN_1, TRAINER_DYLAN_2, TRAINER_DYLAN_3, TRAINER_DYLAN_4, TRAINER_DYLAN_5, MAP_ROUTE117),
+    [REMATCH_NICOLAS] = REMATCH(TRAINER_NICOLAS_1, TRAINER_NICOLAS_2, TRAINER_NICOLAS_3, TRAINER_NICOLAS_4, TRAINER_NICOLAS_5, MAP_METEOR_FALLS_1F_2R),
+    [REMATCH_ROBERT] = REMATCH(TRAINER_ROBERT_1, TRAINER_ROBERT_2, TRAINER_ROBERT_3, TRAINER_ROBERT_4, TRAINER_ROBERT_5, MAP_ROUTE120),
+    [REMATCH_LAO] = REMATCH(TRAINER_LAO_1, TRAINER_LAO_2, TRAINER_LAO_3, TRAINER_LAO_4, TRAINER_LAO_5, MAP_ROUTE113),
+    [REMATCH_CYNDY] = REMATCH(TRAINER_CYNDY_1, TRAINER_CYNDY_2, TRAINER_CYNDY_3, TRAINER_CYNDY_4, TRAINER_CYNDY_5, MAP_ROUTE115),
+    [REMATCH_MADELINE] = REMATCH(TRAINER_MADELINE_1, TRAINER_MADELINE_2, TRAINER_MADELINE_3, TRAINER_MADELINE_4, TRAINER_MADELINE_5, MAP_ROUTE113),
+    [REMATCH_JENNY] = REMATCH(TRAINER_JENNY_1, TRAINER_JENNY_2, TRAINER_JENNY_3, TRAINER_JENNY_4, TRAINER_JENNY_5, MAP_ROUTE124),
+    [REMATCH_DIANA] = REMATCH(TRAINER_DIANA_1, TRAINER_DIANA_2, TRAINER_DIANA_3, TRAINER_DIANA_4, TRAINER_DIANA_5, MAP_JAGGED_PASS),
+    [REMATCH_AMY_AND_LIV] = REMATCH(TRAINER_AMY_AND_LIV_1, TRAINER_AMY_AND_LIV_2, TRAINER_AMY_AND_LIV_4, TRAINER_AMY_AND_LIV_5, TRAINER_AMY_AND_LIV_6, MAP_ROUTE103),
+    [REMATCH_ERNEST] = REMATCH(TRAINER_ERNEST_1, TRAINER_ERNEST_2, TRAINER_ERNEST_3, TRAINER_ERNEST_4, TRAINER_ERNEST_5, MAP_ROUTE125),
+    [REMATCH_EDWIN] = REMATCH(TRAINER_EDWIN_1, TRAINER_EDWIN_2, TRAINER_EDWIN_3, TRAINER_EDWIN_4, TRAINER_EDWIN_5, MAP_ROUTE110),
+    [REMATCH_LYDIA] = REMATCH(TRAINER_LYDIA_1, TRAINER_LYDIA_2, TRAINER_LYDIA_3, TRAINER_LYDIA_4, TRAINER_LYDIA_5, MAP_ROUTE117),
+    [REMATCH_ISAAC] = REMATCH(TRAINER_ISAAC_1, TRAINER_ISAAC_2, TRAINER_ISAAC_3, TRAINER_ISAAC_4, TRAINER_ISAAC_5, MAP_ROUTE117),
+    [REMATCH_CATHERINE] = REMATCH(TRAINER_CATHERINE_1, TRAINER_CATHERINE_2, TRAINER_CATHERINE_3, TRAINER_CATHERINE_4, TRAINER_CATHERINE_5, MAP_ROUTE119),
+    [REMATCH_JACKSON] = REMATCH(TRAINER_JACKSON_1, TRAINER_JACKSON_2, TRAINER_JACKSON_3, TRAINER_JACKSON_4, TRAINER_JACKSON_5, MAP_ROUTE119),
+    [REMATCH_HALEY] = REMATCH(TRAINER_HALEY_1, TRAINER_HALEY_2, TRAINER_HALEY_3, TRAINER_HALEY_4, TRAINER_HALEY_5, MAP_ROUTE104),
+    [REMATCH_JAMES] = REMATCH(TRAINER_JAMES_1, TRAINER_JAMES_2, TRAINER_JAMES_3, TRAINER_JAMES_4, TRAINER_JAMES_5, MAP_PETALBURG_WOODS),
+    [REMATCH_TRENT] = REMATCH(TRAINER_TRENT_1, TRAINER_TRENT_2, TRAINER_TRENT_3, TRAINER_TRENT_4, TRAINER_TRENT_5, MAP_ROUTE112),
+    [REMATCH_LOIS_AND_HAL] = REMATCH(TRAINER_LOIS_AND_HAL_1, TRAINER_LOIS_AND_HAL_2, TRAINER_LOIS_AND_HAL_3, TRAINER_LOIS_AND_HAL_4, TRAINER_LOIS_AND_HAL_5, MAP_ABANDONED_SHIP_ROOMS2_1F),
+    [REMATCH_WALLY_VR] = REMATCH(TRAINER_WALLY_VR_2, TRAINER_WALLY_VR_3, TRAINER_WALLY_VR_4, TRAINER_WALLY_VR_5, TRAINER_NONE, MAP_VICTORY_ROAD_1F),
+};
+
+static const u16 sBadgeFlags[NUM_BADGES] =
+{
+    FLAG_BADGE01_GET, FLAG_BADGE02_GET, FLAG_BADGE03_GET, FLAG_BADGE04_GET,
+    FLAG_BADGE05_GET, FLAG_BADGE06_GET, FLAG_BADGE07_GET, FLAG_BADGE08_GET,
+};
 
 #define tState data[0]
 #define tTransition data[1]
@@ -479,7 +257,7 @@ static void Task_BattleStart(u8 taskId)
     switch (tState)
     {
     case 0:
-        if (!FldeffPoison_IsActive()) // is poison not active?
+        if (!FldEffPoison_IsActive()) // is poison not active?
         {
             BattleTransition_StartOnField(tTransition);
             tState++; // go to case 1.
@@ -502,7 +280,7 @@ static void CreateBattleStartTask(u8 transition, u16 song)
     u8 taskId = CreateTask(Task_BattleStart, 1);
 
     gTasks[taskId].tTransition = transition;
-    current_map_music_set__default_for_battle(song);
+    PlayMapChosenOrBattleBGM(song);
 }
 
 #undef tState
@@ -550,15 +328,15 @@ static void DoSafariBattle(void)
     CreateBattleStartTask(GetWildBattleTransition(), 0);
 }
 
-static void StartTheBattle(void)
+static void DoTrainerBattle(void)
 {
     CreateBattleStartTask(GetTrainerBattleTransition(), 0);
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_TRAINER_BATTLES);
 }
 
-//Initiates battle where Wally catches Ralts
-void ScrSpecial_StartWallyTutorialBattle(void)
+// Initiates battle where Wally catches Ralts
+void StartWallyTutorialBattle(void)
 {
     CreateMaleMon(&gEnemyParty[0], SPECIES_RALTS, 5);
     LockPlayerFieldControls();
@@ -577,7 +355,7 @@ void BattleSetup_StartScriptedWildBattle(void)
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
 }
 
-void ScrSpecial_StartSouthernIslandBattle(void)
+void BattleSetup_StartLatiBattle(void)
 {
     LockPlayerFieldControls();
     gMain.savedCallback = CB2_EndScriptedWildBattle;
@@ -587,7 +365,7 @@ void ScrSpecial_StartSouthernIslandBattle(void)
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
 }
 
-void ScrSpecial_StartRayquazaBattle(void)
+void BattleSetup_StartRayquazaBattle(void)
 {
     LockPlayerFieldControls();
     gMain.savedCallback = CB2_EndScriptedWildBattle;
@@ -597,20 +375,22 @@ void ScrSpecial_StartRayquazaBattle(void)
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
 }
 
-void ScrSpecial_StartGroudonKyogreBattle(void)
+void StartGroudonKyogreBattle(void)
 {
     LockPlayerFieldControls();
     gMain.savedCallback = CB2_EndScriptedWildBattle;
     gBattleTypeFlags = BATTLE_TYPE_LEGENDARY | BATTLE_TYPE_KYOGRE_GROUDON;
+
     if (gGameVersion == VERSION_RUBY)
-        CreateBattleStartTask(B_TRANSITION_SHARDS, MUS_VS_KYOGRE_GROUDON); // GROUDON
+        CreateBattleStartTask(B_TRANSITION_ANGLED_WIPES, MUS_VS_KYOGRE_GROUDON); // GROUDON
     else
         CreateBattleStartTask(B_TRANSITION_RIPPLE, MUS_VS_KYOGRE_GROUDON); // KYOGRE
+
     IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
     IncrementGameStat(GAME_STAT_WILD_BATTLES);
 }
 
-void ScrSpecial_StartRegiBattle(void)
+void StartRegiBattle(void)
 {
     LockPlayerFieldControls();
     gMain.savedCallback = CB2_EndScriptedWildBattle;
@@ -622,8 +402,8 @@ void ScrSpecial_StartRegiBattle(void)
 
 static void CB2_EndWildBattle(void)
 {
-    CpuFill16(0, (void *)BG_PLTT, BG_PLTT_SIZE);
-    ResetOamRange(0, 128);
+    CpuFill16(RGB_BLACK, (void *)BG_PLTT, BG_PLTT_SIZE);
+    ResetOamRange(0, ARRAY_COUNT(gMain.oamBuffer));
 
     if (IsPlayerDefeated(gBattleOutcome) == TRUE)
     {
@@ -632,22 +412,26 @@ static void CB2_EndWildBattle(void)
     else
     {
         SetMainCallback2(CB2_ReturnToField);
-        gFieldCallback = HandleOverworldPlaySpecialMapUpdate;
+        gFieldCallback = FieldCB_ReturnToFieldNoScriptCheckMusic;
     }
 }
 
-void CB2_EndScriptedWildBattle(void)
+static void CB2_EndScriptedWildBattle(void)
 {
-    CpuFill16(0, (void *)BG_PLTT, BG_PLTT_SIZE);
-    ResetOamRange(0, 128);
+    CpuFill16(RGB_BLACK, (void *)BG_PLTT, BG_PLTT_SIZE);
+    ResetOamRange(0, ARRAY_COUNT(gMain.oamBuffer));
 
     if (IsPlayerDefeated(gBattleOutcome) == TRUE)
+    {
         SetMainCallback2(CB2_WhiteOut);
+    }
     else
+    {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+    }
 }
 
-s8 BattleSetup_GetEnvironmentId(void)
+u8 BattleSetup_GetEnvironmentId(void)
 {
     u16 tileBehavior;
     s16 x, y;
@@ -661,6 +445,7 @@ s8 BattleSetup_GetEnvironmentId(void)
         return BATTLE_ENVIRONMENT_LONG_GRASS;
     if (MetatileBehavior_IsSandOrDeepSand(tileBehavior))
         return BATTLE_ENVIRONMENT_SAND;
+
     switch (gMapHeader.mapType)
     {
     case MAP_TYPE_TOWN:
@@ -678,53 +463,56 @@ s8 BattleSetup_GetEnvironmentId(void)
         return BATTLE_ENVIRONMENT_BUILDING;
     case MAP_TYPE_UNDERWATER:
         return BATTLE_ENVIRONMENT_UNDERWATER;
-    case MAP_TYPE_6:
+    case MAP_TYPE_OCEAN_ROUTE:
         if (MetatileBehavior_IsSurfableWaterOrUnderwater(tileBehavior))
             return BATTLE_ENVIRONMENT_WATER;
         return BATTLE_ENVIRONMENT_PLAIN;
     }
-    if (MetatileBehavior_IsOceanWater(tileBehavior))
+    if (MetatileBehavior_IsDeepOrOceanWater(tileBehavior))
         return BATTLE_ENVIRONMENT_WATER;
     if (MetatileBehavior_IsSurfableWaterOrUnderwater(tileBehavior))
         return BATTLE_ENVIRONMENT_POND;
-    if (MetatileBehavior_IsMountainTop(tileBehavior))
+    if (MetatileBehavior_IsMountain(tileBehavior))
         return BATTLE_ENVIRONMENT_MOUNTAIN;
     if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
     {
-        if (MetatileBehavior_GetBridgeType(tileBehavior))
+        // Is BRIDGE_TYPE_POND_*?
+        if (MetatileBehavior_GetBridgeType(tileBehavior) != BRIDGE_TYPE_OCEAN)
             return BATTLE_ENVIRONMENT_POND;
-        if (MetatileBehavior_IsBridge(tileBehavior) == TRUE)
+        if (MetatileBehavior_IsBridgeOverWaterNoEdge(tileBehavior) == TRUE)
             return BATTLE_ENVIRONMENT_WATER;
     }
     if (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_ROUTE113) && gSaveBlock1.location.mapNum == MAP_NUM(MAP_ROUTE113))
         return BATTLE_ENVIRONMENT_SAND;
-    if (GetSav1Weather() == 8)
+    if (GetSavedWeather() == WEATHER_SANDSTORM)
         return BATTLE_ENVIRONMENT_SAND;
+
     return BATTLE_ENVIRONMENT_PLAIN;
 }
 
-static s8 GetBattleTransitionTypeByMap(void)
+static u8 GetBattleTransitionTypeByMap(void)
 {
     u16 tileBehavior;
     s16 x, y;
 
     PlayerGetDestCoords(&x, &y);
     tileBehavior = MapGridGetMetatileBehaviorAt(x, y);
-    if (Overworld_GetFlashLevel())
-        return 2;
-    if (!MetatileBehavior_IsSurfableWaterOrUnderwater(tileBehavior))
+
+    if (GetFlashLevel())
+        return TRANSITION_TYPE_FLASH;
+
+    if (MetatileBehavior_IsSurfableWaterOrUnderwater(tileBehavior))
+        return TRANSITION_TYPE_WATER;
+
+    switch (gMapHeader.mapType)
     {
-        switch (gMapHeader.mapType)
-        {
-        case MAP_TYPE_UNDERGROUND:
-            return 1;
-        case MAP_TYPE_UNDERWATER:
-            return 3;
-        default:
-            return 0;
-        }
+    case MAP_TYPE_UNDERGROUND:
+        return TRANSITION_TYPE_CAVE;
+    case MAP_TYPE_UNDERWATER:
+        return TRANSITION_TYPE_WATER;
+    default:
+        return TRANSITION_TYPE_NORMAL;
     }
-    return 3;
 }
 
 static u16 GetSumOfPlayerPartyLevel(u8 numMons)
@@ -732,15 +520,14 @@ static u16 GetSumOfPlayerPartyLevel(u8 numMons)
     u8 sum = 0;
     int i;
 
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < PARTY_SIZE; i++)
     {
-        u32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES2);
+        u32 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
 
         if (species != SPECIES_EGG && species != SPECIES_NONE && GetMonData(&gPlayerParty[i], MON_DATA_HP) != 0)
         {
             sum += GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
-            numMons--;
-            if (numMons == 0)
+            if (--numMons == 0)
                 break;
         }
     }
@@ -765,7 +552,7 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
             const struct TrainerMonNoItemDefaultMoves *party;
             party = gTrainers[opponentId].party.NoItemDefaultMoves;
             for (i = 0; i < count; i++)
-                sum += party[i].level;
+                sum += party[i].lvl;
         }
         break;
     case F_TRAINER_PARTY_CUSTOM_MOVESET:
@@ -773,7 +560,7 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
             const struct TrainerMonNoItemCustomMoves *party;
             party = gTrainers[opponentId].party.NoItemCustomMoves;
             for (i = 0; i < count; i++)
-                sum += party[i].level;
+                sum += party[i].lvl;
         }
         break;
     case F_TRAINER_PARTY_HELD_ITEM:
@@ -781,7 +568,7 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
             const struct TrainerMonItemDefaultMoves *party;
             party = gTrainers[opponentId].party.ItemDefaultMoves;
             for (i = 0; i < count; i++)
-                sum += party[i].level;
+                sum += party[i].lvl;
         }
         break;
     case F_TRAINER_PARTY_CUSTOM_MOVESET | F_TRAINER_PARTY_HELD_ITEM:
@@ -789,7 +576,7 @@ static u8 GetSumOfEnemyPartyLevel(u16 opponentId, u8 numMons)
             const struct TrainerMonItemCustomMoves *party;
             party = gTrainers[opponentId].party.ItemCustomMoves;
             for (i = 0; i < count; i++)
-                sum += party[i].level;
+                sum += party[i].lvl;
         }
         break;
     }
@@ -804,55 +591,53 @@ static u8 GetWildBattleTransition(void)
     u8 playerLevel = GetSumOfPlayerPartyLevel(1);
 
     if (enemyLevel < playerLevel)
-        return gBattleTransitionTable_Wild[transitionType][0];
+        return sBattleTransitionTable_Wild[transitionType][0];
     else
-        return gBattleTransitionTable_Wild[transitionType][1];
+        return sBattleTransitionTable_Wild[transitionType][1];
 }
 
 static u8 GetTrainerBattleTransition(void)
 {
-    const struct Trainer *trainer;
     u8 minPartyCount;
     u8 transitionType;
     u8 enemyLevel;
     u8 playerLevel;
 
-    if (gTrainerBattleOpponent == SECRET_BASE_OPPONENT)
-        return B_TRANSITION_STEVEN;
+    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
+        return B_TRANSITION_CHAMPION;
 
-    trainer = gTrainers;
-
-    if (trainer[gTrainerBattleOpponent].trainerClass == TRAINER_CLASS_ELITE_FOUR)
+    if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_ELITE_FOUR)
     {
-        if (gTrainerBattleOpponent == TRAINER_SIDNEY)
-            return B_TRANSITION_SYDNEY;
-        if (gTrainerBattleOpponent == TRAINER_PHOEBE)
+        if (gTrainerBattleOpponent_A == TRAINER_SIDNEY)
+            return B_TRANSITION_SIDNEY;
+        if (gTrainerBattleOpponent_A == TRAINER_PHOEBE)
             return B_TRANSITION_PHOEBE;
-        if (gTrainerBattleOpponent == TRAINER_GLACIA)
+        if (gTrainerBattleOpponent_A == TRAINER_GLACIA)
             return B_TRANSITION_GLACIA;
-        if (gTrainerBattleOpponent == TRAINER_DRAKE)
+        if (gTrainerBattleOpponent_A == TRAINER_DRAKE)
             return B_TRANSITION_DRAKE;
-        return B_TRANSITION_STEVEN;
+        return B_TRANSITION_CHAMPION;
     }
 
-    if (trainer[gTrainerBattleOpponent].trainerClass == TRAINER_CLASS_CHAMPION)
-        return B_TRANSITION_STEVEN;
+    if (gTrainers[gTrainerBattleOpponent_A].trainerClass == TRAINER_CLASS_CHAMPION)
+        return B_TRANSITION_CHAMPION;
 
-    if (trainer[gTrainerBattleOpponent].doubleBattle == TRUE)
-        minPartyCount = 2; // double battles always at least have 2 pokemon.
+    if (gTrainers[gTrainerBattleOpponent_A].doubleBattle == TRUE)
+        minPartyCount = 2; // double battles always at least have 2 Pokémon.
     else
         minPartyCount = 1;
 
     transitionType = GetBattleTransitionTypeByMap();
-    enemyLevel = GetSumOfEnemyPartyLevel(gTrainerBattleOpponent, minPartyCount);
+    enemyLevel = GetSumOfEnemyPartyLevel(gTrainerBattleOpponent_A, minPartyCount);
     playerLevel = GetSumOfPlayerPartyLevel(minPartyCount);
-    if (enemyLevel < playerLevel) // is wild mon level than the player's mon level?
-        return gBattleTransitionTable_Trainer[transitionType][0];
+
+    if (enemyLevel < playerLevel)
+        return sBattleTransitionTable_Trainer[transitionType][0];
     else
-        return gBattleTransitionTable_Trainer[transitionType][1];
+        return sBattleTransitionTable_Trainer[transitionType][1];
 }
 
-u8 BattleSetup_GetBattleTowerBattleTransition(void)
+u8 GetSpecialBattleTransition(void)
 {
     u8 enemyLevel = GetMonData(&gEnemyParty[0], MON_DATA_LEVEL);
     u8 playerLevel = GetSumOfPlayerPartyLevel(1);
@@ -863,7 +648,7 @@ u8 BattleSetup_GetBattleTowerBattleTransition(void)
         return B_TRANSITION_BIG_POKEBALL;
 }
 
-void ScrSpecial_ChooseStarter(void)
+void ChooseStarter(void)
 {
     SetMainCallback2(CB2_ChooseStarter);
     gMain.savedCallback = CB2_GiveStarter;
@@ -871,15 +656,15 @@ void ScrSpecial_ChooseStarter(void)
 
 static void CB2_GiveStarter(void)
 {
-    u16 starterPoke;
+    u16 starterMon;
 
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
-    starterPoke = GetStarterPokemon(gSpecialVar_Result);
-    ScriptGiveMon(starterPoke, 5, ITEM_NONE, 0, 0, 0);
+    starterMon = GetStarterPokemon(gSpecialVar_Result);
+    ScriptGiveMon(starterMon, 5, ITEM_NONE, 0, 0, 0);
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);
-    BattleTransition_Start(0);
+    BattleTransition_Start(B_TRANSITION_BLUR);
 }
 
 static void CB2_StartFirstBattle(void)
@@ -905,7 +690,7 @@ static void CB2_EndFirstBattle(void)
     SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
 }
 
-// why not just use the macros? maybe its because they didnt want to uncast const every time?
+// Why not use the T1_READ macros directly? They accept const byte pointers.
 static u32 TrainerBattleLoadArg32(const u8 *ptr)
 {
     return T1_READ_32(ptr);
@@ -921,9 +706,9 @@ static u8 TrainerBattleLoadArg8(const u8 *ptr)
     return T1_READ_8(ptr);
 }
 
-static u16 CurrentOpponentTrainerFlag(void)
+static u16 GetTrainerAFlag(void)
 {
-    return TRAINER_FLAG_START + gTrainerBattleOpponent;
+    return TRAINER_FLAGS_START + gTrainerBattleOpponent_A;
 }
 
 static bool32 IsPlayerDefeated(u32 battleOutcome)
@@ -944,55 +729,75 @@ static bool32 IsPlayerDefeated(u32 battleOutcome)
     }
 }
 
-static void ResetTrainerOpponentIds(void)
+static void InitTrainerBattleVariables(void)
 {
-    sTrainerBattleMode = 0;
-    gTrainerBattleOpponent = 0;
+    sTrainerBattleMode = TRAINER_BATTLE_SINGLE;
+    gTrainerBattleOpponent_A = TRAINER_NONE;
     sTrainerObjectEventLocalId = LOCALID_NONE;
-    sTrainerIntroSpeech = 0;
-    sTrainerDefeatSpeech = 0;
-    sTrainerVictorySpeech = 0;
-    sTrainerCannotBattleSpeech = 0;
-    sTrainerBattleScriptRetAddr = 0;
-    sTrainerBattleEndScript = 0;
+    sTrainerAIntroSpeech = NULL;
+    sTrainerADefeatSpeech = NULL;
+    sTrainerVictorySpeech = NULL;
+    sTrainerCannotBattleSpeech = NULL;
+    sTrainerBattleEndScript = NULL;
+    sTrainerABattleScriptRetAddr = NULL;
+}
+
+static inline void SetU8(void *ptr, u8 value)
+{
+    *(u8 *)(ptr) = value;
+}
+
+static inline void SetU16(void *ptr, u16 value)
+{
+    *(u16 *)(ptr) = value;
+}
+
+static inline void SetU32(void *ptr, u32 value)
+{
+    *(u32 *)(ptr) = value;
+}
+
+static inline void SetPtr(const void *ptr, const void *value)
+{
+    *(const void **)(ptr) = value;
 }
 
 static void TrainerBattleLoadArgs(const struct TrainerBattleParameter *specs, const u8 *data)
 {
-    while (1)
+    while (TRUE)
     {
         switch (specs->ptrType)
         {
         case TRAINER_PARAM_LOAD_VAL_8BIT:
-            *(u8 *)specs->varPtr = TrainerBattleLoadArg8(data);
-            data += 1;
+            SetU8(specs->varPtr, TrainerBattleLoadArg8(data));
+            data += sizeof(u8);
             break;
         case TRAINER_PARAM_LOAD_VAL_16BIT:
-            *(u16 *)specs->varPtr = TrainerBattleLoadArg16(data);
-            data += 2;
+            SetU16(specs->varPtr, TrainerBattleLoadArg16(data));
+            data += sizeof(u16);
             break;
         case TRAINER_PARAM_LOAD_VAL_32BIT:
-            *(u32 *)specs->varPtr = TrainerBattleLoadArg32(data);
-            data += 4;
+            SetU32(specs->varPtr, TrainerBattleLoadArg32(data));
+            data += sizeof(u32);
             break;
         case TRAINER_PARAM_CLEAR_VAL_8BIT:
-            *(u8 *)specs->varPtr = 0;
+            SetU8(specs->varPtr, 0);
             break;
         case TRAINER_PARAM_CLEAR_VAL_16BIT:
-            *(u16 *)specs->varPtr = 0;
+            SetU16(specs->varPtr, 0);
             break;
         case TRAINER_PARAM_CLEAR_VAL_32BIT:
-            *(u32 *)specs->varPtr = 0;
+            SetU32(specs->varPtr, 0);
             break;
         case TRAINER_PARAM_LOAD_SCRIPT_RET_ADDR:
-            *(const u8 **)specs->varPtr = data;
+            SetPtr(specs->varPtr, data);
             return;
         }
         specs++;
     }
 }
 
-static void SetMapVarsToTrainer(void)
+void SetMapVarsToTrainer(void)
 {
     if (sTrainerObjectEventLocalId != LOCALID_NONE)
     {
@@ -1001,115 +806,117 @@ static void SetMapVarsToTrainer(void)
     }
 }
 
-u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data)
+const u8 *BattleSetup_ConfigureTrainerBattle(const u8 *data)
 {
-    ResetTrainerOpponentIds();
+    InitTrainerBattleVariables();
     sTrainerBattleMode = TrainerBattleLoadArg8(data);
 
     switch (sTrainerBattleMode)
     {
     case TRAINER_BATTLE_SINGLE_NO_INTRO_TEXT:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_3, data);
+        TrainerBattleLoadArgs(sOrdinaryNoIntroBattleParams, data);
         return EventScript_DoNoIntroTrainerBattle;
     case TRAINER_BATTLE_DOUBLE:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_2, data);
+        TrainerBattleLoadArgs(sDoubleBattleParams, data);
         SetMapVarsToTrainer();
         return EventScript_TryDoDoubleTrainerBattle;
     case TRAINER_BATTLE_CONTINUE_SCRIPT_NO_MUSIC:
     case TRAINER_BATTLE_CONTINUE_SCRIPT:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_1, data);
+        TrainerBattleLoadArgs(sContinueScriptBattleParams, data);
         SetMapVarsToTrainer();
         return EventScript_TryDoNormalTrainerBattle;
     case TRAINER_BATTLE_CONTINUE_SCRIPT_DOUBLE:
     case TRAINER_BATTLE_CONTINUE_SCRIPT_DOUBLE_NO_MUSIC:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_4, data);
+        TrainerBattleLoadArgs(sContinueScriptDoubleBattleParams, data);
         SetMapVarsToTrainer();
         return EventScript_TryDoDoubleTrainerBattle;
     case TRAINER_BATTLE_REMATCH_DOUBLE:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_2, data);
+        TrainerBattleLoadArgs(sDoubleBattleParams, data);
         SetMapVarsToTrainer();
-        gTrainerBattleOpponent = GetRematchTrainerId(gTrainerBattleOpponent);
+        gTrainerBattleOpponent_A = GetRematchTrainerId(gTrainerBattleOpponent_A);
         return EventScript_TryDoDoubleRematchBattle;
     case TRAINER_BATTLE_REMATCH:
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_0, data);
+        TrainerBattleLoadArgs(sOrdinaryBattleParams, data);
         SetMapVarsToTrainer();
-        gTrainerBattleOpponent = GetRematchTrainerId(gTrainerBattleOpponent);
+        gTrainerBattleOpponent_A = GetRematchTrainerId(gTrainerBattleOpponent_A);
         return EventScript_TryDoRematchBattle;
     default: // TRAINER_BATTLE_SINGLE
-        TrainerBattleLoadArgs(gTrainerBattleSpecs_0, data);
+        TrainerBattleLoadArgs(sOrdinaryBattleParams, data);
         SetMapVarsToTrainer();
         return EventScript_TryDoNormalTrainerBattle;
     }
 }
 
-void TrainerWantsBattle(u8 trainerObjEventId, const u8 *trainerScript)
+void ConfigureAndSetUpOneTrainerBattle(u8 trainerObjEventId, const u8 *trainerScript)
 {
     gSelectedObjectEvent = trainerObjEventId;
     gSpecialVar_LastTalked = gObjectEvents[trainerObjEventId].localId;
     BattleSetup_ConfigureTrainerBattle(trainerScript + 1);
-    ScriptContext_SetupScript(EventScript_StartTrainerBattle);
+    ScriptContext_SetupScript(EventScript_StartTrainerApproach);
     LockPlayerFieldControls();
 }
 
 bool32 GetTrainerFlagFromScriptPointer(const u8 *data)
 {
     u32 flag = TrainerBattleLoadArg16(data + 2);
-    return FlagGet(TRAINER_FLAG_START + flag);
+    return FlagGet(TRAINER_FLAGS_START + flag);
 }
 
-void SetUpTrainerMovement(void)
+// Set trainer's movement type so they stop and remain facing that direction
+// Note: Only for trainers who are spoken to directly
+//       For trainers who spot the player this is handled by PlayerFaceApproachingTrainer
+void SetTrainerFacingDirection(void)
 {
     struct ObjectEvent *objectEvent = &gObjectEvents[gSelectedObjectEvent];
-
     SetTrainerMovementType(objectEvent, GetTrainerFacingDirectionMovementType(objectEvent->facingDirection));
 }
 
-u8 ScrSpecial_GetTrainerBattleMode(void)
+u8 GetTrainerBattleMode(void)
 {
     return sTrainerBattleMode;
 }
 
-u8 GetTrainerFlag(void)
+bool8 GetTrainerFlag(void)
 {
-    return FlagGet(CurrentOpponentTrainerFlag());
+    return FlagGet(GetTrainerAFlag());
 }
 
-void SetCurrentTrainerBattledFlag(void)
+static void SetBattledTrainersFlags(void)
 {
-    FlagSet(CurrentOpponentTrainerFlag());
+    FlagSet(GetTrainerAFlag());
 }
 
-void SetCurrentTrainerBattledFlagDuplicate(void)
+static void UNUSED SetBattledTrainerFlag(void)
 {
-    FlagSet(CurrentOpponentTrainerFlag()); // duplicate function
+    FlagSet(GetTrainerAFlag()); // duplicate function
 }
 
-u8 HasTrainerAlreadyBeenFought(u16 flag)
+bool8 HasTrainerBeenFought(u16 trainerId)
 {
-    return FlagGet(TRAINER_FLAG_START + flag);
+    return FlagGet(TRAINER_FLAGS_START + trainerId);
 }
 
-void SetTrainerFlag(u16 flag)
+void SetTrainerFlag(u16 trainerId)
 {
-    FlagSet(TRAINER_FLAG_START + flag);
+    FlagSet(TRAINER_FLAGS_START + trainerId);
 }
 
-void ClearTrainerFlag(u16 flag)
+void ClearTrainerFlag(u16 trainerId)
 {
-    FlagClear(TRAINER_FLAG_START + flag);
+    FlagClear(TRAINER_FLAGS_START + trainerId);
 }
 
 void BattleSetup_StartTrainerBattle(void)
 {
     gBattleTypeFlags = BATTLE_TYPE_TRAINER;
     gMain.savedCallback = CB2_EndTrainerBattle;
-    StartTheBattle();
+    DoTrainerBattle();
     ScriptContext_Stop();
 }
 
-void CB2_EndTrainerBattle(void)
+static void CB2_EndTrainerBattle(void)
 {
-    if (gTrainerBattleOpponent == SECRET_BASE_OPPONENT)
+    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
@@ -1120,13 +927,13 @@ void CB2_EndTrainerBattle(void)
     else
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-        SetCurrentTrainerBattledFlag();
+        SetBattledTrainersFlags();
     }
 }
 
-void CB2_EndTrainerEyeRematchBattle(void)
+static void CB2_EndRematchBattle(void)
 {
-    if (gTrainerBattleOpponent == SECRET_BASE_OPPONENT)
+    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     }
@@ -1137,55 +944,53 @@ void CB2_EndTrainerEyeRematchBattle(void)
     else
     {
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
-        SetCurrentTrainerBattledFlag();
-        SetTrainerFlagsAfterTrainerEyeRematch();
+        SetBattledTrainersFlags();
+        HandleRematchVarsOnBattleEnd();
     }
 }
 
 void BattleSetup_StartRematchBattle(void)
 {
     gBattleTypeFlags = BATTLE_TYPE_TRAINER;
-    gMain.savedCallback = CB2_EndTrainerEyeRematchBattle;
-    StartTheBattle();
+    gMain.savedCallback = CB2_EndRematchBattle;
+    DoTrainerBattle();
     ScriptContext_Stop();
 }
 
-static const u8 *GetTrainerIntroSpeech(void);
-static const u8 *GetTrainerNonBattlingSpeech(void);
-
 void ShowTrainerIntroSpeech(void)
 {
-    ShowFieldMessage(GetTrainerIntroSpeech());
+    ShowFieldMessage(GetIntroSpeechOfApproachingTrainer());
 }
 
-u8 *BattleSetup_GetScriptAddrAfterBattle(void)
+const u8 *BattleSetup_GetScriptAddrAfterBattle(void)
 {
-    if (sTrainerBattleScriptRetAddr)
-        return sTrainerBattleScriptRetAddr;
-    else
-        return gBattleSetupData002;
-}
-
-u8 *BattleSetup_GetTrainerPostBattleScript(void)
-{
-    if (sTrainerBattleEndScript)
+    if (sTrainerBattleEndScript != NULL)
         return sTrainerBattleEndScript;
     else
-        return gBattleSetupData002;
+        return EventScript_TestSignpostMsg;
 }
 
-void ScrSpecial_ShowTrainerNonBattlingSpeech(void)
+const u8 *BattleSetup_GetTrainerPostBattleScript(void)
 {
-    ShowFieldMessage(GetTrainerNonBattlingSpeech());
+    if (sTrainerABattleScriptRetAddr != NULL)
+        return sTrainerABattleScriptRetAddr;
+    else
+        return EventScript_TestSignpostMsg;
+}
+
+void ShowTrainerCantBattleSpeech(void)
+{
+    ShowFieldMessage(GetTrainerCantBattleSpeech());
 }
 
 void PlayTrainerEncounterMusic(void)
 {
     u16 music;
 
-    if (sTrainerBattleMode != 1 && sTrainerBattleMode != 8)
+    if (sTrainerBattleMode != TRAINER_BATTLE_CONTINUE_SCRIPT_NO_MUSIC
+        && sTrainerBattleMode != TRAINER_BATTLE_CONTINUE_SCRIPT_DOUBLE_NO_MUSIC)
     {
-        switch (GetTrainers(gTrainerBattleOpponent))
+        switch (GetTrainerEncounterMusicId(gTrainerBattleOpponent_A))
         {
         case TRAINER_ENCOUNTER_MUSIC_MALE:
             music = MUS_ENCOUNTER_MALE;
@@ -1233,214 +1038,232 @@ void PlayTrainerEncounterMusic(void)
     }
 }
 
-//Returns an empty string if a null pointer was passed, otherwise returns str
-static const u8 *SanitizeString(const u8 *str)
+// Returns an empty string if a null pointer was passed, otherwise returns string.
+static const u8 *ReturnEmptyStringIfNull(const u8 *string)
 {
-    if (str)
-        return str;
-    else
+    if (string == NULL)
         return gText_EmptyString;
-}
-
-static const u8 *GetTrainerIntroSpeech(void)
-{
-    return SanitizeString(sTrainerIntroSpeech);
-}
-
-u8 *GetTrainerLoseText(void)
-{
-    const u8 *str;
-
-    if (gTrainerBattleOpponent == SECRET_BASE_OPPONENT)
-        str = GetSecretBaseTrainerLoseText();
     else
-        str = sTrainerDefeatSpeech;
+        return string;
+}
 
-    StringExpandPlaceholders(gStringVar4, SanitizeString(str));
+static const u8 *GetIntroSpeechOfApproachingTrainer(void)
+{
+    return ReturnEmptyStringIfNull(sTrainerAIntroSpeech);
+}
+
+const u8 *GetTrainerALoseText(void)
+{
+    const u8 *string;
+
+    if (gTrainerBattleOpponent_A == TRAINER_SECRET_BASE)
+        string = GetSecretBaseTrainerLoseText();
+    else
+        string = sTrainerADefeatSpeech;
+
+    StringExpandPlaceholders(gStringVar4, ReturnEmptyStringIfNull(string));
     return gStringVar4;
 }
 
-const u8 *GetTrainerVictoryText(void)
+const u8 *GetTrainerWonSpeech(void)
 {
-    return SanitizeString(sTrainerVictorySpeech);
+    return ReturnEmptyStringIfNull(sTrainerVictorySpeech);
 }
 
-static const u8 *GetTrainerNonBattlingSpeech(void)
+static const u8 *GetTrainerCantBattleSpeech(void)
 {
-    return SanitizeString(sTrainerCannotBattleSpeech);
+    return ReturnEmptyStringIfNull(sTrainerCannotBattleSpeech);
 }
 
-s32 FirstBattleTrainerIdToRematchTableId(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static s32 FirstBattleTrainerIdToRematchTableId(const struct RematchTrainer *table, u16 trainerId)
 {
     s32 i;
 
-    for (i = 0; i < NUM_TRAINER_EYE_TRAINERS; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        if (trainers[i].opponentIDs[0] == opponentId)
+        if (table[i].trainerIds[0] == trainerId)
             return i;
     }
+
     return -1;
 }
 
-s32 TrainerIdToRematchTableId(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static s32 TrainerIdToRematchTableId(const struct RematchTrainer *table, u16 trainerId)
 {
-    s32 i;
-    s32 j;
+    s32 i, j;
 
-    for (i = 0; i < NUM_TRAINER_EYE_TRAINERS; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        for (j = 0; j < 5; j++)
+        for (j = 0; j < REMATCHES_COUNT; j++)
         {
-            if (trainers[i].opponentIDs[j] == 0) break; // one-line required to match with -g
-            if (trainers[i].opponentIDs[j] == opponentId)
+            if (table[i].trainerIds[j] == TRAINER_NONE) break; // one line required to match -g
+            if (table[i].trainerIds[j] == trainerId)
                 return i;
         }
     }
+
     return -1;
 }
 
-bool32 UpdateRandomTrainerEyeRematches(const struct TrainerEyeTrainer *trainers, u16 mapGroup, u16 mapNum)
+static bool32 UpdateRandomTrainerRematches(const struct RematchTrainer *table, u16 mapGroup, u16 mapNum)
 {
-    int i;
+    s32 i;
     bool32 ret = FALSE;
 
-    for (i = 0; i < NUM_TRAINER_EYE_TRAINERS; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        if (trainers[i].mapGroup == mapGroup && trainers[i].mapNum == mapNum)
+        if (table[i].mapGroup == mapGroup && table[i].mapNum == mapNum)
         {
             if (gSaveBlock1.trainerRematches[i] != 0)
             {
-                // Trainer already wants rematch. Don't bother updating it
+                // Trainer already wants a rematch. Don't bother updating it.
                 ret = TRUE;
             }
-            else if (HasTrainerAlreadyBeenFought(trainers[i].opponentIDs[0]) == TRUE
-             && (Random() % 100) <= 30)  // 31% chance of getting a rematch
+            else if (HasTrainerBeenFought(table[i].trainerIds[0]) == TRUE
+             && (Random() % 100) <= 30)  // 31% chance of getting a rematch.
             {
                 int rematches = 1;
 
-                while (rematches < 5 && trainers[i].opponentIDs[rematches] != 0
-                 && HasTrainerAlreadyBeenFought(trainers[i].opponentIDs[rematches]))
+                while (rematches < REMATCHES_COUNT && table[i].trainerIds[rematches] != TRAINER_NONE
+                 && HasTrainerBeenFought(table[i].trainerIds[rematches]))
                     rematches++;
                 gSaveBlock1.trainerRematches[i] = rematches;
                 ret = TRUE;
             }
         }
     }
-   return ret;
+
+    return ret;
 }
 
-s32 DoesSomeoneWantRematchIn_(const struct TrainerEyeTrainer *trainers, u16 mapGroup, u16 mapNum)
+static bool32 DoesSomeoneWantRematchIn_(const struct RematchTrainer *table, u16 mapGroup, u16 mapNum)
 {
     s32 i;
 
-    for (i = 0; i < NUM_TRAINER_EYE_TRAINERS; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        if (trainers[i].mapGroup == mapGroup && trainers[i].mapNum == mapNum && gSaveBlock1.trainerRematches[i])
-            return 1;
+        if (table[i].mapGroup == mapGroup && table[i].mapNum == mapNum && gSaveBlock1.trainerRematches[i] != 0)
+            return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-s32 IsRematchTrainerIn_(const struct TrainerEyeTrainer *trainers, u16 mapGroup, u16 mapNum)
+static bool32 IsRematchTrainerIn_(const struct RematchTrainer *table, u16 mapGroup, u16 mapNum)
 {
     s32 i;
 
-    for (i = 0; i < NUM_TRAINER_EYE_TRAINERS; i++)
+    for (i = 0; i < REMATCH_TABLE_ENTRIES; i++)
     {
-        if (trainers[i].mapGroup == mapGroup && trainers[i].mapNum == mapNum)
-            return 1;
+        if (table[i].mapGroup == mapGroup && table[i].mapNum == mapNum)
+            return TRUE;
     }
-    return 0;
+
+    return FALSE;
 }
 
-bool8 IsFirstTrainerIdReadyForRematch(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static bool8 IsFirstTrainerIdReadyForRematch(const struct RematchTrainer *table, u16 firstBattleTrainerId)
 {
-    s32 trainerEyeIndex = FirstBattleTrainerIdToRematchTableId(trainers, opponentId);
+    s32 tableId = FirstBattleTrainerIdToRematchTableId(table, firstBattleTrainerId);
 
-    if (trainerEyeIndex != -1 && trainerEyeIndex < MAX_REMATCH_ENTRIES && gSaveBlock1.trainerRematches[trainerEyeIndex])
-        return TRUE;
-    else
+    if (tableId == -1)
         return FALSE;
-}
-
-bool8 GetTrainerEyeRematchFlag(const struct TrainerEyeTrainer *trainers, u16 opponentId)
-{
-    s32 trainerEyeIndex = TrainerIdToRematchTableId(trainers, opponentId);
-
-    if (trainerEyeIndex != -1 && trainerEyeIndex < MAX_REMATCH_ENTRIES && gSaveBlock1.trainerRematches[trainerEyeIndex])
-        return TRUE;
-    else
+    if (tableId >= MAX_REMATCH_ENTRIES)
         return FALSE;
+    if (gSaveBlock1.trainerRematches[tableId] == 0)
+        return FALSE;
+
+    return TRUE;
 }
 
-u16 GetRematchTrainerIdFromTable(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static bool8 IsTrainerReadyForRematch_(const struct RematchTrainer *table, u16 trainerId)
 {
-    int i;
-    const struct TrainerEyeTrainer *trainer;
-    s32 trainerEyeIndex = FirstBattleTrainerIdToRematchTableId(trainers, opponentId);
+    s32 tableId = TrainerIdToRematchTableId(table, trainerId);
 
-    if (trainerEyeIndex == -1)
-        return 0;
-    trainer = &trainers[trainerEyeIndex];
-    for (i = 1; i < 5; i++)
+    if (tableId == -1)
+        return FALSE;
+    if (tableId >= MAX_REMATCH_ENTRIES)
+        return FALSE;
+    if (gSaveBlock1.trainerRematches[tableId] == 0)
+        return FALSE;
+
+    return TRUE;
+}
+
+static u16 GetRematchTrainerIdFromTable(const struct RematchTrainer *table, u16 firstBattleTrainerId)
+{
+    const struct RematchTrainer *trainerEntry;
+    s32 i;
+    s32 tableId = FirstBattleTrainerIdToRematchTableId(table, firstBattleTrainerId);
+
+    if (tableId == -1)
+        return TRAINER_NONE;
+
+    trainerEntry = &table[tableId];
+    for (i = 1; i < REMATCHES_COUNT; i++)
     {
-        if (!trainer->opponentIDs[i])
-            return trainer->opponentIDs[i - 1];
-        if (!HasTrainerAlreadyBeenFought(trainer->opponentIDs[i]))
-            return trainer->opponentIDs[i];
+        if (trainerEntry->trainerIds[i] == TRAINER_NONE) // previous entry was this trainer's last one
+            return trainerEntry->trainerIds[i - 1];
+        if (!HasTrainerBeenFought(trainerEntry->trainerIds[i]))
+            return trainerEntry->trainerIds[i];
     }
-    return trainer->opponentIDs[4];
+
+    return trainerEntry->trainerIds[REMATCHES_COUNT - 1]; // already beaten at max stage
 }
 
-void ClearTrainerEyeRematchFlag(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static void ClearTrainerWantRematchState(const struct RematchTrainer *table, u16 firstBattleTrainerId)
 {
-    s32 trainerEyeIndex = TrainerIdToRematchTableId(trainers, opponentId);
+    s32 tableId = TrainerIdToRematchTableId(table, firstBattleTrainerId);
 
-    if (trainerEyeIndex != -1)
-        gSaveBlock1.trainerRematches[trainerEyeIndex] = 0;
+    if (tableId != -1)
+        gSaveBlock1.trainerRematches[tableId] = 0;
 }
 
-bool8 WasSecondRematchWon(const struct TrainerEyeTrainer *trainers, u16 opponentId)
+static bool8 WasSecondRematchWon(const struct RematchTrainer *table, u16 firstBattleTrainerId)
 {
-    s32 trainerEyeIndex = FirstBattleTrainerIdToRematchTableId(trainers, opponentId);
+    s32 tableId = FirstBattleTrainerIdToRematchTableId(table, firstBattleTrainerId);
 
-    if (trainerEyeIndex != -1 && HasTrainerAlreadyBeenFought(trainers[trainerEyeIndex].opponentIDs[1]))
-        return TRUE;
-    else
+    if (tableId == -1)
         return FALSE;
+    if (!HasTrainerBeenFought(table[tableId].trainerIds[1]))
+        return FALSE;
+
+    return TRUE;
 }
 
-bool32 HasAtLeastFiveBadges(void)
+static bool32 HasAtLeastFiveBadges(void)
 {
-    int badgeCount = 0;
+    s32 count = 0;
     u32 i;
 
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ARRAY_COUNT(sBadgeFlags); i++)
     {
         if (FlagGet(sBadgeFlags[i]) == TRUE)
         {
-            badgeCount++;
-            if (badgeCount >= 5)
+            if (++count >= 5)
                 return TRUE;
         }
     }
+
     return FALSE;
 }
+
+#define STEP_COUNTER_MAX 255
 
 void IncrementRematchStepCounter(void)
 {
     if (HasAtLeastFiveBadges())
     {
-        if (gSaveBlock1.trainerRematchStepCounter >= TRAINER_REMATCH_STEPS)
-            gSaveBlock1.trainerRematchStepCounter = TRAINER_REMATCH_STEPS;
+        if (gSaveBlock1.trainerRematchStepCounter >= STEP_COUNTER_MAX)
+            gSaveBlock1.trainerRematchStepCounter = STEP_COUNTER_MAX;
         else
             gSaveBlock1.trainerRematchStepCounter++;
     }
 }
 
-bool32 IsRematchStepCounterMaxed(void)
+static bool32 IsRematchStepCounterMaxed(void)
 {
-    if (HasAtLeastFiveBadges() && gSaveBlock1.trainerRematchStepCounter >= TRAINER_REMATCH_STEPS)
+    if (HasAtLeastFiveBadges() && gSaveBlock1.trainerRematchStepCounter >= STEP_COUNTER_MAX)
         return TRUE;
     else
         return FALSE;
@@ -1448,40 +1271,40 @@ bool32 IsRematchStepCounterMaxed(void)
 
 void TryUpdateRandomTrainerRematches(u16 mapGroup, u16 mapNum)
 {
-    if (IsRematchStepCounterMaxed() && UpdateRandomTrainerEyeRematches(gTrainerEyeTrainers, mapGroup, mapNum) == TRUE)
+    if (IsRematchStepCounterMaxed() && UpdateRandomTrainerRematches(gRematchTable, mapGroup, mapNum) == TRUE)
         gSaveBlock1.trainerRematchStepCounter = 0;
 }
 
-s32 DoesSomeoneWantRematchIn(u16 mapGroup, u16 mapNum)
+bool32 DoesSomeoneWantRematchIn(u16 mapGroup, u16 mapNum)
 {
-    return DoesSomeoneWantRematchIn_(gTrainerEyeTrainers, mapGroup, mapNum);
+    return DoesSomeoneWantRematchIn_(gRematchTable, mapGroup, mapNum);
 }
 
-s32 IsRematchTrainerIn(u16 mapGroup, u16 mapNum)
+bool32 IsRematchTrainerIn(u16 mapGroup, u16 mapNum)
 {
-    return IsRematchTrainerIn_(gTrainerEyeTrainers, mapGroup, mapNum);
+    return IsRematchTrainerIn_(gRematchTable, mapGroup, mapNum);
 }
 
-u16 GetRematchTrainerId(u16 opponentId)
+static u16 GetRematchTrainerId(u16 trainerId)
 {
-    return GetRematchTrainerIdFromTable(gTrainerEyeTrainers, opponentId);
+    return GetRematchTrainerIdFromTable(gRematchTable, trainerId);
 }
 
 bool8 ShouldTryRematchBattle(void)
 {
-    if (IsFirstTrainerIdReadyForRematch(gTrainerEyeTrainers, gTrainerBattleOpponent))
-        return 1;
-    else
-        return WasSecondRematchWon(gTrainerEyeTrainers, gTrainerBattleOpponent);
+    if (IsFirstTrainerIdReadyForRematch(gRematchTable, gTrainerBattleOpponent_A))
+        return TRUE;
+
+    return WasSecondRematchWon(gRematchTable, gTrainerBattleOpponent_A);
 }
 
-u8 IsTrainerReadyForRematch(void)
+bool8 IsTrainerReadyForRematch(void)
 {
-    return GetTrainerEyeRematchFlag(gTrainerEyeTrainers, gTrainerBattleOpponent);
+    return IsTrainerReadyForRematch_(gRematchTable, gTrainerBattleOpponent_A);
 }
 
-void SetTrainerFlagsAfterTrainerEyeRematch(void)
+static void HandleRematchVarsOnBattleEnd(void)
 {
-    ClearTrainerEyeRematchFlag(gTrainerEyeTrainers, gTrainerBattleOpponent);
-    SetCurrentTrainerBattledFlag();
+    ClearTrainerWantRematchState(gRematchTable, gTrainerBattleOpponent_A);
+    SetBattledTrainersFlags();
 }

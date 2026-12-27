@@ -1,30 +1,152 @@
 #include "global.h"
-#include "gba/m4a_internal.h"
-#include "pokedex.h"
 #include "battle.h"
+#include "battle_main.h"
 #include "data.h"
 #include "decompress.h"
 #include "event_data.h"
+#include "ewram.h"
 #include "graphics.h"
-#include "m4a.h"
 #include "main.h"
 #include "menu.h"
-#include "menu_cursor.h"
+#include "m4a.h"
+#include "overworld.h"
 #include "palette.h"
+#include "pokedex.h"
 #include "pokedex_area_screen.h"
 #include "pokedex_cry_screen.h"
 #include "pokemon.h"
 #include "random.h"
-#include "overworld.h"
-#include "constants/songs.h"
+#include "scanline_effect.h"
 #include "sound.h"
-#include "constants/species.h"
 #include "string_util.h"
 #include "strings.h"
 #include "task.h"
 #include "trig.h"
-#include "scanline_effect.h"
-#include "ewram.h"
+#include "gba/m4a_internal.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
+#include "constants/species.h"
+
+enum
+{
+    PAGE_MAIN,
+    PAGE_INFO,
+    PAGE_SEARCH,
+    PAGE_SEARCH_RESULTS,
+    PAGE_UNK,
+    PAGE_AREA,
+    PAGE_CRY,
+    PAGE_SIZE
+};
+
+enum
+{
+    AREA_SCREEN,
+    CRY_SCREEN,
+    SIZE_SCREEN,
+    PAGE_SCREEN,
+    SCREEN_COUNT
+};
+
+enum
+{
+    SEARCH_NAME,
+    SEARCH_COLOR,
+    SEARCH_TYPE_LEFT,
+    SEARCH_TYPE_RIGHT,
+    SEARCH_ORDER,
+    SEARCH_MODE,
+    SEARCH_OK,
+    SEARCH_COUNT
+};
+
+enum
+{
+    SEARCH_TOPBAR_SEARCH,
+    SEARCH_TOPBAR_SHIFT,
+    SEARCH_TOPBAR_CANCEL,
+    SEARCH_TOPBAR_COUNT
+};
+
+enum
+{
+   ORDER_NUMERICAL,
+   ORDER_ALPHABETICAL,
+   ORDER_HEAVIEST,
+   ORDER_LIGHTEST,
+   ORDER_TALLEST,
+   ORDER_SMALLEST
+};
+
+enum
+{
+    NAME_A = 1,
+    NAME_KA,
+    NAME_SA,
+    NAME_TA,
+    NAME_NA,
+    NAME_HA,
+    NAME_MA,
+    NAME_RA,
+    NAME_YA_WA,
+};
+
+// For scrolling search parameter
+#define MAX_SEARCH_PARAM_ON_SCREEN   6
+#define MAX_SEARCH_PARAM_CURSOR_POS  (MAX_SEARCH_PARAM_ON_SCREEN - 1)
+
+#define MAX_MONS_ON_SCREEN 4
+
+#define LIST_SCROLL_STEP         16
+
+#define POKEBALL_ROTATION_TOP    64
+#define POKEBALL_ROTATION_BOTTOM (POKEBALL_ROTATION_TOP - 16)
+
+// Coordinates of the Pokémon sprite on its page (info/cry screens)
+#define MON_PAGE_X 48
+#define MON_PAGE_Y 56
+
+static EWRAM_DATA struct PokedexView *sPokedexView = NULL;
+static EWRAM_DATA u16 sLastSelectedPokemon = 0;
+static EWRAM_DATA u8 sPokeBallRotation = 0;
+static EWRAM_DATA struct PokedexListItem *sPokedexListItem = NULL;
+
+// This is written to, but never read.
+COMMON_DATA u8 gUnusedPokedexU8 = 0;
+COMMON_DATA IntrCallback gPokedexVBlankCB = NULL;
+
+struct SearchOptionText
+{
+    const u8 *description;
+    const u8 *title;
+};
+
+struct SearchOption
+{
+    const struct SearchOptionText *texts;
+    u8 taskDataCursorPos;
+    u8 taskDataScrollOffset;
+    u16 numOptions;
+};
+
+struct SearchMenuTopBarItem
+{
+    const u8 *description;
+    u8 highlightX;
+    u8 highlightY;
+    u8 highlightWidth;
+};
+
+struct SearchMenuItem
+{
+    const u8 *description;
+    u8 titleBgX;
+    u8 titleBgY;
+    u8 titleBgWidth;
+    u8 selectionBgX;
+    u8 selectionBgY;
+    u8 selectionBgWidth;
+};
 
 struct PokedexListItem
 {
@@ -45,1254 +167,109 @@ struct PokedexView
     u16 dexOrderBackup;
     u16 seenCount;
     u16 ownCount;
-    u16 monSpriteIds[4];
+    u16 monSpriteIds[MAX_MONS_ON_SCREEN];
     u16 selectedMonSpriteId;
-    s16 pokeBallRotationStep;
-    s16 pokeBallRotationBackup;
+    u16 pokeBallRotationStep;
+    u16 pokeBallRotationBackup;
     u8 pokeBallRotation;
     u8 initialVOffset;
     u8 scrollTimer;
     u8 scrollDirection;
     s16 listVOffset;
     s16 listMovingVOffset;
-    s16 scrollMonIncrement;
-    s16 maxScrollTimer;
+    u16 scrollMonIncrement;
+    u16 maxScrollTimer;
     u16 scrollSpeed;
-    u16 unk63A[4]; // Cleared, never read
-    u8 unk642[8];
+    u16 unkArr1[4]; // Cleared, never read
+    u8 filler[8];
     u8 currentPage;
     u8 currentPageBackup;
-    u8 isSearchResults:1;
+    bool8 isSearchResults:1;
     u8 selectedScreen;
     u8 screenSwitchState;
     u8 menuIsOpen;
     u16 menuCursorPos;
-    s16 menuY;
-    u8 unk654[8];
-    u8 unk65C[8];
+    s16 menuY;     //Menu Y position (inverted because we use REG_BG0VOFS for this)
+    u8 unkArr2[8]; // Cleared, never read
+    u8 unkArr3[8]; // Cleared, never read
 };
 
-#define descriptionPageNum unk654[0]
-
-enum
-{
-    DEX_MODE_HOENN,
-    DEX_MODE_NATIONAL
-};
-
-enum
-{
-    AREA_SCREEN,
-    CRY_SCREEN,
-    SIZE_SCREEN,
-    PAGE_SCREEN
-};
-
-struct SearchOptionText
-{
-    const u8 *description;
-    const u8 *title;
-};
-
-struct SearchOption
-{
-    const struct SearchOptionText *texts;
-    u8 taskDataCursorPos;
-    u8 taskDataScrollOffset;
-    u16 numOptions;
-};
-
-struct SearchMenuTopBarItem
-{
-    const u8 *text;
-    u8 highlightX;
-    u8 highlightY;
-    u8 highlightWidth;
-};
-
-struct SearchMenuItem
-{
-    const u8 *text;
-    u8 titleBgX;
-    u8 titleBgY;
-    u8 titleBgWidth;
-    u8 selectionBgX;
-    u8 selectionBgY;
-    u8 selectionBgWidth;
-};
-
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-extern u8 gReservedSpritePaletteCount;
-extern struct SpriteTemplate gCreatingSpriteTemplate;
-extern u8 gDexCryScreenState;
-extern const u8 gPokedexMenu_Gfx[];
-extern const u8 gUiExtraTilemap12[];
-extern const u8 gPokedexStartMenuMain_Tilemap[];
-extern const u8 gPokedexStartMenuSearchResults_Tilemap[];
-extern const u8 gUiExtraTilemap19[];
-extern const u8 gPokedexDetailLayoutTilemap[];
-extern const u8 gPokedexScreenSelectBarMain_Tilemap[];
-extern const u8 gPokedexScreenSelectBarSubmenu_Tilemap[];
-extern const u8 sPokedexText_Possessive[];
-extern const u8 sPokedexText_Cry[];
-extern const u8 sPokedexText_To[];
-extern const u8 sPokedexText_SizeComparison[];
-extern const u16 gPokedexMenu_Pal[];
-extern const u16 gPokedexMenu2_Pal[];
-extern const struct CompressedSpriteSheet gTrainerFrontPicTable[];
-extern const struct MonCoords gTrainerFrontPicCoords[];
-extern const struct PokedexEntry gPokedexEntries[];
-extern const u8 gPokedexMenuSearch_Gfx[];
-extern const u8 gPokedexMenuSearch_Tilemap[];
-extern const u16 gPokedexMenuSearch_Pal[];
-extern const u8 gPokedexMenu2_Gfx[];
-
-static EWRAM_DATA struct PokedexView *gPokedexView = NULL;
-static EWRAM_DATA u16 sLastSelectedPokemon = 0;
-static EWRAM_DATA u8 sPokeBallRotation = 0;
-static EWRAM_DATA struct PokedexListItem *sPokedexListItem = NULL;
-
-u8 gUnusedPokedexU8;
-IntrCallback gPokedexVBlankCB;
-
-static u8 LoadSearchMenu(void);
-
-const u16 gPokedexMenu_Pal[] = INCBIN_U16("graphics/pokedex/menu.gbapal");
-const u16 gPokedexMenu2_Pal[] = INCBIN_U16("graphics/pokedex/menu2.gbapal");
-const u16 sPokedexSearchPalette[] = INCBIN_U16("graphics/pokedex/search.gbapal");
-const u16 sNationalPokedexPalette[] = INCBIN_U16("graphics/pokedex/national.gbapal");
-const u8 gPokedexStartMenuMain_Tilemap[] = INCBIN_U8("graphics/pokedex/start_menu_main.bin.lz");
-const u8 gPokedexStartMenuSearchResults_Tilemap[] = INCBIN_U8("graphics/pokedex/start_menu_search_tilemap.bin");
-const u8 gUiExtraTilemap12[] = INCBIN_U8("graphics/pokedex/list.bin.lz");
-const u8 gUiExtraTilemap19[] = INCBIN_U8("graphics/pokedex/list_underlay.bin.lz");
-const u8 gPokedexDetailLayoutTilemap[] = INCBIN_U8("graphics/pokedex/detail_layout_tilemap.bin");
-const u8 gPokedexScreenSelectBarMain_Tilemap[] = INCBIN_U8("graphics/pokedex/screen_select_bar_main.bin.lz");
-const u8 gPokedexScreenSelectBarSubmenu_Tilemap[] = INCBIN_U8("graphics/pokedex/select_bar_submenu_tilemap.bin");
-const u8 gPokedexMenu_Gfx[] = INCBIN_U8("graphics/pokedex/menu.4bpp.lz");
-const u8 gPokedexMenu2_Gfx[] = INCBIN_U8("graphics/pokedex/menu2.4bpp.lz");
-
-#define gPokedexCryLayout  (gPokedexDetailLayoutTilemap + 0x134)
-#define gPokedexSizeLayout (gPokedexDetailLayoutTilemap + 0x21C)
-#define gPokedexNoBallGfx  (gPokedexScreenSelectBarSubmenu_Tilemap + 0x90)
-
-#include "data/pokemon/pokedex_orders.h"
-static const struct OamData gOamData_AffineOff_ObjNormal_8x8_9 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 0,
-    .tileNum = 0,
-    .priority = 1,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData gOamData_AffineOff_ObjNormal_16x8_2 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 1,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 0,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData gOamData_AffineOff_ObjNormal_32x16_3 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 1,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 2,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData gOamData_AffineOff_ObjWindow_32x32 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 2,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 2,
-    .tileNum = 0,
-    .priority = 1,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData gOamData_AffineOff_ObjNormal_64x32_5 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 1,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 3,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const struct OamData gOamData_AffineOff_ObjNormal_8x16 =
-{
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 2,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 0,
-    .tileNum = 0,
-    .priority = 0,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-static const union AnimCmd sPokedexAnim_Scrollbar[] =
-{
-    ANIMCMD_FRAME(3, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_ScrollArrow[] =
-{
-    ANIMCMD_FRAME(1, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_RotatingBall[] =
-{
-    ANIMCMD_FRAME(16, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_InterfaceText0[] =
-{
-    ANIMCMD_FRAME(48, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_InterfaceText1[] =
-{
-    ANIMCMD_FRAME(40, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_InterfaceText2[] =
-{
-    ANIMCMD_FRAME(32, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_InterfaceText3[] =
-{
-    ANIMCMD_FRAME(56, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_SeenOwnInfo0[] =
-{
-    ANIMCMD_FRAME(64, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_SeenOwnInfo1[] =
-{
-    ANIMCMD_FRAME(96, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList0[] =
-{
-    ANIMCMD_FRAME(128, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList1[] =
-{
-    ANIMCMD_FRAME(130, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList2[] =
-{
-    ANIMCMD_FRAME(132, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList3[] =
-{
-    ANIMCMD_FRAME(134, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList4[] =
-{
-    ANIMCMD_FRAME(136, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList5[] =
-{
-    ANIMCMD_FRAME(138, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList6[] =
-{
-    ANIMCMD_FRAME(140, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList7[] =
-{
-    ANIMCMD_FRAME(142, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList8[] =
-{
-    ANIMCMD_FRAME(144, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_DexList9[] =
-{
-    ANIMCMD_FRAME(146, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd sPokedexAnim_StartMenuCursor[] =
-{
-    ANIMCMD_FRAME(4, 30),
-    ANIMCMD_END,
-};
-static const union AnimCmd *const sPokedexAnims_Scrollbar[] =
-{
-    sPokedexAnim_Scrollbar,
-};
-static const union AnimCmd *const sPokedexAnims_ScrollArrow[] =
-{
-    sPokedexAnim_ScrollArrow,
-};
-static const union AnimCmd *const sPokedexAnims_RotatingBall[] =
-{
-    sPokedexAnim_RotatingBall,
-};
-static const union AnimCmd *const sPokedexAnims_InterfaceText[] =
-{
-    sPokedexAnim_InterfaceText0,
-    sPokedexAnim_InterfaceText1,
-    sPokedexAnim_InterfaceText2,
-    sPokedexAnim_InterfaceText3,
-};
-static const union AnimCmd *const sPokedexAnims_SeenOwnInfo[] =
-{
-    sPokedexAnim_SeenOwnInfo0,
-    sPokedexAnim_SeenOwnInfo1,
-};
-static const union AnimCmd *const sPokedexAnims_DexList[] =
-{
-    sPokedexAnim_DexList0,
-    sPokedexAnim_DexList1,
-    sPokedexAnim_DexList2,
-    sPokedexAnim_DexList3,
-    sPokedexAnim_DexList4,
-    sPokedexAnim_DexList5,
-    sPokedexAnim_DexList6,
-    sPokedexAnim_DexList7,
-    sPokedexAnim_DexList8,
-    sPokedexAnim_DexList9,
-};
-static const union AnimCmd *const sPokedexAnims_StartMenuCursor[] =
-{
-    sPokedexAnim_StartMenuCursor,
-};
-static void SpriteCB_Scrollbar(struct Sprite *);
-static const struct SpriteTemplate sPokedexScrollbarSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_8x8_9,
-    .anims = sPokedexAnims_Scrollbar,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_Scrollbar,
-};
-static void SpriteCB_ScrollArrow(struct Sprite *);
-static const struct SpriteTemplate sScrollArrowSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_16x8_2,
-    .anims = sPokedexAnims_ScrollArrow,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_ScrollArrow,
-};
-static void SpriteCB_DexListInterfaceText(struct Sprite *);
-static const struct SpriteTemplate sPokedexInterfaceTextSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_32x16_3,
-    .anims = sPokedexAnims_InterfaceText,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_DexListInterfaceText,
-};
-static void SpriteCB_RotatingPokeBall(struct Sprite *);
-static const struct SpriteTemplate sPokedexRotatingBallSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjWindow_32x32,
-    .anims = sPokedexAnims_RotatingBall,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_RotatingPokeBall,
-};
-static void SpriteCB_SeenOwnInfo(struct Sprite *);
-static const struct SpriteTemplate sPokedexSeenOwnInfoSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_64x32_5,
-    .anims = sPokedexAnims_SeenOwnInfo,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_SeenOwnInfo,
-};
-static const struct SpriteTemplate sPokedexDexListSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_8x16,
-    .anims = sPokedexAnims_DexList,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_SeenOwnInfo,
-};
-static void SpriteCB_DexListStartMenuCursor(struct Sprite *);
-static const struct SpriteTemplate sPokedexStartMenuCursorSpriteTemplate =
-{
-    .tileTag = 4096,
-    .paletteTag = 4096,
-    .oam = &gOamData_AffineOff_ObjNormal_8x16,
-    .anims = sPokedexAnims_StartMenuCursor,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_DexListStartMenuCursor,
-};
-const struct CompressedSpriteSheet sInterfaceSpriteSheet[] =
-{
-    {gPokedexMenu2_Gfx, 0x1300, 0x1000},
-    {NULL, 0, 0},
-};
-const struct SpritePalette sInterfaceSpritePalette[] =
-{
-    {gPokedexMenu_Pal, 0x1000},
-    {NULL, 0},
-};
-static const u8 sPokedexScrollMonIncrements[] = {2, 4, 8, 16, 32};
-static const u8 sPokedexScrollTimers[] = {16, 8, 4, 2, 1};
-const u8 sPokedexTextPadding[] = {0, 0};  // Padding, maybe?
-static const u8 sPokedexEmptyText[] = _("");
-#include "data/pokemon/pokedex_entries.h"
-const u16 sSizeScreenSilhouette_Pal[16] =
-{
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-    RGB_BLACK,
-};
-static const u8 *const sMonFootprintTable[] =
-{
-    gMonFootprint_Bulbasaur,
-    gMonFootprint_Bulbasaur,
-    gMonFootprint_Ivysaur,
-    gMonFootprint_Venusaur,
-    gMonFootprint_Charmander,
-    gMonFootprint_Charmeleon,
-    gMonFootprint_Charizard,
-    gMonFootprint_Squirtle,
-    gMonFootprint_Wartortle,
-    gMonFootprint_Blastoise,
-    gMonFootprint_Caterpie,
-    gMonFootprint_Metapod,
-    gMonFootprint_Butterfree,
-    gMonFootprint_Weedle,
-    gMonFootprint_Kakuna,
-    gMonFootprint_Beedrill,
-    gMonFootprint_Pidgey,
-    gMonFootprint_Pidgeotto,
-    gMonFootprint_Pidgeot,
-    gMonFootprint_Rattata,
-    gMonFootprint_Raticate,
-    gMonFootprint_Spearow,
-    gMonFootprint_Fearow,
-    gMonFootprint_Ekans,
-    gMonFootprint_Arbok,
-    gMonFootprint_Pikachu,
-    gMonFootprint_Raichu,
-    gMonFootprint_Sandshrew,
-    gMonFootprint_Sandslash,
-    gMonFootprint_NidoranF,
-    gMonFootprint_Nidorina,
-    gMonFootprint_Nidoqueen,
-    gMonFootprint_NidoranM,
-    gMonFootprint_Nidorino,
-    gMonFootprint_Nidoking,
-    gMonFootprint_Clefairy,
-    gMonFootprint_Clefable,
-    gMonFootprint_Vulpix,
-    gMonFootprint_Ninetales,
-    gMonFootprint_Jigglypuff,
-    gMonFootprint_Wigglytuff,
-    gMonFootprint_Zubat,
-    gMonFootprint_Golbat,
-    gMonFootprint_Oddish,
-    gMonFootprint_Gloom,
-    gMonFootprint_Vileplume,
-    gMonFootprint_Paras,
-    gMonFootprint_Parasect,
-    gMonFootprint_Venonat,
-    gMonFootprint_Venomoth,
-    gMonFootprint_Diglett,
-    gMonFootprint_Dugtrio,
-    gMonFootprint_Meowth,
-    gMonFootprint_Persian,
-    gMonFootprint_Psyduck,
-    gMonFootprint_Golduck,
-    gMonFootprint_Mankey,
-    gMonFootprint_Primeape,
-    gMonFootprint_Growlithe,
-    gMonFootprint_Arcanine,
-    gMonFootprint_Poliwag,
-    gMonFootprint_Poliwhirl,
-    gMonFootprint_Poliwrath,
-    gMonFootprint_Abra,
-    gMonFootprint_Kadabra,
-    gMonFootprint_Alakazam,
-    gMonFootprint_Machop,
-    gMonFootprint_Machoke,
-    gMonFootprint_Machamp,
-    gMonFootprint_Bellsprout,
-    gMonFootprint_Weepinbell,
-    gMonFootprint_Victreebel,
-    gMonFootprint_Tentacool,
-    gMonFootprint_Tentacruel,
-    gMonFootprint_Geodude,
-    gMonFootprint_Graveler,
-    gMonFootprint_Golem,
-    gMonFootprint_Ponyta,
-    gMonFootprint_Rapidash,
-    gMonFootprint_Slowpoke,
-    gMonFootprint_Slowbro,
-    gMonFootprint_Magnemite,
-    gMonFootprint_Magneton,
-    gMonFootprint_Farfetchd,
-    gMonFootprint_Doduo,
-    gMonFootprint_Dodrio,
-    gMonFootprint_Seel,
-    gMonFootprint_Dewgong,
-    gMonFootprint_Grimer,
-    gMonFootprint_Muk,
-    gMonFootprint_Shellder,
-    gMonFootprint_Cloyster,
-    gMonFootprint_Gastly,
-    gMonFootprint_Haunter,
-    gMonFootprint_Gengar,
-    gMonFootprint_Onix,
-    gMonFootprint_Drowzee,
-    gMonFootprint_Hypno,
-    gMonFootprint_Krabby,
-    gMonFootprint_Kingler,
-    gMonFootprint_Voltorb,
-    gMonFootprint_Electrode,
-    gMonFootprint_Exeggcute,
-    gMonFootprint_Exeggutor,
-    gMonFootprint_Cubone,
-    gMonFootprint_Marowak,
-    gMonFootprint_Hitmonlee,
-    gMonFootprint_Hitmonchan,
-    gMonFootprint_Lickitung,
-    gMonFootprint_Koffing,
-    gMonFootprint_Weezing,
-    gMonFootprint_Rhyhorn,
-    gMonFootprint_Rhydon,
-    gMonFootprint_Chansey,
-    gMonFootprint_Tangela,
-    gMonFootprint_Kangaskhan,
-    gMonFootprint_Horsea,
-    gMonFootprint_Seadra,
-    gMonFootprint_Goldeen,
-    gMonFootprint_Seaking,
-    gMonFootprint_Staryu,
-    gMonFootprint_Starmie,
-    gMonFootprint_Mrmime,
-    gMonFootprint_Scyther,
-    gMonFootprint_Jynx,
-    gMonFootprint_Electabuzz,
-    gMonFootprint_Magmar,
-    gMonFootprint_Pinsir,
-    gMonFootprint_Tauros,
-    gMonFootprint_Magikarp,
-    gMonFootprint_Gyarados,
-    gMonFootprint_Lapras,
-    gMonFootprint_Ditto,
-    gMonFootprint_Eevee,
-    gMonFootprint_Vaporeon,
-    gMonFootprint_Jolteon,
-    gMonFootprint_Flareon,
-    gMonFootprint_Porygon,
-    gMonFootprint_Omanyte,
-    gMonFootprint_Omastar,
-    gMonFootprint_Kabuto,
-    gMonFootprint_Kabutops,
-    gMonFootprint_Aerodactyl,
-    gMonFootprint_Snorlax,
-    gMonFootprint_Articuno,
-    gMonFootprint_Zapdos,
-    gMonFootprint_Moltres,
-    gMonFootprint_Dratini,
-    gMonFootprint_Dragonair,
-    gMonFootprint_Dragonite,
-    gMonFootprint_Mewtwo,
-    gMonFootprint_Mew,
-    gMonFootprint_Chikorita,
-    gMonFootprint_Bayleef,
-    gMonFootprint_Meganium,
-    gMonFootprint_Cyndaquil,
-    gMonFootprint_Quilava,
-    gMonFootprint_Typhlosion,
-    gMonFootprint_Totodile,
-    gMonFootprint_Croconaw,
-    gMonFootprint_Feraligatr,
-    gMonFootprint_Sentret,
-    gMonFootprint_Furret,
-    gMonFootprint_Hoothoot,
-    gMonFootprint_Noctowl,
-    gMonFootprint_Ledyba,
-    gMonFootprint_Ledian,
-    gMonFootprint_Spinarak,
-    gMonFootprint_Ariados,
-    gMonFootprint_Crobat,
-    gMonFootprint_Chinchou,
-    gMonFootprint_Lanturn,
-    gMonFootprint_Pichu,
-    gMonFootprint_Cleffa,
-    gMonFootprint_Igglybuff,
-    gMonFootprint_Togepi,
-    gMonFootprint_Togetic,
-    gMonFootprint_Natu,
-    gMonFootprint_Xatu,
-    gMonFootprint_Mareep,
-    gMonFootprint_Flaaffy,
-    gMonFootprint_Ampharos,
-    gMonFootprint_Bellossom,
-    gMonFootprint_Marill,
-    gMonFootprint_Azumarill,
-    gMonFootprint_Sudowoodo,
-    gMonFootprint_Politoed,
-    gMonFootprint_Hoppip,
-    gMonFootprint_Skiploom,
-    gMonFootprint_Jumpluff,
-    gMonFootprint_Aipom,
-    gMonFootprint_Sunkern,
-    gMonFootprint_Sunflora,
-    gMonFootprint_Yanma,
-    gMonFootprint_Wooper,
-    gMonFootprint_Quagsire,
-    gMonFootprint_Espeon,
-    gMonFootprint_Umbreon,
-    gMonFootprint_Murkrow,
-    gMonFootprint_Slowking,
-    gMonFootprint_Misdreavus,
-    gMonFootprint_Unown,
-    gMonFootprint_Wobbuffet,
-    gMonFootprint_Girafarig,
-    gMonFootprint_Pineco,
-    gMonFootprint_Forretress,
-    gMonFootprint_Dunsparce,
-    gMonFootprint_Gligar,
-    gMonFootprint_Steelix,
-    gMonFootprint_Snubbull,
-    gMonFootprint_Granbull,
-    gMonFootprint_Qwilfish,
-    gMonFootprint_Scizor,
-    gMonFootprint_Shuckle,
-    gMonFootprint_Heracross,
-    gMonFootprint_Sneasel,
-    gMonFootprint_Teddiursa,
-    gMonFootprint_Ursaring,
-    gMonFootprint_Slugma,
-    gMonFootprint_Magcargo,
-    gMonFootprint_Swinub,
-    gMonFootprint_Piloswine,
-    gMonFootprint_Corsola,
-    gMonFootprint_Remoraid,
-    gMonFootprint_Octillery,
-    gMonFootprint_Delibird,
-    gMonFootprint_Mantine,
-    gMonFootprint_Skarmory,
-    gMonFootprint_Houndour,
-    gMonFootprint_Houndoom,
-    gMonFootprint_Kingdra,
-    gMonFootprint_Phanpy,
-    gMonFootprint_Donphan,
-    gMonFootprint_Porygon2,
-    gMonFootprint_Stantler,
-    gMonFootprint_Smeargle,
-    gMonFootprint_Tyrogue,
-    gMonFootprint_Hitmontop,
-    gMonFootprint_Smoochum,
-    gMonFootprint_Elekid,
-    gMonFootprint_Magby,
-    gMonFootprint_Miltank,
-    gMonFootprint_Blissey,
-    gMonFootprint_Raikou,
-    gMonFootprint_Entei,
-    gMonFootprint_Suicune,
-    gMonFootprint_Larvitar,
-    gMonFootprint_Pupitar,
-    gMonFootprint_Tyranitar,
-    gMonFootprint_Lugia,
-    gMonFootprint_HoOh,
-    gMonFootprint_Celebi,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_QuestionMark,
-    gMonFootprint_Treecko,
-    gMonFootprint_Grovyle,
-    gMonFootprint_Sceptile,
-    gMonFootprint_Torchic,
-    gMonFootprint_Combusken,
-    gMonFootprint_Blaziken,
-    gMonFootprint_Mudkip,
-    gMonFootprint_Marshtomp,
-    gMonFootprint_Swampert,
-    gMonFootprint_Poochyena,
-    gMonFootprint_Mightyena,
-    gMonFootprint_Zigzagoon,
-    gMonFootprint_Linoone,
-    gMonFootprint_Wurmple,
-    gMonFootprint_Silcoon,
-    gMonFootprint_Beautifly,
-    gMonFootprint_Cascoon,
-    gMonFootprint_Dustox,
-    gMonFootprint_Lotad,
-    gMonFootprint_Lombre,
-    gMonFootprint_Ludicolo,
-    gMonFootprint_Seedot,
-    gMonFootprint_Nuzleaf,
-    gMonFootprint_Shiftry,
-    gMonFootprint_Nincada,
-    gMonFootprint_Ninjask,
-    gMonFootprint_Shedinja,
-    gMonFootprint_Taillow,
-    gMonFootprint_Swellow,
-    gMonFootprint_Shroomish,
-    gMonFootprint_Breloom,
-    gMonFootprint_Spinda,
-    gMonFootprint_Wingull,
-    gMonFootprint_Pelipper,
-    gMonFootprint_Surskit,
-    gMonFootprint_Masquerain,
-    gMonFootprint_Wailmer,
-    gMonFootprint_Wailord,
-    gMonFootprint_Skitty,
-    gMonFootprint_Delcatty,
-    gMonFootprint_Kecleon,
-    gMonFootprint_Baltoy,
-    gMonFootprint_Claydol,
-    gMonFootprint_Nosepass,
-    gMonFootprint_Torkoal,
-    gMonFootprint_Sableye,
-    gMonFootprint_Barboach,
-    gMonFootprint_Whiscash,
-    gMonFootprint_Luvdisc,
-    gMonFootprint_Corphish,
-    gMonFootprint_Crawdaunt,
-    gMonFootprint_Feebas,
-    gMonFootprint_Milotic,
-    gMonFootprint_Carvanha,
-    gMonFootprint_Sharpedo,
-    gMonFootprint_Trapinch,
-    gMonFootprint_Vibrava,
-    gMonFootprint_Flygon,
-    gMonFootprint_Makuhita,
-    gMonFootprint_Hariyama,
-    gMonFootprint_Electrike,
-    gMonFootprint_Manectric,
-    gMonFootprint_Numel,
-    gMonFootprint_Camerupt,
-    gMonFootprint_Spheal,
-    gMonFootprint_Sealeo,
-    gMonFootprint_Walrein,
-    gMonFootprint_Cacnea,
-    gMonFootprint_Cacturne,
-    gMonFootprint_Snorunt,
-    gMonFootprint_Glalie,
-    gMonFootprint_Lunatone,
-    gMonFootprint_Solrock,
-    gMonFootprint_Azurill,
-    gMonFootprint_Spoink,
-    gMonFootprint_Grumpig,
-    gMonFootprint_Plusle,
-    gMonFootprint_Minun,
-    gMonFootprint_Mawile,
-    gMonFootprint_Meditite,
-    gMonFootprint_Medicham,
-    gMonFootprint_Swablu,
-    gMonFootprint_Altaria,
-    gMonFootprint_Wynaut,
-    gMonFootprint_Duskull,
-    gMonFootprint_Dusclops,
-    gMonFootprint_Roselia,
-    gMonFootprint_Slakoth,
-    gMonFootprint_Vigoroth,
-    gMonFootprint_Slaking,
-    gMonFootprint_Gulpin,
-    gMonFootprint_Swalot,
-    gMonFootprint_Tropius,
-    gMonFootprint_Whismur,
-    gMonFootprint_Loudred,
-    gMonFootprint_Exploud,
-    gMonFootprint_Clamperl,
-    gMonFootprint_Huntail,
-    gMonFootprint_Gorebyss,
-    gMonFootprint_Absol,
-    gMonFootprint_Shuppet,
-    gMonFootprint_Banette,
-    gMonFootprint_Seviper,
-    gMonFootprint_Zangoose,
-    gMonFootprint_Relicanth,
-    gMonFootprint_Aron,
-    gMonFootprint_Lairon,
-    gMonFootprint_Aggron,
-    gMonFootprint_Castform,
-    gMonFootprint_Volbeat,
-    gMonFootprint_Illumise,
-    gMonFootprint_Lileep,
-    gMonFootprint_Cradily,
-    gMonFootprint_Anorith,
-    gMonFootprint_Armaldo,
-    gMonFootprint_Ralts,
-    gMonFootprint_Kirlia,
-    gMonFootprint_Gardevoir,
-    gMonFootprint_Bagon,
-    gMonFootprint_Shelgon,
-    gMonFootprint_Salamence,
-    gMonFootprint_Beldum,
-    gMonFootprint_Metang,
-    gMonFootprint_Metagross,
-    gMonFootprint_Regirock,
-    gMonFootprint_Regice,
-    gMonFootprint_Registeel,
-    gMonFootprint_Kyogre,
-    gMonFootprint_Groudon,
-    gMonFootprint_Rayquaza,
-    gMonFootprint_Latias,
-    gMonFootprint_Latios,
-    gMonFootprint_Jirachi,
-    gMonFootprint_Deoxys,
-    gMonFootprint_Chimecho,
-    gMonFootprint_Bulbasaur,
-};
-const u8 sPokedexMonOrTrainerPicTiles[] = INCBIN_U8("graphics/pokedex/mon_or_trainer_pic_tiles.4bpp");
-static const struct OamData sOamData_MonOrTrainerPic =
-{
-    .y = 0,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 3,
-    .tileNum = 0,
-    .priority = 1,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-
-static void *const sMonOrTrainerPicDecompressDestPtrs[] =
-{
-    ePokedexGraphicsBuffer + 0x0000,
-    ePokedexGraphicsBuffer + 0x4000,
-    ePokedexGraphicsBuffer + 0x8000,
-    ePokedexGraphicsBuffer + 0xC000,
-};
-
-static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_0[] =
-{
-    {ePokedexGraphicsBuffer + 0x0000, 0x800},
-    {ePokedexGraphicsBuffer + 0x0800, 0x800},
-    {ePokedexGraphicsBuffer + 0x1000, 0x800},
-    {ePokedexGraphicsBuffer + 0x1800, 0x800},
-    {ePokedexGraphicsBuffer + 0x2000, 0x800},
-    {ePokedexGraphicsBuffer + 0x2800, 0x800},
-    {ePokedexGraphicsBuffer + 0x3000, 0x800},
-    {ePokedexGraphicsBuffer + 0x3800, 0x800},
-    {ePokedexGraphicsBuffer + 0x4000, 0x800},
-    {ePokedexGraphicsBuffer + 0x4800, 0x800},
-    {ePokedexGraphicsBuffer + 0x5000, 0x800},
-    {ePokedexGraphicsBuffer + 0x5800, 0x800},
-    {ePokedexGraphicsBuffer + 0x6000, 0x800},
-    {ePokedexGraphicsBuffer + 0x6800, 0x800},
-    {ePokedexGraphicsBuffer + 0x7000, 0x800},
-    {ePokedexGraphicsBuffer + 0x7800, 0x800},
-};
-
-static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_1[] =
-{
-    {ePokedexGraphicsBuffer + 0x4000, 0x800},
-    {ePokedexGraphicsBuffer + 0x4800, 0x800},
-    {ePokedexGraphicsBuffer + 0x5000, 0x800},
-    {ePokedexGraphicsBuffer + 0x5800, 0x800},
-    {ePokedexGraphicsBuffer + 0x6000, 0x800},
-    {ePokedexGraphicsBuffer + 0x6800, 0x800},
-    {ePokedexGraphicsBuffer + 0x7000, 0x800},
-    {ePokedexGraphicsBuffer + 0x7800, 0x800},
-    {ePokedexGraphicsBuffer + 0x8000, 0x800},
-    {ePokedexGraphicsBuffer + 0x8800, 0x800},
-    {ePokedexGraphicsBuffer + 0x9000, 0x800},
-    {ePokedexGraphicsBuffer + 0x9800, 0x800},
-    {ePokedexGraphicsBuffer + 0xA000, 0x800},
-    {ePokedexGraphicsBuffer + 0xA800, 0x800},
-    {ePokedexGraphicsBuffer + 0xB000, 0x800},
-    {ePokedexGraphicsBuffer + 0xB800, 0x800},
-};
-
-static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_2[] =
-{
-    {ePokedexGraphicsBuffer + 0x8000, 0x800},
-    {ePokedexGraphicsBuffer + 0x8800, 0x800},
-    {ePokedexGraphicsBuffer + 0x9000, 0x800},
-    {ePokedexGraphicsBuffer + 0x9800, 0x800},
-    {ePokedexGraphicsBuffer + 0xA000, 0x800},
-    {ePokedexGraphicsBuffer + 0xA800, 0x800},
-    {ePokedexGraphicsBuffer + 0xB000, 0x800},
-    {ePokedexGraphicsBuffer + 0xB800, 0x800},
-    {ePokedexGraphicsBuffer + 0xC000, 0x800},
-    {ePokedexGraphicsBuffer + 0xC800, 0x800},
-    {ePokedexGraphicsBuffer + 0xD000, 0x800},
-    {ePokedexGraphicsBuffer + 0xD800, 0x800},
-    {ePokedexGraphicsBuffer + 0xE000, 0x800},
-    {ePokedexGraphicsBuffer + 0xE800, 0x800},
-    {ePokedexGraphicsBuffer + 0xF000, 0x800},
-    {ePokedexGraphicsBuffer + 0xF800, 0x800},
-};
-
-static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_3[] =
-{
-    {ePokedexGraphicsBuffer + 0xC000, 0x800},
-    {ePokedexGraphicsBuffer + 0xC800, 0x800},
-    {ePokedexGraphicsBuffer + 0xD000, 0x800},
-    {ePokedexGraphicsBuffer + 0xD800, 0x800},
-    {ePokedexGraphicsBuffer + 0xE000, 0x800},
-    {ePokedexGraphicsBuffer + 0xE800, 0x800},
-    {ePokedexGraphicsBuffer + 0xF000, 0x800},
-    {ePokedexGraphicsBuffer + 0xF800, 0x800},
-    // UB: may overlap ePokedexView1-4
-    {ePokedexGraphicsBuffer + 0x10000, 0x800},
-    {ePokedexGraphicsBuffer + 0x10800, 0x800},
-    {ePokedexGraphicsBuffer + 0x11000, 0x800},
-    {ePokedexGraphicsBuffer + 0x11800, 0x800},
-    {ePokedexGraphicsBuffer + 0x12000, 0x800},
-    {ePokedexGraphicsBuffer + 0x12800, 0x800},
-    {ePokedexGraphicsBuffer + 0x13000, 0x800},
-    {ePokedexGraphicsBuffer + 0x13800, 0x800},
-};
-
-static const struct SpriteFrameImage *const sSpriteFrameImages_MonOrTrainerPic[] =
-{
-    sSpriteFrameImages_MonOrTrainerPic_0,
-    sSpriteFrameImages_MonOrTrainerPic_1,
-    sSpriteFrameImages_MonOrTrainerPic_2,
-    sSpriteFrameImages_MonOrTrainerPic_3,
-};
-
-static void _SpriteCB_Dummy(struct Sprite *);
-
-static const struct SpriteTemplate sMonOrTrainerPicSpriteTemplate =
-{
-    .tileTag = 0xFFFF,
-    .paletteTag = 0,
-    .oam = &sOamData_MonOrTrainerPic,
-    .anims = NULL,
-    .images = sSpriteFrameImages_MonOrTrainerPic_0,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = _SpriteCB_Dummy,
-};
-
-const u16 gPokedexMenuSearch_Pal[] =
-    INCBIN_U16("graphics/pokedex/menu3.gbapal");
-const u8 gPokedexMenuSearch_Gfx[] =
-    INCBIN_U8("graphics/pokedex/menu_search.4bpp.lz");
-const u8 gPokedexMenuSearch_Tilemap[] =
-    INCBIN_U8("graphics/unknown/unknown_E96D2C.bin.lz");
-
-// First character in range followed by number of characters in range for upper and lowercase
-static const u8 sLetterSearchRanges[][4] =
-{
-    {0x00, 0x00, 0x00, 0x00},
-    {0x51, 0x05, 0x00, 0x00},
-    {0x56, 0x05, 0x87, 0x05},
-    {0x5B, 0x05, 0x8C, 0x05},
-    {0x60, 0x05, 0x91, 0x05},
-    {0x65, 0x05, 0x00, 0x00},
-    {0x6A, 0x05, 0x96, 0x0A},
-    {0x6F, 0x05, 0x00, 0x00},
-    {0x77, 0x05, 0x00, 0x00},
-    {0x74, 0x03, 0x7C, 0x03},
-};
-static const struct SearchMenuTopBarItem sSearchMenuTopBarItems[] =
-{
-    {DexText_SearchForPoke, 0,  0, 5},
-    {DexText_SwitchDex,     6,  0, 5},
-    {DexText_ReturnToDex,  12,  0, 5},
-};
-static const struct SearchMenuItem sSearchMenuItems[] =
-{
-    {DexText_ListByABC,           0,  2,  5,  5,  2, 12},
-    {DexText_ListByColor,         0,  4,  5,  5,  4, 12},
-    {DexText_ListByType,          0,  6,  5,  5,  6,  6},
-    {DexText_ListByType,          0,  6,  5, 11,  6,  6},
-    {DexText_SelectDexList,       0,  8,  5,  5,  8, 12},
-    {DexText_SelectDexMode,       0, 10,  5,  5, 10, 12},
-    {DexText_ExecuteSearchSwitch, 0, 12,  5,  0,  0,  0},
-};
-static const u8 sSearchMovementMap_SearchNatDex[][4] =
-{
-    {0xFF, 0xFF, 0xFF,    1},
-    {0xFF, 0xFF,    0,    2},
-    {0xFF,    3,    1,    4},
-    {   2, 0xFF,    1,    4},
-    {0xFF, 0xFF,    2,    5},
-    {0xFF, 0xFF,    4,    6},
-    {0xFF, 0xFF,    5, 0xFF},
-};
-static const u8 sSearchMovementMap_ShiftNatDex[][4] =
-{
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF,    5},
-    {0xFF, 0xFF,    4,    6},
-    {0xFF, 0xFF,    5, 0xFF},
-};
-static const u8 sSearchMovementMap_SearchHoennDex[][4] =
-{
-    {0xFF, 0xFF, 0xFF,    1},
-    {0xFF, 0xFF,    0,    2},
-    {0xFF,    3,    1,    4},
-    {   2, 0xFF,    1,    4},
-    {0xFF, 0xFF,    2,    6},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF,    4, 0xFF},
-};
-static const u8 sSearchMovementMap_ShiftHoennDex[][4] =
-{
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF, 0xFF,    6},
-    {0xFF, 0xFF, 0xFF, 0xFF},
-    {0xFF, 0xFF,    4, 0xFF},
-};
-static const struct SearchOptionText sDexModeOptions[] =
-{
-    {DexText_HoennDex2,    DexText_HoennDex},
-    {DexText_NationalDex2, DexText_NationalDex},
-    {NULL, NULL},
-};
-static const struct SearchOptionText sDexOrderOptions[] =
-{
-    {DexText_ListByNumber,          DexText_NumericalMode},
-    {DexText_ListByABC2,            DexText_ABCMode},
-    {DexText_ListByHeavyToLightest, DexText_HeaviestMode},
-    {DexText_ListByLightToHeaviest, DexText_LightestMode},
-    {DexText_ListByTallToSmallest,  DexText_TallestMode},
-    {DexText_ListBySmallToTallest,  DexText_SmallestMode},
-    {NULL, NULL},
-};
-static const struct SearchOptionText sDexSearchNameOptions[] =
-{
-    {DexText_Terminator5, DexText_DontSpecify},
-    {DexText_Terminator5, DexText_ABC},
-    {DexText_Terminator5, DexText_DEF},
-    {DexText_Terminator5, DexText_GHI},
-    {DexText_Terminator5, DexText_JKL},
-    {DexText_Terminator5, DexText_MNO},
-    {DexText_Terminator5, DexText_PQR},
-    {DexText_Terminator5, DexText_STU},
-    {DexText_Terminator5, DexText_VWX},
-    {DexText_Terminator5, DexText_YZ},
-    {NULL, NULL},
-};
-static const struct SearchOptionText sDexSearchColorOptions[] =
-{
-    {DexText_Terminator5, DexText_DontSpecify},
-    {DexText_Terminator5, DexText_Red},
-    {DexText_Terminator5, DexText_Blue},
-    {DexText_Terminator5, DexText_Yellow},
-    {DexText_Terminator5, DexText_Green},
-    {DexText_Terminator5, DexText_Black},
-    {DexText_Terminator5, DexText_Brown},
-    {DexText_Terminator5, DexText_Purple},
-    {DexText_Terminator5, DexText_Gray},
-    {DexText_Terminator5, DexText_White},
-    {DexText_Terminator5, DexText_Pink},
-    {NULL, NULL},
-};
-static const struct SearchOptionText sDexSearchTypeOptions[] =
-{
-    {DexText_Terminator5, DexText_None},
-    {DexText_Terminator5, gTypeNames[TYPE_NORMAL]},
-    {DexText_Terminator5, gTypeNames[TYPE_FIGHTING]},
-    {DexText_Terminator5, gTypeNames[TYPE_FLYING]},
-    {DexText_Terminator5, gTypeNames[TYPE_POISON]},
-    {DexText_Terminator5, gTypeNames[TYPE_GROUND]},
-    {DexText_Terminator5, gTypeNames[TYPE_ROCK]},
-    {DexText_Terminator5, gTypeNames[TYPE_BUG]},
-    {DexText_Terminator5, gTypeNames[TYPE_GHOST]},
-    {DexText_Terminator5, gTypeNames[TYPE_STEEL]},
-    {DexText_Terminator5, gTypeNames[TYPE_FIRE]},
-    {DexText_Terminator5, gTypeNames[TYPE_WATER]},
-    {DexText_Terminator5, gTypeNames[TYPE_GRASS]},
-    {DexText_Terminator5, gTypeNames[TYPE_ELECTRIC]},
-    {DexText_Terminator5, gTypeNames[TYPE_PSYCHIC]},
-    {DexText_Terminator5, gTypeNames[TYPE_ICE]},
-    {DexText_Terminator5, gTypeNames[TYPE_DRAGON]},
-    {DexText_Terminator5, gTypeNames[TYPE_DARK]},
-    {NULL, NULL},
-};
-static const u8 sPokedexModes[] = {0, 1};
-static const u8 sOrderOptions[] = {0, 1, 2, 3, 4, 5};
-static const u8 sDexSearchTypeIds[] = {0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17};
-static const u8 sPokedexSearchOptionsGap[2] = {0, 0};
-static const struct SearchOption sSearchOptions[] =
-{
-    { sDexSearchNameOptions,  6,  7, 10},
-    { sDexSearchColorOptions,  8,  9, 11},
-    { sDexSearchTypeOptions, 10, 11, 18},
-    { sDexSearchTypeOptions, 12, 13, 18},
-    { sDexOrderOptions,  4,  5,  6},
-    { sDexModeOptions,  2,  3,  2},
-};
-static void MainCB(void);
-static void Task_PokedexShowMainScreen(u8 taskId);
-static void Task_PokedexMainScreen(u8 taskId);
+// this file's functions
+static void CB2_Pokedex(void);
+static void Task_OpenPokedexMainPage(u8 taskId);
+static void Task_HandlePokedexInput(u8 taskId);
 static void Task_WaitForScroll(u8 taskId);
-static void Task_PokedexMainScreenMenu(u8 taskId);
+static void Task_HandlePokedexStartMenuInput(u8 taskId);
 static void Task_OpenInfoScreenAfterMonMovement(u8 taskId);
 static void Task_WaitForExitInfoScreen(u8 taskId);
 static void Task_WaitForExitSearch(u8 taskId);
 static void Task_ClosePokedex(u8 taskId);
 static void Task_OpenSearchResults(u8 taskId);
-static void Task_PokedexResultsScreen(u8 taskId);
+static void Task_HandleSearchResultsInput(u8 taskId);
 static void Task_WaitForSearchResultsScroll(u8 taskId);
-static void Task_PokedexResultsScreenMenu(u8 taskId);
+static void Task_HandleSearchResultsStartMenuInput(u8 taskId);
 static void Task_OpenSearchResultsInfoScreenAfterMonMovement(u8 taskId);
 static void Task_WaitForExitSearchResultsInfoScreen(u8 taskId);
-static void Task_PokedexResultsScreenReturnToMainScreen(u8 taskId);
-static void Task_PokedexResultsScreenExitPokedex(u8 taskId);
-static bool8 LoadPokedexListPage(u8 a);
+static void Task_ReturnToPokedexFromSearchResults(u8 taskId);
+static void Task_ClosePokedexFromSearchResultsStartMenu(u8 taskId);
+static bool8 LoadPokedexListPage(u8 page);
 static void LoadPokedexBgPalette(void);
-static void SortPokedex(u8 dexMode, u8 sortMode);
-static void CreateMonDexNum(u16 entryNum, u8 x, u8 y, u16 screenBase);
-static void CreateCaughtBall(u16 owned, u8 x, u8 y, u16 screenBase);
-static u8 CreateMonName(u16 num, u8 b, u8 c);
+static void CreatePokedexList(u8 dexMode, u8 order);
+static void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 screenBase);
+static void CreateCaughtBall(bool16 owned, u8 x, u8 y, u16 screenBase);
+static u8 CreateMonName(u16 num, u8 left, u8 top);
 static void ClearMonListEntry(u8 x, u8 y, u16 screenBase);
-static void CreateMonSpritesAtPos(u16 selectedMon, u16 b);
+static void CreateMonSpritesAtPos(u16 selectedMon, u16 screenBase);
 static bool8 UpdateDexListScroll(u8 direction, u8 monMoveIncrement, u8 scrollTimerMax);
-static u16 TryDoPokedexScroll(u16 a, u16 b);
+static u16 TryDoPokedexScroll(u16 selectedMon, u16 screenBase);
 static void UpdateSelectedMonSpriteId(void);
-static u8 TryDoInfoScreenScroll(void);
+static bool8 TryDoInfoScreenScroll(void);
 static u8 ClearMonSprites(void);
 static u16 GetPokemonSpriteToDisplay(u16 species);
 static u32 CreatePokedexMonSprite(u16 num, s16 x, s16 y);
-static void CreateInterfaceSprites(u8 a);
+static void CreateInterfaceSprites(u8 page);
 static void SpriteCB_MoveMonForInfoScreen(struct Sprite *sprite);
+static void SpriteCB_Scrollbar(struct Sprite *sprite);
+static void SpriteCB_ScrollArrow(struct Sprite *sprite);
+static void SpriteCB_DexListInterfaceText(struct Sprite *sprite);
+static void SpriteCB_RotatingPokeBall(struct Sprite *sprite);
+static void SpriteCB_SeenOwnInfo(struct Sprite *sprite);
+static void SpriteCB_DexListStartMenuCursor(struct Sprite *sprite);
 static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite);
-static u8 LoadInfoScreen(struct PokedexListItem *, u8);
+static u8 LoadInfoScreen(struct PokedexListItem *, u8 monSpriteId);
 static bool8 IsInfoScreenScrolling(u8 taskId);
 static u8 StartInfoScreenScroll(struct PokedexListItem *, u8);
-static void Task_InitPageScreenMultistep(u8 taskId);
-static void Task_PageScreenProcessInput(u8 taskId);
+static void Task_LoadInfoScreen(u8 taskId);
+static void Task_HandleInfoScreenInput(u8 taskId);
 static void Task_LoadInfoScreenWaitForFade(u8 taskId);
-static void Task_ClosePageScreen(u8 taskId);
-static void Task_InitAreaScreenMultistep(u8 taskId);
-static void Task_AreaScreenProcessInput(u8 taskId);
+static void Task_ExitInfoScreen(u8 taskId);
+static void Task_LoadAreaScreen(u8 taskId);
+static void Task_WaitForAreaScreenInput(u8 taskId);
 static void Task_SwitchScreensFromAreaScreen(u8 taskId);
-static void Task_InitCryScreenMultistep(u8 taskId);
-static void Task_CryScreenProcessInput(u8 taskId);
+static void Task_LoadCryScreen(u8 taskId);
+static void Task_HandleCryScreenInput(u8 taskId);
 static void Task_SwitchScreensFromCryScreen(u8 taskId);
-static void LoadPlayArrowPalette(u8 cryPlaying);
-static void Task_InitSizeScreenMultistep(u8 taskId);
-static void Task_SizeScreenProcessInput(u8 taskId);
+static void LoadPlayArrowPalette(bool8 cryPlaying);
+static void Task_LoadSizeScreen(u8 taskId);
+static void Task_HandleSizeScreenInput(u8 taskId);
 static void Task_SwitchScreensFromSizeScreen(u8 taskId);
 static void LoadScreenSelectBarMain(u16 screenBase);
 static void LoadScreenSelectBarSubmenu(u16 screenBase);
-static void HighlightScreenSelectBarItem(u8 a, u16 b);
-static void HandleAsmInitialize(u8 a, u16 b);
-static void Task_PokedexShowRegisteredMonInit(u8);
-void Task_PokedexShowRegisteredMonWaitInput(u8);
-static void Task_PokedexShowRegisteredMonExit(u8);
-static void SpriteCB_MoveRegisteredMonToCenter(struct Sprite *);
+static void HighlightScreenSelectBarItem(u8 selectedScreen, u16 screenBase);
+static void HighlightSubmenuScreenSelectBarItem(u8 selectedScreen, u16 screenBase);
+static void Task_DisplayCaughtMonDexPage(u8);
+void Task_HandleCaughtMonPageInput(u8);
+static void Task_ExitCaughtMonPage(u8);
+static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite);
 static void ResetOtherVideoRegisters(u16);
-static void PrintEntryScreenDexNum(u16 order, u8, u8);
+static void PrintEntryScreenDexNum(u16 dexNum, u8, u8);
 static u8 PrintEntryScreenSpeciesName(u16 num, u8, u8);
-static void PrintPokedexTypeName(const u8 *categoryName, u8 left, u8 top);
-static void PrintPokedexDecimalNum(u16 num, u8 left, u8 top);
-void PrintFootprint(u16 num, u16 b, u16 c);
-static void RS_DrawFootprint(u16 a, u16 b);
+static void PrintMonCategoryText(const u8 *categoryName, u8, u8);
+static void PrintDecimalNum(u16 num, u8 left, u8 top);
+static void RS_DrawFootprint(u16 offset, u16 tileNum);
 static u16 GetNextPosition(u8 direction, u16 position, u16 min, u16 max);
-u16 CreateMonSpriteFromNationalDexNumber(u16 num, s16 x, s16 y, u16 paletteNum);
+static void _SpriteCB_Dummy(struct Sprite *sprite);
+static u8 LoadSearchMenu(void);
 static void Task_LoadSearchMenu(u8 taskId);
 static void Task_SwitchToSearchMenuTopBar(u8 taskId);
 static void Task_HandleSearchTopBarInput(u8 taskId);
@@ -1310,39 +287,1005 @@ static void HighlightSelectedSearchMenuItem(u8 topBarItem, u8 menuItem);
 static void PrintSelectedSearchParameters(u8 taskId);
 static void DrawOrEraseSearchParameterBox(bool8 erase);
 static void PrintSearchParameterText(u8 taskId);
-static u8 GetSearchModeSelection(u8 taskId, u8 b);
+static u8 GetSearchModeSelection(u8 taskId, u8 option);
 static void SetDefaultSearchModeAndOrder(u8 taskId);
 static void CreateSearchParameterScrollArrows(u8 taskId);
 
+// const rom data
+const u16 gPokedexMenu2_Pal[] = INCGFX_U16("graphics/pokedex/menu2.pal", ".gbapal");
+const u16 gPokedexSearchResults_Pal[] = INCGFX_U16("graphics/pokedex/search_results_bg.pal", ".gbapal");
+const u16 gPokedexBgNational_Pal[] = INCGFX_U16("graphics/pokedex/bg_national.pal", ".gbapal");
+static const u8 sPokedexMenuZeroBytes[0xA4] = {0};
+const u8 gPokedexCryScreen_Tilemap[] = INCGFX_U8("graphics/pokedex/cry_screen.bin", ".lz");
+const u8 gPokedexSizeScreen_Tilemap[] = INCGFX_U8("graphics/pokedex/size_screen.bin", ".lz");
+static const u8 sCaughtBall_Gfx[] = INCGFX_U8("graphics/pokedex/caught_ball.png", ".4bpp.lz");
+
+#include "data/pokemon/pokedex_orders.h"
+
+static const struct OamData sOamData_ScrollBar =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(8x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(8x8),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const struct OamData sOamData_ScrollArrow =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x8),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const struct OamData sOamData_InterfaceText =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x16),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const struct OamData sOamData_RotatingPokeBall =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_WINDOW,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const struct OamData sOamData_SeenOwnText =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x32),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const struct OamData sOamData_Dex8x16 =
+{
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(8x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(8x16),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
+};
+
+static const union AnimCmd sSpriteAnim_ScrollBar[] =
+{
+    ANIMCMD_FRAME(3, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_ScrollArrow[] =
+{
+    ANIMCMD_FRAME(1, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_RotatingPokeBall[] =
+{
+    ANIMCMD_FRAME(16, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_StartButton[] =
+{
+    ANIMCMD_FRAME(48, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SearchText[] =
+{
+    ANIMCMD_FRAME(40, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SelectButton[] =
+{
+    ANIMCMD_FRAME(32, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_MenuText[] =
+{
+    ANIMCMD_FRAME(56, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenText[] =
+{
+    ANIMCMD_FRAME(64, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_OwnText[] =
+{
+    ANIMCMD_FRAME(96, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit0[] =
+{
+    ANIMCMD_FRAME(128, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit1[] =
+{
+    ANIMCMD_FRAME(130, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit2[] =
+{
+    ANIMCMD_FRAME(132, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit3[] =
+{
+    ANIMCMD_FRAME(134, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit4[] =
+{
+    ANIMCMD_FRAME(136, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit5[] =
+{
+    ANIMCMD_FRAME(138, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit6[] =
+{
+    ANIMCMD_FRAME(140, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit7[] =
+{
+    ANIMCMD_FRAME(142, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit8[] =
+{
+    ANIMCMD_FRAME(144, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_SeenOwnDigit9[] =
+{
+    ANIMCMD_FRAME(146, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_DexListStartMenuCursor[] =
+{
+    ANIMCMD_FRAME(4, 30),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sSpriteAnimTable_ScrollBar[] =
+{
+    sSpriteAnim_ScrollBar
+};
+
+static const union AnimCmd *const sSpriteAnimTable_ScrollArrow[] =
+{
+    sSpriteAnim_ScrollArrow
+};
+
+static const union AnimCmd *const sSpriteAnimTable_RotatingPokeBall[] =
+{
+    sSpriteAnim_RotatingPokeBall
+};
+
+static const union AnimCmd *const sSpriteAnimTable_InterfaceText[] =
+{
+    sSpriteAnim_StartButton,
+    sSpriteAnim_SearchText,
+    sSpriteAnim_SelectButton,
+    sSpriteAnim_MenuText
+};
+
+static const union AnimCmd *const sSpriteAnimTable_SeenOwnText[] =
+{
+    sSpriteAnim_SeenText,
+    sSpriteAnim_OwnText
+};
+
+static const union AnimCmd *const sSpriteAnimTable_SeenOwnNumber[] =
+{
+    sSpriteAnim_SeenOwnDigit0,
+    sSpriteAnim_SeenOwnDigit1,
+    sSpriteAnim_SeenOwnDigit2,
+    sSpriteAnim_SeenOwnDigit3,
+    sSpriteAnim_SeenOwnDigit4,
+    sSpriteAnim_SeenOwnDigit5,
+    sSpriteAnim_SeenOwnDigit6,
+    sSpriteAnim_SeenOwnDigit7,
+    sSpriteAnim_SeenOwnDigit8,
+    sSpriteAnim_SeenOwnDigit9,
+};
+
+static const union AnimCmd *const sSpriteAnimTable_DexListStartMenuCursor[] =
+{
+    sSpriteAnim_DexListStartMenuCursor
+};
+
+#define TAG_DEX_INTERFACE 4096 // Tile and pal tag used for all interface sprites.
+
+static const struct SpriteTemplate sScrollBarSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_ScrollBar,
+    .anims = sSpriteAnimTable_ScrollBar,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_Scrollbar,
+};
+
+static const struct SpriteTemplate sScrollArrowSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_ScrollArrow,
+    .anims = sSpriteAnimTable_ScrollArrow,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_ScrollArrow,
+};
+
+static const struct SpriteTemplate sInterfaceTextSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_InterfaceText,
+    .anims = sSpriteAnimTable_InterfaceText,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_DexListInterfaceText,
+};
+
+static const struct SpriteTemplate sRotatingPokeBallSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_RotatingPokeBall,
+    .anims = sSpriteAnimTable_RotatingPokeBall,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_RotatingPokeBall,
+};
+
+static const struct SpriteTemplate sSeenOwnTextSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_SeenOwnText,
+    .anims = sSpriteAnimTable_SeenOwnText,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_SeenOwnInfo,
+};
+
+static const struct SpriteTemplate sDexSeenOwnNumberSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_Dex8x16,
+    .anims = sSpriteAnimTable_SeenOwnNumber,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_SeenOwnInfo,
+};
+
+static const struct SpriteTemplate sDexListStartMenuCursorSpriteTemplate =
+{
+    .tileTag = TAG_DEX_INTERFACE,
+    .paletteTag = TAG_DEX_INTERFACE,
+    .oam = &sOamData_Dex8x16,
+    .anims = sSpriteAnimTable_DexListStartMenuCursor,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_DexListStartMenuCursor,
+};
+
+static const struct CompressedSpriteSheet sInterfaceSpriteSheet[] =
+{
+    {gPokedexInterface_Gfx, 0x1300, TAG_DEX_INTERFACE},
+    {NULL, 0, 0},
+};
+
+static const struct SpritePalette sInterfaceSpritePalette[] =
+{
+    {gPokedexBgHoenn_Pal, TAG_DEX_INTERFACE},
+    {NULL, 0},
+};
+
+// By scroll speed. Last element of each unused
+static const u8 sScrollMonIncrements[] = {2, 4, 8, 16, 32};
+static const u8 sScrollTimers[] = {16, 8, 4, 2, 1};
+static const u8 sPokedexTextZeroBytes[] = {0, 0};
+
+static const u8 sExpandedPlaceholder_PokedexDescription[] = _("");
+
+#include "data/pokemon/pokedex_text.h"
+#include "data/pokemon/pokedex_entries.h"
+
+static const u16 sSizeScreenSilhouette_Pal[] = INCGFX_U16("graphics/pokedex/size_silhouette.pal", ".gbapal");
+
+#include "data/pokemon_graphics/footprint_table.h"
+static const u8 sMonOrTrainerPicTiles[] = INCGFX_U8("graphics/pokedex/mon_or_trainer_pic_tiles.png", ".4bpp");
+
+static const struct OamData sOamData_MonOrTrainerPic =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static void *const sMonOrTrainerPicDecompressDestPtrs[] =
+{
+    ePokedexGraphicsBuffer + (0 * MON_PIC_SIZE),
+    ePokedexGraphicsBuffer + (8 * MON_PIC_SIZE),
+    ePokedexGraphicsBuffer + (16 * MON_PIC_SIZE),
+    ePokedexGraphicsBuffer + (24 * MON_PIC_SIZE),
+};
+
+static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_0[] =
+{
+    {ePokedexGraphicsBuffer + (0 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (1 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (2 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (3 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (4 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (5 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (6 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (7 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (8 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (9 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (10 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (11 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (12 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (13 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (14 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (15 * MON_PIC_SIZE), MON_PIC_SIZE},
+};
+
+static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_1[] =
+{
+    {ePokedexGraphicsBuffer + (8 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (9 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (10 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (11 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (12 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (13 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (14 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (15 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (16 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (17 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (18 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (19 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (20 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (21 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (22 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (23 * MON_PIC_SIZE), MON_PIC_SIZE},
+};
+
+static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_2[] =
+{
+    {ePokedexGraphicsBuffer + (16 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (17 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (18 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (19 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (20 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (21 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (22 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (23 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (24 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (25 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (26 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (27 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (28 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (29 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (30 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (31 * MON_PIC_SIZE), MON_PIC_SIZE},
+};
+
+static const struct SpriteFrameImage sSpriteFrameImages_MonOrTrainerPic_3[] =
+{
+    {ePokedexGraphicsBuffer + (24 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (25 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (26 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (27 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (28 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (29 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (30 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (31 * MON_PIC_SIZE), MON_PIC_SIZE},
+    // UB: may overlap ePokedexView1-4
+    {ePokedexGraphicsBuffer + (32 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (33 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (34 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (35 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (36 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (37 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (38 * MON_PIC_SIZE), MON_PIC_SIZE},
+    {ePokedexGraphicsBuffer + (39 * MON_PIC_SIZE), MON_PIC_SIZE},
+};
+
+static const struct SpriteFrameImage *const sSpriteFrameImages_MonOrTrainerPic[] =
+{
+    sSpriteFrameImages_MonOrTrainerPic_0,
+    sSpriteFrameImages_MonOrTrainerPic_1,
+    sSpriteFrameImages_MonOrTrainerPic_2,
+    sSpriteFrameImages_MonOrTrainerPic_3,
+};
+
+static const struct SpriteTemplate sMonOrTrainerPicSpriteTemplate =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = 0,
+    .oam = &sOamData_MonOrTrainerPic,
+    .anims = NULL,
+    .images = sSpriteFrameImages_MonOrTrainerPic_0,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = _SpriteCB_Dummy,
+};
+
+// First character and number of characters in each range
+static const u8 sLetterSearchRanges[][4] =
+{
+    {0, 0, 0, 0}, // Name not specified, shouldn't be reached
+    [NAME_A]     = {0x51, 5, 0, 0},
+    [NAME_KA]    = {0x56, 5, 0x87, 5},
+    [NAME_SA]    = {0x5B, 5, 0x8C, 5},
+    [NAME_TA]    = {0x60, 5, 0x91, 5},
+    [NAME_NA]    = {0x65, 5, 0, 0},
+    [NAME_HA]    = {0x6A, 5, 0x96, 10},
+    [NAME_MA]    = {0x6F, 5, 0, 0},
+    [NAME_RA]    = {0x77, 5, 0, 0},
+    [NAME_YA_WA] = {0x74, 3, 0x7C, 3},
+};
+
+#define LETTER_IN_RANGE_FIRST(letter, range) \
+    ((letter) >= sLetterSearchRanges[range][0]                                  \
+  && (letter) < sLetterSearchRanges[range][0] + sLetterSearchRanges[range][1])  \
+
+#define LETTER_IN_RANGE_SECOND(letter, range) \
+    ((letter) >= sLetterSearchRanges[range][2]                                  \
+  && (letter) < sLetterSearchRanges[range][2] + sLetterSearchRanges[range][3])  \
+
+static const struct SearchMenuTopBarItem sSearchMenuTopBarItems[SEARCH_TOPBAR_COUNT] =
+{
+    [SEARCH_TOPBAR_SEARCH] =
+    {
+        .description = gText_SearchForPkmnBasedOnParameters,
+        .highlightX = 0,
+        .highlightY = 0,
+        .highlightWidth = 5,
+    },
+    [SEARCH_TOPBAR_SHIFT] =
+    {
+        .description = gText_SwitchPokedexListings,
+        .highlightX = 6,
+        .highlightY = 0,
+        .highlightWidth = 5,
+    },
+    [SEARCH_TOPBAR_CANCEL] =
+    {
+        .description = gText_ReturnToPokedex,
+        .highlightX = 12,
+        .highlightY = 0,
+        .highlightWidth = 5,
+    },
+};
+
+static const struct SearchMenuItem sSearchMenuItems[SEARCH_COUNT] =
+{
+    [SEARCH_NAME] =
+    {
+        .description = gText_ListByFirstLetter,
+        .titleBgX = 0,
+        .titleBgY = 2,
+        .titleBgWidth = 5,
+        .selectionBgX = 5,
+        .selectionBgY = 2,
+        .selectionBgWidth = 12,
+    },
+    [SEARCH_COLOR] =
+    {
+        .description = gText_ListByBodyColor,
+        .titleBgX = 0,
+        .titleBgY = 4,
+        .titleBgWidth = 5,
+        .selectionBgX = 5,
+        .selectionBgY = 4,
+        .selectionBgWidth = 12,
+    },
+    [SEARCH_TYPE_LEFT] =
+    {
+        .description = gText_ListByType,
+        .titleBgX = 0,
+        .titleBgY = 6,
+        .titleBgWidth = 5,
+        .selectionBgX = 5,
+        .selectionBgY = 6,
+        .selectionBgWidth = 6,
+    },
+    [SEARCH_TYPE_RIGHT] =
+    {
+        .description = gText_ListByType,
+        .titleBgX = 0,
+        .titleBgY = 6,
+        .titleBgWidth = 5,
+        .selectionBgX = 11,
+        .selectionBgY = 6,
+        .selectionBgWidth = 6,
+    },
+    [SEARCH_ORDER] =
+    {
+        .description = gText_SelectPokedexListingMode,
+        .titleBgX = 0,
+        .titleBgY = 8,
+        .titleBgWidth = 5,
+        .selectionBgX = 5,
+        .selectionBgY = 8,
+        .selectionBgWidth = 12,
+    },
+    [SEARCH_MODE] =
+    {
+        .description = gText_SelectPokedexMode,
+        .titleBgX = 0,
+        .titleBgY = 10,
+        .titleBgWidth = 5,
+        .selectionBgX = 5,
+        .selectionBgY = 10,
+        .selectionBgWidth = 12,
+    },
+    [SEARCH_OK] =
+    {
+        .description = gText_ExecuteSearchSwitch,
+        .titleBgX = 0,
+        .titleBgY = 12,
+        .titleBgWidth = 5,
+        .selectionBgX = 0,
+        .selectionBgY = 0,
+        .selectionBgWidth = 0,
+    },
+};
+
+// Left, Right, Up, Down
+static const u8 sSearchMovementMap_SearchNatDex[SEARCH_COUNT][4] =
+{
+    [SEARCH_NAME] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        SEARCH_COLOR
+    },
+    [SEARCH_COLOR] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_NAME,
+        SEARCH_TYPE_LEFT
+    },
+    [SEARCH_TYPE_LEFT] =
+    {
+        0xFF,
+        SEARCH_TYPE_RIGHT,
+        SEARCH_COLOR,
+        SEARCH_ORDER
+    },
+    [SEARCH_TYPE_RIGHT] =
+    {   SEARCH_TYPE_LEFT,
+        0xFF,
+        SEARCH_COLOR,
+        SEARCH_ORDER
+    },
+    [SEARCH_ORDER] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_TYPE_LEFT,
+        SEARCH_MODE
+    },
+    [SEARCH_MODE] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_ORDER,
+        SEARCH_OK
+    },
+    [SEARCH_OK] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_MODE,
+        0xFF
+    },
+};
+
+// Left, Right, Up, Down
+static const u8 sSearchMovementMap_ShiftNatDex[SEARCH_COUNT][4] =
+{
+    [SEARCH_NAME] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_COLOR] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_TYPE_LEFT] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_TYPE_RIGHT] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_ORDER] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        SEARCH_MODE
+    },
+    [SEARCH_MODE] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_ORDER,
+        SEARCH_OK
+    },
+    [SEARCH_OK] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_MODE,
+        0xFF
+    },
+};
+
+// Left, Right, Up, Down
+static const u8 sSearchMovementMap_SearchHoennDex[SEARCH_COUNT][4] =
+{
+    [SEARCH_NAME] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        SEARCH_COLOR
+    },
+    [SEARCH_COLOR] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_NAME,
+        SEARCH_TYPE_LEFT
+    },
+    [SEARCH_TYPE_LEFT] =
+    {
+        0xFF,
+        SEARCH_TYPE_RIGHT,
+        SEARCH_COLOR,
+        SEARCH_ORDER
+    },
+    [SEARCH_TYPE_RIGHT] =
+    {   SEARCH_TYPE_LEFT,
+        0xFF,
+        SEARCH_COLOR,
+        SEARCH_ORDER
+    },
+    [SEARCH_ORDER] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_TYPE_LEFT,
+        SEARCH_OK
+    },
+    [SEARCH_MODE] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_OK] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_ORDER,
+        0xFF
+    },
+};
+
+// Left, Right, Up, Down
+static const u8 sSearchMovementMap_ShiftHoennDex[SEARCH_COUNT][4] =
+{
+    [SEARCH_NAME] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_COLOR] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_TYPE_LEFT] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_TYPE_RIGHT] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_ORDER] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        SEARCH_OK
+    },
+    [SEARCH_MODE] =
+    {
+        0xFF,
+        0xFF,
+        0xFF,
+        0xFF
+    },
+    [SEARCH_OK] =
+    {
+        0xFF,
+        0xFF,
+        SEARCH_ORDER,
+        0xFF
+    },
+};
+
+static const struct SearchOptionText sDexModeOptions[] =
+{
+    [DEX_MODE_HOENN]    = {gText_DexHoennDescription, gText_DexHoennTitle},
+    [DEX_MODE_NATIONAL] = {gText_DexNatDescription,   gText_DexNatTitle},
+    {NULL, NULL},
+};
+
+static const struct SearchOptionText sDexOrderOptions[] =
+{
+    [ORDER_NUMERICAL]    = {gText_DexSortNumericalDescription, gText_DexSortNumericalTitle},
+    [ORDER_ALPHABETICAL] = {gText_DexSortGojuonDescription,    gText_DexSortGojuonTitle},
+    [ORDER_HEAVIEST]     = {gText_DexSortHeaviestDescription,  gText_DexSortHeaviestTitle},
+    [ORDER_LIGHTEST]     = {gText_DexSortLightestDescription,  gText_DexSortLightestTitle},
+    [ORDER_TALLEST]      = {gText_DexSortTallestDescription,   gText_DexSortTallestTitle},
+    [ORDER_SMALLEST]     = {gText_DexSortSmallestDescription,  gText_DexSortSmallestTitle},
+    {NULL, NULL},
+};
+
+static const struct SearchOptionText sDexSearchNameOptions[] =
+{
+    {gText_DexEmptyString, gText_DexSearchDontSpecify},
+    [NAME_A]     = {gText_DexEmptyString, gText_DexSearchKanaA},
+    [NAME_KA]    = {gText_DexEmptyString, gText_DexSearchKanaKa},
+    [NAME_SA]    = {gText_DexEmptyString, gText_DexSearchKanaSa},
+    [NAME_TA]    = {gText_DexEmptyString, gText_DexSearchKanaTa},
+    [NAME_NA]    = {gText_DexEmptyString, gText_DexSearchKanaNa},
+    [NAME_HA]    = {gText_DexEmptyString, gText_DexSearchKanaHa},
+    [NAME_MA]    = {gText_DexEmptyString, gText_DexSearchKanaMa},
+    [NAME_RA]    = {gText_DexEmptyString, gText_DexSearchKanaRa},
+    [NAME_YA_WA] = {gText_DexEmptyString, gText_DexSearchKanaYaWa},
+    {NULL, NULL},
+};
+
+static const struct SearchOptionText sDexSearchColorOptions[] =
+{
+    {gText_DexEmptyString, gText_DexSearchDontSpecify},
+    [BODY_COLOR_RED + 1]    = {gText_DexEmptyString, gText_DexSearchColorRed},
+    [BODY_COLOR_BLUE + 1]   = {gText_DexEmptyString, gText_DexSearchColorBlue},
+    [BODY_COLOR_YELLOW + 1] = {gText_DexEmptyString, gText_DexSearchColorYellow},
+    [BODY_COLOR_GREEN + 1]  = {gText_DexEmptyString, gText_DexSearchColorGreen},
+    [BODY_COLOR_BLACK + 1]  = {gText_DexEmptyString, gText_DexSearchColorBlack},
+    [BODY_COLOR_BROWN + 1]  = {gText_DexEmptyString, gText_DexSearchColorBrown},
+    [BODY_COLOR_PURPLE + 1] = {gText_DexEmptyString, gText_DexSearchColorPurple},
+    [BODY_COLOR_GRAY + 1]   = {gText_DexEmptyString, gText_DexSearchColorGray},
+    [BODY_COLOR_WHITE + 1]  = {gText_DexEmptyString, gText_DexSearchColorWhite},
+    [BODY_COLOR_PINK + 1]   = {gText_DexEmptyString, gText_DexSearchColorPink},
+    {NULL, NULL},
+};
+
+static const struct SearchOptionText sDexSearchTypeOptions[NUMBER_OF_MON_TYPES + 1] = // + 2 for "None" and terminator, - 1 for Mystery
+{
+    {gText_DexEmptyString, gText_DexSearchTypeNone},
+    {gText_DexEmptyString, gTypeNames[TYPE_NORMAL]},
+    {gText_DexEmptyString, gTypeNames[TYPE_FIGHTING]},
+    {gText_DexEmptyString, gTypeNames[TYPE_FLYING]},
+    {gText_DexEmptyString, gTypeNames[TYPE_POISON]},
+    {gText_DexEmptyString, gTypeNames[TYPE_GROUND]},
+    {gText_DexEmptyString, gTypeNames[TYPE_ROCK]},
+    {gText_DexEmptyString, gTypeNames[TYPE_BUG]},
+    {gText_DexEmptyString, gTypeNames[TYPE_GHOST]},
+    {gText_DexEmptyString, gTypeNames[TYPE_STEEL]},
+    {gText_DexEmptyString, gTypeNames[TYPE_FIRE]},
+    {gText_DexEmptyString, gTypeNames[TYPE_WATER]},
+    {gText_DexEmptyString, gTypeNames[TYPE_GRASS]},
+    {gText_DexEmptyString, gTypeNames[TYPE_ELECTRIC]},
+    {gText_DexEmptyString, gTypeNames[TYPE_PSYCHIC]},
+    {gText_DexEmptyString, gTypeNames[TYPE_ICE]},
+    {gText_DexEmptyString, gTypeNames[TYPE_DRAGON]},
+    {gText_DexEmptyString, gTypeNames[TYPE_DARK]},
+    {NULL, NULL},
+};
+
+static const u8 sPokedexModes[] = {DEX_MODE_HOENN, DEX_MODE_NATIONAL};
+static const u8 sOrderOptions[] =
+{
+    ORDER_NUMERICAL,
+    ORDER_ALPHABETICAL,
+    ORDER_HEAVIEST,
+    ORDER_LIGHTEST,
+    ORDER_TALLEST,
+    ORDER_SMALLEST,
+};
+
+static const u8 sDexSearchTypeIds[NUMBER_OF_MON_TYPES] =
+{
+    TYPE_NONE,
+    TYPE_NORMAL,
+    TYPE_FIGHTING,
+    TYPE_FLYING,
+    TYPE_POISON,
+    TYPE_GROUND,
+    TYPE_ROCK,
+    TYPE_BUG,
+    TYPE_GHOST,
+    TYPE_STEEL,
+    TYPE_FIRE,
+    TYPE_WATER,
+    TYPE_GRASS,
+    TYPE_ELECTRIC,
+    TYPE_PSYCHIC,
+    TYPE_ICE,
+    TYPE_DRAGON,
+    TYPE_DARK,
+};
+
+// Number pairs are the task data for tracking the cursor pos and scroll offset of each option list
+// See task data defines above Task_LoadSearchMenu
+static const struct SearchOption sSearchOptions[] =
+{
+    [SEARCH_NAME] = { .texts = sDexSearchNameOptions, .taskDataCursorPos = 6, .taskDataScrollOffset = 7, .numOptions = ARRAY_COUNT(sDexSearchNameOptions) - 1 },
+    [SEARCH_COLOR] = { .texts = sDexSearchColorOptions, .taskDataCursorPos = 8, .taskDataScrollOffset = 9, .numOptions = ARRAY_COUNT(sDexSearchColorOptions) - 1 },
+    [SEARCH_TYPE_LEFT] = { .texts = sDexSearchTypeOptions, .taskDataCursorPos = 10, .taskDataScrollOffset = 11, .numOptions = ARRAY_COUNT(sDexSearchTypeOptions) - 1 },
+    [SEARCH_TYPE_RIGHT] = { .texts = sDexSearchTypeOptions, .taskDataCursorPos = 12, .taskDataScrollOffset = 13, .numOptions = ARRAY_COUNT(sDexSearchTypeOptions) - 1 },
+    [SEARCH_ORDER] = { .texts = sDexOrderOptions, .taskDataCursorPos = 4, .taskDataScrollOffset = 5, .numOptions = ARRAY_COUNT(sDexOrderOptions) - 1 },
+    [SEARCH_MODE] = { .texts = sDexModeOptions, .taskDataCursorPos = 2, .taskDataScrollOffset = 3, .numOptions = ARRAY_COUNT(sDexModeOptions) - 1 },
+};
+
+// .text
 
 void ResetPokedex(void)
 {
     u16 i;
 
     sLastSelectedPokemon = 0;
-    sPokeBallRotation = 0x40;
+    sPokeBallRotation = POKEBALL_ROTATION_TOP;
     gUnusedPokedexU8 = 0;
-    gSaveBlock2.pokedex.mode = 0;
-    gSaveBlock2.pokedex.order = 0;
+    gSaveBlock2.pokedex.mode = DEX_MODE_HOENN;
+    gSaveBlock2.pokedex.order = ORDER_NUMERICAL;
     gSaveBlock2.pokedex.nationalMagic = 0;
     gSaveBlock2.pokedex.unknown2 = 0;
     gSaveBlock2.pokedex.unownPersonality = 0;
     gSaveBlock2.pokedex.spindaPersonality = 0;
     gSaveBlock2.pokedex.unknown3 = 0;
     DisableNationalPokedex();
-    for (i = 0; i < DEX_FLAGS_NO; i++)
+    for (i = 0; i < NUM_DEX_FLAG_BYTES; i++)
     {
         gSaveBlock2.pokedex.owned[i] = 0;
         gSaveBlock2.pokedex.seen[i] = 0;
-        gSaveBlock1.dexSeen2[i] = 0;
-        gSaveBlock1.dexSeen3[i] = 0;
+        gSaveBlock1.seen1[i] = 0;
+        gSaveBlock1.seen2[i] = 0;
     }
 }
 
 void ResetPokedexScrollPositions(void)
 {
     sLastSelectedPokemon = 0;
-    sPokeBallRotation = 0x40;
+    sPokeBallRotation = POKEBALL_ROTATION_TOP;
 }
 
 static void VBlankCB_Pokedex(void)
@@ -1352,30 +1295,30 @@ static void VBlankCB_Pokedex(void)
     TransferPlttBuffer();
 }
 
-static void ClearPokedexView(struct PokedexView *pokedexView)
+static void ResetPokedexView(struct PokedexView *pokedexView)
 {
     u16 i;
 
     for (i = 0; i < NATIONAL_DEX_COUNT; i++)
     {
-        pokedexView->pokedexList[i].dexNum |= 0xFFFF;
-        pokedexView->pokedexList[i].seen = 0;
-        pokedexView->pokedexList[i].owned = 0;
+        pokedexView->pokedexList[i].dexNum = 0xFFFF;
+        pokedexView->pokedexList[i].seen = FALSE;
+        pokedexView->pokedexList[i].owned = FALSE;
     }
     pokedexView->pokedexList[NATIONAL_DEX_COUNT].dexNum = 0;
-    pokedexView->pokedexList[NATIONAL_DEX_COUNT].seen = 0;
-    pokedexView->pokedexList[NATIONAL_DEX_COUNT].owned = 0;
+    pokedexView->pokedexList[NATIONAL_DEX_COUNT].seen = FALSE;
+    pokedexView->pokedexList[NATIONAL_DEX_COUNT].owned = FALSE;
     pokedexView->pokemonListCount = 0;
     pokedexView->selectedPokemon = 0;
     pokedexView->selectedPokemonBackup = 0;
-    pokedexView->dexMode = 0;
-    pokedexView->dexModeBackup = 0;
-    pokedexView->dexOrder = 0;
-    pokedexView->dexOrderBackup = 0;
+    pokedexView->dexMode = DEX_MODE_HOENN;
+    pokedexView->dexModeBackup = DEX_MODE_HOENN;
+    pokedexView->dexOrder = ORDER_NUMERICAL;
+    pokedexView->dexOrderBackup = ORDER_NUMERICAL;
     pokedexView->seenCount = 0;
     pokedexView->ownCount = 0;
-    for (i = 0; i < 4; i++)
-        pokedexView->monSpriteIds[i] |= 0xFFFF;
+    for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
+        pokedexView->monSpriteIds[i] = 0xFFFF;
     pokedexView->pokeBallRotationStep = 0;
     pokedexView->pokeBallRotationBackup = 0;
     pokedexView->pokeBallRotation = 0;
@@ -1387,23 +1330,23 @@ static void ClearPokedexView(struct PokedexView *pokedexView)
     pokedexView->scrollMonIncrement = 0;
     pokedexView->maxScrollTimer = 0;
     pokedexView->scrollSpeed = 0;
-    for (i = 0; i < 4; i++)
-        pokedexView->unk63A[i] = 0;
-    pokedexView->currentPage = 0;
-    pokedexView->currentPageBackup = 0;
+    for (i = 0; i < ARRAY_COUNT(pokedexView->unkArr1); i++)
+        pokedexView->unkArr1[i] = 0;
+    pokedexView->currentPage = PAGE_MAIN;
+    pokedexView->currentPageBackup = PAGE_MAIN;
     pokedexView->isSearchResults = FALSE;
-    pokedexView->selectedScreen = 0;
+    pokedexView->selectedScreen = AREA_SCREEN;
     pokedexView->screenSwitchState = 0;
-    pokedexView->menuIsOpen = 0;
+    pokedexView->menuIsOpen = FALSE;
     pokedexView->menuCursorPos = 0;
     pokedexView->menuY = 0;
-    for (i = 0; i < 8; i++)
-        pokedexView->unk654[i] = 0;
-    for (i = 0; i < 8; i++)
-        pokedexView->unk65C[i] = 0;
+    for (i = 0; i < ARRAY_COUNT(pokedexView->unkArr2); i++)
+        pokedexView->unkArr2[i] = 0;
+    for (i = 0; i < ARRAY_COUNT(pokedexView->unkArr3); i++)
+        pokedexView->unkArr3[i] = 0;
 }
 
-void CB2_InitPokedex(void)
+void CB2_OpenPokedex(void)
 {
     switch (gMain.state)
     {
@@ -1411,7 +1354,7 @@ void CB2_InitPokedex(void)
     default:
         SetVBlankCallback(NULL);
         ResetOtherVideoRegisters(0);
-        DmaFill16Large(3, 0, (void *)(VRAM + 0x0), VRAM_SIZE, 0x1000);
+        DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
         DmaClear32(3, OAM, OAM_SIZE);
         DmaClear16(3, PLTT, PLTT_SIZE);
         gMain.state = 1;
@@ -1423,8 +1366,8 @@ void CB2_InitPokedex(void)
         ResetPaletteFade();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
-        Text_LoadWindowTemplate(0x20);
-        InitMenuWindow(0x20);
+        Text_LoadWindowTemplate(32);
+        InitMenuWindow(32);
         gMain.state++;
         break;
     case 2:
@@ -1432,38 +1375,38 @@ void CB2_InitPokedex(void)
         {
         case 0:
         default:
-            gPokedexView = ePokedexView1;
+            sPokedexView = ePokedexView1;
             break;
         case 1:
-            gPokedexView = ePokedexView2;
+            sPokedexView = ePokedexView2;
             break;
         case 2:
-            gPokedexView = ePokedexView3;
+            sPokedexView = ePokedexView3;
             break;
         case 3:
-            gPokedexView = ePokedexView4;
+            sPokedexView = ePokedexView4;
             break;
         }
-        ClearPokedexView(gPokedexView);
-        CreateTask(Task_PokedexShowMainScreen, 0);
-        gPokedexView->dexMode = gSaveBlock2.pokedex.mode;
+        ResetPokedexView(sPokedexView);
+        CreateTask(Task_OpenPokedexMainPage, 0);
+        sPokedexView->dexMode = gSaveBlock2.pokedex.mode;
         if (!IsNationalPokedexEnabled())
-            gPokedexView->dexMode = DEX_MODE_HOENN;
-        gPokedexView->dexOrder = gSaveBlock2.pokedex.order;
-        gPokedexView->selectedPokemon = sLastSelectedPokemon;
-        gPokedexView->pokeBallRotation = sPokeBallRotation;
-        gPokedexView->selectedScreen = AREA_SCREEN;
+            sPokedexView->dexMode = DEX_MODE_HOENN;
+        sPokedexView->dexOrder = gSaveBlock2.pokedex.order;
+        sPokedexView->selectedPokemon = sLastSelectedPokemon;
+        sPokedexView->pokeBallRotation = sPokeBallRotation;
+        sPokedexView->selectedScreen = AREA_SCREEN;
         if (!IsNationalPokedexEnabled())
         {
-            gPokedexView->seenCount = GetHoennPokedexCount(0);
-            gPokedexView->ownCount = GetHoennPokedexCount(1);
+            sPokedexView->seenCount = GetHoennPokedexCount(FLAG_GET_SEEN);
+            sPokedexView->ownCount = GetHoennPokedexCount(FLAG_GET_CAUGHT);
         }
         else
         {
-            gPokedexView->seenCount = GetNationalPokedexCount(0);
-            gPokedexView->ownCount = GetNationalPokedexCount(1);
+            sPokedexView->seenCount = GetNationalPokedexCount(FLAG_GET_SEEN);
+            sPokedexView->ownCount = GetNationalPokedexCount(FLAG_GET_CAUGHT);
         }
-        gPokedexView->initialVOffset = 8;
+        sPokedexView->initialVOffset = 8;
         gMain.state++;
         break;
     case 3:
@@ -1476,22 +1419,24 @@ void CB2_InitPokedex(void)
             REG_IME = savedIme;
             REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
             SetVBlankCallback(VBlankCB_Pokedex);
-            SetMainCallback2(MainCB);
-            SortPokedex(gPokedexView->dexMode, gPokedexView->dexOrder);
-            m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 0x80);
+            SetMainCallback2(CB2_Pokedex);
+            CreatePokedexList(sPokedexView->dexMode, sPokedexView->dexOrder);
+            m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 0x80);
         }
         break;
     }
 }
 
+#define tLoadScreenTaskId data[0]
+
 UNUSED
-u8 CB2_ReturnToPokedexFromInfoScreen(void (*func)(u8))
+u8 CreatePokedexCallbackTask(void (*func)(u8))
 {
     u16 savedIme;
     u8 taskId;
 
     SetVBlankCallback(NULL);
-    ResetOtherVideoRegisters(0x200);
+    ResetOtherVideoRegisters(DISPCNT_BG1_ON);
     ScanlineEffect_Stop();
     ResetTasks();
     ResetPaletteFade();
@@ -1501,16 +1446,16 @@ u8 CB2_ReturnToPokedexFromInfoScreen(void (*func)(u8))
     REG_IME = savedIme;
     REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
     SetVBlankCallback(VBlankCB_Pokedex);
-    SetMainCallback2(MainCB);
-    if (!gPokedexView->currentPageBackup)
+    SetMainCallback2(CB2_Pokedex);
+    if (!sPokedexView->currentPageBackup)
         taskId = CreateTask(Task_WaitForExitInfoScreen, 0);
     else
         taskId = CreateTask(Task_WaitForExitSearchResultsInfoScreen, 0);
-    gTasks[taskId].data[0] = CreateTask(func, 0);
-    return gTasks[taskId].data[0];
+    gTasks[taskId].tLoadScreenTaskId = CreateTask(func, 0);
+    return gTasks[taskId].tLoadScreenTaskId;
 }
 
-static void MainCB(void)
+static void CB2_Pokedex(void)
 {
     RunTasks();
     AnimateSprites();
@@ -1518,66 +1463,68 @@ static void MainCB(void)
     UpdatePaletteFade();
 }
 
-static void Task_PokedexShowMainScreen(u8 taskId)
+static void Task_OpenPokedexMainPage(u8 taskId)
 {
-    gPokedexView->isSearchResults = FALSE;
-    if (LoadPokedexListPage(0))
-        gTasks[taskId].func = Task_PokedexMainScreen;
+    sPokedexView->isSearchResults = FALSE;
+    if (LoadPokedexListPage(PAGE_MAIN))
+        gTasks[taskId].func = Task_HandlePokedexInput;
 }
 
 //Hide menu and process input on main screen
-void Task_PokedexMainScreen(u8 taskId)
+static void Task_HandlePokedexInput(u8 taskId)
 {
-    REG_BG0VOFS = gPokedexView->menuY;
+    REG_BG0VOFS = sPokedexView->menuY;
 
     //If menu is open, slide it down, off screen
-    if (gPokedexView->menuY)
-        gPokedexView->menuY -= 8;
+    if (sPokedexView->menuY)
+    {
+        sPokedexView->menuY -= 8;
+    }
     else
     {
-        if (JOY_NEW(A_BUTTON) && gPokedexView->pokedexList[gPokedexView->selectedPokemon].seen)
+        if (JOY_NEW(A_BUTTON) && sPokedexView->pokedexList[sPokedexView->selectedPokemon].seen)
         {
             UpdateSelectedMonSpriteId();
             BeginNormalPaletteFade(
-              ~(1 << (gSprites[gPokedexView->selectedMonSpriteId].oam.paletteNum + 16)),
-              0, 0, 16, RGB(0, 0, 0));
-            gSprites[gPokedexView->selectedMonSpriteId].callback = SpriteCB_MoveMonForInfoScreen;
+              ~(1 << (gSprites[sPokedexView->selectedMonSpriteId].oam.paletteNum + 16)),
+              0, 0, 16, RGB_BLACK);
+            gSprites[sPokedexView->selectedMonSpriteId].callback = SpriteCB_MoveMonForInfoScreen;
             gTasks[taskId].func = Task_OpenInfoScreenAfterMonMovement;
             PlaySE(SE_PIN);
         }
         else if (JOY_NEW(START_BUTTON))
         {
             //Open menu
-            gPokedexView->menuY = 0;
-            gPokedexView->menuIsOpen = 1;
-            gPokedexView->menuCursorPos = 0;
-            gTasks[taskId].func = Task_PokedexMainScreenMenu;
+            sPokedexView->menuY = 0;
+            sPokedexView->menuIsOpen = TRUE;
+            sPokedexView->menuCursorPos = 0;
+            gTasks[taskId].func = Task_HandlePokedexStartMenuInput;
             PlaySE(SE_SELECT);
         }
         else if (JOY_NEW(SELECT_BUTTON))
         {
             PlaySE(SE_SELECT);
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].data[0] = LoadSearchMenu();
-            gPokedexView->screenSwitchState = 0;
-            gPokedexView->pokeBallRotationBackup = gPokedexView->pokeBallRotation;
-            gPokedexView->selectedPokemonBackup = gPokedexView->selectedPokemon;
-            gPokedexView->dexModeBackup = gPokedexView->dexMode;
-            gPokedexView->dexOrderBackup = gPokedexView->dexOrder;
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+            gTasks[taskId].tLoadScreenTaskId = LoadSearchMenu();
+            sPokedexView->screenSwitchState = 0;
+            sPokedexView->pokeBallRotationBackup = sPokedexView->pokeBallRotation;
+            sPokedexView->selectedPokemonBackup = sPokedexView->selectedPokemon;
+            sPokedexView->dexModeBackup = sPokedexView->dexMode;
+            sPokedexView->dexOrderBackup = sPokedexView->dexOrder;
             gTasks[taskId].func = Task_WaitForExitSearch;
             PlaySE(SE_PC_LOGIN);
         }
         else if (JOY_NEW(B_BUTTON))
         {
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
             gTasks[taskId].func = Task_ClosePokedex;
             PlaySE(SE_PC_OFF);
         }
         else
         {
             //Handle D-pad
-            gPokedexView->selectedPokemon = TryDoPokedexScroll(gPokedexView->selectedPokemon, 0xE);
-            if (gPokedexView->scrollTimer)
+            sPokedexView->selectedPokemon = TryDoPokedexScroll(sPokedexView->selectedPokemon, 0xE);
+            if (sPokedexView->scrollTimer)
                 gTasks[taskId].func = Task_WaitForScroll;
         }
     }
@@ -1585,46 +1532,46 @@ void Task_PokedexMainScreen(u8 taskId)
 
 static void Task_WaitForScroll(u8 taskId)
 {
-    if (UpdateDexListScroll(gPokedexView->scrollDirection,
-            gPokedexView->scrollMonIncrement,
-            gPokedexView->maxScrollTimer))
-        gTasks[taskId].func = Task_PokedexMainScreen;
+    if (UpdateDexListScroll(sPokedexView->scrollDirection, sPokedexView->scrollMonIncrement, sPokedexView->maxScrollTimer))
+        gTasks[taskId].func = Task_HandlePokedexInput;
 }
 
 //Bring up menu and process menu input
-static void Task_PokedexMainScreenMenu(u8 taskId)
+static void Task_HandlePokedexStartMenuInput(u8 taskId)
 {
-    REG_BG0VOFS = gPokedexView->menuY;
+    REG_BG0VOFS = sPokedexView->menuY;
 
     //If menu is not open, slide it up, on screen
-    if (gPokedexView->menuY != 80)
-        gPokedexView->menuY += 8;
+    if (sPokedexView->menuY != 80)
+    {
+        sPokedexView->menuY += 8;
+    }
     else
     {
         if (JOY_NEW(A_BUTTON))
         {
-            switch (gPokedexView->menuCursorPos)
+            switch (sPokedexView->menuCursorPos)
             {
             case 0: //BACK TO LIST
             default:
                 gMain.newKeys |= START_BUTTON;  //Exit menu
                 break;
             case 1: //LIST TOP
-                gPokedexView->selectedPokemon = 0;
-                gPokedexView->pokeBallRotation = 0x40;
+                sPokedexView->selectedPokemon = 0;
+                sPokedexView->pokeBallRotation = POKEBALL_ROTATION_TOP;
                 ClearMonSprites();
-                CreateMonSpritesAtPos(gPokedexView->selectedPokemon, 0xE);
+                CreateMonSpritesAtPos(sPokedexView->selectedPokemon, 0xE);
                 gMain.newKeys |= START_BUTTON;  //Exit menu
                 break;
             case 2: //LIST BOTTOM
-                gPokedexView->selectedPokemon = gPokedexView->pokemonListCount - 1;
-                gPokedexView->pokeBallRotation = gPokedexView->pokemonListCount * 16 + 0x30;
+                sPokedexView->selectedPokemon = sPokedexView->pokemonListCount - 1;
+                sPokedexView->pokeBallRotation = sPokedexView->pokemonListCount * LIST_SCROLL_STEP + POKEBALL_ROTATION_BOTTOM;
                 ClearMonSprites();
-                CreateMonSpritesAtPos(gPokedexView->selectedPokemon, 0xE);
+                CreateMonSpritesAtPos(sPokedexView->selectedPokemon, 0xE);
                 gMain.newKeys |= START_BUTTON;  //Exit menu
                 break;
-            case 3: //CLOSE POKEDEX
-                BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+            case 3: //CLOSE POKéDEX
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
                 gTasks[taskId].func = Task_ClosePokedex;
                 PlaySE(SE_PC_OFF);
                 break;
@@ -1634,70 +1581,72 @@ static void Task_PokedexMainScreenMenu(u8 taskId)
         //Exit menu when Start or B is pressed
         if (JOY_NEW(START_BUTTON | B_BUTTON))
         {
-            gPokedexView->menuIsOpen = 0;
-            gTasks[taskId].func = Task_PokedexMainScreen;
+            sPokedexView->menuIsOpen = FALSE;
+            gTasks[taskId].func = Task_HandlePokedexInput;
             PlaySE(SE_SELECT);
         }
-        else if (JOY_REPT(DPAD_UP) && gPokedexView->menuCursorPos != 0)
+        else if (JOY_REPEAT(DPAD_UP) && sPokedexView->menuCursorPos != 0)
         {
-            gPokedexView->menuCursorPos--;
+            sPokedexView->menuCursorPos--;
             PlaySE(SE_SELECT);
         }
-        else if (JOY_REPT(DPAD_DOWN) && gPokedexView->menuCursorPos <= 2)
+        else if (JOY_REPEAT(DPAD_DOWN) && sPokedexView->menuCursorPos < 3)
         {
-            gPokedexView->menuCursorPos++;
+            sPokedexView->menuCursorPos++;
             PlaySE(SE_SELECT);
         }
     }
 }
 
+// Opening the info screen from list view. Pokémon sprite is moving to its new position, wait for it to arrive
 static void Task_OpenInfoScreenAfterMonMovement(u8 taskId)
 {
-    if (gSprites[gPokedexView->selectedMonSpriteId].x == 48
-     && gSprites[gPokedexView->selectedMonSpriteId].y == 56)
+    if (gSprites[sPokedexView->selectedMonSpriteId].x == MON_PAGE_X && gSprites[sPokedexView->selectedMonSpriteId].y == MON_PAGE_Y)
     {
-        gPokedexView->currentPageBackup = gPokedexView->currentPage;
-        gTasks[taskId].data[0] = LoadInfoScreen(&gPokedexView->pokedexList[gPokedexView->selectedPokemon], gPokedexView->selectedMonSpriteId);
+        sPokedexView->currentPageBackup = sPokedexView->currentPage;
+        gTasks[taskId].tLoadScreenTaskId = LoadInfoScreen(&sPokedexView->pokedexList[sPokedexView->selectedPokemon], sPokedexView->selectedMonSpriteId);
         gTasks[taskId].func = Task_WaitForExitInfoScreen;
     }
 }
 
 static void Task_WaitForExitInfoScreen(u8 taskId)
 {
-    if (gTasks[gTasks[taskId].data[0]].isActive)
+    if (gTasks[gTasks[taskId].tLoadScreenTaskId].isActive)
     {
-        if (gPokedexView->currentPage == 1 && !IsInfoScreenScrolling(gTasks[taskId].data[0]) && TryDoInfoScreenScroll())
-            StartInfoScreenScroll(&gPokedexView->pokedexList[gPokedexView->selectedPokemon], gTasks[taskId].data[0]);
+        // While active, handle scroll input
+        if (sPokedexView->currentPage == PAGE_INFO && !IsInfoScreenScrolling(gTasks[taskId].tLoadScreenTaskId) && TryDoInfoScreenScroll())
+            StartInfoScreenScroll(&sPokedexView->pokedexList[sPokedexView->selectedPokemon], gTasks[taskId].tLoadScreenTaskId);
     }
     else
     {
-        sLastSelectedPokemon = gPokedexView->selectedPokemon;
-        sPokeBallRotation = gPokedexView->pokeBallRotation;
-        gTasks[taskId].func = Task_PokedexShowMainScreen;
+        // Exiting, back to list view
+        sLastSelectedPokemon = sPokedexView->selectedPokemon;
+        sPokeBallRotation = sPokedexView->pokeBallRotation;
+        gTasks[taskId].func = Task_OpenPokedexMainPage;
     }
 }
 
 static void Task_WaitForExitSearch(u8 taskId)
 {
-    bool8 isActive = gTasks[gTasks[taskId].data[0]].isActive;
-
-    if (!isActive)
+    if (!gTasks[gTasks[taskId].tLoadScreenTaskId].isActive)
     {
-        if (gPokedexView->screenSwitchState != 0)
+        // Search produced results
+        if (sPokedexView->screenSwitchState != 0)
         {
-            gPokedexView->selectedPokemon = isActive;
-            gPokedexView->pokeBallRotation = 0x40;
+            sPokedexView->selectedPokemon = 0;
+            sPokedexView->pokeBallRotation = POKEBALL_ROTATION_TOP;
             gTasks[taskId].func = Task_OpenSearchResults;
         }
+        // Search didn't produce results
         else
         {
-            gPokedexView->pokeBallRotation = gPokedexView->pokeBallRotationBackup;
-            gPokedexView->selectedPokemon = gPokedexView->selectedPokemonBackup;
-            gPokedexView->dexMode = gPokedexView->dexModeBackup;
+            sPokedexView->pokeBallRotation = sPokedexView->pokeBallRotationBackup;
+            sPokedexView->selectedPokemon = sPokedexView->selectedPokemonBackup;
+            sPokedexView->dexMode = sPokedexView->dexModeBackup;
             if (!IsNationalPokedexEnabled())
-                gPokedexView->dexMode = DEX_MODE_HOENN;
-            gPokedexView->dexOrder = gPokedexView->dexOrderBackup;
-            gTasks[taskId].func = Task_PokedexShowMainScreen;
+                sPokedexView->dexMode = DEX_MODE_HOENN;
+            sPokedexView->dexOrder = sPokedexView->dexOrderBackup;
+            gTasks[taskId].func = Task_OpenPokedexMainPage;
         }
     }
 }
@@ -1706,71 +1655,71 @@ static void Task_ClosePokedex(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gSaveBlock2.pokedex.mode = gPokedexView->dexMode;
+        gSaveBlock2.pokedex.mode = sPokedexView->dexMode;
         if (!IsNationalPokedexEnabled())
-            gSaveBlock2.pokedex.mode = 0;
-        gSaveBlock2.pokedex.order = gPokedexView->dexOrder;
+            gSaveBlock2.pokedex.mode = DEX_MODE_HOENN;
+        gSaveBlock2.pokedex.order = sPokedexView->dexOrder;
         DestroyTask(taskId);
-        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusicCompat);
-        m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 0x100);
+        SetMainCallback2(CB2_ReturnToFieldWithOpenMenu);
+        m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 0x100);
     }
 }
 
 static void Task_OpenSearchResults(u8 taskId)
 {
-    gPokedexView->isSearchResults = TRUE;
-    if (LoadPokedexListPage(3))
-        gTasks[taskId].func = Task_PokedexResultsScreen;
+    sPokedexView->isSearchResults = TRUE;
+    if (LoadPokedexListPage(PAGE_SEARCH_RESULTS))
+        gTasks[taskId].func = Task_HandleSearchResultsInput;
 }
 
-static void Task_PokedexResultsScreen(u8 taskId)
+static void Task_HandleSearchResultsInput(u8 taskId)
 {
-    REG_BG0VOFS = gPokedexView->menuY;
+    REG_BG0VOFS = sPokedexView->menuY;
 
-    if (gPokedexView->menuY)
+    if (sPokedexView->menuY)
     {
-        gPokedexView->menuY -= 8;
+        sPokedexView->menuY -= 8;
     }
     else
     {
-        if (JOY_NEW(A_BUTTON) && gPokedexView->pokedexList[gPokedexView->selectedPokemon].seen)
+        if (JOY_NEW(A_BUTTON) && sPokedexView->pokedexList[sPokedexView->selectedPokemon].seen)
         {
             u32 excludedPalettes;
 
             UpdateSelectedMonSpriteId();
-            excludedPalettes = (1 << (gSprites[gPokedexView->selectedMonSpriteId].oam.paletteNum + 16));
-            gSprites[gPokedexView->selectedMonSpriteId].callback = SpriteCB_MoveMonForInfoScreen;
-            BeginNormalPaletteFade(~excludedPalettes, 0, 0, 16, RGB(0, 0, 0));
+            excludedPalettes = (1 << (gSprites[sPokedexView->selectedMonSpriteId].oam.paletteNum + 16));
+            gSprites[sPokedexView->selectedMonSpriteId].callback = SpriteCB_MoveMonForInfoScreen;
+            BeginNormalPaletteFade(~excludedPalettes, 0, 0, 16, RGB_BLACK);
             gTasks[taskId].func = Task_OpenSearchResultsInfoScreenAfterMonMovement;
             PlaySE(SE_PIN);
         }
         else if (JOY_NEW(START_BUTTON))
         {
-            gPokedexView->menuY = 0;
-            gPokedexView->menuIsOpen = 1;
-            gPokedexView->menuCursorPos = 0;
-            gTasks[taskId].func = Task_PokedexResultsScreenMenu;
+            sPokedexView->menuY = 0;
+            sPokedexView->menuIsOpen = TRUE;
+            sPokedexView->menuCursorPos = 0;
+            gTasks[taskId].func = Task_HandleSearchResultsStartMenuInput;
             PlaySE(SE_SELECT);
         }
         else if (JOY_NEW(SELECT_BUTTON))
         {
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].data[0] = LoadSearchMenu();
-            gPokedexView->screenSwitchState = 0;
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+            gTasks[taskId].tLoadScreenTaskId = LoadSearchMenu();
+            sPokedexView->screenSwitchState = 0;
             gTasks[taskId].func = Task_WaitForExitSearch;
             PlaySE(SE_PC_LOGIN);
         }
         else if (JOY_NEW(B_BUTTON))
         {
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].func = Task_PokedexResultsScreenReturnToMainScreen;
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+            gTasks[taskId].func = Task_ReturnToPokedexFromSearchResults;
             PlaySE(SE_PC_OFF);
         }
         else
         {
             //Handle D-pad
-            gPokedexView->selectedPokemon = TryDoPokedexScroll(gPokedexView->selectedPokemon, 0xE);
-            if (gPokedexView->scrollTimer)
+            sPokedexView->selectedPokemon = TryDoPokedexScroll(sPokedexView->selectedPokemon, 0xE);
+            if (sPokedexView->scrollTimer)
                 gTasks[taskId].func = Task_WaitForSearchResultsScroll;
         }
     }
@@ -1778,52 +1727,50 @@ static void Task_PokedexResultsScreen(u8 taskId)
 
 static void Task_WaitForSearchResultsScroll(u8 taskId)
 {
-    if (UpdateDexListScroll(gPokedexView->scrollDirection,
-            gPokedexView->scrollMonIncrement,
-            gPokedexView->maxScrollTimer))
-        gTasks[taskId].func = Task_PokedexResultsScreen;
+    if (UpdateDexListScroll(sPokedexView->scrollDirection, sPokedexView->scrollMonIncrement, sPokedexView->maxScrollTimer))
+        gTasks[taskId].func = Task_HandleSearchResultsInput;
 }
 
-static void Task_PokedexResultsScreenMenu(u8 taskId)
+static void Task_HandleSearchResultsStartMenuInput(u8 taskId)
 {
-    REG_BG0VOFS = gPokedexView->menuY;
+    REG_BG0VOFS = sPokedexView->menuY;
 
-    if (gPokedexView->menuY != 96)
+    if (sPokedexView->menuY != 96)
     {
-        gPokedexView->menuY += 8;
+        sPokedexView->menuY += 8;
     }
     else
     {
         if (JOY_NEW(A_BUTTON))
         {
-            switch (gPokedexView->menuCursorPos)
+            switch (sPokedexView->menuCursorPos)
             {
             case 0: //BACK TO LIST
             default:
                 gMain.newKeys |= START_BUTTON;
                 break;
             case 1: //LIST TOP
-                gPokedexView->selectedPokemon = 0;
-                gPokedexView->pokeBallRotation = 0x40;
+                sPokedexView->selectedPokemon = 0;
+                sPokedexView->pokeBallRotation = POKEBALL_ROTATION_TOP;
                 ClearMonSprites();
-                CreateMonSpritesAtPos(gPokedexView->selectedPokemon, 0xE);
+                CreateMonSpritesAtPos(sPokedexView->selectedPokemon, 0xE);
                 gMain.newKeys |= START_BUTTON;
                 break;
             case 2: //LIST BOTTOM
-                gPokedexView->selectedPokemon = gPokedexView->pokemonListCount - 1;
-                gPokedexView->pokeBallRotation = gPokedexView->pokemonListCount * 16 + 0x30;
+                sPokedexView->selectedPokemon = sPokedexView->pokemonListCount - 1;
+                sPokedexView->pokeBallRotation = sPokedexView->pokemonListCount * LIST_SCROLL_STEP + POKEBALL_ROTATION_BOTTOM;
                 ClearMonSprites();
-                CreateMonSpritesAtPos(gPokedexView->selectedPokemon, 0xE);
+                CreateMonSpritesAtPos(sPokedexView->selectedPokemon, 0xE);
                 gMain.newKeys |= START_BUTTON;
                 break;
-            case 3: //BACK TO POKEDEX
-                BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-                gTasks[taskId].func = Task_PokedexResultsScreenReturnToMainScreen;
+            case 3: //BACK TO POKéDEX
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+                gTasks[taskId].func = Task_ReturnToPokedexFromSearchResults;
                 PlaySE(SE_TRUCK_DOOR);
                 break;
-            case 4: //CLOSE POKEDEX
-                BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-                gTasks[taskId].func = Task_PokedexResultsScreenExitPokedex;
+            case 4: //CLOSE POKéDEX
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+                gTasks[taskId].func = Task_ClosePokedexFromSearchResultsStartMenu;
                 PlaySE(SE_PC_OFF);
                 break;
             }
@@ -1832,18 +1779,18 @@ static void Task_PokedexResultsScreenMenu(u8 taskId)
         //Exit menu when Start or B is pressed
         if (JOY_NEW(START_BUTTON | B_BUTTON))
         {
-            gPokedexView->menuIsOpen = 0;
-            gTasks[taskId].func = Task_PokedexResultsScreen;
+            sPokedexView->menuIsOpen = FALSE;
+            gTasks[taskId].func = Task_HandleSearchResultsInput;
             PlaySE(SE_SELECT);
         }
-        else if (JOY_REPT(DPAD_UP) && gPokedexView->menuCursorPos)
+        else if (JOY_REPEAT(DPAD_UP) && sPokedexView->menuCursorPos)
         {
-            gPokedexView->menuCursorPos--;
+            sPokedexView->menuCursorPos--;
             PlaySE(SE_SELECT);
         }
-        else if (JOY_REPT(DPAD_DOWN) && gPokedexView->menuCursorPos <= 3)
+        else if (JOY_REPEAT(DPAD_DOWN) && sPokedexView->menuCursorPos < 4)
         {
-            gPokedexView->menuCursorPos++;
+            sPokedexView->menuCursorPos++;
             PlaySE(SE_SELECT);
         }
     }
@@ -1851,81 +1798,85 @@ static void Task_PokedexResultsScreenMenu(u8 taskId)
 
 static void Task_OpenSearchResultsInfoScreenAfterMonMovement(u8 taskId)
 {
-    if (gSprites[gPokedexView->selectedMonSpriteId].x == 48
-     && gSprites[gPokedexView->selectedMonSpriteId].y == 56)
+    if (gSprites[sPokedexView->selectedMonSpriteId].x == MON_PAGE_X && gSprites[sPokedexView->selectedMonSpriteId].y == MON_PAGE_Y)
     {
-        gPokedexView->currentPageBackup = gPokedexView->currentPage;
-        gTasks[taskId].data[0] = LoadInfoScreen(&gPokedexView->pokedexList[gPokedexView->selectedPokemon], gPokedexView->selectedMonSpriteId);
+        sPokedexView->currentPageBackup = sPokedexView->currentPage;
+        gTasks[taskId].tLoadScreenTaskId = LoadInfoScreen(&sPokedexView->pokedexList[sPokedexView->selectedPokemon], sPokedexView->selectedMonSpriteId);
         gTasks[taskId].func = Task_WaitForExitSearchResultsInfoScreen;
     }
 }
 
 static void Task_WaitForExitSearchResultsInfoScreen(u8 taskId)
 {
-    if (gTasks[gTasks[taskId].data[0]].isActive)
+    if (gTasks[gTasks[taskId].tLoadScreenTaskId].isActive)
     {
-        if (gPokedexView->currentPage == 1 && !IsInfoScreenScrolling(gTasks[taskId].data[0]) && TryDoInfoScreenScroll())
-            StartInfoScreenScroll(&gPokedexView->pokedexList[gPokedexView->selectedPokemon], gTasks[taskId].data[0]);
+        // While active, handle scroll input
+        if (sPokedexView->currentPage == PAGE_INFO && !IsInfoScreenScrolling(gTasks[taskId].tLoadScreenTaskId) && TryDoInfoScreenScroll())
+            StartInfoScreenScroll(&sPokedexView->pokedexList[sPokedexView->selectedPokemon], gTasks[taskId].tLoadScreenTaskId);
     }
     else
     {
+        // Exiting, back to search results
         gTasks[taskId].func = Task_OpenSearchResults;
     }
 }
 
-static void Task_PokedexResultsScreenReturnToMainScreen(u8 taskId)
+static void Task_ReturnToPokedexFromSearchResults(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gPokedexView->pokeBallRotation = gPokedexView->pokeBallRotationBackup;
-        gPokedexView->selectedPokemon = gPokedexView->selectedPokemonBackup;
-        gPokedexView->dexMode = gPokedexView->dexModeBackup;
+        sPokedexView->pokeBallRotation = sPokedexView->pokeBallRotationBackup;
+        sPokedexView->selectedPokemon = sPokedexView->selectedPokemonBackup;
+        sPokedexView->dexMode = sPokedexView->dexModeBackup;
         if (!IsNationalPokedexEnabled())
-            gPokedexView->dexMode = DEX_MODE_HOENN;
-        gPokedexView->dexOrder = gPokedexView->dexOrderBackup;
-        gTasks[taskId].func = Task_PokedexShowMainScreen;
+            sPokedexView->dexMode = DEX_MODE_HOENN;
+        sPokedexView->dexOrder = sPokedexView->dexOrderBackup;
+        gTasks[taskId].func = Task_OpenPokedexMainPage;
     }
 }
 
-static void Task_PokedexResultsScreenExitPokedex(u8 taskId)
+static void Task_ClosePokedexFromSearchResultsStartMenu(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        gPokedexView->pokeBallRotation = gPokedexView->pokeBallRotationBackup;
-        gPokedexView->selectedPokemon = gPokedexView->selectedPokemonBackup;
-        gPokedexView->dexMode = gPokedexView->dexModeBackup;
+        sPokedexView->pokeBallRotation = sPokedexView->pokeBallRotationBackup;
+        sPokedexView->selectedPokemon = sPokedexView->selectedPokemonBackup;
+        sPokedexView->dexMode = sPokedexView->dexModeBackup;
         if (!IsNationalPokedexEnabled())
-            gPokedexView->dexMode = DEX_MODE_HOENN;
-        gPokedexView->dexOrder = gPokedexView->dexOrderBackup;
+            sPokedexView->dexMode = DEX_MODE_HOENN;
+        sPokedexView->dexOrder = sPokedexView->dexOrderBackup;
         gTasks[taskId].func = Task_ClosePokedex;
     }
 }
 
-static bool8 LoadPokedexListPage(u8 a)
+#undef tLoadScreenTaskId
+
+// For loading main pokedex page or Pokédex search results
+static bool8 LoadPokedexListPage(u8 page)
 {
     switch (gMain.state)
     {
     case 0:
     default:
         if (gPaletteFade.active)
-            return 0;
+            return FALSE;
         SetVBlankCallback(NULL);
-        gPokedexView->currentPage = a;
+        sPokedexView->currentPage = page;
         ResetOtherVideoRegisters(0);
-        REG_BG2VOFS = gPokedexView->initialVOffset;
+        REG_BG2VOFS = sPokedexView->initialVOffset;
         LZ77UnCompVram(gPokedexMenu_Gfx, (void *)(VRAM));
-        LZ77UnCompVram(gUiExtraTilemap12, (void *)(VRAM + 0x6800));
-        LZ77UnCompVram(gUiExtraTilemap19, (void *)(VRAM + 0x7800));
-        DmaClear16(3, VRAM + 0x6000, 0x500);
-        if (a == 0)
-            LZ77UnCompVram(gPokedexStartMenuMain_Tilemap, (void *)(VRAM + 0x6500));
+        LZ77UnCompVram(gPokedexList_Tilemap, BG_SCREEN_ADDR(13));
+        LZ77UnCompVram(gPokedexListUnderlay_Tilemap, BG_SCREEN_ADDR(15));
+        DmaClear16(3, BG_SCREEN_ADDR(12), 0x500);
+        if (page == PAGE_MAIN)
+            LZ77UnCompVram(gPokedexStartMenuMain_Tilemap, BG_SCREEN_ADDR(12) + 0x500);
         else
-            LZ77UnCompVram(gPokedexStartMenuSearchResults_Tilemap, (void *)(VRAM + 0x6500));
+            LZ77UnCompVram(gPokedexStartMenuSearchResults_Tilemap, BG_SCREEN_ADDR(12) + 0x500);
         ResetPaletteFade();
-        if (a == 0)
-            gPokedexView->isSearchResults = FALSE;
+        if (page == PAGE_MAIN)
+            sPokedexView->isSearchResults = FALSE;
         else
-            gPokedexView->isSearchResults = TRUE;
+            sPokedexView->isSearchResults = TRUE;
         LoadPokedexBgPalette();
         gMain.state = 1;
         break;
@@ -1933,33 +1884,33 @@ static bool8 LoadPokedexListPage(u8 a)
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
-        LoadCompressedObjectPic(&sInterfaceSpriteSheet[0]);
+        LoadCompressedSpriteSheet(&sInterfaceSpriteSheet[0]);
         LoadSpritePalettes(sInterfaceSpritePalette);
-        CreateInterfaceSprites(a);
+        CreateInterfaceSprites(page);
         gMain.state++;
         break;
     case 2:
-        Text_LoadWindowTemplate(0x20);
-        InitMenuWindow(0x20);
-        LZ77UnCompVram(gPokedexNoBallGfx, (void *)(VRAM + 0xBF80));
+        Text_LoadWindowTemplate(32);
+        InitMenuWindow(32);
+        LZ77UnCompVram(sCaughtBall_Gfx, BG_CHAR_ADDR(2) + TILE_OFFSET_4BPP(0x1FC));
         gMain.state++;
         break;
     case 3:
-        if (a == 0)
-            SortPokedex(gPokedexView->dexMode, gPokedexView->dexOrder);
-        CreateMonSpritesAtPos(gPokedexView->selectedPokemon, 0xE);
-        gPokedexView->menuIsOpen = 0;
-        gPokedexView->menuY = 0;
+        if (page == PAGE_MAIN)
+            CreatePokedexList(sPokedexView->dexMode, sPokedexView->dexOrder);
+        CreateMonSpritesAtPos(sPokedexView->selectedPokemon, 0xE);
+        sPokedexView->menuIsOpen = FALSE;
+        sPokedexView->menuY = 0;
         gMain.state++;
         break;
     case 4:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0x10, 0, RGB_BLACK);
         SetVBlankCallback(VBlankCB_Pokedex);
         gMain.state++;
         break;
     case 5:
-        REG_WININ = 0x3F3F;
-        REG_WINOUT = 0x1D3F;
+        REG_WININ = WININ_WIN0_ALL | WININ_WIN1_ALL;
+        REG_WINOUT = WINOUT_WIN01_ALL | WINOUT_WINOBJ_BG0 | WINOUT_WINOBJ_BG2 | WINOUT_WINOBJ_BG3 | WINOUT_WINOBJ_OBJ;
         REG_WIN0H = 0;
         REG_WIN0V = 0;
         REG_WIN1H = 0;
@@ -1986,281 +1937,289 @@ static bool8 LoadPokedexListPage(u8 a)
 
 static void LoadPokedexBgPalette(void)
 {
-    if (gPokedexView->isSearchResults)
-        LoadPalette(sPokedexSearchPalette + 1, 1, sizeof(sPokedexSearchPalette) - sizeof(u16));
+    if (sPokedexView->isSearchResults)
+        LoadPalette(gPokedexSearchResults_Pal + 1, BG_PLTT_ID(0) + 1, sizeof(gPokedexSearchResults_Pal) - sizeof(u16));
     else if (!IsNationalPokedexEnabled())
-        LoadPalette(gPokedexMenu_Pal + 1, 1, 0xBE);
+        LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
     else
-        LoadPalette(sNationalPokedexPalette + 1, 1, sizeof(sNationalPokedexPalette) - sizeof(u16));
+        LoadPalette(gPokedexBgNational_Pal + 1, BG_PLTT_ID(0) + 1, sizeof(gPokedexBgNational_Pal) - sizeof(u16));
 }
 
-static void SortPokedex(u8 dexMode, u8 sortMode)
+static void CreatePokedexList(u8 dexMode, u8 order)
 {
-    s16 i, r5, r10;
     u16 vars[3]; //I have no idea why three regular variables are stored in an array, but whatever.
+#define temp_dexCount   vars[0]
+#define temp_isHoennDex vars[1]
+#define temp_dexNum     vars[2]
+    s16 i;
 
-    gPokedexView->pokemonListCount = 0;
+    sPokedexView->pokemonListCount = 0;
 
     switch (dexMode)
     {
     default:
     case DEX_MODE_HOENN:
-        vars[0] = HOENN_DEX_COUNT;
-        vars[1] = 1;
+        temp_dexCount = HOENN_DEX_COUNT;
+        temp_isHoennDex = TRUE;
         break;
     case DEX_MODE_NATIONAL:
         if (IsNationalPokedexEnabled())
         {
-            vars[0] = NATIONAL_DEX_COUNT;
-            vars[1] = 0;
+            temp_dexCount = NATIONAL_DEX_COUNT;
+            temp_isHoennDex = FALSE;
         }
         else
         {
-            vars[0] = HOENN_DEX_COUNT;
-            vars[1] = 1;
+            temp_dexCount = HOENN_DEX_COUNT;
+            temp_isHoennDex = TRUE;
         }
         break;
     }
 
-    switch (sortMode)
+    switch (order)
     {
-    case 0:
-        if (vars[1])
+    case ORDER_NUMERICAL:
+        if (temp_isHoennDex)
         {
-            for (i = 0; i < vars[0]; i++)
+            for (i = 0; i < temp_dexCount; i++)
             {
-                vars[2] = HoennToNationalOrder(i + 1);
-                gPokedexView->pokedexList[i].dexNum = vars[2];
-                gPokedexView->pokedexList[i].seen = GetSetPokedexFlag(vars[2], 0);
-                gPokedexView->pokedexList[i].owned = GetSetPokedexFlag(vars[2], 1);
-                if (gPokedexView->pokedexList[i].seen)
-                    gPokedexView->pokemonListCount = i + 1;
+                temp_dexNum = HoennToNationalOrder(i + 1);
+                sPokedexView->pokedexList[i].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[i].seen = GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN);
+                sPokedexView->pokedexList[i].owned = GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT);
+                if (sPokedexView->pokedexList[i].seen)
+                    sPokedexView->pokemonListCount = i + 1;
             }
         }
         else
         {
-            for (i = 0, r5= 0, r10 = 0; i < vars[0]; i++)
+            s16 listIndex, foundSeenMon;
+            for (i = 0, listIndex = 0, foundSeenMon = 0; i < temp_dexCount; i++)
             {
-                vars[2] = i + 1;
-                if (GetSetPokedexFlag(vars[2], 0))
-                    r10 = 1;
-                if (r10)
+                temp_dexNum = i + 1;
+                if (GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN))
+                    foundSeenMon = 1;
+                if (foundSeenMon)
                 {
-                    gPokedexView->pokedexList[r5].dexNum = vars[2];
-                    gPokedexView->pokedexList[r5].seen = GetSetPokedexFlag(vars[2], 0);
-                    gPokedexView->pokedexList[r5].owned = GetSetPokedexFlag(vars[2], 1);
-                    if (gPokedexView->pokedexList[r5].seen)
-                        gPokedexView->pokemonListCount = r5 + 1;
-                    r5++;
+                    sPokedexView->pokedexList[listIndex].dexNum = temp_dexNum;
+                    sPokedexView->pokedexList[listIndex].seen = GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN);
+                    sPokedexView->pokedexList[listIndex].owned = GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT);
+                    if (sPokedexView->pokedexList[listIndex].seen)
+                        sPokedexView->pokemonListCount = listIndex + 1;
+                    listIndex++;
                 }
             }
         }
         break;
-    case 1:
-        for (i = 0; i < POKEMON_SLOTS_NUMBER - 1; i++)
+    case ORDER_ALPHABETICAL:
+        for (i = 0; i < NUM_SPECIES - 1; i++)
         {
-            vars[2] = gPokedexOrder_Alphabetical[i];
+            temp_dexNum = gPokedexOrder_Alphabetical[i];
 
-            if (NationalToHoennOrder(vars[2]) <= vars[0] && GetSetPokedexFlag(vars[2], 0))
+            if (NationalToHoennOrder(temp_dexNum) <= temp_dexCount && GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN))
             {
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].dexNum = vars[2];
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].seen = 1;
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].owned = GetSetPokedexFlag(vars[2], 1);
-                gPokedexView->pokemonListCount++;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].seen = TRUE;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].owned = GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT);
+                sPokedexView->pokemonListCount++;
             }
         }
         break;
-    case 2:
+    case ORDER_HEAVIEST:
         for (i = NATIONAL_DEX_COUNT - 1; i >= 0; i--)
         {
-            vars[2] = gPokedexOrder_Weight[i];
+            temp_dexNum = gPokedexOrder_Weight[i];
 
-            if (NationalToHoennOrder(vars[2]) <= vars[0] && GetSetPokedexFlag(vars[2], 1))
+            if (NationalToHoennOrder(temp_dexNum) <= temp_dexCount && GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT))
             {
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].dexNum = vars[2];
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].seen = 1;
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].owned = 1;
-                gPokedexView->pokemonListCount++;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].seen = TRUE;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].owned = TRUE;
+                sPokedexView->pokemonListCount++;
             }
         }
         break;
-    case 3:
+    case ORDER_LIGHTEST:
         for (i = 0; i < NATIONAL_DEX_COUNT; i++)
         {
-            vars[2] = gPokedexOrder_Weight[i];
+            temp_dexNum = gPokedexOrder_Weight[i];
 
-            if (NationalToHoennOrder(vars[2]) <= vars[0] && GetSetPokedexFlag(vars[2], 1))
+            if (NationalToHoennOrder(temp_dexNum) <= temp_dexCount && GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT))
             {
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].dexNum = vars[2];
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].seen = 1;
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].owned = 1;
-                gPokedexView->pokemonListCount++;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].seen = TRUE;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].owned = TRUE;
+                sPokedexView->pokemonListCount++;
             }
         }
         break;
-    case 4:
-        for (i = NATIONAL_DEX_COUNT - 1; i >=0; i--)
+    case ORDER_TALLEST:
+        for (i = NATIONAL_DEX_COUNT - 1; i >= 0; i--)
         {
-            vars[2] = gPokedexOrder_Height[i];
+            temp_dexNum = gPokedexOrder_Height[i];
 
-            if (NationalToHoennOrder(vars[2]) <= vars[0] && GetSetPokedexFlag(vars[2], 1))
+            if (NationalToHoennOrder(temp_dexNum) <= temp_dexCount && GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT))
             {
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].dexNum = vars[2];
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].seen = 1;
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].owned = 1;
-                gPokedexView->pokemonListCount++;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].seen = TRUE;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].owned = TRUE;
+                sPokedexView->pokemonListCount++;
             }
         }
         break;
-    case 5:
+    case ORDER_SMALLEST:
         for (i = 0; i < NATIONAL_DEX_COUNT; i++)
         {
-            vars[2] = gPokedexOrder_Height[i];
+            temp_dexNum = gPokedexOrder_Height[i];
 
-            if (NationalToHoennOrder(vars[2]) <= vars[0] && GetSetPokedexFlag(vars[2], 1))
+            if (NationalToHoennOrder(temp_dexNum) <= temp_dexCount && GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT))
             {
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].dexNum = vars[2];
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].seen = 1;
-                gPokedexView->pokedexList[gPokedexView->pokemonListCount].owned = 1;
-                gPokedexView->pokemonListCount++;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].seen = TRUE;
+                sPokedexView->pokedexList[sPokedexView->pokemonListCount].owned = TRUE;
+                sPokedexView->pokemonListCount++;
             }
         }
         break;
     }
 
-    for (i = gPokedexView->pokemonListCount; i < NATIONAL_DEX_COUNT; i++)
+    for (i = sPokedexView->pokemonListCount; i < NATIONAL_DEX_COUNT; i++)
     {
-        gPokedexView->pokedexList[i].dexNum |= 0xFFFF;
-        gPokedexView->pokedexList[i].seen = 0;
-        gPokedexView->pokedexList[i].owned = 0;
+        sPokedexView->pokedexList[i].dexNum = 0xFFFF;
+        sPokedexView->pokedexList[i].seen = FALSE;
+        sPokedexView->pokedexList[i].owned = FALSE;
     }
 }
+
+#undef temp_dexCount
+#undef temp_isHoennDex
+#undef temp_dexNum
 
 static void CreateMonListEntry(u8 position, u16 b, u16 screenBase)
 {
     s16 entryNum;
     u16 i;
-    u16 r2;
+    u16 vOffset;
 
     switch (position)
     {
-    case 0:
+    case 0: // Initial
     default:
         entryNum = b - 5;
         for (i = 0; i <= 10; i++)
         {
-            if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || gPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
+            if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || sPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
             {
                 ClearMonListEntry(0x11, i * 2, screenBase);
             }
             else
             {
                 ClearMonListEntry(0x11, i * 2, screenBase);
-                if (gPokedexView->pokedexList[entryNum].seen)
+                if (sPokedexView->pokedexList[entryNum].seen)
                 {
                     CreateMonDexNum(entryNum, 0x12, i * 2, screenBase);
-                    CreateCaughtBall(gPokedexView->pokedexList[entryNum].owned, 0x11, i * 2, screenBase);
-                    CreateMonName(gPokedexView->pokedexList[entryNum].dexNum, 0x17, i * 2);
+                    CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, i * 2, screenBase);
+                    CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x17, i * 2);
                 }
                 else
                 {
                     CreateMonDexNum(entryNum, 0x12, i * 2, screenBase);
-                    CreateCaughtBall(0, 0x11, i * 2, screenBase);
+                    CreateCaughtBall(FALSE, 0x11, i * 2, screenBase);
                     CreateMonName(0, 0x17, i * 2);
                 }
             }
             entryNum++;
         }
         break;
-    case 1:
+    case 1: // Up
         entryNum = b - 5;
-        if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || gPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
+        if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || sPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
         {
-            ClearMonListEntry(0x11, gPokedexView->listVOffset * 2, screenBase);
+            ClearMonListEntry(0x11, sPokedexView->listVOffset * 2, screenBase);
         }
         else
         {
-            ClearMonListEntry(0x11, gPokedexView->listVOffset * 2, screenBase);
-            if (gPokedexView->pokedexList[entryNum].seen)
+            ClearMonListEntry(0x11, sPokedexView->listVOffset * 2, screenBase);
+            if (sPokedexView->pokedexList[entryNum].seen)
             {
-                CreateMonDexNum(entryNum, 0x12, gPokedexView->listVOffset * 2, screenBase);
-                CreateCaughtBall(gPokedexView->pokedexList[entryNum].owned, 0x11, gPokedexView->listVOffset * 2,
+                CreateMonDexNum(entryNum, 0x12, sPokedexView->listVOffset * 2, screenBase);
+                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, sPokedexView->listVOffset * 2,
                     screenBase);
-                CreateMonName(gPokedexView->pokedexList[entryNum].dexNum, 0x17, gPokedexView->listVOffset * 2);
+                CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x17, sPokedexView->listVOffset * 2);
             }
             else
             {
-                CreateMonDexNum(entryNum, 0x12, gPokedexView->listVOffset * 2, screenBase);
-                CreateCaughtBall(0, 0x11, gPokedexView->listVOffset * 2, screenBase);
-                CreateMonName(0, 0x17, gPokedexView->listVOffset * 2);
+                CreateMonDexNum(entryNum, 0x12, sPokedexView->listVOffset * 2, screenBase);
+                CreateCaughtBall(FALSE, 0x11, sPokedexView->listVOffset * 2, screenBase);
+                CreateMonName(0, 0x17, sPokedexView->listVOffset * 2);
             }
         }
         break;
-    case 2:
+    case 2: // Down
         entryNum = b + 5;
-        r2 = gPokedexView->listVOffset + 10;
-        if (r2 > 15)
-            r2 -= 16;
-        if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || gPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
-            ClearMonListEntry(0x11, r2 * 2, screenBase);
+        vOffset = sPokedexView->listVOffset + 10;
+        if (vOffset > LIST_SCROLL_STEP - 1)
+            vOffset -= LIST_SCROLL_STEP;
+        if (entryNum < 0 || entryNum >= NATIONAL_DEX_COUNT || sPokedexView->pokedexList[entryNum].dexNum == 0xFFFF)
+            ClearMonListEntry(0x11, vOffset * 2, screenBase);
         else
         {
-            ClearMonListEntry(0x11, r2 * 2, screenBase);
-            if (gPokedexView->pokedexList[entryNum].seen)
+            ClearMonListEntry(0x11, vOffset * 2, screenBase);
+            if (sPokedexView->pokedexList[entryNum].seen)
             {
-                CreateMonDexNum(entryNum, 0x12, r2 * 2, screenBase);
-                CreateCaughtBall(gPokedexView->pokedexList[entryNum].owned, 0x11, r2 * 2, screenBase);
-                CreateMonName(gPokedexView->pokedexList[entryNum].dexNum, 0x17, r2 * 2);
+                CreateMonDexNum(entryNum, 0x12, vOffset * 2, screenBase);
+                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, vOffset * 2, screenBase);
+                CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x17, vOffset * 2);
             }
             else
             {
-                CreateMonDexNum(entryNum, 0x12, r2 * 2, screenBase);
-                CreateCaughtBall(0, 0x11, r2 * 2, screenBase);
-                CreateMonName(0, 0x17, r2 * 2);
+                CreateMonDexNum(entryNum, 0x12, vOffset * 2, screenBase);
+                CreateCaughtBall(FALSE, 0x11, vOffset * 2, screenBase);
+                CreateMonName(0, 0x17, vOffset * 2);
             }
         }
         break;
     }
 }
 
-static void CreateMonDexNum(u16 entryNum, u8 x, u8 y, u16 screenBase)
+static void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 screenBase)
 {
     u8 text[4];
-    u16 unk[2];
-    u16 r7 = gPokedexView->pokedexList[entryNum].dexNum;
+    u16 tileIds[2];
+    u16 dexNum = sPokedexView->pokedexList[entryNum].dexNum;
 
-    if (gPokedexView->dexMode == DEX_MODE_HOENN)
-        r7 = NationalToHoennOrder(r7);
-    unk[0] = 0x1FC;
-    unk[1] = 0x1FD;
-    text[0] = CHAR_0 + r7 / 100;
-    text[1] = CHAR_0 + (r7 % 100) / 10;
-    text[2] = CHAR_0 + (r7 % 100) % 10;
+    if (sPokedexView->dexMode == DEX_MODE_HOENN)
+        dexNum = NationalToHoennOrder(dexNum);
+    tileIds[0] = 0x1FC;
+    tileIds[1] = 0x1FD;
+    text[0] = CHAR_0 + dexNum / 100;
+    text[1] = CHAR_0 + (dexNum % 100) / 10;
+    text[2] = CHAR_0 + (dexNum % 100) % 10;
     text[3] = EOS;
-    *(u16 *)(BG_VRAM + screenBase * 0x800 + y * 0x40 + x * 2) = unk[0];
-    *(u16 *)(BG_VRAM + screenBase * 0x800 + (y + 1) * 0x40 + x * 2) = unk[1];
-    Menu_PrintText(text, x + 1, y);
+    *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + top * 0x40 + left * 2) = tileIds[0];
+    *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + (top + 1) * 0x40 + left * 2) = tileIds[1];
+    Menu_PrintText(text, left + 1, top);
 }
 
-static void CreateCaughtBall(u16 owned, u8 x, u8 y, u16 screenBase)
+static void CreateCaughtBall(bool16 owned, u8 x, u8 y, u16 screenBase)
 {
-    u16 unk[2];
+    u16 tileIds[2];
 
     if (owned)
     {
-        unk[0] = 0x1FE;
-        unk[1] = 0x1FF;
+        tileIds[0] = 0x1FE;
+        tileIds[1] = 0x1FF;
     }
     else
     {
-        unk[0] = 0;
-        unk[1] = 0;
+        tileIds[0] = 0;
+        tileIds[1] = 0;
     }
-    *(u16 *)(BG_VRAM + screenBase * 0x800 + y * 0x40 + x * 2) = unk[0];
-    *(u16 *)(BG_VRAM + screenBase * 0x800 + (y + 1) * 0x40 + x * 2) = unk[1];
+    *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + y * 0x40 + x * 2) = tileIds[0];
+    *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + (y + 1) * 0x40 + x * 2) = tileIds[1];
 }
 
-static u8 CreateMonName(u16 num, u8 b, u8 c)
+static u8 CreateMonName(u16 num, u8 left, u8 top)
 {
     u8 text[POKEMON_NAME_LENGTH + (MODERN ? 1 : 0)];
     u8 i;
@@ -2276,12 +2235,12 @@ static u8 CreateMonName(u16 num, u8 b, u8 c)
         for (i = 0; gSpeciesNames[num][i] != EOS && i < POKEMON_NAME_LENGTH; i++)
             text[i] = gSpeciesNames[num][i];
         break;
-    case 0:
+    case SPECIES_NONE:
         for (i = 0; i < POKEMON_NAME_DISP_LENGTH; i++)
             text[i] = CHAR_HYPHEN;
         break;
     }
-    Menu_PrintText(text, b, c);
+    Menu_PrintText(text, left, top);
     return i;
 }
 
@@ -2291,287 +2250,290 @@ static void ClearMonListEntry(u8 x, u8 y, u16 screenBase)
 
     for (i = 0; i < 12; i++)
     {
-        *(u16 *)(BG_VRAM + screenBase * 0x800 + y * 64 + (x + i) * 2) = 0;
-        *(u16 *)(BG_VRAM + screenBase * 0x800 + (y + 1) * 64 + (x + i) * 2) = 0;
+        *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + y * 64 + (x + i) * 2) = 0;
+        *(u16 *)(BG_VRAM + screenBase * BG_SCREEN_SIZE + (y + 1) * 64 + (x + i) * 2) = 0;
     }
 }
 
-static void CreateMonSpritesAtPos(u16 selectedMon, u16 b)
+static void CreateMonSpritesAtPos(u16 selectedMon, u16 screenBase)
 {
     u8 i;
-    u16 unk;
+    u16 dexNum;
     u8 spriteId;
 
-    for (i = 0; i < 4; i++)
-        gPokedexView->monSpriteIds[i] = 0xFFFF;
-    gPokedexView->selectedMonSpriteId = 0xFFFF;
+    for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
+        sPokedexView->monSpriteIds[i] = 0xFFFF;
+    sPokedexView->selectedMonSpriteId = 0xFFFF;
 
-    unk = GetPokemonSpriteToDisplay(selectedMon - 1);
-    if (unk != 0xFFFF)
+    // Create top mon sprite
+    dexNum = GetPokemonSpriteToDisplay(selectedMon - 1);
+    if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(unk, 0x60, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, 0x60, 0x50);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = -32;
     }
 
-    unk = GetPokemonSpriteToDisplay(selectedMon);
-    if (unk != 0xFFFF)
+    // Create mid mon sprite
+    dexNum = GetPokemonSpriteToDisplay(selectedMon);
+    if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(unk, 0x60, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, 0x60, 0x50);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = 0;
     }
 
-    unk = GetPokemonSpriteToDisplay(selectedMon + 1);
-    if (unk != 0xFFFF)
+    // Create bottom mon sprite
+    dexNum = GetPokemonSpriteToDisplay(selectedMon + 1);
+    if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(unk, 0x60, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, 0x60, 0x50);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = 32;
     }
 
-    CreateMonListEntry(0, selectedMon, b);
-    REG_BG2VOFS = gPokedexView->initialVOffset;
-    gPokedexView->listVOffset = 0;
-    gPokedexView->listMovingVOffset = 0;
+    CreateMonListEntry(0, selectedMon, screenBase);
+    REG_BG2VOFS = sPokedexView->initialVOffset;
+    sPokedexView->listVOffset = 0;
+    sPokedexView->listMovingVOffset = 0;
 }
 
 static bool8 UpdateDexListScroll(u8 direction, u8 monMoveIncrement, u8 scrollTimerMax)
 {
     u16 i;
-    u8 foo;
+    u8 step;
 
-    if (gPokedexView->scrollTimer)
+    if (sPokedexView->scrollTimer)
     {
-        gPokedexView->scrollTimer--;
+        sPokedexView->scrollTimer--;
         switch (direction)
         {
-        case 1:
-            for (i = 0; i < 4; i++)
+        case 1: // Up
+            for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
             {
-                if (gPokedexView->monSpriteIds[i] != 0xFFFF)
-                    gSprites[gPokedexView->monSpriteIds[i]].data[5] += monMoveIncrement;
+                if (sPokedexView->monSpriteIds[i] != 0xFFFF)
+                    gSprites[sPokedexView->monSpriteIds[i]].data[5] += monMoveIncrement;
             }
-            foo = 16 * (scrollTimerMax - gPokedexView->scrollTimer) / scrollTimerMax;
-            REG_BG2VOFS = gPokedexView->initialVOffset + gPokedexView->listMovingVOffset * 16 - foo;
-            gPokedexView->pokeBallRotation -= gPokedexView->pokeBallRotationStep;
+            step = LIST_SCROLL_STEP * (scrollTimerMax - sPokedexView->scrollTimer) / scrollTimerMax;
+            REG_BG2VOFS = sPokedexView->initialVOffset + sPokedexView->listMovingVOffset * LIST_SCROLL_STEP - step;
+            sPokedexView->pokeBallRotation -= sPokedexView->pokeBallRotationStep;
             break;
-        case 2:
-            for (i = 0; i < 4; i++)
+        case 2: // Down
+            for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
             {
-                if (gPokedexView->monSpriteIds[i] != 0xFFFF)
-                    gSprites[gPokedexView->monSpriteIds[i]].data[5] -= monMoveIncrement;
+                if (sPokedexView->monSpriteIds[i] != 0xFFFF)
+                    gSprites[sPokedexView->monSpriteIds[i]].data[5] -= monMoveIncrement;
             }
-            foo = 16 * (scrollTimerMax - gPokedexView->scrollTimer) / scrollTimerMax;
-            REG_BG2VOFS = gPokedexView->initialVOffset + gPokedexView->listMovingVOffset * 16 + foo;
-            gPokedexView->pokeBallRotation += gPokedexView->pokeBallRotationStep;
+            step = LIST_SCROLL_STEP * (scrollTimerMax - sPokedexView->scrollTimer) / scrollTimerMax;
+            REG_BG2VOFS = sPokedexView->initialVOffset + sPokedexView->listMovingVOffset * LIST_SCROLL_STEP + step;
+            sPokedexView->pokeBallRotation += sPokedexView->pokeBallRotationStep;
             break;
         }
         return FALSE;
     }
     else
     {
-        REG_BG2VOFS = gPokedexView->initialVOffset + gPokedexView->listVOffset * 16;
+        REG_BG2VOFS = sPokedexView->initialVOffset + sPokedexView->listVOffset * LIST_SCROLL_STEP;
         return TRUE;
     }
 }
 
 static void CreateScrollingPokemonSprite(u8 direction, u16 selectedMon)
 {
-    u16 unk;
+    u16 dexNum;
     u8 spriteId;
 
-    gPokedexView->listMovingVOffset = gPokedexView->listVOffset;
+    sPokedexView->listMovingVOffset = sPokedexView->listVOffset;
     switch (direction)
     {
-    case 1:
-        unk = GetPokemonSpriteToDisplay(selectedMon - 1);
-        if (unk != 0xFFFF)
+    case 1: // up
+        dexNum = GetPokemonSpriteToDisplay(selectedMon - 1);
+        if (dexNum != 0xFFFF)
         {
-            spriteId = CreatePokedexMonSprite(unk, 0x60, 0x50);
+            spriteId = CreatePokedexMonSprite(dexNum, 0x60, 0x50);
             gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
             gSprites[spriteId].data[5] = -64;
         }
-        if (gPokedexView->listVOffset > 0)
-            gPokedexView->listVOffset--;
+        if (sPokedexView->listVOffset > 0)
+            sPokedexView->listVOffset--;
         else
-            gPokedexView->listVOffset = 15;
+            sPokedexView->listVOffset = LIST_SCROLL_STEP - 1;
         break;
-    case 2:
-        unk = GetPokemonSpriteToDisplay(selectedMon + 1);
-        if (unk != 0xFFFF)
+    case 2: // down
+        dexNum = GetPokemonSpriteToDisplay(selectedMon + 1);
+        if (dexNum != 0xFFFF)
         {
-            spriteId = CreatePokedexMonSprite(unk, 0x60, 0x50);
+            spriteId = CreatePokedexMonSprite(dexNum, 0x60, 0x50);
             gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
-            gSprites[spriteId].data[5] = 0x40;
+            gSprites[spriteId].data[5] = 64;
         }
-        if (gPokedexView->listVOffset <= 0xE)
-            gPokedexView->listVOffset++;
+        if (sPokedexView->listVOffset < LIST_SCROLL_STEP - 1)
+            sPokedexView->listVOffset++;
         else
-            gPokedexView->listVOffset = 0;
+            sPokedexView->listVOffset = 0;
         break;
     }
 }
 
 // Ugly, ugly, ugly. I couldn't get it to match otherwise.
-static u16 TryDoPokedexScroll(u16 a, u16 b)
+static u16 TryDoPokedexScroll(u16 selectedMon, u16 screenBase)
 {
     u8 i, scrollDirection;
-    u16 oldA, scrollMonIncrement, scrollTimer;
+    u16 startingPos, scrollMonIncrement, scrollTimer;
 
     scrollDirection = 0;
 
-    if (JOY_HELD(DPAD_UP) && a > 0)
+    if (JOY_HELD(DPAD_UP) && selectedMon > 0)
     {
         scrollDirection = 1;
-        a = GetNextPosition(1, a, 0, gPokedexView->pokemonListCount - 1);
-        CreateScrollingPokemonSprite(1, a);
-        CreateMonListEntry(1, a, b);
-        PlaySE(0x6C);
+        selectedMon = GetNextPosition(1, selectedMon, 0, sPokedexView->pokemonListCount - 1);
+        CreateScrollingPokemonSprite(1, selectedMon);
+        CreateMonListEntry(1, selectedMon, screenBase);
+        PlaySE(SE_DEX_SCROLL);
         goto updateScrollSpeed;
     }
-    if (JOY_HELD(DPAD_DOWN) && a < gPokedexView->pokemonListCount - 1)
+    if (JOY_HELD(DPAD_DOWN) && selectedMon < sPokedexView->pokemonListCount - 1)
     {
         scrollDirection = 2;
-        a = GetNextPosition(0, a, 0, gPokedexView->pokemonListCount - 1);
-        CreateScrollingPokemonSprite(2, a);
-        CreateMonListEntry(2, a, b);
-        PlaySE(0x6C);
+        selectedMon = GetNextPosition(0, selectedMon, 0, sPokedexView->pokemonListCount - 1);
+        CreateScrollingPokemonSprite(2, selectedMon);
+        CreateMonListEntry(2, selectedMon, screenBase);
+        PlaySE(SE_DEX_SCROLL);
         goto updateScrollSpeed;
     }
-    if (JOY_NEW(DPAD_LEFT) && a > 0)
+    if (JOY_NEW(DPAD_LEFT) && selectedMon > 0)
     {
-        oldA = a;
+        startingPos = selectedMon;
         for (i = 0; i < 7; i++)
-            a = GetNextPosition(1, a, 0, gPokedexView->pokemonListCount - 1);
-        gPokedexView->pokeBallRotation += 16 * (a - oldA);
+            selectedMon = GetNextPosition(1, selectedMon, 0, sPokedexView->pokemonListCount - 1);
+        sPokedexView->pokeBallRotation += LIST_SCROLL_STEP * (selectedMon - startingPos);
         ClearMonSprites();
-        CreateMonSpritesAtPos(a, 0xE);
-        PlaySE(0x6D);
+        CreateMonSpritesAtPos(selectedMon, 0xE);
+        PlaySE(SE_DEX_PAGE);
         goto updateScrollSpeed;
     }
-    if (JOY_NEW(DPAD_RIGHT) && a < gPokedexView->pokemonListCount - 1)
+    if (JOY_NEW(DPAD_RIGHT) && selectedMon < sPokedexView->pokemonListCount - 1)
     {
-        oldA = a;
+        startingPos = selectedMon;
         for (i = 0; i < 7; i++)
-            a = GetNextPosition(0, a, 0, gPokedexView->pokemonListCount - 1);
-        gPokedexView->pokeBallRotation += 16 * (a - oldA);
+            selectedMon = GetNextPosition(0, selectedMon, 0, sPokedexView->pokemonListCount - 1);
+        sPokedexView->pokeBallRotation += LIST_SCROLL_STEP * (selectedMon - startingPos);
         ClearMonSprites();
-        CreateMonSpritesAtPos(a, 0xE);
-        PlaySE(0x6D);
+        CreateMonSpritesAtPos(selectedMon, 0xE);
+        PlaySE(SE_DEX_PAGE);
     }
 
 updateScrollSpeed:
     if (scrollDirection == 0)
     {
-        gPokedexView->scrollSpeed = 0;
+        sPokedexView->scrollSpeed = 0;
     }
     else
     {
-        scrollMonIncrement = sPokedexScrollMonIncrements[gPokedexView->scrollSpeed / 4];
-        scrollTimer = sPokedexScrollTimers[gPokedexView->scrollSpeed / 4];
-        gPokedexView->scrollTimer = scrollTimer;
-        gPokedexView->maxScrollTimer = scrollTimer;
-        gPokedexView->scrollMonIncrement = scrollMonIncrement;
-        gPokedexView->scrollDirection = scrollDirection;
-        gPokedexView->pokeBallRotationStep = scrollMonIncrement / 2;
-        UpdateDexListScroll(gPokedexView->scrollDirection,
-            gPokedexView->scrollMonIncrement,
-            gPokedexView->maxScrollTimer);
-        if (gPokedexView->scrollSpeed <= 0xB)
-            gPokedexView->scrollSpeed++;
+        scrollMonIncrement = sScrollMonIncrements[sPokedexView->scrollSpeed / 4];
+        scrollTimer = sScrollTimers[sPokedexView->scrollSpeed / 4];
+        sPokedexView->scrollTimer = scrollTimer;
+        sPokedexView->maxScrollTimer = scrollTimer;
+        sPokedexView->scrollMonIncrement = scrollMonIncrement;
+        sPokedexView->scrollDirection = scrollDirection;
+        sPokedexView->pokeBallRotationStep = scrollMonIncrement / 2;
+        UpdateDexListScroll(sPokedexView->scrollDirection,
+            sPokedexView->scrollMonIncrement,
+            sPokedexView->maxScrollTimer);
+        if (sPokedexView->scrollSpeed <= 0xB)
+            sPokedexView->scrollSpeed++;
     }
-    return a;
+    return selectedMon;
 }
 
 static void UpdateSelectedMonSpriteId(void)
 {
     u16 i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
     {
-        u16 spriteId = gPokedexView->monSpriteIds[i];
+        u16 spriteId = sPokedexView->monSpriteIds[i];
 
         if (gSprites[spriteId].x2 == 0 && gSprites[spriteId].y2 == 0 && spriteId != 0xFFFF)
-            gPokedexView->selectedMonSpriteId = spriteId;
+            sPokedexView->selectedMonSpriteId = spriteId;
     }
 }
 
-static u8 TryDoInfoScreenScroll(void)
+static bool8 TryDoInfoScreenScroll(void)
 {
-    u16 r2;
-    u16 r4 = gPokedexView->selectedPokemon;
+    u16 nextPokemon;
+    u16 selectedPokemon = sPokedexView->selectedPokemon;
 
-    if (JOY_NEW(DPAD_UP) && r4)
+    if (JOY_NEW(DPAD_UP) && selectedPokemon)
     {
-        r2 = r4;
-        while (r2 != 0)
+        nextPokemon = selectedPokemon;
+        while (nextPokemon != 0)
         {
-            r2 = GetNextPosition(1, r2, 0, gPokedexView->pokemonListCount - 1);
+            nextPokemon = GetNextPosition(1, nextPokemon, 0, sPokedexView->pokemonListCount - 1);
 
-            if (gPokedexView->pokedexList[r2].seen)
+            if (sPokedexView->pokedexList[nextPokemon].seen)
             {
-                r4 = r2;
+                selectedPokemon = nextPokemon;
                 break;
             }
         }
 
-        if (gPokedexView->selectedPokemon == r4)
-            return 0;
+        if (sPokedexView->selectedPokemon == selectedPokemon)
+            return FALSE;
         else
         {
-            gPokedexView->selectedPokemon = r4;
-            gPokedexView->pokeBallRotation -= 16;
-            return 1;
+            sPokedexView->selectedPokemon = selectedPokemon;
+            sPokedexView->pokeBallRotation -= LIST_SCROLL_STEP;
+            return TRUE;
         }
     }
-    else if (JOY_NEW(DPAD_DOWN) && r4 < gPokedexView->pokemonListCount - 1)
+    else if (JOY_NEW(DPAD_DOWN) && selectedPokemon < sPokedexView->pokemonListCount - 1)
     {
-        r2 = r4;
-        while (r2 < gPokedexView->pokemonListCount - 1)
+        nextPokemon = selectedPokemon;
+        while (nextPokemon < sPokedexView->pokemonListCount - 1)
         {
-            r2 = GetNextPosition(0, r2, 0, gPokedexView->pokemonListCount - 1);
+            nextPokemon = GetNextPosition(0, nextPokemon, 0, sPokedexView->pokemonListCount - 1);
 
-            if (gPokedexView->pokedexList[r2].seen)
+            if (sPokedexView->pokedexList[nextPokemon].seen)
             {
-                r4 = r2;
+                selectedPokemon = nextPokemon;
                 break;
             }
         }
 
-        if (gPokedexView->selectedPokemon == r4)
-            return 0;
+        if (sPokedexView->selectedPokemon == selectedPokemon)
+            return FALSE;
         else
         {
-            gPokedexView->selectedPokemon = r4;
-            gPokedexView->pokeBallRotation += 16;
-            return 1;
+            sPokedexView->selectedPokemon = selectedPokemon;
+            sPokedexView->pokeBallRotation += LIST_SCROLL_STEP;
+            return TRUE;
         }
     }
-    return 0;
+    return FALSE;
 }
 
 static u8 ClearMonSprites(void)
 {
     u16 i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
     {
-        if (gPokedexView->monSpriteIds[i] != 0xFFFF)
+        if (sPokedexView->monSpriteIds[i] != 0xFFFF)
         {
-            DestroySprite(&gSprites[gPokedexView->monSpriteIds[i]]);
-            gPokedexView->monSpriteIds[i] |= 0xFFFF;
+            DestroySprite(&gSprites[sPokedexView->monSpriteIds[i]]);
+            sPokedexView->monSpriteIds[i] = 0xFFFF;
         }
     }
-    return 0;
+    return FALSE;
 }
 
 static u16 GetPokemonSpriteToDisplay(u16 species)
 {
-    if (species >= NATIONAL_DEX_COUNT || gPokedexView->pokedexList[species].dexNum == 0xFFFF)
+    if (species >= NATIONAL_DEX_COUNT || sPokedexView->pokedexList[species].dexNum == 0xFFFF)
         return 0xFFFF;
-    else if (gPokedexView->pokedexList[species].seen)
-        return gPokedexView->pokedexList[species].dexNum;
+    else if (sPokedexView->pokedexList[species].seen)
+        return sPokedexView->pokedexList[species].dexNum;
     else
         return 0;
 }
@@ -2580,9 +2542,9 @@ static u32 CreatePokedexMonSprite(u16 num, s16 x, s16 y)
 {
     u8 i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < MAX_MONS_ON_SCREEN; i++)
     {
-        if (gPokedexView->monSpriteIds[i] == 0xFFFF)
+        if (sPokedexView->monSpriteIds[i] == 0xFFFF)
         {
             u8 spriteId = CreateMonSpriteFromNationalDexNumber(num, x, y, i);
 
@@ -2591,116 +2553,130 @@ static u32 CreatePokedexMonSprite(u16 num, s16 x, s16 y)
             gSprites[spriteId].data[0] = 0;
             gSprites[spriteId].data[1] = i;
             gSprites[spriteId].data[2] = NationalPokedexNumToSpecies(num);
-            gPokedexView->monSpriteIds[i] = spriteId;
+            sPokedexView->monSpriteIds[i] = spriteId;
             return spriteId;
         }
     }
     return 0xFFFF;
 }
 
-static void CreateInterfaceSprites(u8 a)
+#define sIsDownArrow data[1]
+
+static void CreateInterfaceSprites(u8 page)
 {
     u8 spriteId;
-    u16 r5;
+    u16 digitNum;
 
+    // Scroll arrows
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 4, 0);
-    gSprites[spriteId].data[1] = 0;
-
-    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 156, 0);
-    gSprites[spriteId].data[1] = 1;
+    gSprites[spriteId].sIsDownArrow = FALSE;
+    spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, DISPLAY_HEIGHT - 4, 0);
+    gSprites[spriteId].sIsDownArrow = TRUE;
     gSprites[spriteId].vFlip = TRUE;
 
-    CreateSprite(&sPokedexScrollbarSpriteTemplate, 228, 20, 0);
-    CreateSprite(&sPokedexInterfaceTextSpriteTemplate, 16, 120, 0);
+    CreateSprite(&sScrollBarSpriteTemplate, 228, 20, 0);
 
-    spriteId = CreateSprite(&sPokedexInterfaceTextSpriteTemplate, 48, 120, 0);
+    // Start button
+    CreateSprite(&sInterfaceTextSpriteTemplate, 16, 120, 0);
+
+    // Menu text
+    spriteId = CreateSprite(&sInterfaceTextSpriteTemplate, 48, 120, 0);
     StartSpriteAnim(&gSprites[spriteId], 3);
-
-    spriteId = CreateSprite(&sPokedexInterfaceTextSpriteTemplate, 16, 144, 0);
+    // Select button
+    spriteId = CreateSprite(&sInterfaceTextSpriteTemplate, 16, 144, 0);
     StartSpriteAnim(&gSprites[spriteId], 2);
     gSprites[spriteId].data[2] = 0x80;
-
-    spriteId = CreateSprite(&sPokedexInterfaceTextSpriteTemplate, 48, 144, 0);
+    // Search text
+    spriteId = CreateSprite(&sInterfaceTextSpriteTemplate, 48, 144, 0);
     StartSpriteAnim(&gSprites[spriteId], 1);
 
-    spriteId = CreateSprite(&sPokedexRotatingBallSpriteTemplate, 0, 80, 2);
-    gSprites[spriteId].oam.affineMode = 1;
+    spriteId = CreateSprite(&sRotatingPokeBallSpriteTemplate, 0, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 30;
-    gSprites[spriteId].data[0] = 0x1E;
+    gSprites[spriteId].data[0] = 30;
     gSprites[spriteId].data[1] = 0;
 
-    spriteId = CreateSprite(&sPokedexRotatingBallSpriteTemplate, 0, 80, 2);
-    gSprites[spriteId].oam.affineMode = 1;
+    spriteId = CreateSprite(&sRotatingPokeBallSpriteTemplate, 0, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 31;
-    gSprites[spriteId].data[0] = 0x1F;
-    gSprites[spriteId].data[1] = 0x80;
+    gSprites[spriteId].data[0] = 31;
+    gSprites[spriteId].data[1] = 128;
 
-    if (a == 0)
+    if (page == PAGE_MAIN)
     {
-        u32 _a;
+        bool32 drawNextDigit;
 
-        CreateSprite(&sPokedexSeenOwnInfoSpriteTemplate, 32, 40, 1);
+        // Seen text
+        CreateSprite(&sSeenOwnTextSpriteTemplate, 32, 40, 1);
 
-        spriteId = CreateSprite(&sPokedexSeenOwnInfoSpriteTemplate, 32, 72, 1);
+        // Own text
+        spriteId = CreateSprite(&sSeenOwnTextSpriteTemplate, 32, 72, 1);
         StartSpriteAnim(&gSprites[spriteId], 1);
-        _a = 0;
+        drawNextDigit = FALSE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 24, 48, 1);
-        r5 = gPokedexView->seenCount / 100;
-        StartSpriteAnim(&gSprites[spriteId], r5);
-        if (r5 != 0)
-            _a = 1;
+        // Seen value - 100s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 24, 48, 1);
+        digitNum = sPokedexView->seenCount / 100;
+        StartSpriteAnim(&gSprites[spriteId], digitNum);
+        if (digitNum != 0)
+            drawNextDigit = TRUE;
         else
             gSprites[spriteId].invisible = TRUE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 32, 48, 1);
-        r5 = (gPokedexView->seenCount % 100) / 10;
-        if (r5 != 0 || _a != 0)
-            StartSpriteAnim(&gSprites[spriteId], r5);
+        // Seen value - 10s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 32, 48, 1);
+        digitNum = (sPokedexView->seenCount % 100) / 10;
+        if (digitNum != 0 || drawNextDigit != FALSE)
+            StartSpriteAnim(&gSprites[spriteId], digitNum);
         else
             gSprites[spriteId].invisible = TRUE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 40, 48, 1);
-        r5 = (gPokedexView->seenCount % 100) % 10;
-        StartSpriteAnim(&gSprites[spriteId], r5);
-        _a = 0;
+        // Seen value - 1s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 40, 48, 1);
+        digitNum = (sPokedexView->seenCount % 100) % 10;
+        StartSpriteAnim(&gSprites[spriteId], digitNum);
+        drawNextDigit = FALSE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 24, 80, 1);
-        r5 = gPokedexView->ownCount / 100;
-        StartSpriteAnim(&gSprites[spriteId], r5);
-        if (r5 != 0)
-            _a = 1;
+        // Owned value - 100s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 24, 80, 1);
+        digitNum = sPokedexView->ownCount / 100;
+        StartSpriteAnim(&gSprites[spriteId], digitNum);
+        if (digitNum != 0)
+            drawNextDigit = TRUE;
         else
             gSprites[spriteId].invisible = TRUE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 32, 80, 1);
-        r5 = (gPokedexView->ownCount % 100) / 10;
-        if (r5 != 0 || _a != 0)
-            StartSpriteAnim(&gSprites[spriteId], r5);
+        // Owned value - 10s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 32, 80, 1);
+        digitNum = (sPokedexView->ownCount % 100) / 10;
+        if (digitNum != 0 || drawNextDigit != FALSE)
+            StartSpriteAnim(&gSprites[spriteId], digitNum);
         else
             gSprites[spriteId].invisible = TRUE;
 
-        spriteId = CreateSprite(&sPokedexDexListSpriteTemplate, 40, 80, 1);
-        r5 = (gPokedexView->ownCount % 100) % 10;
-        StartSpriteAnim(&gSprites[spriteId], r5);
+        // Owned value - 1s
+        spriteId = CreateSprite(&sDexSeenOwnNumberSpriteTemplate, 40, 80, 1);
+        digitNum = (sPokedexView->ownCount % 100) % 10;
+        StartSpriteAnim(&gSprites[spriteId], digitNum);
 
-        spriteId = CreateSprite(&sPokedexStartMenuCursorSpriteTemplate, 144, 96, 1);
+        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 144, 96, 1);
         gSprites[spriteId].invisible = TRUE;
     }
-    else
+    else // PAGE_SEARCH_RESULTS
     {
-        spriteId = CreateSprite(&sPokedexStartMenuCursorSpriteTemplate, 144, 80, 1);
+        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 144, 80, 1);
         gSprites[spriteId].invisible = TRUE;
     }
 }
 
 static void SpriteCB_EndMoveMonForInfoScreen(struct Sprite *sprite)
 {
+    // Once mon is done moving there's nothing left to do
 }
 
 static void SpriteCB_SeenOwnInfo(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0)
+    if (sPokedexView->currentPage != PAGE_MAIN)
         DestroySprite(sprite);
 }
 
@@ -2708,19 +2684,19 @@ static void SpriteCB_SeenOwnInfo(struct Sprite *sprite)
 static void SpriteCB_MoveMonForInfoScreen(struct Sprite *sprite)
 {
     sprite->oam.priority = 0;
-    sprite->oam.affineMode = 0;
+    sprite->oam.affineMode = ST_OAM_AFFINE_OFF;
     sprite->x2 = 0;
     sprite->y2 = 0;
-    if (sprite->x != 48 || sprite->y != 56)
+    if (sprite->x != MON_PAGE_X || sprite->y != MON_PAGE_Y)
     {
-        if (sprite->x > 48)
+        if (sprite->x > MON_PAGE_X)
             sprite->x--;
-        if (sprite->x < 48)
+        if (sprite->x < MON_PAGE_X)
             sprite->x++;
 
-        if (sprite->y > 56)
+        if (sprite->y > MON_PAGE_Y)
             sprite->y--;
-        if (sprite->y < 56)
+        if (sprite->y < MON_PAGE_Y)
             sprite->y++;
     }
     else
@@ -2731,23 +2707,22 @@ static void SpriteCB_MoveMonForInfoScreen(struct Sprite *sprite)
 
 static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite)
 {
-    u8 data1 = sprite->data[1];
+    u8 monId = sprite->data[1];
 
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
     {
         DestroySprite(sprite);
-        gPokedexView->monSpriteIds[data1] = 0xFFFF;
+        sPokedexView->monSpriteIds[monId] = 0xFFFF;
     }
     else
     {
         u32 var;
-
         sprite->y2 = gSineTable[(u8)sprite->data[5]] * 76 / 256;
         var = 0x10000 / gSineTable[sprite->data[5] + 0x40];
         if (var > 0xFFFF)
             var = 0xFFFF;
         SetOamMatrix(sprite->data[1] + 1, 0x100, 0, 0, var);
-        sprite->oam.matrixNum = data1 + 1;
+        sprite->oam.matrixNum = monId + 1;
 
         if (sprite->data[5] > -64 && sprite->data[5] < 64)
         {
@@ -2762,48 +2737,48 @@ static void SpriteCB_PokedexListMonSprite(struct Sprite *sprite)
         if ((sprite->data[5] <= -64 || sprite->data[5] >= 64) && sprite->data[0] != 0)
         {
             DestroySprite(sprite);
-            gPokedexView->monSpriteIds[data1] = 0xFFFF;
+            sPokedexView->monSpriteIds[monId] = 0xFFFF;
         }
     }
 }
 
 static void SpriteCB_Scrollbar(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
         DestroySprite(sprite);
     else
-        sprite->y2 = gPokedexView->selectedPokemon * 120 / (gPokedexView->pokemonListCount - 1);
+        sprite->y2 = sPokedexView->selectedPokemon * 120 / (sPokedexView->pokemonListCount - 1);
 }
 
 static void SpriteCB_ScrollArrow(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
     {
         DestroySprite(sprite);
     }
     else
     {
-        u8 r0;
+        u8 angle;
 
-        if (sprite->data[1] != 0)
+        if (sprite->sIsDownArrow)
         {
-            if (gPokedexView->selectedPokemon == gPokedexView->pokemonListCount - 1)
+            if (sPokedexView->selectedPokemon == sPokedexView->pokemonListCount - 1)
                 sprite->invisible = TRUE;
             else
                 sprite->invisible = FALSE;
-            r0 = sprite->data[2];
+            angle = sprite->data[2];
         }
         else
         {
-            if (gPokedexView->selectedPokemon == 0)
+            if (sPokedexView->selectedPokemon == 0)
                 sprite->invisible = TRUE;
             else
                 sprite->invisible = FALSE;
-            r0 = sprite->data[2] - 128;
+            angle = sprite->data[2] - 128;
         }
-        sprite->y2 = gSineTable[r0] / 64;
+        sprite->y2 = gSineTable[angle] / 64;
         sprite->data[2] = sprite->data[2] + 8;
-        if (gPokedexView->menuIsOpen == 0 && gPokedexView->menuY == 0 && sprite->invisible == 0)
+        if (sPokedexView->menuIsOpen == FALSE && sPokedexView->menuY == 0 && sprite->invisible == FALSE)
             sprite->invisible = FALSE;
         else
             sprite->invisible = TRUE;
@@ -2812,49 +2787,49 @@ static void SpriteCB_ScrollArrow(struct Sprite *sprite)
 
 static void SpriteCB_DexListInterfaceText(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
         DestroySprite(sprite);
 }
 
 static void SpriteCB_RotatingPokeBall(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
     {
         DestroySprite(sprite);
     }
     else
     {
-        u8 val;
-        s16 r3;
-        s16 r0;
+        u8 angle;
+        s16 sine;
+        s16 cosine;
 
-        val = gPokedexView->pokeBallRotation + sprite->data[1];
-        r3 = gSineTable[val];
-        r0 = gSineTable[val + 0x40];
-        SetOamMatrix(sprite->data[0], r0, r3, -r3, r0);
+        angle = sPokedexView->pokeBallRotation + sprite->data[1];
+        sine = gSineTable[angle];
+        cosine = gSineTable[angle + 0x40];
+        SetOamMatrix(sprite->data[0], cosine, sine, -sine, cosine);
 
-        val = gPokedexView->pokeBallRotation + (sprite->data[1] + 0x40);
-        r3 = gSineTable[val];
-        r0 = gSineTable[val + 0x40];
-        sprite->x2 = r0 * 40 / 256;
-        sprite->y2 = r3 * 40 / 256;
+        angle = sPokedexView->pokeBallRotation + (sprite->data[1] + 0x40);
+        sine = gSineTable[angle];
+        cosine = gSineTable[angle + 0x40];
+        sprite->x2 = cosine * 40 / 256;
+        sprite->y2 = sine * 40 / 256;
     }
 }
 
 static void SpriteCB_DexListStartMenuCursor(struct Sprite *sprite)
 {
-    if (gPokedexView->currentPage != 0 && gPokedexView->currentPage != 3)
+    if (sPokedexView->currentPage != PAGE_MAIN && sPokedexView->currentPage != PAGE_SEARCH_RESULTS)
     {
         DestroySprite(sprite);
     }
     else
     {
-        u16 r1 = gPokedexView->currentPage == 0 ? 80 : 96;
+        u16 openMenuY = sPokedexView->currentPage == PAGE_MAIN ? 80 : 96;
 
-        if (gPokedexView->menuIsOpen != 0 && gPokedexView->menuY == r1)
+        if (sPokedexView->menuIsOpen && sPokedexView->menuY == openMenuY)
         {
             sprite->invisible = FALSE;
-            sprite->y2 = gPokedexView->menuCursorPos * 16;
+            sprite->y2 = sPokedexView->menuCursorPos * 16;
             sprite->x2 = gSineTable[(u8)sprite->data[2]] / 64;
             sprite->data[2] += 8;
         }
@@ -2865,41 +2840,49 @@ static void SpriteCB_DexListStartMenuCursor(struct Sprite *sprite)
     }
 }
 
-static u8 LoadInfoScreen(struct PokedexListItem *item, u8 b)
+#define tScrolling       data[0]
+#define tMonSpriteDone   data[1]
+#define tBgLoaded        data[2]
+#define tSkipCry         data[3]
+#define tMonSpriteId     data[4]
+
+static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
 {
     u8 taskId;
 
     sPokedexListItem = item;
-    taskId = CreateTask(Task_InitPageScreenMultistep, 0);
-    gTasks[taskId].data[0] = 0;
-    gTasks[taskId].data[1] = 1;
-    gTasks[taskId].data[2] = 0;
-    gTasks[taskId].data[3] = 0;
-    gTasks[taskId].data[4] = b;
+    taskId = CreateTask(Task_LoadInfoScreen, 0);
+    gTasks[taskId].tScrolling = FALSE;
+    gTasks[taskId].tMonSpriteDone = TRUE; // Already has sprite from list view
+    gTasks[taskId].tBgLoaded = FALSE;
+    gTasks[taskId].tSkipCry = FALSE;
+    gTasks[taskId].tMonSpriteId = monSpriteId;
     return taskId;
 }
 
 static bool8 IsInfoScreenScrolling(u8 taskId)
 {
-    if (gTasks[taskId].data[0] == 0 && gTasks[taskId].func == Task_PageScreenProcessInput)
+    if (!gTasks[taskId].tScrolling && gTasks[taskId].func == Task_HandleInfoScreenInput)
         return FALSE;
     else
         return TRUE;
 }
 
-static u8 StartInfoScreenScroll(struct PokedexListItem *item, u8 b)
+static u8 StartInfoScreenScroll(struct PokedexListItem *item, u8 taskId)
 {
     sPokedexListItem = item;
-    gTasks[b].data[0] = 1;
-    gTasks[b].data[1] = 0;
-    gTasks[b].data[2] = 0;
-    gTasks[b].data[3] = 0;
-    return b;
+    gTasks[taskId].tScrolling = TRUE;
+    gTasks[taskId].tMonSpriteDone = FALSE;
+    gTasks[taskId].tBgLoaded = FALSE;
+    gTasks[taskId].tSkipCry = FALSE;
+    return taskId;
 }
+
+#define MEASUREMENT_LEFT 16
 
 #define CATEGORY_LEFT (13)
 
-static void Task_InitPageScreenMultistep(u8 taskId)
+static void Task_LoadInfoScreen(u8 taskId)
 {
     switch (gMain.state)
     {
@@ -2907,29 +2890,29 @@ static void Task_InitPageScreenMultistep(u8 taskId)
     default:
         if (!gPaletteFade.active)
         {
-            u16 r2;
+            u16 preservedLayers;
 
-            gPokedexView->currentPage = 1;
+            sPokedexView->currentPage = PAGE_INFO;
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
-            r2 = 0;
-            if (gTasks[taskId].data[1] != 0)
-                r2 += 0x1000;
-            if (gTasks[taskId].data[2] != 0)
-                r2 |= 0x200;
-            ResetOtherVideoRegisters(r2);
+            preservedLayers = 0;
+            if (gTasks[taskId].tMonSpriteDone != 0)
+                preservedLayers += DISPCNT_OBJ_ON;
+            if (gTasks[taskId].tBgLoaded != 0)
+                preservedLayers |= DISPCNT_BG1_ON;
+            ResetOtherVideoRegisters(preservedLayers);
             gMain.state = 1;
         }
         break;
     case 1:
         LZ77UnCompVram(gPokedexMenu_Gfx, (void *)VRAM);
-        LZ77UnCompVram(gPokedexDetailLayoutTilemap, (void *)(VRAM + 0x7800));
-        PrintFootprint(sPokedexListItem->dexNum, 2, 0x3FC);
+        LZ77UnCompVram(gPokedexInfoScreen_Tilemap, BG_SCREEN_ADDR(15));
+        DrawFootprint(sPokedexListItem->dexNum, 2, 0x3FC);
         gMain.state++;
         break;
     case 2:
         LoadScreenSelectBarMain(0xD);
-        HighlightScreenSelectBarItem(gPokedexView->selectedScreen, 0xD);
+        HighlightScreenSelectBarItem(sPokedexView->selectedScreen, 0xD);
         LoadPokedexBgPalette();
         gMain.state++;
         break;
@@ -2939,46 +2922,46 @@ static void Task_InitPageScreenMultistep(u8 taskId)
         gMain.state++;
         break;
     case 4:
-        if (gPokedexView->dexMode == DEX_MODE_HOENN)
+        if (sPokedexView->dexMode == DEX_MODE_HOENN)
             PrintEntryScreenDexNum(NationalToHoennOrder(sPokedexListItem->dexNum), 0xD, 3);
         else
             PrintEntryScreenDexNum(sPokedexListItem->dexNum, 0xD, 3);
         PrintEntryScreenSpeciesName(sPokedexListItem->dexNum, 0x11, 3);
-        Menu_PrintText(gDexText_UnknownPoke, CATEGORY_LEFT, 5);
-        Menu_PrintText(gDexText_UnknownHeight, 16, 7);
-        Menu_PrintText(gDexText_UnknownWeight, 16, 9);
+        Menu_PrintText(gText_5MarksPokemon, CATEGORY_LEFT, 5);
+        Menu_PrintText(gText_UnkHeight, MEASUREMENT_LEFT, 7);
+        Menu_PrintText(gText_UnkWeight, MEASUREMENT_LEFT, 9);
         if (sPokedexListItem->owned)
         {
-            PrintPokedexTypeName(gPokedexEntries[sPokedexListItem->dexNum].categoryName, CATEGORY_LEFT, 5);
-            PrintPokedexDecimalNum(gPokedexEntries[sPokedexListItem->dexNum].height, 16, 7);
-            PrintPokedexDecimalNum(gPokedexEntries[sPokedexListItem->dexNum].weight, 16, 9);
+            PrintMonCategoryText(gPokedexEntries[sPokedexListItem->dexNum].categoryName, CATEGORY_LEFT, 5);
+            PrintDecimalNum(gPokedexEntries[sPokedexListItem->dexNum].height, MEASUREMENT_LEFT, 7);
+            PrintDecimalNum(gPokedexEntries[sPokedexListItem->dexNum].weight, MEASUREMENT_LEFT, 9);
             Menu_PrintText(gPokedexEntries[sPokedexListItem->dexNum].descriptionPage1, 3, 13);
             RS_DrawFootprint(14, 0x3FC);
         }
         else
         {
-            Menu_PrintText(sPokedexEmptyText, 3, 13);
-            LoadPalette(gPlttBufferUnfaded + 1, 0x31, 0x1E);
+            Menu_PrintText(sExpandedPlaceholder_PokedexDescription, 3, 13);
+            LoadPalette(&gPlttBufferUnfaded[BG_PLTT_ID(0) + 1], BG_PLTT_ID(3) + 1, PLTT_SIZEOF(16 - 1));
         }
         gMain.state++;
         break;
     case 5:
-        if (gTasks[taskId].data[1] == 0)
+        if (gTasks[taskId].tMonSpriteDone == 0)
         {
-            gTasks[taskId].data[4] = (u16)CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, 0x30, 0x38, 0);
-            gSprites[gTasks[taskId].data[4]].oam.priority = 0;
+            gTasks[taskId].tMonSpriteId = (u16)CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, MON_PAGE_X, MON_PAGE_Y, 0);
+            gSprites[gTasks[taskId].tMonSpriteId].oam.priority = 0;
         }
         gMain.state++;
         break;
     case 6:
         {
-            u32 excludedPalettes = 0;
+            u32 preservedPalettes = 0;
 
-            if (gTasks[taskId].data[2] != 0)
-                excludedPalettes = 0x14;
-            if (gTasks[taskId].data[1] != 0)
-                excludedPalettes |= (1 << (gSprites[gTasks[taskId].data[4]].oam.paletteNum + 16));
-            BeginNormalPaletteFade(~excludedPalettes, 0, 16, 0, RGB(0, 0, 0));
+            if (gTasks[taskId].tBgLoaded != 0)
+                preservedPalettes = 0x14; // each bit represents a palette index
+            if (gTasks[taskId].tMonSpriteDone != 0)
+                preservedPalettes |= (1 << (gSprites[gTasks[taskId].tMonSpriteId].oam.paletteNum + 16));
+            BeginNormalPaletteFade(~preservedPalettes, 0, 16, 0, RGB_BLACK);
             SetVBlankCallback(gPokedexVBlankCB);
             gMain.state++;
         }
@@ -2996,10 +2979,10 @@ static void Task_InitPageScreenMultistep(u8 taskId)
         if (!gPaletteFade.active)
         {
             gMain.state++;
-            if (gTasks[taskId].data[3] == 0)
+            if (gTasks[taskId].tSkipCry == 0)
             {
                 StopCryAndClearCrySongs();
-                PlayCry2(NationalPokedexNumToSpecies(sPokedexListItem->dexNum), 0, 0x7D, 0xA);
+                PlayCry_NormalNoDucking(NationalPokedexNumToSpecies(sPokedexListItem->dexNum), 0, CRY_VOLUME_RS, CRY_PRIORITY_NORMAL);
             }
             else
             {
@@ -3012,44 +2995,45 @@ static void Task_InitPageScreenMultistep(u8 taskId)
             gMain.state++;
         break;
     case 10:
-        gTasks[taskId].data[0] = 0;
-        gTasks[taskId].data[1] = 0;
-        gTasks[taskId].data[2] = 1;
-        gTasks[taskId].data[3] = 1;
-        gTasks[taskId].func = Task_PageScreenProcessInput;
+        gTasks[taskId].tScrolling = FALSE;
+        gTasks[taskId].tMonSpriteDone = FALSE; // Reload next time screen comes up
+        gTasks[taskId].tBgLoaded = TRUE;
+        gTasks[taskId].tSkipCry = TRUE;
+        gTasks[taskId].func = Task_HandleInfoScreenInput;
         gMain.state = 0;
         break;
     }
 }
 
-static void Task_PageScreenProcessInput(u8 taskId)
+static void Task_HandleInfoScreenInput(u8 taskId)
 {
-    if (gTasks[taskId].data[0] != 0)
+    if (gTasks[taskId].tScrolling != 0)
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+        // Scroll up/down
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         gTasks[taskId].func = Task_LoadInfoScreenWaitForFade;
         PlaySE(SE_DEX_SCROLL);
         return;
     }
     if (JOY_NEW(B_BUTTON))
     {
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gTasks[taskId].func = Task_ClosePageScreen;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gTasks[taskId].func = Task_ExitInfoScreen;
         PlaySE(SE_PC_OFF);
         return;
     }
     if (JOY_NEW(A_BUTTON))
     {
-        switch (gPokedexView->selectedScreen)
+        switch (sPokedexView->selectedScreen)
         {
         case AREA_SCREEN:
-            BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].func = Task_InitAreaScreenMultistep;
+            BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 16, RGB_BLACK);
+            gTasks[taskId].func = Task_LoadAreaScreen;
             PlaySE(SE_PIN);
             break;
         case CRY_SCREEN:
-            BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].func = Task_InitCryScreenMultistep;
+            BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 16, RGB_BLACK);
+            gTasks[taskId].func = Task_LoadCryScreen;
             PlaySE(SE_PIN);
             break;
         case SIZE_SCREEN:
@@ -3059,14 +3043,14 @@ static void Task_PageScreenProcessInput(u8 taskId)
             }
             else
             {
-                BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
-                gTasks[taskId].func = Task_InitSizeScreenMultistep;
+                BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 16, RGB_BLACK);
+                gTasks[taskId].func = Task_LoadSizeScreen;
                 PlaySE(SE_PIN);
             }
             break;
         case PAGE_SCREEN:
-            BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-            gTasks[taskId].func = Task_ClosePageScreen;
+            BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+            gTasks[taskId].func = Task_ExitInfoScreen;
             PlaySE(SE_PC_OFF);
             break;
         }
@@ -3074,19 +3058,19 @@ static void Task_PageScreenProcessInput(u8 taskId)
     }
     if ((JOY_NEW(DPAD_LEFT)
      || (JOY_NEW(L_BUTTON) && gSaveBlock2.optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
-     && gPokedexView->selectedScreen > 0)
+     && sPokedexView->selectedScreen > AREA_SCREEN)
     {
-        gPokedexView->selectedScreen--;
-        HighlightScreenSelectBarItem(gPokedexView->selectedScreen, 0xD);
+        sPokedexView->selectedScreen--;
+        HighlightScreenSelectBarItem(sPokedexView->selectedScreen, 0xD);
         PlaySE(SE_DEX_PAGE);
         return;
     }
     if ((JOY_NEW(DPAD_RIGHT)
      || (JOY_NEW(R_BUTTON) && gSaveBlock2.optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
-     && gPokedexView->selectedScreen < 3)
+     && sPokedexView->selectedScreen < SCREEN_COUNT - 1)
     {
-        gPokedexView->selectedScreen++;
-        HighlightScreenSelectBarItem(gPokedexView->selectedScreen, 0xD);
+        sPokedexView->selectedScreen++;
+        HighlightScreenSelectBarItem(sPokedexView->selectedScreen, 0xD);
         PlaySE(SE_DEX_PAGE);
         return;
     }
@@ -3095,16 +3079,16 @@ static void Task_PageScreenProcessInput(u8 taskId)
 static void Task_LoadInfoScreenWaitForFade(u8 taskId)
 {
     if (!gPaletteFade.active)
-        gTasks[taskId].func = Task_InitPageScreenMultistep;
+        gTasks[taskId].func = Task_LoadInfoScreen;
 }
 
-static void Task_ClosePageScreen(u8 taskId)
+static void Task_ExitInfoScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
         DestroyTask(taskId);
 }
 
-static void Task_InitAreaScreenMultistep(u8 taskId)
+static void Task_LoadAreaScreen(u8 taskId)
 {
     switch (gMain.state)
     {
@@ -3112,34 +3096,35 @@ static void Task_InitAreaScreenMultistep(u8 taskId)
     default:
         if (!gPaletteFade.active)
         {
-            gPokedexView->currentPage = 5;
+            sPokedexView->currentPage = PAGE_AREA;
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
-            ResetOtherVideoRegisters(0x200);
-            gPokedexView->selectedScreen = AREA_SCREEN;
+            ResetOtherVideoRegisters(DISPCNT_BG1_ON);
+            sPokedexView->selectedScreen = AREA_SCREEN;
             gMain.state = 1;
         }
         break;
     case 1:
         LoadScreenSelectBarSubmenu(0xD);
-        HandleAsmInitialize(0, 0xD);
+        HighlightSubmenuScreenSelectBarItem(AREA_SCREEN, 0xD);
         LoadPokedexBgPalette();
         REG_BG1CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(13) | BGCNT_16COLOR | BGCNT_TXT256x256;
         gMain.state++;
         break;
     case 2:
-        ShowPokedexAreaScreen(NationalPokedexNumToSpecies(sPokedexListItem->dexNum), &gPokedexView->screenSwitchState);
+        ShowPokedexAreaScreen(NationalPokedexNumToSpecies(sPokedexListItem->dexNum), &sPokedexView->screenSwitchState);
         SetVBlankCallback(gPokedexVBlankCB);
-        gPokedexView->screenSwitchState = 0;
+        sPokedexView->screenSwitchState = 0;
         gMain.state = 0;
-        gTasks[taskId].func = Task_AreaScreenProcessInput;
+        gTasks[taskId].func = Task_WaitForAreaScreenInput;
         break;
     }
 }
 
-static void Task_AreaScreenProcessInput(u8 taskId)
+static void Task_WaitForAreaScreenInput(u8 taskId)
 {
-    if (gPokedexView->screenSwitchState != 0)
+// See Task_HandlePokedexAreaScreenInput() in pokedex_area_screen.c
+    if (sPokedexView->screenSwitchState != 0)
         gTasks[taskId].func = Task_SwitchScreensFromAreaScreen;
 }
 
@@ -3147,21 +3132,20 @@ static void Task_SwitchScreensFromAreaScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        switch (gPokedexView->screenSwitchState)
+        switch (sPokedexView->screenSwitchState)
         {
         case 1:
         default:
-            gTasks[taskId].func = Task_InitPageScreenMultistep;
+            gTasks[taskId].func = Task_LoadInfoScreen;
             break;
         case 2:
-            gTasks[taskId].func = Task_InitCryScreenMultistep;
+            gTasks[taskId].func = Task_LoadCryScreen;
             break;
         }
     }
 }
 
-
-static void Task_InitCryScreenMultistep(u8 taskId)
+static void Task_LoadCryScreen(u8 taskId)
 {
     switch (gMain.state)
     {
@@ -3170,22 +3154,22 @@ static void Task_InitCryScreenMultistep(u8 taskId)
         if (!gPaletteFade.active)
         {
             m4aMPlayStop(&gMPlayInfo_BGM);
-            gPokedexView->currentPage = 6;
+            sPokedexView->currentPage = PAGE_CRY;
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
-            ResetOtherVideoRegisters(0x200);
-            gPokedexView->selectedScreen = CRY_SCREEN;
+            ResetOtherVideoRegisters(DISPCNT_BG1_ON);
+            sPokedexView->selectedScreen = CRY_SCREEN;
             gMain.state = 1;
         }
         break;
     case 1:
         LZ77UnCompVram(gPokedexMenu_Gfx, (void *)VRAM);
-        LZ77UnCompVram(gPokedexCryLayout, (void *)(VRAM + 0x7000));
+        LZ77UnCompVram(gPokedexCryScreen_Tilemap, BG_SCREEN_ADDR(14));
         gMain.state++;
         break;
     case 2:
         LoadScreenSelectBarSubmenu(0xD);
-        HandleAsmInitialize(1, 0xD);
+        HighlightSubmenuScreenSelectBarItem(CRY_SCREEN, 0xD);
         LoadPokedexBgPalette();
         DmaClear16(3, (void *)(VRAM + 0xF800), 0x500);
         gMain.state++;
@@ -3200,15 +3184,14 @@ static void Task_InitCryScreenMultistep(u8 taskId)
         {
             u8 nameLength = PrintEntryScreenSpeciesName(sPokedexListItem->dexNum, 11, 4);
 
-            Menu_PrintText(sPokedexText_Possessive, 11 + nameLength, 4);
-            Menu_PrintText(sPokedexText_Cry, 11, 6);
+            Menu_PrintText(gText_PokedexPossessive, 11 + nameLength, 4);
+            Menu_PrintText(gText_PokedexCry, 11, 6);
         }
         gMain.state++;
         break;
     case 5:
-        gTasks[taskId].data[4] =
-            CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, 0x30, 0x38, 0);
-        gSprites[gTasks[taskId].data[4]].oam.priority = 0;
+        gTasks[taskId].tMonSpriteId = CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, MON_PAGE_X, MON_PAGE_Y, 0);
+        gSprites[gTasks[taskId].tMonSpriteId].oam.priority = 0;
         gDexCryScreenState = 0;
         gMain.state++;
         break;
@@ -3230,19 +3213,19 @@ static void Task_InitCryScreenMultistep(u8 taskId)
         break;
     case 7:
         {
-            struct CryScreenWindow sp10;
+            struct CryScreenWindow cryMeter;
 
-            sp10.charBase = 0x3000;
-            sp10.screenBase = 0xE;
-            sp10.paletteNo = 9;
-            sp10.xPos = 0x12;
-            sp10.yPos = 3;
-            if (ShowPokedexCryScreen(&sp10, 1) != 0)
+            cryMeter.charBase = 0x3000;
+            cryMeter.screenBase = 0xE;
+            cryMeter.paletteNo = 9;
+            cryMeter.xPos = 0x12;
+            cryMeter.yPos = 3;
+            if (LoadCryMeter(&cryMeter, 1) != 0)
                 gMain.state++;
         }
         break;
     case 8:
-        BeginNormalPaletteFade(0xFFFFFFEB, 0, 16, 0, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 16, 0, RGB_BLACK);
         SetVBlankCallback(gPokedexVBlankCB);
         gMain.state++;
         break;
@@ -3257,25 +3240,25 @@ static void Task_InitCryScreenMultistep(u8 taskId)
         gMain.state++;
         break;
     case 10:
-        gPokedexView->screenSwitchState = 0;
+        sPokedexView->screenSwitchState = 0;
         gMain.state = 0;
-        gTasks[taskId].func = Task_CryScreenProcessInput;
+        gTasks[taskId].func = Task_HandleCryScreenInput;
         break;
     }
 }
 
-static void Task_CryScreenProcessInput(u8 taskId)
+static void Task_HandleCryScreenInput(u8 taskId)
 {
     UpdateCryWaveformWindow(0);
 
     if (IsCryPlaying())
-        LoadPlayArrowPalette(1);
+        LoadPlayArrowPalette(TRUE);
     else
-        LoadPlayArrowPalette(0);
+        LoadPlayArrowPalette(FALSE);
 
     if (JOY_NEW(A_BUTTON))
     {
-        LoadPlayArrowPalette(1);
+        LoadPlayArrowPalette(TRUE);
         CryScreenPlayButton(NationalPokedexNumToSpecies(sPokedexListItem->dexNum));
         return;
     }
@@ -3283,9 +3266,9 @@ static void Task_CryScreenProcessInput(u8 taskId)
     {
         if (JOY_NEW(B_BUTTON))
         {
-            BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
+            BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
             m4aMPlayContinue(&gMPlayInfo_BGM);
-            gPokedexView->screenSwitchState = 1;
+            sPokedexView->screenSwitchState = 1;
             gTasks[taskId].func = Task_SwitchScreensFromCryScreen;
             PlaySE(SE_PC_OFF);
             return;
@@ -3293,9 +3276,9 @@ static void Task_CryScreenProcessInput(u8 taskId)
         if (JOY_NEW(DPAD_LEFT)
          || (JOY_NEW(L_BUTTON) && gSaveBlock2.optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
-            BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
+            BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
             m4aMPlayContinue(&gMPlayInfo_BGM);
-            gPokedexView->screenSwitchState = 2;
+            sPokedexView->screenSwitchState = 2;
             gTasks[taskId].func = Task_SwitchScreensFromCryScreen;
             PlaySE(SE_DEX_PAGE);
             return;
@@ -3309,9 +3292,9 @@ static void Task_CryScreenProcessInput(u8 taskId)
             }
             else
             {
-                BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
+                BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
                 m4aMPlayContinue(&gMPlayInfo_BGM);
-                gPokedexView->screenSwitchState = 3;
+                sPokedexView->screenSwitchState = 3;
                 gTasks[taskId].func = Task_SwitchScreensFromCryScreen;
                 PlaySE(SE_DEX_PAGE);
             }
@@ -3325,23 +3308,23 @@ static void Task_SwitchScreensFromCryScreen(u8 taskId)
     if (!gPaletteFade.active)
     {
         DestroyCryMeterNeedleSprite();
-        switch (gPokedexView->screenSwitchState)
+        switch (sPokedexView->screenSwitchState)
         {
         default:
         case 1:
-            gTasks[taskId].func = Task_InitPageScreenMultistep;
+            gTasks[taskId].func = Task_LoadInfoScreen;
             break;
         case 2:
-            gTasks[taskId].func = Task_InitAreaScreenMultistep;
+            gTasks[taskId].func = Task_LoadAreaScreen;
             break;
         case 3:
-            gTasks[taskId].func = Task_InitSizeScreenMultistep;
+            gTasks[taskId].func = Task_LoadSizeScreen;
             break;
         }
     }
 }
 
-static void LoadPlayArrowPalette(u8 cryPlaying)
+static void LoadPlayArrowPalette(bool8 cryPlaying)
 {
     u16 color;
 
@@ -3349,10 +3332,10 @@ static void LoadPlayArrowPalette(u8 cryPlaying)
         color = RGB(18, 28, 0);
     else
         color = RGB(15, 21, 0);
-    LoadPalette(&color, 0x5D, 2);
+    LoadPalette(&color, BG_PLTT_ID(5) + 13, PLTT_SIZEOF(1));
 }
 
-static void Task_InitSizeScreenMultistep(u8 taskId)
+static void Task_LoadSizeScreen(u8 taskId)
 {
     u8 spriteId;
 
@@ -3362,22 +3345,22 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
     case 0:
         if (!gPaletteFade.active)
         {
-            gPokedexView->currentPage = 7;
+            sPokedexView->currentPage = PAGE_SIZE;
             gPokedexVBlankCB = gMain.vblankCallback;
             SetVBlankCallback(NULL);
-            ResetOtherVideoRegisters(0x200);
-            gPokedexView->selectedScreen = SIZE_SCREEN;
+            ResetOtherVideoRegisters(DISPCNT_BG1_ON);
+            sPokedexView->selectedScreen = SIZE_SCREEN;
             gMain.state = 1;
         }
         break;
     case 1:
         LZ77UnCompVram(gPokedexMenu_Gfx, (void *)VRAM);
-        LZ77UnCompVram(gPokedexSizeLayout, (void *)(VRAM + 0x7000));
+        LZ77UnCompVram(gPokedexSizeScreen_Tilemap, BG_SCREEN_ADDR(14));
         gMain.state++;
         break;
     case 2:
         LoadScreenSelectBarSubmenu(0xD);
-        HandleAsmInitialize(2, 0xD);
+        HighlightSubmenuScreenSelectBarItem(SIZE_SCREEN, 0xD);
         LoadPokedexBgPalette();
         gMain.state++;
         break;
@@ -3385,9 +3368,9 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
         Text_LoadWindowTemplate(31);
         InitMenuWindow(31);
         PrintEntryScreenSpeciesName(sPokedexListItem->dexNum, 4, 15);
-        Menu_PrintText(sPokedexText_To, 9, 15);
+        Menu_PrintText(gText_PokedexAnd, 9, 15);
         Menu_PrintText(gSaveBlock2.playerName, 11, 15);
-        Menu_PrintText(sPokedexText_SizeComparison, 16, 15);
+        Menu_PrintText(gText_PokedexSizeComparison, 16, 15);
         gMain.state++;
         break;
     case 4:
@@ -3396,7 +3379,7 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
         break;
     case 5:
         spriteId = CreateSizeScreenTrainerPic(gSaveBlock2.playerGender, 152, 56, 0);
-        gSprites[spriteId].oam.affineMode = 1;
+        gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
         gSprites[spriteId].oam.matrixNum = 1;
         gSprites[spriteId].oam.priority = 0;
         gSprites[spriteId].y2 = gPokedexEntries[sPokedexListItem->dexNum].trainerOffset;
@@ -3406,7 +3389,7 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
         break;
     case 6:
         spriteId = CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, 88, 56, 1);
-        gSprites[spriteId].oam.affineMode = 1;
+        gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
         gSprites[spriteId].oam.matrixNum = 2;
         gSprites[spriteId].oam.priority = 0;
         gSprites[spriteId].y2 = gPokedexEntries[sPokedexListItem->dexNum].pokemonOffset;
@@ -3415,7 +3398,7 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
         gMain.state++;
         break;
     case 7:
-        BeginNormalPaletteFade(0xFFFFFFEB, 0, 16, 0, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 16, 0, RGB_BLACK);
         SetVBlankCallback(gPokedexVBlankCB);
         gMain.state++;
         break;
@@ -3430,28 +3413,28 @@ static void Task_InitSizeScreenMultistep(u8 taskId)
     case 9:
         if (!gPaletteFade.active)
         {
-            gPokedexView->screenSwitchState = 0;
+            sPokedexView->screenSwitchState = 0;
             gMain.state = 0;
-            gTasks[taskId].func = Task_SizeScreenProcessInput;
+            gTasks[taskId].func = Task_HandleSizeScreenInput;
         }
         break;
     }
 }
 
-static void Task_SizeScreenProcessInput(u8 taskId)
+static void Task_HandleSizeScreenInput(u8 taskId)
 {
     if (JOY_NEW(B_BUTTON))
     {
-        BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
-        gPokedexView->screenSwitchState = 1;
+        BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
+        sPokedexView->screenSwitchState = 1;
         gTasks[taskId].func = Task_SwitchScreensFromSizeScreen;
         PlaySE(SE_PC_OFF);
     }
     else if (JOY_NEW(DPAD_LEFT)
      || (JOY_NEW(L_BUTTON) && gSaveBlock2.optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
     {
-        BeginNormalPaletteFade(0xFFFFFFEB, 0, 0, 16, RGB(0, 0, 0));
-        gPokedexView->screenSwitchState = 2;
+        BeginNormalPaletteFade(PALETTES_ALL & ~(0x14), 0, 0, 0x10, RGB_BLACK);
+        sPokedexView->screenSwitchState = 2;
         gTasks[taskId].func = Task_SwitchScreensFromSizeScreen;
         PlaySE(SE_DEX_PAGE);
     }
@@ -3461,33 +3444,39 @@ static void Task_SwitchScreensFromSizeScreen(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        switch (gPokedexView->screenSwitchState)
+        switch (sPokedexView->screenSwitchState)
         {
         default:
         case 1:
-            gTasks[taskId].func = Task_InitPageScreenMultistep;
+            gTasks[taskId].func = Task_LoadInfoScreen;
             break;
         case 2:
-            gTasks[taskId].func = Task_InitCryScreenMultistep;
+            gTasks[taskId].func = Task_LoadCryScreen;
             break;
         }
     }
 }
 
+#undef tScrolling
+#undef tMonSpriteDone
+#undef tBgLoaded
+#undef tSkipCry
+#undef tMonSpriteId
+
 static void LoadScreenSelectBarMain(u16 screenBase)
 {
-    LZ77UnCompVram(gPokedexScreenSelectBarMain_Tilemap, (void *)(VRAM + screenBase * 0x800));
-    DmaClear16(3, (void *)(VRAM + screenBase * 0x800 + 0xC0), 0x440);
+    LZ77UnCompVram(gPokedexScreenSelectBarMain_Tilemap, BG_SCREEN_ADDR(screenBase));
+    DmaClear16(3, BG_SCREEN_ADDR(screenBase) + 0xC0, 0x440);
 }
 
 static void LoadScreenSelectBarSubmenu(u16 screenBase)
 {
-    LZ77UnCompVram(gPokedexScreenSelectBarSubmenu_Tilemap, (void *)(VRAM + screenBase * 0x800));
-    DmaClear16(3, (void *)(VRAM + screenBase * 0x800 + 0xC0), 0x440);
+    LZ77UnCompVram(gPokedexScreenSelectBarSubmenu_Tilemap, BG_SCREEN_ADDR(screenBase));
+    DmaClear16(3, BG_SCREEN_ADDR(screenBase) + 0xC0, 0x440);
 }
 
 NAKED
-static void HighlightScreenSelectBarItem(u8 a, u16 b)
+static void HighlightScreenSelectBarItem(u8 selectedScreen, u16 screenBase)
 {
     asm(".syntax unified\n\
     push {r4-r7,lr}\n\
@@ -3559,7 +3548,7 @@ static void HighlightScreenSelectBarItem(u8 a, u16 b)
 }
 
 NAKED
-static void HandleAsmInitialize(u8 a, u16 b)
+static void HighlightSubmenuScreenSelectBarItem(u8 selectedScreen, u16 screenBase)
 {
     asm(".syntax unified\n\
     push {r4-r7,lr}\n\
@@ -3635,20 +3624,29 @@ static void HandleAsmInitialize(u8 a, u16 b)
     .syntax divided\n");
 }
 
-u8 DisplayCaughtMonDexPage(u16 dexNum, u32 b, u32 c)
-{
-    u8 taskId = CreateTask(Task_PokedexShowRegisteredMonInit, 0);
+#define tState         data[0]
+#define tDexNum        data[1]
+#define tPalTimer      data[2]
+#define tMonSpriteId   data[3]
+#define tOtIdLo        data[12]
+#define tOtIdHi        data[13]
+#define tPersonalityLo data[14]
+#define tPersonalityHi data[15]
 
-    gTasks[taskId].data[0] = 0;
-    gTasks[taskId].data[1] = dexNum;
-    gTasks[taskId].data[12] = b;
-    gTasks[taskId].data[13] = b >> 16;
-    gTasks[taskId].data[14] = c;
-    gTasks[taskId].data[15] = c >> 16;
+u8 DisplayCaughtMonDexPage(u16 dexNum, u32 otId, u32 personality)
+{
+    u8 taskId = CreateTask(Task_DisplayCaughtMonDexPage, 0);
+
+    gTasks[taskId].tState = 0;
+    gTasks[taskId].tDexNum = dexNum;
+    gTasks[taskId].tOtIdLo = otId;
+    gTasks[taskId].tOtIdHi = otId >> 16;
+    gTasks[taskId].tPersonalityLo = personality;
+    gTasks[taskId].tPersonalityHi = personality >> 16;
     return taskId;
 }
 
-NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
+NAKED static void Task_DisplayCaughtMonDexPage(u8 taskId)
 {
     asm(".syntax unified\n\
     push {r4-r7, lr}\n\
@@ -3748,7 +3746,7 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     movs r2, 255\n\
     lsls r2, r2, 2\n\
     movs r1, 2\n\
-    bl PrintFootprint\n\
+    bl DrawFootprint\n\
     bl ResetPaletteFade\n\
     ldr r0, .L_caught_mon_menu_pal\n\
     movs r1, 33\n\
@@ -3761,14 +3759,14 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     .balign 4, 0\n\
 .L_caught_mon_menu_gfx: .4byte gPokedexMenu_Gfx\n\
 .L_caught_mon_vram4000: .4byte 0x06004000\n\
-.L_caught_mon_tilemap: .4byte gPokedexDetailLayoutTilemap\n\
+.L_caught_mon_tilemap: .4byte gPokedexInfoScreen_Tilemap\n\
 .L_caught_mon_vram7800: .4byte 0x06007800\n\
 .L_caught_mon_loop_count: .4byte 0x27F\n\
 .L_caught_mon_tasks1: .4byte gTasks\n\
-.L_caught_mon_menu_pal: .4byte gPokedexMenu_Pal + 2\n\
+.L_caught_mon_menu_pal: .4byte gPokedexBgHoenn_Pal + 2\n\
 .L_caught_mon_case2:\n\
     movs r0, 32\n\
-    bl Text_InitScreen\n\
+    bl Text_LoadWindowTemplate\n\
     movs r0, 32\n\
     bl InitMenuWindow\n\
     ldr r2, .L_caught_mon_vram_c000\n\
@@ -3809,7 +3807,7 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     bl PrintEntryScreenDexNum\n\
     b .L_caught_mon_case3_name\n\
     .balign 4, 0\n\
-.L_caught_mon_register_text: .4byte gDexText_RegisterComplete\n\
+.L_caught_mon_register_text: .4byte gText_PokedexRegistration\n\
 .L_caught_mon_case3_national:\n\
     adds r0, r5, 0\n\
     movs r1, 13\n\
@@ -3840,15 +3838,15 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     adds r0, r5, 0\n\
     movs r1, 13\n\
     movs r2, 5\n\
-    bl PrintPokedexTypeName\n\
+    bl PrintMonCategoryText\n\
     ldrh r0, [r5, 6]\n\
     movs r1, 16\n\
     movs r2, 7\n\
-    bl PrintPokedexDecimalNum\n\
+    bl PrintDecimalNum\n\
     ldrh r0, [r5, 8]\n\
     movs r1, 16\n\
     movs r2, 9\n\
-    bl PrintPokedexDecimalNum\n\
+    bl PrintDecimalNum\n\
     adds r6, r6, 12\n\
     adds r4, r4, r6\n\
     ldr r0, [r4, 0]\n\
@@ -3866,9 +3864,9 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     adds r0, r0, r1\n\
     b .L_caught_mon_increment\n\
     .balign 4, 0\n\
-.L_caught_mon_unknown_poke: .4byte gDexText_UnknownPoke\n\
-.L_caught_mon_unknown_height: .4byte gDexText_UnknownHeight\n\
-.L_caught_mon_unknown_weight: .4byte gDexText_UnknownWeight\n\
+.L_caught_mon_unknown_poke: .4byte gText_5MarksPokemon\n\
+.L_caught_mon_unknown_height: .4byte gText_UnkHeight\n\
+.L_caught_mon_unknown_weight: .4byte gText_UnkWeight\n\
 .L_caught_mon_pokedex_entries: .4byte gPokedexEntries\n\
 .L_caught_mon_tasks3: .4byte gTasks\n\
 .L_caught_mon_case4:\n\
@@ -3972,27 +3970,27 @@ NAKED static void Task_PokedexShowRegisteredMonInit(u8 taskId)
     .balign 4, 0\n\
 .L_caught_mon_fade1: .4byte gPaletteFade\n\
 .L_caught_mon_tasks5: .4byte gTasks\n\
-.L_caught_mon_next: .4byte Task_PokedexShowRegisteredMonWaitInput\n\
+.L_caught_mon_next: .4byte Task_HandleCaughtMonPageInput\n\
     .syntax divided\n");
 }
 
-void Task_PokedexShowRegisteredMonWaitInput(u8 taskId)
+void Task_HandleCaughtMonPageInput(u8 taskId)
 {
     if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
-        BeginNormalPaletteFade(0xFFFC, 0, 0, 16, RGB(0, 0, 0));
-        gSprites[gTasks[taskId].data[3]].callback = SpriteCB_MoveRegisteredMonToCenter;
-        gTasks[taskId].func = Task_PokedexShowRegisteredMonExit;
+        BeginNormalPaletteFade(PALETTES_BG & ~(3), 0, 0, 16, RGB_BLACK);
+        gSprites[gTasks[taskId].tMonSpriteId].callback = SpriteCB_SlideCaughtMonToCenter;
+        gTasks[taskId].func = Task_ExitCaughtMonPage;
         return;
     }
-    gTasks[taskId].data[2]++;
-    if (gTasks[taskId].data[2] & 0x10)
-        LoadPalette(gPokedexMenu_Pal + 1, 0x51, 14);
+    gTasks[taskId].tPalTimer++;
+    if (gTasks[taskId].tPalTimer & 0x10)
+        LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(5) + 1, PLTT_SIZEOF(7));
     else
-        LoadPalette(gPokedexMenu2_Pal + 1, 0x51, 14);
+        LoadPalette(gPokedexMenu2_Pal + 1, BG_PLTT_ID(5) + 1, PLTT_SIZEOF(7));
 }
 
-static void Task_PokedexShowRegisteredMonExit(u8 taskId)
+static void Task_ExitCaughtMonPage(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
@@ -4000,35 +3998,43 @@ static void Task_PokedexShowRegisteredMonExit(u8 taskId)
         u32 otId;
         u32 personality;
         u8 paletteNum;
-        const u8 *lzPaletteData;
+        const u32 *lzPaletteData;
 
         REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
-        species = NationalPokedexNumToSpecies(gTasks[taskId].data[1]);
-        otId = ((u16)gTasks[taskId].data[13] << 16) | (u16)gTasks[taskId].data[12];
-        personality = ((u16)gTasks[taskId].data[15] << 16) | (u16)gTasks[taskId].data[14];
-        paletteNum = gSprites[gTasks[taskId].data[3]].oam.paletteNum;
-        lzPaletteData = GetMonSpritePalFromOtIdPersonality(species, otId, personality);
-        LoadCompressedPalette(lzPaletteData, 0x100 | paletteNum * 16, 32);
+        species = NationalPokedexNumToSpecies(gTasks[taskId].tDexNum);
+        otId = ((u16)gTasks[taskId].tOtIdHi << 16) | (u16)gTasks[taskId].tOtIdLo;
+        personality = ((u16)gTasks[taskId].tPersonalityHi << 16) | (u16)gTasks[taskId].tPersonalityLo;
+        paletteNum = gSprites[gTasks[taskId].tMonSpriteId].oam.paletteNum;
+        lzPaletteData = GetMonSpritePalFromSpeciesAndPersonality(species, otId, personality);
+        LoadCompressedPalette(lzPaletteData, OBJ_PLTT_OFFSET | PLTT_ID(paletteNum), PLTT_SIZE_4BPP);
         DestroyTask(taskId);
-        ApplyPlayerChosenFrameToBattleMenu();
+        LoadBattleMenuWindowGfx();
     }
 }
 
-static void SpriteCB_MoveRegisteredMonToCenter(struct Sprite *sprite)
+#undef tState
+#undef tDexNum
+#undef tPalTimer
+#undef tMonSpriteId
+#undef tOtIdLo
+#undef tOtIdHi
+#undef tPersonalityLo
+#undef tPersonalityHi
+
+static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite)
 {
-    if (sprite->x < 0x78)
+    if (sprite->x < DISPLAY_WIDTH / 2)
         sprite->x += 2;
-    if (sprite->x > 0x78)
+    if (sprite->x > DISPLAY_WIDTH / 2)
         sprite->x -= 2;
 
-    if (sprite->y < 0x50)
+    if (sprite->y < DISPLAY_HEIGHT / 2)
         sprite->y += 1;
-    if (sprite->y > 0x50)
+    if (sprite->y > DISPLAY_HEIGHT / 2)
         sprite->y -= 1;
 }
 
-
-const u8 *GetPokemonCategory(u16 dexNum)
+const u8 *GetPokedexCategoryName(u16 dexNum)
 {
     return gPokedexEntries[dexNum].categoryName;
 }
@@ -4057,21 +4063,21 @@ s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID)
     index = nationalDexNo / 8;
     bit = nationalDexNo % 8;
     mask = 1 << bit;
-    retVal = 0;
+    retVal = FALSE;
     switch (caseID)
     {
     case FLAG_GET_SEEN:
         if (gSaveBlock2.pokedex.seen[index] & mask)
         {
-            if ((gSaveBlock2.pokedex.seen[index] & mask) == (gSaveBlock1.dexSeen2[index] & mask)
-             && (gSaveBlock2.pokedex.seen[index] & mask) == (gSaveBlock1.dexSeen3[index] & mask))
-                retVal = 1;
+            if ((gSaveBlock2.pokedex.seen[index] & mask) == (gSaveBlock1.seen1[index] & mask)
+             && (gSaveBlock2.pokedex.seen[index] & mask) == (gSaveBlock1.seen2[index] & mask))
+                retVal = TRUE;
             else
             {
                 gSaveBlock2.pokedex.seen[index] &= ~mask;
-                gSaveBlock1.dexSeen2[index] &= ~mask;
-                gSaveBlock1.dexSeen3[index] &= ~mask;
-                retVal = 0;
+                gSaveBlock1.seen1[index] &= ~mask;
+                gSaveBlock1.seen2[index] &= ~mask;
+                retVal = FALSE;
             }
         }
         break;
@@ -4079,23 +4085,23 @@ s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID)
         if (gSaveBlock2.pokedex.owned[index] & mask)
         {
             if ((gSaveBlock2.pokedex.owned[index] & mask) == (gSaveBlock2.pokedex.seen[index] & mask)
-             && (gSaveBlock2.pokedex.owned[index] & mask) == (gSaveBlock1.dexSeen2[index] & mask)
-             && (gSaveBlock2.pokedex.owned[index] & mask) == (gSaveBlock1.dexSeen3[index] & mask))
-                retVal = 1;
+             && (gSaveBlock2.pokedex.owned[index] & mask) == (gSaveBlock1.seen1[index] & mask)
+             && (gSaveBlock2.pokedex.owned[index] & mask) == (gSaveBlock1.seen2[index] & mask))
+                retVal = TRUE;
             else
             {
                 gSaveBlock2.pokedex.owned[index] &= ~mask;
                 gSaveBlock2.pokedex.seen[index] &= ~mask;
-                gSaveBlock1.dexSeen2[index] &= ~mask;
-                gSaveBlock1.dexSeen3[index] &= ~mask;
-                retVal = 0;
+                gSaveBlock1.seen1[index] &= ~mask;
+                gSaveBlock1.seen2[index] &= ~mask;
+                retVal = FALSE;
             }
         }
         break;
     case FLAG_SET_SEEN:
         gSaveBlock2.pokedex.seen[index] |= mask;
-        gSaveBlock1.dexSeen2[index] |= mask;
-        gSaveBlock1.dexSeen3[index] |= mask;
+        gSaveBlock1.seen1[index] |= mask;
+        gSaveBlock1.seen2[index] |= mask;
         break;
     case FLAG_SET_CAUGHT:
         gSaveBlock2.pokedex.owned[index] |= mask;
@@ -4148,11 +4154,12 @@ u16 GetHoennPokedexCount(u8 caseID)
     return count;
 }
 
-bool8 CompletedHoennPokedex(void)
+bool16 HasAllHoennMons(void)
 {
     u16 i;
 
-    for (i = 0; i < 200; i++)
+    // -2 excludes Jirachi and Deoxys
+    for (i = 0; i < HOENN_DEX_COUNT - 2; i++)
     {
         if (!GetSetPokedexFlag(HoennToNationalOrder(i + 1), FLAG_GET_CAUGHT))
             return FALSE;
@@ -4160,7 +4167,7 @@ bool8 CompletedHoennPokedex(void)
     return TRUE;
 }
 
-bool16 CompletedNationalPokedex(void)
+bool16 HasAllMons(void)
 {
     u16 i;
 
@@ -4173,101 +4180,103 @@ bool16 CompletedNationalPokedex(void)
     // Because an earlier Hoenn Dex check prevented Treecko from
     // being skippable, it means that Chikorita is not required
     // to obtain the National Diploma. This was fixed in Emerald.
-    for (i = 0; i < 150; i++)
+
+    // -1 excludes Mew
+    for (i = 0; i < (KANTO_DEX_COUNT - 1); i++)
     {
-        if (GetSetPokedexFlag(i + 1, 1) == 0)
+        if (!GetSetPokedexFlag(i + 1, FLAG_GET_CAUGHT))
             return FALSE;
     }
-    for (i = 152; i < 250; i++)
+
+    // -1 excludes Celebi. Lugia and Ho-Oh are still required.
+    for (i = KANTO_DEX_COUNT + 1; i < (JOHTO_DEX_COUNT - 1); i++)
     {
-        if (GetSetPokedexFlag(i + 1, 1) == 0)
+        if (!GetSetPokedexFlag(i + 1, FLAG_GET_CAUGHT))
             return FALSE;
     }
-    for (i = 252; i < 384; i++)
+
+    // -2 excludes Jirachi and Deoxys
+    for (i = JOHTO_DEX_COUNT + 1; i < (NATIONAL_DEX_COUNT - 2); i++)
     {
-        if (GetSetPokedexFlag(i + 1, 1) == 0)
+        if (!GetSetPokedexFlag(i + 1, FLAG_GET_CAUGHT))
             return FALSE;
     }
     return TRUE;
 }
 
-static void ResetOtherVideoRegisters(u16 a)
+static void ResetOtherVideoRegisters(u16 regBits)
 {
-    if (!(a & 0x100))
+    if (!(regBits & DISPCNT_BG0_ON))
     {
-        REG_DISPCNT &= 0xFEFF;
+        REG_DISPCNT &= (u16)~DISPCNT_BG0_ON;
         REG_BG0CNT = 0;
         REG_BG0HOFS = 0;
         REG_BG0VOFS = 0;
     }
-    if (!(a & 0x200))
+    if (!(regBits & DISPCNT_BG1_ON))
     {
-        REG_DISPCNT &= 0xFDFF;
+        REG_DISPCNT &= (u16)~DISPCNT_BG1_ON;
         REG_BG1CNT = 0;
         REG_BG1HOFS = 0;
         REG_BG1VOFS = 0;
     }
-    if (!(a & 0x400))
+    if (!(regBits & DISPCNT_BG2_ON))
     {
-        REG_DISPCNT &= 0xFBFF;
+        REG_DISPCNT &= (u16)~DISPCNT_BG2_ON;
         REG_BG2CNT = 0;
         REG_BG2HOFS = 0;
         REG_BG2VOFS = 0;
     }
-    if (!(a & 0x800))
+    if (!(regBits & DISPCNT_BG3_ON))
     {
-        REG_DISPCNT &= 0xF7FF;
+        REG_DISPCNT &= (u16)~DISPCNT_BG3_ON;
         REG_BG3CNT = 0;
         REG_BG3HOFS = 0;
         REG_BG3VOFS = 0;
     }
-    if (!(a & 0x1000))
+    if (!(regBits & DISPCNT_OBJ_ON))
     {
-        REG_DISPCNT &= 0xEFFF;
+        REG_DISPCNT &= (u16)~DISPCNT_OBJ_ON;
         ResetSpriteData();
         FreeAllSpritePalettes();
         gReservedSpritePaletteCount = 8;
     }
 }
 
-static void PrintEntryScreenDexNum(u16 order, u8 b, u8 c)
+static void PrintEntryScreenDexNum(u16 dexNum, u8 left, u8 top)
 {
     u8 str[4];
 
-    str[0] = CHAR_0 + order / 100;
-    str[1] = CHAR_0 + (order % 100) / 10;
-    str[2] = CHAR_0 + (order % 100) % 10;
+    str[0] = CHAR_0 + dexNum / 100;
+    str[1] = CHAR_0 + (dexNum % 100) / 10;
+    str[2] = CHAR_0 + (dexNum % 100) % 10;
     str[3] = EOS;
-    Menu_PrintText(str, b, c);
+    Menu_PrintText(str, left, top);
 }
 
-static u8 PrintEntryScreenSpeciesName(u16 num, u8 b, u8 c)
+static u8 PrintEntryScreenSpeciesName(u16 num, u8 left, u8 top)
 {
     u8 str[POKEMON_NAME_LENGTH + 1];
     u8 i;
 
-    for (i = 0; i < POKEMON_NAME_LENGTH + 1; i++)
+    for (i = 0; i < (POKEMON_NAME_LENGTH + 1); i++)
         str[i] = EOS;
     num = NationalPokedexNumToSpecies(num);
     if (num)
     {
-        i = 0;
-        while (gSpeciesNames[num][i] != EOS && i < POKEMON_NAME_LENGTH)
-        {
+        for (i = 0; gSpeciesNames[num][i] != EOS && i < POKEMON_NAME_LENGTH; i++)
             str[i] = gSpeciesNames[num][i];
-            i++;
-        }
     }
     else
     {
         for (i = 0; i < POKEMON_NAME_DISP_LENGTH; i++)
-            str[i] = 0xAE;
+            str[i] = CHAR_HYPHEN;
     }
-    Menu_PrintText(str, b, c);
+    Menu_PrintText(str, left, top);
     return i;
 }
 
-static void PrintPokedexTypeName(const u8 *categoryName, u8 left, u8 top)
+static void PrintMonCategoryText(const u8 *categoryName, u8 left, u8 top)
 {
     u8 i;
     u8 length;
@@ -4284,7 +4293,7 @@ static void PrintPokedexTypeName(const u8 *categoryName, u8 left, u8 top)
     Menu_PrintText(buffer, left, top);
 }
 
-static void PrintPokedexDecimalNum(u16 num, u8 left, u8 top)
+static void PrintDecimalNum(u16 num, u8 left, u8 top)
 {
     u8 digit, str[6], hasDigit;
 
@@ -4320,60 +4329,67 @@ static void PrintPokedexDecimalNum(u16 num, u8 left, u8 top)
     Menu_PrintText(str, left, top);
 }
 
-void PrintFootprint(u16 num, u16 b, u16 c)
-{
-    u8 arr[0x80];
-    u16 i, j, r7;
-    const u8 *r12;
-    u8 r3, r1;
+// Ruby uses footprint ink index 1; Emerald uses index 2.
+// The footprint pixels are stored as 1BPP and converted to 4BPP using this color index.
+#define FOOTPRINT_COLOR_IDX  1
 
-    r12 = (const u8*)sMonFootprintTable[NationalPokedexNumToSpecies(num)];
-    r7 = 0;
-    for (i = 0; i < 32; i++)
+#define NUM_FOOTPRINT_TILES  4
+
+void DrawFootprint(u16 dexNum, u16 charBase, u16 tileNum)
+{
+    u8 footprint4bpp[TILE_SIZE_4BPP * NUM_FOOTPRINT_TILES];
+    const u8 *footprintGfx = gMonFootprintTable[NationalPokedexNumToSpecies(dexNum)];
+    u16 tileIdx = 0;
+    u16 i, j;
+
+    for (i = 0; i < TILE_SIZE_1BPP * NUM_FOOTPRINT_TILES; i++)
     {
-        r3 = r12[i];
+        u8 footprint1bpp = footprintGfx[i];
+
+        // Convert the 8 pixels in the above 1BPP byte to 4BPP.
+        // Each iteration creates one 4BPP byte (2 pixels),
+        // so we need 4 iterations to do all 8 pixels.
         for (j = 0; j < 4; j++)
         {
-            r1 = 0;
-            if (r3 & (1 << (j * 2)))
-                r1 |= 0x01;
-            if (r3 & (2 << (j * 2)))
-                r1 |= 0x10;
-
-            arr[r7] = r1;
-            r7++;
+            u8 tile = 0;
+            if (footprint1bpp & (1 << (2 * j)))
+                tile |= FOOTPRINT_COLOR_IDX; // Set pixel
+            if (footprint1bpp & (2 << (2 * j)))
+                tile |= FOOTPRINT_COLOR_IDX << 4; // Set pixel
+            footprint4bpp[tileIdx] = tile;
+            tileIdx++;
         }
     }
-    CpuCopy16((void*)arr, (void *)(BG_VRAM + b * 0x4000 + c * 0x20), 0x80);
+    CpuCopy16((void*)footprint4bpp, (void *)(BG_VRAM + charBase * BG_CHAR_SIZE + tileNum * TILE_SIZE_4BPP), sizeof(footprint4bpp));
 }
 
-static void RS_DrawFootprint(u16 a, u16 b)
+static void RS_DrawFootprint(u16 offset, u16 tileNum)
 {
-    *(u16 *)(BG_VRAM + a * 0x800 + 0x232) = 0xF000 + b + 0;
-    *(u16 *)(BG_VRAM + a * 0x800 + 0x234) = 0xF000 + b + 1;
-    *(u16 *)(BG_VRAM + a * 0x800+ 0x272) = 0xF000 + b + 2;
-    *(u16 *)(BG_VRAM + a * 0x800 + 0x274) = 0xF000 + b + 3;
+    *(u16 *)(BG_VRAM + offset * BG_SCREEN_SIZE + 0x232) = 0xF000 + tileNum + 0;
+    *(u16 *)(BG_VRAM + offset * BG_SCREEN_SIZE + 0x234) = 0xF000 + tileNum + 1;
+    *(u16 *)(BG_VRAM + offset * BG_SCREEN_SIZE+ 0x272) = 0xF000 + tileNum + 2;
+    *(u16 *)(BG_VRAM + offset * BG_SCREEN_SIZE + 0x274) = 0xF000 + tileNum + 3;
 }
 
 static u16 GetNextPosition(u8 direction, u16 position, u16 min, u16 max)
 {
     switch (direction)
     {
-    case 1:
+    case 1: // Up/Left
         if (position > min)
             position--;
         break;
-    case 0:
+    case 0: // Down/Right
         if (position < max)
             position++;
         break;
-    case 3:
+    case 3: // Up/Left with loop (unused)
         if (position > min)
             position--;
         else
             position = max;
         break;
-    case 2:
+    case 2: // Down/Right with loop (unused)
         if (position < max)
             position++;
         else
@@ -4389,159 +4405,159 @@ static void _SpriteCB_Dummy(struct Sprite *sprite)
 
 static void SetSpriteTemplateForPokemonPic(u16 paletteTag, u8 imagesSet)
 {
-    gCreatingSpriteTemplate = sMonOrTrainerPicSpriteTemplate;
-    gCreatingSpriteTemplate.paletteTag = paletteTag;
-    gCreatingSpriteTemplate.images = sSpriteFrameImages_MonOrTrainerPic[imagesSet];
-    gCreatingSpriteTemplate.anims = gHallOfFameSpriteAnimTable001;
+    gMultiuseSpriteTemplate = sMonOrTrainerPicSpriteTemplate;
+    gMultiuseSpriteTemplate.paletteTag = paletteTag;
+    gMultiuseSpriteTemplate.images = sSpriteFrameImages_MonOrTrainerPic[imagesSet];
+    gMultiuseSpriteTemplate.anims = gAnims_MonPic;
 }
 
 static void SetSpriteTemplateForSizeComparisonTrainerPic(u16 paletteTag, u8 imagesSet)
 {
-    gCreatingSpriteTemplate = sMonOrTrainerPicSpriteTemplate;
-    gCreatingSpriteTemplate.paletteTag = paletteTag;
-    gCreatingSpriteTemplate.images = sSpriteFrameImages_MonOrTrainerPic[imagesSet];
-    gCreatingSpriteTemplate.anims = gMonFrontSpriteAnimTables[0];
+    gMultiuseSpriteTemplate = sMonOrTrainerPicSpriteTemplate;
+    gMultiuseSpriteTemplate.paletteTag = paletteTag;
+    gMultiuseSpriteTemplate.images = sSpriteFrameImages_MonOrTrainerPic[imagesSet];
+    gMultiuseSpriteTemplate.anims = gTrainerFrontAnimsPtrTable[0];
 }
 
-u16 CreateMonSpriteFromNationalDexNumber(u16 num, s16 x, s16 y, u16 paletteNum)
+// Spinda and Unown use the personality saved when first caught in battle.
+u16 CreateMonSpriteFromNationalDexNumber(u16 nationalNum, s16 x, s16 y, u16 paletteSlot)
 {
     u8 spriteId;
 
-    num = NationalPokedexNumToSpecies(num);
-    switch (num)
+    nationalNum = NationalPokedexNumToSpecies(nationalNum);
+    switch (nationalNum)
     {
     default:
         DecompressPicFromTable_2(
-          &gMonFrontPicTable[num],
-          gMonFrontPicCoords[num].coords,
-          gMonFrontPicCoords[num].y_offset,
-          (void *)EWRAM,
-          sMonOrTrainerPicDecompressDestPtrs[paletteNum],
-          num);
+          &gMonFrontPicTable[nationalNum],
+          gMonFrontPicCoords[nationalNum].size,
+          gMonFrontPicCoords[nationalNum].y_offset,
+          (void *)EWRAM_START,
+          sMonOrTrainerPicDecompressDestPtrs[paletteSlot],
+          nationalNum);
         break;
     case SPECIES_SPINDA:
         LoadSpecialPokePic(
-          &gMonFrontPicTable[num],
-          gMonFrontPicCoords[num].coords,
-          gMonFrontPicCoords[num].y_offset,
-          (void *)EWRAM,
-          sMonOrTrainerPicDecompressDestPtrs[paletteNum],
-          num,
+          &gMonFrontPicTable[nationalNum],
+          gMonFrontPicCoords[nationalNum].size,
+          gMonFrontPicCoords[nationalNum].y_offset,
+          (void *)EWRAM_START,
+          sMonOrTrainerPicDecompressDestPtrs[paletteSlot],
+          nationalNum,
           gSaveBlock2.pokedex.spindaPersonality,
-          1);
+          TRUE);
         break;
     case SPECIES_UNOWN:
         LoadSpecialPokePic(
-          &gMonFrontPicTable[num],
-          gMonFrontPicCoords[num].coords,
-          gMonFrontPicCoords[num].y_offset,
-          (void *)EWRAM,
-          sMonOrTrainerPicDecompressDestPtrs[paletteNum],
-          num,
+          &gMonFrontPicTable[nationalNum],
+          gMonFrontPicCoords[nationalNum].size,
+          gMonFrontPicCoords[nationalNum].y_offset,
+          (void *)EWRAM_START,
+          sMonOrTrainerPicDecompressDestPtrs[paletteSlot],
+          nationalNum,
           gSaveBlock2.pokedex.unownPersonality,
-          1);
+          TRUE);
         break;
     }
-    LoadCompressedPalette(gMonPaletteTable[num].data, 0x100 + paletteNum * 16, 32);
-    SetSpriteTemplateForPokemonPic(paletteNum, paletteNum);
-    spriteId = CreateSprite(&gCreatingSpriteTemplate, x, y, 0);
-    gSprites[spriteId].oam.paletteNum = paletteNum;
+    LoadCompressedPalette(gMonPaletteTable[nationalNum].data, OBJ_PLTT_ID(paletteSlot), PLTT_SIZE_4BPP);
+    SetSpriteTemplateForPokemonPic(paletteSlot, paletteSlot);
+    spriteId = CreateSprite(&gMultiuseSpriteTemplate, x, y, 0);
+    gSprites[spriteId].oam.paletteNum = paletteSlot;
     return spriteId;
 }
 
-u16 CreateSizeScreenTrainerPic(u16 gender, s16 x, s16 y, u16 paletteNum)
+u16 CreateSizeScreenTrainerPic(u16 gender, s16 x, s16 y, u16 paletteSlot)
 {
     u8 spriteId;
 
     DecompressPicFromTable_2(
       &gTrainerFrontPicTable[gender],
-      gTrainerFrontPicCoords[gender].coords,
+      gTrainerFrontPicCoords[gender].size,
       gTrainerFrontPicCoords[gender].y_offset,
-      (void *)EWRAM,
+      (void *)EWRAM_START,
       sMonOrTrainerPicDecompressDestPtrs[0],
       gender);
     SetSpriteTemplateForSizeComparisonTrainerPic(gender, 0);
-    spriteId = CreateSprite(&gCreatingSpriteTemplate, x, y, 0);
-    gSprites[spriteId].oam.paletteNum = paletteNum;
+    spriteId = CreateSprite(&gMultiuseSpriteTemplate, x, y, 0);
+    gSprites[spriteId].oam.paletteNum = paletteSlot;
     return spriteId;
 }
 
-int DoPokedexSearch(u8 dexMode, u8 order, u8 abcGroup, u8 bodyColor, u8 type1, u8 type2)
+static int DoPokedexSearch(u8 dexMode, u8 order, u8 kanaGroup, u8 bodyColor, u8 type1, u8 type2)
 {
     u16 species;
     u16 i;
     u16 resultsCount;
     u8 types[2];
 
-    SortPokedex(dexMode, order);
+    CreatePokedexList(dexMode, order);
 
     for (i = 0, resultsCount = 0; i < NATIONAL_DEX_COUNT; i++)
     {
-        if (gPokedexView->pokedexList[i].seen)
+        if (sPokedexView->pokedexList[i].seen)
         {
-            gPokedexView->pokedexList[resultsCount] = gPokedexView->pokedexList[i];
+            sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
             resultsCount++;
         }
     }
-    gPokedexView->pokemonListCount = resultsCount;
+    sPokedexView->pokemonListCount = resultsCount;
 
     // Search by name
-    if (abcGroup != 0xFF)
+    if (kanaGroup != 0xFF)
     {
-        for (i = 0, resultsCount = 0; i < gPokedexView->pokemonListCount; i++)
+        for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
         {
-            u8 r3;
+            u8 firstLetter;
 
-            species = NationalPokedexNumToSpecies(gPokedexView->pokedexList[i].dexNum);
-            r3 = gSpeciesNames[species][0];
-            if ((r3 >= sLetterSearchRanges[abcGroup][0] && r3 < sLetterSearchRanges[abcGroup][0] + sLetterSearchRanges[abcGroup][1])
-             || (r3 >= sLetterSearchRanges[abcGroup][2] && r3 < sLetterSearchRanges[abcGroup][2] + sLetterSearchRanges[abcGroup][3]))
+            species = NationalPokedexNumToSpecies(sPokedexView->pokedexList[i].dexNum);
+            firstLetter = gSpeciesNames[species][0];
+            if (LETTER_IN_RANGE_FIRST(firstLetter, kanaGroup) || LETTER_IN_RANGE_SECOND(firstLetter, kanaGroup))
             {
-                gPokedexView->pokedexList[resultsCount] = gPokedexView->pokedexList[i];
+                sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
                 resultsCount++;
             }
         }
-        gPokedexView->pokemonListCount = resultsCount;
+        sPokedexView->pokemonListCount = resultsCount;
     }
 
     // Search by body color
     if (bodyColor != 0xFF)
     {
-        for (i = 0, resultsCount = 0; i < gPokedexView->pokemonListCount; i++)
+        for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
         {
-            species = NationalPokedexNumToSpecies(gPokedexView->pokedexList[i].dexNum);
+            species = NationalPokedexNumToSpecies(sPokedexView->pokedexList[i].dexNum);
 
-            if (bodyColor == gBaseStats[species].bodyColor)
+            if (bodyColor == gSpeciesInfo[species].bodyColor)
             {
-                gPokedexView->pokedexList[resultsCount] = gPokedexView->pokedexList[i];
+                sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
                 resultsCount++;
             }
         }
-        gPokedexView->pokemonListCount = resultsCount;
+        sPokedexView->pokemonListCount = resultsCount;
     }
 
     // Search by type
-    if (type1 != 0xFF || type2 != 0xFF)
+    if (type1 != TYPE_NONE || type2 != TYPE_NONE)
     {
-        if (type1 == 0xFF)
+        if (type1 == TYPE_NONE)
         {
             type1 = type2;
-            type2 = 0xFF;
+            type2 = TYPE_NONE;
         }
 
-        if (type2 == 0xFF)
+        if (type2 == TYPE_NONE)
         {
-            for (i = 0, resultsCount = 0; i < gPokedexView->pokemonListCount; i++)
+            for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
             {
-                if (gPokedexView->pokedexList[i].owned)
+                if (sPokedexView->pokedexList[i].owned)
                 {
-                    species = NationalPokedexNumToSpecies(gPokedexView->pokedexList[i].dexNum);
+                    species = NationalPokedexNumToSpecies(sPokedexView->pokedexList[i].dexNum);
 
-                    types[0] = gBaseStats[species].type1;
-                    types[1] = gBaseStats[species].type2;
+                    types[0] = gSpeciesInfo[species].types[0];
+                    types[1] = gSpeciesInfo[species].types[1];
                     if (types[0] == type1 || types[1] == type1)
                     {
-                        gPokedexView->pokedexList[resultsCount] = gPokedexView->pokedexList[i];
+                        sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
                         resultsCount++;
                     }
                 }
@@ -4549,43 +4565,62 @@ int DoPokedexSearch(u8 dexMode, u8 order, u8 abcGroup, u8 bodyColor, u8 type1, u
         }
         else
         {
-            for (i = 0, resultsCount = 0; i < gPokedexView->pokemonListCount; i++)
+            for (i = 0, resultsCount = 0; i < sPokedexView->pokemonListCount; i++)
             {
-                if (gPokedexView->pokedexList[i].owned)
+                if (sPokedexView->pokedexList[i].owned)
                 {
-                    species = NationalPokedexNumToSpecies(gPokedexView->pokedexList[i].dexNum);
+                    species = NationalPokedexNumToSpecies(sPokedexView->pokedexList[i].dexNum);
 
-                    types[0] = gBaseStats[species].type1;
-                    types[1] = gBaseStats[species].type2;
+                    types[0] = gSpeciesInfo[species].types[0];
+                    types[1] = gSpeciesInfo[species].types[1];
                     if ((types[0] == type1 && types[1] == type2) || (types[0] == type2 && types[1] == type1))
                     {
-                        gPokedexView->pokedexList[resultsCount] = gPokedexView->pokedexList[i];
+                        sPokedexView->pokedexList[resultsCount] = sPokedexView->pokedexList[i];
                         resultsCount++;
                     }
                 }
             }
         }
-        gPokedexView->pokemonListCount = resultsCount;
+        sPokedexView->pokemonListCount = resultsCount;
     }
 
-    if (gPokedexView->pokemonListCount != 0)
+    if (sPokedexView->pokemonListCount != 0)
     {
-        for (i = gPokedexView->pokemonListCount; i < NATIONAL_DEX_COUNT; i++)
+        for (i = sPokedexView->pokemonListCount; i < NATIONAL_DEX_COUNT; i++)
         {
-            gPokedexView->pokedexList[i].dexNum = 0xFFFF;
-            gPokedexView->pokedexList[i].seen = FALSE;
-            gPokedexView->pokedexList[i].owned = FALSE;
-
+            sPokedexView->pokedexList[i].dexNum = 0xFFFF;
+            sPokedexView->pokedexList[i].seen = FALSE;
+            sPokedexView->pokedexList[i].owned = FALSE;
         }
     }
 
     return resultsCount;
 }
 
-u8 LoadSearchMenu(void)
+static u8 LoadSearchMenu(void)
 {
     return CreateTask(Task_LoadSearchMenu, 0);
 }
+
+// Search task data
+#define tTopBarItem             data[0]
+#define tMenuItem               data[1]
+#define tCursorPos_Mode         data[2]
+#define tScrollOffset_Mode      data[3]
+#define tCursorPos_Order        data[4]
+#define tScrollOffset_Order     data[5]
+#define tCursorPos_Name         data[6]
+#define tScrollOffset_Name      data[7]
+#define tCursorPos_Color        data[8]
+#define tScrollOffset_Color     data[9]
+#define tCursorPos_TypeLeft     data[10]
+#define tScrollOffset_TypeLeft  data[11]
+#define tCursorPos_TypeRight    data[12]
+#define tScrollOffset_TypeRight data[13]
+#define tCursorPos              data[14]
+#define tScrollOffset           data[15]
+
+#define SEARCH_TILEMAP(x, y) (*(u16 *)(BG_SCREEN_ADDR(15) + (y) * 64 + (x) * 2))
 
 static void Task_LoadSearchMenu(u8 taskId)
 {
@@ -4597,44 +4632,44 @@ static void Task_LoadSearchMenu(u8 taskId)
     case 0:
         if (!gPaletteFade.active)
         {
-            gPokedexView->currentPage = 2;
+            sPokedexView->currentPage = PAGE_SEARCH;
             ResetOtherVideoRegisters(0);
-            LZ77UnCompVram(gPokedexMenuSearch_Gfx, (void *)VRAM);
-            LZ77UnCompVram(gPokedexMenuSearch_Tilemap, (void *)(VRAM + 0x7800));
-            LoadPalette(gPokedexMenuSearch_Pal + 1, 1, 0x7E);
+            LZ77UnCompVram(gPokedexSearchMenu_Gfx, (void *)VRAM);
+            LZ77UnCompVram(gPokedexSearchMenuNational_Tilemap, BG_SCREEN_ADDR(15));
+            LoadPalette(gPokedexSearchMenu_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
             if (!IsNationalPokedexEnabled())
             {
                 for (i = 0; i < 17; i++)
                 {
-                    ((u16 *)(VRAM + 0x7A80))[i] = ((u16 *)(VRAM + 0x7B00))[i];
-                    ((u16 *)(VRAM + 0x7AC0))[i] = ((u16 *)(VRAM + 0x7B40))[i];
-                    ((u16 *)(VRAM + 0x7B00))[i] = 1;
-                    ((u16 *)(VRAM + 0x7B40))[i] = 1;
+                    SEARCH_TILEMAP(i, 10) = SEARCH_TILEMAP(i, 12);
+                    SEARCH_TILEMAP(i, 11) = SEARCH_TILEMAP(i, 13);
+                    SEARCH_TILEMAP(i, 12) = 1;
+                    SEARCH_TILEMAP(i, 13) = 1;
                 }
             }
             gMain.state = 1;
         }
         break;
     case 1:
-        Text_LoadWindowTemplate(0x20);
-        InitMenuWindow(0x20);
-        LoadCompressedObjectPic(&sInterfaceSpriteSheet[0]);
+        Text_LoadWindowTemplate(32);
+        InitMenuWindow(32);
+        LoadCompressedSpriteSheet(&sInterfaceSpriteSheet[0]);
         LoadSpritePalettes(sInterfaceSpritePalette);
         CreateSearchParameterScrollArrows(taskId);
-        for (i = 0; i < 16; i++)
+        for (i = 0; i < NUM_TASK_DATA; i++)
             gTasks[taskId].data[i] = 0;
         SetDefaultSearchModeAndOrder(taskId);
-        HighlightSelectedSearchTopBarItem(0);
+        HighlightSelectedSearchTopBarItem(SEARCH_TOPBAR_SEARCH);
         PrintSelectedSearchParameters(taskId);
         gMain.state++;
         break;
     case 2:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
         gMain.state++;
         break;
     case 3:
-        REG_BG3CNT = 0x0F03;
-        REG_DISPCNT = 0x1C40;
+        REG_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(15) | BGCNT_16COLOR | BGCNT_TXT256x256;
+        REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         gMain.state++;
         break;
     case 4:
@@ -4649,7 +4684,7 @@ static void Task_LoadSearchMenu(u8 taskId)
 
 static void Task_SwitchToSearchMenuTopBar(u8 taskId)
 {
-    HighlightSelectedSearchTopBarItem(gTasks[taskId].data[0]);
+    HighlightSelectedSearchTopBarItem(gTasks[taskId].tTopBarItem);
     PrintSelectedSearchParameters(taskId);
     gTasks[taskId].func = Task_HandleSearchTopBarInput;
 }
@@ -4664,63 +4699,64 @@ static void Task_HandleSearchTopBarInput(u8 taskId)
     }
     if (JOY_NEW(A_BUTTON))
     {
-        switch (gTasks[taskId].data[0])
+        switch (gTasks[taskId].tTopBarItem)
         {
-        case 0:
+        case SEARCH_TOPBAR_SEARCH:
             PlaySE(SE_PIN);
-            gTasks[taskId].data[1] = 0;
+            gTasks[taskId].tMenuItem = SEARCH_NAME;
             gTasks[taskId].func = Task_SwitchToSearchMenu;
             break;
-        case 1:
+        case SEARCH_TOPBAR_SHIFT:
             PlaySE(SE_PIN);
-            gTasks[taskId].data[1] = 4;
+            gTasks[taskId].tMenuItem = SEARCH_ORDER;
             gTasks[taskId].func = Task_SwitchToSearchMenu;
             break;
-        case 2:
+        case SEARCH_TOPBAR_CANCEL:
             PlaySE(SE_PC_OFF);
             gTasks[taskId].func = Task_ExitSearch;
             break;
         }
         return;
     }
-    if (JOY_NEW(DPAD_LEFT) && gTasks[taskId].data[0] > 0)
+    if (JOY_NEW(DPAD_LEFT) && gTasks[taskId].tTopBarItem > SEARCH_TOPBAR_SEARCH)
     {
         PlaySE(SE_DEX_PAGE);
-        gTasks[taskId].data[0]--;
-        HighlightSelectedSearchTopBarItem(gTasks[taskId].data[0]);
+        gTasks[taskId].tTopBarItem--;
+        HighlightSelectedSearchTopBarItem(gTasks[taskId].tTopBarItem);
     }
-    if (JOY_NEW(DPAD_RIGHT) && gTasks[taskId].data[0] < 2)
+    if (JOY_NEW(DPAD_RIGHT) && gTasks[taskId].tTopBarItem < SEARCH_TOPBAR_CANCEL)
     {
         PlaySE(SE_DEX_PAGE);
-        gTasks[taskId].data[0]++;
-        HighlightSelectedSearchTopBarItem(gTasks[taskId].data[0]);
+        gTasks[taskId].tTopBarItem++;
+        HighlightSelectedSearchTopBarItem(gTasks[taskId].tTopBarItem);
     }
 }
 
 static void Task_SwitchToSearchMenu(u8 taskId)
 {
-    HighlightSelectedSearchMenuItem(gTasks[taskId].data[0], gTasks[taskId].data[1]);
+    HighlightSelectedSearchMenuItem(gTasks[taskId].tTopBarItem, gTasks[taskId].tMenuItem);
     PrintSelectedSearchParameters(taskId);
     gTasks[taskId].func = Task_HandleSearchMenuInput;
 }
 
+// Input for main search menu
 static void Task_HandleSearchMenuInput(u8 taskId)
 {
-    const u8 (*r6)[4];
+    const u8 (*movementMap)[4];
 
-    if (gTasks[taskId].data[0] != 0)
+    if (gTasks[taskId].tTopBarItem != SEARCH_TOPBAR_SEARCH)
     {
         if (!IsNationalPokedexEnabled())
-            r6 = sSearchMovementMap_ShiftHoennDex;
+            movementMap = sSearchMovementMap_ShiftHoennDex;
         else
-            r6 = sSearchMovementMap_ShiftNatDex;
+            movementMap = sSearchMovementMap_ShiftNatDex;
     }
     else
     {
         if (!IsNationalPokedexEnabled())
-            r6 = sSearchMovementMap_SearchHoennDex;
+            movementMap = sSearchMovementMap_SearchHoennDex;
         else
-            r6 = sSearchMovementMap_SearchNatDex;
+            movementMap = sSearchMovementMap_SearchNatDex;
     }
 
     if (JOY_NEW(B_BUTTON))
@@ -4732,27 +4768,27 @@ static void Task_HandleSearchMenuInput(u8 taskId)
     }
     if (JOY_NEW(A_BUTTON))
     {
-        if (gTasks[taskId].data[1] == 6)
+        if (gTasks[taskId].tMenuItem == SEARCH_OK)
         {
-            if (gTasks[taskId].data[0] != 0)
+            if (gTasks[taskId].tTopBarItem != SEARCH_TOPBAR_SEARCH)
             {
-                sPokeBallRotation = 0x40;
-                gPokedexView->pokeBallRotationBackup = 0x40;
+                sPokeBallRotation = POKEBALL_ROTATION_TOP;
+                sPokedexView->pokeBallRotationBackup = POKEBALL_ROTATION_TOP;
                 sLastSelectedPokemon = 0;
-                gPokedexView->selectedPokemonBackup = 0;
-                gSaveBlock2.pokedex.mode = GetSearchModeSelection(taskId, 5);
+                sPokedexView->selectedPokemonBackup = 0;
+                gSaveBlock2.pokedex.mode = GetSearchModeSelection(taskId, SEARCH_MODE);
                 if (!IsNationalPokedexEnabled())
-                    gSaveBlock2.pokedex.mode = 0;
-                gPokedexView->dexModeBackup = gSaveBlock2.pokedex.mode;
-                gSaveBlock2.pokedex.order = GetSearchModeSelection(taskId, 4);
-                gPokedexView->dexOrderBackup = gSaveBlock2.pokedex.order;
+                    gSaveBlock2.pokedex.mode = DEX_MODE_HOENN;
+                sPokedexView->dexModeBackup = gSaveBlock2.pokedex.mode;
+                gSaveBlock2.pokedex.order = GetSearchModeSelection(taskId, SEARCH_ORDER);
+                sPokedexView->dexOrderBackup = gSaveBlock2.pokedex.order;
                 PlaySE(SE_PC_OFF);
                 gTasks[taskId].func = Task_ExitSearch;
             }
             else
             {
                 Menu_EraseWindowRect(0, 14, 29, 19);
-                Menu_PrintText(gDexText_Searching, 2, 15);
+                Menu_PrintText(gText_SearchingPleaseWait, 2, 15);
                 gTasks[taskId].func = Task_StartPokedexSearch;
                 PlaySE(SE_DEX_SEARCH);
             }
@@ -4765,41 +4801,42 @@ static void Task_HandleSearchMenuInput(u8 taskId)
         return;
     }
 
-    if (JOY_NEW(DPAD_LEFT) && r6[gTasks[taskId].data[1]][0] != 0xFF)
+    if (JOY_NEW(DPAD_LEFT) && movementMap[gTasks[taskId].tMenuItem][0] != 0xFF)
     {
         PlaySE(SE_SELECT);
-        gTasks[taskId].data[1] = r6[gTasks[taskId].data[1]][0];
-        HighlightSelectedSearchMenuItem(gTasks[taskId].data[0], gTasks[taskId].data[1]);
+        gTasks[taskId].tMenuItem = movementMap[gTasks[taskId].tMenuItem][0];
+        HighlightSelectedSearchMenuItem(gTasks[taskId].tTopBarItem, gTasks[taskId].tMenuItem);
     }
-    if (JOY_NEW(DPAD_RIGHT) && r6[gTasks[taskId].data[1]][1] != 0xFF)
+    if (JOY_NEW(DPAD_RIGHT) && movementMap[gTasks[taskId].tMenuItem][1] != 0xFF)
     {
         PlaySE(SE_SELECT);
-        gTasks[taskId].data[1] = r6[gTasks[taskId].data[1]][1];
-        HighlightSelectedSearchMenuItem(gTasks[taskId].data[0], gTasks[taskId].data[1]);
+        gTasks[taskId].tMenuItem = movementMap[gTasks[taskId].tMenuItem][1];
+        HighlightSelectedSearchMenuItem(gTasks[taskId].tTopBarItem, gTasks[taskId].tMenuItem);
     }
-    if (JOY_NEW(DPAD_UP) && r6[gTasks[taskId].data[1]][2] != 0xFF)
+    if (JOY_NEW(DPAD_UP) && movementMap[gTasks[taskId].tMenuItem][2] != 0xFF)
     {
         PlaySE(SE_SELECT);
-        gTasks[taskId].data[1] = r6[gTasks[taskId].data[1]][2];
-        HighlightSelectedSearchMenuItem(gTasks[taskId].data[0], gTasks[taskId].data[1]);
+        gTasks[taskId].tMenuItem = movementMap[gTasks[taskId].tMenuItem][2];
+        HighlightSelectedSearchMenuItem(gTasks[taskId].tTopBarItem, gTasks[taskId].tMenuItem);
     }
-    if (JOY_NEW(DPAD_DOWN) && r6[gTasks[taskId].data[1]][3] != 0xFF)
+    if (JOY_NEW(DPAD_DOWN) && movementMap[gTasks[taskId].tMenuItem][3] != 0xFF)
     {
         PlaySE(SE_SELECT);
-        gTasks[taskId].data[1] = r6[gTasks[taskId].data[1]][3];
-        HighlightSelectedSearchMenuItem(gTasks[taskId].data[0], gTasks[taskId].data[1]);
+        gTasks[taskId].tMenuItem = movementMap[gTasks[taskId].tMenuItem][3];
+        HighlightSelectedSearchMenuItem(gTasks[taskId].tTopBarItem, gTasks[taskId].tMenuItem);
     }
 }
 
 static void Task_StartPokedexSearch(u8 taskId)
 {
-    DoPokedexSearch(
-        GetSearchModeSelection(taskId, 5),
-        GetSearchModeSelection(taskId, 4),
-        GetSearchModeSelection(taskId, 0),
-        GetSearchModeSelection(taskId, 1),
-        GetSearchModeSelection(taskId, 2),
-        GetSearchModeSelection(taskId, 3));
+    u8 dexMode = GetSearchModeSelection(taskId, SEARCH_MODE);
+    u8 order = GetSearchModeSelection(taskId, SEARCH_ORDER);
+    u8 kanaGroup = GetSearchModeSelection(taskId, SEARCH_NAME);
+    u8 bodyColor = GetSearchModeSelection(taskId, SEARCH_COLOR);
+    u8 type1 = GetSearchModeSelection(taskId, SEARCH_TYPE_LEFT);
+    u8 type2 = GetSearchModeSelection(taskId, SEARCH_TYPE_RIGHT);
+
+    DoPokedexSearch(dexMode, order, kanaGroup, bodyColor, type1, type2);
     gTasks[taskId].func = Task_WaitAndCompleteSearch;
 }
 
@@ -4807,17 +4844,17 @@ static void Task_WaitAndCompleteSearch(u8 taskId)
 {
     if (!IsSEPlaying())
     {
-        if (gPokedexView->pokemonListCount != 0)
+        if (sPokedexView->pokemonListCount != 0)
         {
             PlaySE(SE_SUCCESS);
             Menu_EraseWindowRect(0, 14, 29, 19);
-            Menu_PrintText(gDexText_SearchComplete, 2, 15);
+            Menu_PrintText(gText_SearchCompleted, 2, 15);
         }
         else
         {
             PlaySE(SE_FAILURE);
             Menu_EraseWindowRect(0, 14, 29, 19);
-            Menu_PrintText(gDexText_NoMatching, 2, 15);
+            Menu_PrintText(gText_NoMatchingPkmnWereFound, 2, 15);
         }
         gTasks[taskId].func = Task_SearchCompleteWaitForInput;
     }
@@ -4827,11 +4864,12 @@ static void Task_SearchCompleteWaitForInput(u8 taskId)
 {
     if (JOY_NEW(A_BUTTON))
     {
-        if (gPokedexView->pokemonListCount != 0)
+        if (sPokedexView->pokemonListCount != 0)
         {
-            gPokedexView->screenSwitchState = 1;
-            gPokedexView->dexMode = GetSearchModeSelection(taskId, 5);
-            gPokedexView->dexOrder = GetSearchModeSelection(taskId, 4);
+            // Return to dex list and show search results
+            sPokedexView->screenSwitchState = 1;
+            sPokedexView->dexMode = GetSearchModeSelection(taskId, SEARCH_MODE);
+            sPokedexView->dexOrder = GetSearchModeSelection(taskId, SEARCH_ORDER);
             gTasks[taskId].func = Task_ExitSearch;
             PlaySE(SE_PC_OFF);
         }
@@ -4849,36 +4887,37 @@ static void Task_SelectSearchMenuItem(u8 taskId)
     u16 *cursorPos;
     u16 *scrollOffset;
 
-    DrawOrEraseSearchParameterBox(0);
-    menuItem = gTasks[taskId].data[1];
+    DrawOrEraseSearchParameterBox(FALSE);
+    menuItem = gTasks[taskId].tMenuItem;
     cursorPos = (u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataCursorPos];
     scrollOffset = (u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataScrollOffset];
-    gTasks[taskId].data[14] = *cursorPos;
-    gTasks[taskId].data[15] = *scrollOffset;
+    gTasks[taskId].tCursorPos = *cursorPos;
+    gTasks[taskId].tScrollOffset = *scrollOffset;
     PrintSearchParameterText(taskId);
-    Menu_PrintText(DexText_RightPointingTriangle, 18, 1 + (*cursorPos) * 2);
+    Menu_PrintText(gText_SelectorArrow, 18, 1 + (*cursorPos) * 2);
     gTasks[taskId].func = Task_HandleSearchParameterInput;
 }
 
+// Input for scrolling parameter box in right column
 static void Task_HandleSearchParameterInput(u8 taskId)
 {
     const struct SearchOptionText *texts;
     u16 *cursorPos;
     u16 *scrollOffset;
-    u16 lastIndex;
+    u16 maxOption;
     u8 menuItem;
     bool8 moved;
 
-    menuItem = gTasks[taskId].data[1];
+    menuItem = gTasks[taskId].tMenuItem;
     texts = sSearchOptions[menuItem].texts;
     cursorPos = (u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataCursorPos];
     scrollOffset = (u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataScrollOffset];
-    lastIndex = sSearchOptions[menuItem].numOptions - 1;
+    maxOption = sSearchOptions[menuItem].numOptions - 1;
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_PIN);
         Menu_EraseWindowRect(18, 1, 28, 12);
-        DrawOrEraseSearchParameterBox(1);
+        DrawOrEraseSearchParameterBox(TRUE);
         gTasks[taskId].func = Task_SwitchToSearchMenu;
         return;
     }
@@ -4886,27 +4925,28 @@ static void Task_HandleSearchParameterInput(u8 taskId)
     {
         PlaySE(SE_BALL);
         Menu_EraseWindowRect(18, 1, 28, 12);
-        DrawOrEraseSearchParameterBox(1);
-        *cursorPos = gTasks[taskId].data[14];
-        *scrollOffset = gTasks[taskId].data[15];
+        DrawOrEraseSearchParameterBox(TRUE);
+        *cursorPos = gTasks[taskId].tCursorPos;
+        *scrollOffset = gTasks[taskId].tScrollOffset;
         gTasks[taskId].func = Task_SwitchToSearchMenu;
         return;
     }
     moved = FALSE;
-    if (JOY_REPT(DPAD_UP))
+    if (JOY_REPEAT(DPAD_UP))
     {
         if (*cursorPos != 0)
         {
-            Menu_PrintText(DexText_Terminator6, 18, (*cursorPos) * 2 + 1);
+            Menu_PrintText(gText_PokedexBlank, 18, (*cursorPos) * 2 + 1);
             (*cursorPos)--;
-            Menu_PrintText(DexText_RightPointingTriangle, 18, (*cursorPos) * 2 + 1);
+            Menu_PrintText(gText_SelectorArrow, 18, (*cursorPos) * 2 + 1);
             moved = TRUE;
         }
         else if (*scrollOffset != 0)
         {
+            // Scroll up
             (*scrollOffset)--;
             PrintSearchParameterText(taskId);
-            Menu_PrintText(DexText_RightPointingTriangle, 18, (*cursorPos) * 2 + 1);
+            Menu_PrintText(gText_SelectorArrow, 18, (*cursorPos) * 2 + 1);
             moved = TRUE;
         }
         if (moved)
@@ -4917,20 +4957,21 @@ static void Task_HandleSearchParameterInput(u8 taskId)
         }
         return;
     }
-    if (JOY_REPT(DPAD_DOWN))
+    if (JOY_REPEAT(DPAD_DOWN))
     {
-        if (*cursorPos < 5 && *cursorPos < lastIndex)
+        if (*cursorPos < MAX_SEARCH_PARAM_CURSOR_POS && *cursorPos < maxOption)
         {
-            Menu_PrintText(DexText_Terminator6, 18, (*cursorPos) * 2 + 1);
+            Menu_PrintText(gText_PokedexBlank, 18, (*cursorPos) * 2 + 1);
             (*cursorPos)++;
-            Menu_PrintText(DexText_RightPointingTriangle, 18, (*cursorPos) * 2 + 1);
+            Menu_PrintText(gText_SelectorArrow, 18, (*cursorPos) * 2 + 1);
             moved = TRUE;
         }
-        else if (lastIndex > 5 && *scrollOffset < lastIndex - 5)
+        else if (maxOption > MAX_SEARCH_PARAM_CURSOR_POS && *scrollOffset < maxOption - MAX_SEARCH_PARAM_CURSOR_POS)
         {
+            // Scroll down
             (*scrollOffset)++;
             PrintSearchParameterText(taskId);
-            Menu_PrintText(DexText_RightPointingTriangle, 18, 5 * 2 + 1);
+            Menu_PrintText(gText_SelectorArrow, 18, 5 * 2 + 1);
             moved = TRUE;
         }
         if (moved)
@@ -4945,7 +4986,7 @@ static void Task_HandleSearchParameterInput(u8 taskId)
 
 static void Task_ExitSearch(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_ExitSearchWaitForFade;
 }
 
@@ -4955,71 +4996,66 @@ static void Task_ExitSearchWaitForFade(u8 taskId)
         DestroyTask(taskId);
 }
 
-#define VRAM_ADDR(a, b, c) *(u16 *)(BG_VRAM + (15 * 0x800) + (c) * 64 + ((b) + (a))*2)
-void SetSearchRectHighlight(u8 a, u8 b, u8 c, u8 d)
+void SetSearchRectHighlight(u8 flags, u8 x, u8 y, u8 width)
 {
-    u16 i, j;
+    u16 i, temp;
 
-    for (i = 0; i < d; i++)
+    for (i = 0; i < width; i++)
     {
-        j = VRAM_ADDR(i, b, c);
-        j &= 0xFFF;
-        j |= a << 12;
+        temp = SEARCH_TILEMAP(x + i, y);
+        temp &= 0x0fff;
+        temp |= flags << 12;
 
-        VRAM_ADDR(i, b, c) = j;
+        SEARCH_TILEMAP(x + i, y) = temp;
 
-        j = VRAM_ADDR(i, b, c + 1);
-        j &= 0xFFF;
-        j |= a << 12;
-        VRAM_ADDR(i, b, c + 1) = j;
+        temp = SEARCH_TILEMAP(x + i, y + 1);
+        temp &= 0x0fff;
+        temp |= flags << 12;
+        SEARCH_TILEMAP(x + i, y + 1) = temp;
     }
 }
 
-static void DrawSearchMenuItemBgHighlight(u8 searchBg, u8 unselected, u8 disabled)
+#define SEARCH_BG_SEARCH                SEARCH_TOPBAR_SEARCH
+#define SEARCH_BG_SHIFT                 SEARCH_TOPBAR_SHIFT
+#define SEARCH_BG_CANCEL                SEARCH_TOPBAR_CANCEL
+#define SEARCH_BG_NAME                  (SEARCH_NAME + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_COLOR                 (SEARCH_COLOR + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_TYPE_SELECTION_LEFT   (SEARCH_TYPE_LEFT + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_TYPE_SELECTION_RIGHT  (SEARCH_TYPE_RIGHT + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_ORDER                 (SEARCH_ORDER + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_MODE                  (SEARCH_MODE + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_OK                    (SEARCH_OK + SEARCH_TOPBAR_COUNT)
+#define SEARCH_BG_TYPE_TITLE            (SEARCH_COUNT + SEARCH_TOPBAR_COUNT)
+
+static void DrawSearchMenuItemBgHighlight(u8 searchBg, bool8 unselected, bool8 disabled)
 {
-    u8 r5 = (unselected & 1) | ((disabled & 1) << 1);
+    u8 highlightFlags = (unselected & 1) | ((disabled & 1) << 1);
 
     switch (searchBg)
     {
-    case 0:
-    case 1:
-    case 2:
-        SetSearchRectHighlight(r5,
-            sSearchMenuTopBarItems[searchBg].highlightX,
-            sSearchMenuTopBarItems[searchBg].highlightY,
-            sSearchMenuTopBarItems[searchBg].highlightWidth);
+    case SEARCH_BG_SEARCH:
+    case SEARCH_BG_SHIFT:
+    case SEARCH_BG_CANCEL:
+        SetSearchRectHighlight(highlightFlags, sSearchMenuTopBarItems[searchBg].highlightX, sSearchMenuTopBarItems[searchBg].highlightY, sSearchMenuTopBarItems[searchBg].highlightWidth);
         break;
-    case 3:
-    case 4:
-    case 7:
-    case 8:
-        SetSearchRectHighlight(r5,
-            sSearchMenuItems[searchBg - 3].titleBgX,
-            sSearchMenuItems[searchBg - 3].titleBgY,
-            sSearchMenuItems[searchBg - 3].titleBgWidth);
-        // fall through
-    case 5:
-    case 6:
-        SetSearchRectHighlight(r5,
-            sSearchMenuItems[searchBg - 3].selectionBgX,
-            sSearchMenuItems[searchBg - 3].selectionBgY,
-            sSearchMenuItems[searchBg - 3].selectionBgWidth);
+    case SEARCH_BG_NAME:
+    case SEARCH_BG_COLOR:
+    case SEARCH_BG_ORDER:
+    case SEARCH_BG_MODE:
+        SetSearchRectHighlight(highlightFlags, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgX, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgY, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgWidth);
+        // fall through, draw selectionBg for above
+    case SEARCH_BG_TYPE_SELECTION_LEFT:
+    case SEARCH_BG_TYPE_SELECTION_RIGHT:
+        SetSearchRectHighlight(highlightFlags, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].selectionBgX, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].selectionBgY, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].selectionBgWidth);
         break;
-    case 10:
-        SetSearchRectHighlight(
-            r5, sSearchMenuItems[2].titleBgX, sSearchMenuItems[2].titleBgY, sSearchMenuItems[2].titleBgWidth);
+    case SEARCH_BG_TYPE_TITLE:
+        SetSearchRectHighlight(highlightFlags, sSearchMenuItems[SEARCH_TYPE_LEFT].titleBgX, sSearchMenuItems[SEARCH_TYPE_LEFT].titleBgY, sSearchMenuItems[SEARCH_TYPE_LEFT].titleBgWidth);
         break;
-    case 9:
+    case SEARCH_BG_OK:
         if (!IsNationalPokedexEnabled())
-            SetSearchRectHighlight(r5,
-                sSearchMenuItems[searchBg - 3].titleBgX,
-                sSearchMenuItems[searchBg - 3].titleBgY - 2,
-                sSearchMenuItems[searchBg - 3].titleBgWidth);
+            SetSearchRectHighlight(highlightFlags, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgX, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgY - 2, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgWidth);
         else
-            SetSearchRectHighlight(r5,
-                sSearchMenuItems[searchBg - 3].titleBgX,
-                sSearchMenuItems[searchBg - 3].titleBgY,
-                sSearchMenuItems[searchBg - 3].titleBgWidth);
+            SetSearchRectHighlight(highlightFlags, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgX, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgY, sSearchMenuItems[searchBg - SEARCH_TOPBAR_COUNT].titleBgWidth);
         break;
     }
 }
@@ -5028,44 +5064,44 @@ static void SetInitialSearchMenuBgHighlights(u8 topBarItem)
 {
     switch (topBarItem)
     {
-    case 0:
-        DrawSearchMenuItemBgHighlight(0, 0, 0);
-        DrawSearchMenuItemBgHighlight(1, 1, 0);
-        DrawSearchMenuItemBgHighlight(2, 1, 0);
-        DrawSearchMenuItemBgHighlight(3, 1, 0);
-        DrawSearchMenuItemBgHighlight(4, 1, 0);
-        DrawSearchMenuItemBgHighlight(10, 1, 0);
-        DrawSearchMenuItemBgHighlight(5, 1, 0);
-        DrawSearchMenuItemBgHighlight(6, 1, 0);
-        DrawSearchMenuItemBgHighlight(7, 1, 0);
-        DrawSearchMenuItemBgHighlight(8, 1, 0);
-        DrawSearchMenuItemBgHighlight(9, 1, 0);
+    case SEARCH_TOPBAR_SEARCH:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SEARCH, FALSE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SHIFT, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_CANCEL, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_NAME, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_COLOR, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_TITLE, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_LEFT, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_RIGHT, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_ORDER, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_MODE, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_OK, TRUE, FALSE);
         break;
-    case 1:
-        DrawSearchMenuItemBgHighlight(0, 1, 0);
-        DrawSearchMenuItemBgHighlight(1, 0, 0);
-        DrawSearchMenuItemBgHighlight(2, 1, 0);
-        DrawSearchMenuItemBgHighlight(3, 1, 1);
-        DrawSearchMenuItemBgHighlight(4, 1, 1);
-        DrawSearchMenuItemBgHighlight(10, 1, 1);
-        DrawSearchMenuItemBgHighlight(5, 1, 1);
-        DrawSearchMenuItemBgHighlight(6, 1, 1);
-        DrawSearchMenuItemBgHighlight(7, 1, 0);
-        DrawSearchMenuItemBgHighlight(8, 1, 0);
-        DrawSearchMenuItemBgHighlight(9, 1, 0);
+    case SEARCH_TOPBAR_SHIFT:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SEARCH, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SHIFT, FALSE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_CANCEL, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_NAME, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_COLOR, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_TITLE, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_LEFT, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_RIGHT, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_ORDER, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_MODE, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_OK, TRUE, FALSE);
         break;
-    case 2:
-        DrawSearchMenuItemBgHighlight(0, 1, 0);
-        DrawSearchMenuItemBgHighlight(1, 1, 0);
-        DrawSearchMenuItemBgHighlight(2, 0, 0);
-        DrawSearchMenuItemBgHighlight(3, 1, 1);
-        DrawSearchMenuItemBgHighlight(4, 1, 1);
-        DrawSearchMenuItemBgHighlight(10, 1, 1);
-        DrawSearchMenuItemBgHighlight(5, 1, 1);
-        DrawSearchMenuItemBgHighlight(6, 1, 1);
-        DrawSearchMenuItemBgHighlight(7, 1, 1);
-        DrawSearchMenuItemBgHighlight(8, 1, 1);
-        DrawSearchMenuItemBgHighlight(9, 1, 1);
+    case SEARCH_TOPBAR_CANCEL:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SEARCH, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_SHIFT, TRUE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_CANCEL, FALSE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_NAME, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_COLOR, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_TITLE, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_LEFT, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_RIGHT, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_ORDER, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_MODE, TRUE, TRUE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_OK, TRUE, TRUE);
         break;
     }
 }
@@ -5074,7 +5110,7 @@ static void HighlightSelectedSearchTopBarItem(u8 topBarItem)
 {
     SetInitialSearchMenuBgHighlights(topBarItem);
     Menu_EraseWindowRect(0, 14, 29, 19);
-    Menu_PrintText(sSearchMenuTopBarItems[topBarItem].text, 2, 15);
+    Menu_PrintText(sSearchMenuTopBarItems[topBarItem].description, 2, 15);
 }
 
 static void HighlightSelectedSearchMenuItem(u8 topBarItem, u8 menuItem)
@@ -5082,84 +5118,85 @@ static void HighlightSelectedSearchMenuItem(u8 topBarItem, u8 menuItem)
     SetInitialSearchMenuBgHighlights(topBarItem);
     switch (menuItem)
     {
-    case 0:
-        DrawSearchMenuItemBgHighlight(3, 0, 0);
+    case SEARCH_NAME:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_NAME, FALSE, FALSE);
         break;
-    case 1:
-        DrawSearchMenuItemBgHighlight(4, 0, 0);
+    case SEARCH_COLOR:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_COLOR, FALSE, FALSE);
         break;
-    case 2:
-        DrawSearchMenuItemBgHighlight(10, 0, 0);
-        DrawSearchMenuItemBgHighlight(5, 0, 0);
+    case SEARCH_TYPE_LEFT:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_TITLE, FALSE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_LEFT, FALSE, FALSE);
         break;
-    case 3:
-        DrawSearchMenuItemBgHighlight(10, 0, 0);
-        DrawSearchMenuItemBgHighlight(6, 0, 0);
+    case SEARCH_TYPE_RIGHT:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_TITLE, FALSE, FALSE);
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_TYPE_SELECTION_RIGHT, FALSE, FALSE);
         break;
-    case 4:
-        DrawSearchMenuItemBgHighlight(7, 0, 0);
+    case SEARCH_ORDER:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_ORDER, FALSE, FALSE);
         break;
-    case 5:
-        DrawSearchMenuItemBgHighlight(8, 0, 0);
+    case SEARCH_MODE:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_MODE, FALSE, FALSE);
         break;
-    case 6:
-        DrawSearchMenuItemBgHighlight(9, 0, 0);
+    case SEARCH_OK:
+        DrawSearchMenuItemBgHighlight(SEARCH_BG_OK, FALSE, FALSE);
         break;
     }
     Menu_EraseWindowRect(0, 14, 29, 19);
-    Menu_PrintText(sSearchMenuItems[menuItem].text, 2, 15);
+    Menu_PrintText(sSearchMenuItems[menuItem].description, 2, 15);
 }
 
+// Prints the currently selected search parameters in the search menu selection boxes
 static void PrintSelectedSearchParameters(u8 taskId)
 {
-    u16 var;
+    u16 searchParamId;
 
     Menu_EraseWindowRect(6, 2, 15, 11);
 
-    var = gTasks[taskId].data[6] + gTasks[taskId].data[7];
-    Menu_PrintText(sDexSearchNameOptions[var].title, 6, 2);
+    searchParamId = gTasks[taskId].tCursorPos_Name + gTasks[taskId].tScrollOffset_Name;
+    Menu_PrintText(sDexSearchNameOptions[searchParamId].title, 6, 2);
 
-    var = gTasks[taskId].data[8] + gTasks[taskId].data[9];
-    Menu_PrintText(sDexSearchColorOptions[var].title, 6, 4);
+    searchParamId = gTasks[taskId].tCursorPos_Color + gTasks[taskId].tScrollOffset_Color;
+    Menu_PrintText(sDexSearchColorOptions[searchParamId].title, 6, 4);
 
-    var = gTasks[taskId].data[10] + gTasks[taskId].data[11];
-    Menu_PrintText(sDexSearchTypeOptions[var].title, 6, 6);
+    searchParamId = gTasks[taskId].tCursorPos_TypeLeft + gTasks[taskId].tScrollOffset_TypeLeft;
+    Menu_PrintText(sDexSearchTypeOptions[searchParamId].title, 6, 6);
 
-    var = gTasks[taskId].data[12] + gTasks[taskId].data[13];
-    Menu_PrintText(sDexSearchTypeOptions[var].title, 12, 6);
+    searchParamId = gTasks[taskId].tCursorPos_TypeRight + gTasks[taskId].tScrollOffset_TypeRight;
+    Menu_PrintText(sDexSearchTypeOptions[searchParamId].title, 12, 6);
 
-    var = gTasks[taskId].data[4] + gTasks[taskId].data[5];
-    Menu_PrintText(sDexOrderOptions[var].title, 6, 8);
+    searchParamId = gTasks[taskId].tCursorPos_Order + gTasks[taskId].tScrollOffset_Order;
+    Menu_PrintText(sDexOrderOptions[searchParamId].title, 6, 8);
 
     if (IsNationalPokedexEnabled())
     {
-        var = gTasks[taskId].data[2] + gTasks[taskId].data[3];
-        Menu_PrintText(sDexModeOptions[var].title, 6, 10);
+        searchParamId = gTasks[taskId].tCursorPos_Mode + gTasks[taskId].tScrollOffset_Mode;
+        Menu_PrintText(sDexModeOptions[searchParamId].title, 6, 10);
     }
 }
 
-static void DrawOrEraseSearchParameterBox(u8 a)
+static void DrawOrEraseSearchParameterBox(bool8 erase)
 {
     u16 i;
     u16 j;
 
-    if (a == 0)
+    if (!erase)
     {
-        *((u16 *)(VRAM + 0x7800 + 0x22)) = 0xC0B;
+        SEARCH_TILEMAP(17, 0) = 0xC0B;
         for (i = 0x12; i < 0x1D; i++)
-            *((u16 *)(VRAM + 0x7800 + i * 2)) = 0x80D;
-        *((u16 *)(VRAM + 0x7800 + 0x3A)) = 0x80B;
+            SEARCH_TILEMAP(i, 0) = 0x80D;
+        SEARCH_TILEMAP(29, 0) = 0x80B;
         for (j = 1; j < 13; j++)
         {
-            *((u16 *)(VRAM + 0x7800 + 0x22 + j * 64)) = 0x40A;
+            SEARCH_TILEMAP(17, j) = 0x40A;
             for (i = 0x12; i < 0x1D; i++)
-                *((u16 *)(VRAM + 0x7800 + j * 64 + i * 2)) = 2;
-            *((u16 *)(VRAM + 0x7800 + 0x3A + j * 64)) = 0xA;
+                SEARCH_TILEMAP(i, j) = 2;
+            SEARCH_TILEMAP(29, j) = 0xA;
         }
-        *((u16 *)(VRAM + 0x7800 + 0x362)) = 0x40B;
+        SEARCH_TILEMAP(17, 13) = 0x40B;
         for (i = 0x12; i < 0x1D; i++)
-            *((u16 *)(VRAM + 0x7800 + 0x340 + i * 2)) = 0xD;
-        *((u16 *)(VRAM + 0x7800 + 0x37A)) = 0xB;
+            SEARCH_TILEMAP(i, 13) = 0xD;
+        SEARCH_TILEMAP(29, 13) = 0xB;
     }
     else
     {
@@ -5167,7 +5204,7 @@ static void DrawOrEraseSearchParameterBox(u8 a)
         {
             for (i = 0x11; i < 0x1E; i++)
             {
-                *((u16 *)(VRAM + 0x7800 + j * 64 + i * 2)) = 0x4F;
+                SEARCH_TILEMAP(i, j) = 0x4F;
             }
         }
     }
@@ -5261,84 +5298,84 @@ NAKED static void PrintSearchParameterText(u8 taskId)
     .syntax divided\n");
 }
 
-static u8 GetSearchModeSelection(u8 taskId, u8 b)
+static u8 GetSearchModeSelection(u8 taskId, u8 option)
 {
-    const u16 *ptr1 = &gTasks[taskId].data[sSearchOptions[b].taskDataCursorPos];
-    const u16 *ptr2 = &gTasks[taskId].data[sSearchOptions[b].taskDataScrollOffset];
-    u16 r2 = *ptr1 + *ptr2;
+    const u16 *cursorPos = &gTasks[taskId].data[sSearchOptions[option].taskDataCursorPos];
+    const u16 *scrollOffset = &gTasks[taskId].data[sSearchOptions[option].taskDataScrollOffset];
+    u16 id = *cursorPos + *scrollOffset;
 
-    switch (b)
+    switch (option)
     {
     default:
         return 0;
-    case 5:
-        return sPokedexModes[r2];
-    case 4:
-        return sOrderOptions[r2];
-    case 0:
-        if (r2 == 0)
+    case SEARCH_MODE:
+        return sPokedexModes[id];
+    case SEARCH_ORDER:
+        return sOrderOptions[id];
+    case SEARCH_NAME:
+        if (id == 0)
             return 0xFF;
         else
-            return r2;
-    case 1:
-        if (r2 == 0)
+            return id;
+    case SEARCH_COLOR:
+        if (id == 0)
             return 0xFF;
         else
-            return r2 - 1;
-    case 2:
-    case 3:
-        return sDexSearchTypeIds[r2];
+            return id - 1;
+    case SEARCH_TYPE_LEFT:
+    case SEARCH_TYPE_RIGHT:
+        return sDexSearchTypeIds[id];
     }
 }
 
 static void SetDefaultSearchModeAndOrder(u8 taskId)
 {
-    u16 r3;
+    u16 selected;
 
-    switch (gPokedexView->dexModeBackup)
+    switch (sPokedexView->dexModeBackup)
     {
     default:
-    case 0:
-        r3 = 0;
+    case DEX_MODE_HOENN:
+        selected = DEX_MODE_HOENN;
         break;
-    case 1:
-        r3 = 1;
+    case DEX_MODE_NATIONAL:
+        selected = DEX_MODE_NATIONAL;
         break;
     }
-    gTasks[taskId].data[2] = r3;
+    gTasks[taskId].tCursorPos_Mode = selected;
 
-    switch (gPokedexView->dexOrderBackup)
+    switch (sPokedexView->dexOrderBackup)
     {
     default:
-    case 0:
-        r3 = 0;
+    case ORDER_NUMERICAL:
+        selected = ORDER_NUMERICAL;
         break;
-    case 1:
-        r3 = 1;
+    case ORDER_ALPHABETICAL:
+        selected = ORDER_ALPHABETICAL;
         break;
-    case 2:
-        r3 = 2;
+    case ORDER_HEAVIEST:
+        selected = ORDER_HEAVIEST;
         break;
-    case 3:
-        r3 = 3;
+    case ORDER_LIGHTEST:
+        selected = ORDER_LIGHTEST;
         break;
-    case 4:
-        r3 = 4;
+    case ORDER_TALLEST:
+        selected = ORDER_TALLEST;
         break;
-    case 5:
-        r3 = 5;
+    case ORDER_SMALLEST:
+        selected = ORDER_SMALLEST;
         break;
     }
-    gTasks[taskId].data[4] = r3;
+    gTasks[taskId].tCursorPos_Order = selected;
 }
 
 static bool8 SearchParamCantScrollUp(u8 taskId)
 {
-    u8 val1 = gTasks[taskId].data[1];
-    const u16 *ptr = (const u16 *)&gTasks[taskId].data[sSearchOptions[val1].taskDataScrollOffset];
-    u16 val2 = sSearchOptions[val1].numOptions - 1;
+    u8 menuItem = gTasks[taskId].tMenuItem;
+    const u16 *scrollOffset = (const u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataScrollOffset];
+    u16 lastOption = sSearchOptions[menuItem].numOptions - 1;
 
-    if (val2 > 5 && *ptr != 0)
+    if (lastOption > MAX_SEARCH_PARAM_CURSOR_POS && *scrollOffset != 0)
         return FALSE;
     else
         return TRUE;
@@ -5346,38 +5383,40 @@ static bool8 SearchParamCantScrollUp(u8 taskId)
 
 static bool8 SearchParamCantScrollDown(u8 taskId)
 {
-    u8 val1 = gTasks[taskId].data[1];
-    const u16 *ptr = (const u16 *)&gTasks[taskId].data[sSearchOptions[val1].taskDataScrollOffset];
-    u16 val2 = sSearchOptions[val1].numOptions - 1;
+    u8 menuItem = gTasks[taskId].tMenuItem;
+    const u16 *scrollOffset = (const u16 *)&gTasks[taskId].data[sSearchOptions[menuItem].taskDataScrollOffset];
+    u16 lastOption = sSearchOptions[menuItem].numOptions - 1;
 
-    if (val2 > 5 && *ptr < val2 - 5)
+    if (lastOption > MAX_SEARCH_PARAM_CURSOR_POS && *scrollOffset < lastOption - MAX_SEARCH_PARAM_CURSOR_POS)
         return FALSE;
     else
         return TRUE;
 }
 
+#define sTaskId      data[0]
+
 static void SpriteCB_SearchParameterScrollArrow(struct Sprite *sprite)
 {
-    if (gTasks[sprite->data[0]].func == Task_HandleSearchParameterInput)
+    if (gTasks[sprite->sTaskId].func == Task_HandleSearchParameterInput)
     {
-        u8 val;
+        u8 angle;
 
-        if (sprite->data[1] != 0)
+        if (sprite->sIsDownArrow)
         {
-            if (SearchParamCantScrollDown(sprite->data[0]))
+            if (SearchParamCantScrollDown(sprite->sTaskId))
                 sprite->invisible = TRUE;
             else
                 sprite->invisible = FALSE;
         }
         else
         {
-            if (SearchParamCantScrollUp(sprite->data[0]))
+            if (SearchParamCantScrollUp(sprite->sTaskId))
                 sprite->invisible = TRUE;
             else
                 sprite->invisible = FALSE;
         }
-        val = sprite->data[2] + sprite->data[1] * 128;
-        sprite->y2 = gSineTable[val] / 128;
+        angle = sprite->data[2] + sprite->sIsDownArrow * 128;
+        sprite->y2 = gSineTable[angle] / 128;
         sprite->data[2] += 8;
     }
     else
@@ -5391,13 +5430,33 @@ static void CreateSearchParameterScrollArrows(u8 taskId)
     u8 spriteId;
 
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 4, 0);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = 0;
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sIsDownArrow = FALSE;
     gSprites[spriteId].callback = SpriteCB_SearchParameterScrollArrow;
 
     spriteId = CreateSprite(&sScrollArrowSpriteTemplate, 184, 108, 0);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = 1;
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sIsDownArrow = TRUE;
     gSprites[spriteId].vFlip = TRUE;
     gSprites[spriteId].callback = SpriteCB_SearchParameterScrollArrow;
 }
+
+#undef tTopBarItem
+#undef tMenuItem
+#undef tCursorPos_Mode
+#undef tScrollOffset_Mode
+#undef tCursorPos_Order
+#undef tScrollOffset_Order
+#undef tCursorPos_Name
+#undef tScrollOffset_Name
+#undef tCursorPos_Color
+#undef tScrollOffset_Color
+#undef tCursorPos_TypeLeft
+#undef tScrollOffset_TypeLeft
+#undef tCursorPos_TypeRight
+#undef tScrollOffset_TypeRight
+#undef tCursorPos
+#undef tScrollOffset
+
+#undef sTaskId
+#undef sIsDownArrow

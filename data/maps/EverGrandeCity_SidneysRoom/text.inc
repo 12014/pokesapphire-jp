@@ -1,4 +1,4 @@
-EverGrandeCity_SidneysRoom_Text_190728::
+EverGrandeCity_SidneysRoom_Text_IntroSpeech:
 	.string "ようこそ　チャレンジャー！\n"
 	.string "おれは　してんのうの　カゲツ\p"
 	.string "うーん　いい　かお　してるな\n"
@@ -8,11 +8,11 @@ EverGrandeCity_SidneysRoom_Text_190728::
 	.string "ポケモン　リーグでしか　できない\l"
 	.string "たたかいを　たのしむと　しようぜ！！$"
 
-EverGrandeCity_SidneysRoom_Text_Defeat::
+EverGrandeCity_SidneysRoom_Text_Defeat:
 	.string "おやおや　まけちまったよ\n"
 	.string "まっ　たのしんだから　いいんだけどよ$"
 
-EverGrandeCity_SidneysRoom_Text_PostBattleSpeech::
+EverGrandeCity_SidneysRoom_Text_PostBattleSpeech:
 	.string "まけた　おれから　ひとこと\p"
 	.string "おまえなら　もっと　さきに　すすめるぜ\n"
 	.string "さあ　つぎの　へやに　いって\l"

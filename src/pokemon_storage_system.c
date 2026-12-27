@@ -1,170 +1,271 @@
-#define STRING_UTIL_OMIT_DECIMAL_HELPER
 #include "global.h"
-#include "palette.h"
-#include "constants/songs.h"
-#include "sound.h"
-#include "field_weather.h"
-#include "overworld.h"
-#include "field_screen_effect.h"
-#include "menu.h"
-#include "main.h"
-#include "strings.h"
-#include "string_util.h"
+#include "fonts.h"
+#include "data.h"
+#include "decompress.h"
+#include "dma3.h"
 #include "event_data.h"
-#include "script.h"
+#include "ewram.h"
+#include "field_screen_effect.h"
+#include "field_weather.h"
+#include "fldeff_misc.h"
+#include "graphics.h"
+#include "load_save.h"
+#include "mail.h"
+#include "main.h"
+#include "menu.h"
+#include "naming_screen.h"
+#include "overworld.h"
+#include "palette.h"
+#include "pokemon_summary_screen.h"
 #include "pokemon_storage_system.h"
+#include "pokemon_storage_system_internal.h"
+#include "random.h"
+#include "script.h"
+#include "sound.h"
+#include "string_util.h"
+#include "strings.h"
+#include "task.h"
+#include "constants/rgb.h"
+#include "constants/songs.h"
+#include "constants/species.h"
 
-void StorageSystemCreatePrimaryMenu(u8 whichMenu);
-void StorageSystem_CreateBoxSelectionPopup(u8 curBox);
-void StorageSystem_DestroyBoxSelectionPopup(void);
-void StorageSystem_AdvanceBoxSelection(void);
-void StorageSystem_RetreatBoxSelection(void);
-void StorageSystem_RefreshBoxSelectionText(void);
-void StorageSystem_DrawBoxSelectionText(const u8 *sourceString, u16 tileX, u16 tileY);
-void SpriteCallback_BoxSelectionArrow(struct Sprite *sprite);
-void Text_DrawGlyphString(const u8 *src, u8 *dest, u8 bgOverride, u16 width, u8 bg, u8 *buffer);
+// Special box ids for the choose box menu
+#define BOXID_NONE_CHOSEN 200
+#define BOXID_CANCELED    201
 
-EWRAM_DATA u8 gStorageSystemMenuSelection = 0;
-EWRAM_DATA struct BoxSelectionPopupWork *gBoxSelectionPopup = NULL;
+EWRAM_DATA static u8 sPreviousBoxOption = OPTION_WITHDRAW;
+EWRAM_DATA static struct ChooseBoxMenu *sChooseBoxMenu = NULL;
 
-const struct PSS_MenuStringPtrs gStorageSystemMenuStringPtrs[] = {
-    {PCText_WithdrawPoke, PCText_MovePokeToParty},
-    {PCText_DepositPoke,  PCText_StorePokeInBox},
-    {PCText_MovePoke,     PCText_OrganizeBoxesParty},
-    {PCText_SeeYa,        PCText_ReturnToPrevMenu}
+// Main callbacks
+static void EnterPokeStorage(u8 boxOption);
+void CB2_InitPokeStorage(void);
+static void VBlankCB_PokeStorage(void);
+static void CB2_PokeStorage(void);
+void SetPSSCallback(void (*newFunc)(void));
+void PokeStorageCB_Show(void);
+void PokeStorageCB_Reshow(void);
+void PokeStorageCB_Main(void);
+void PokeStorageCB_ShowPartyPokemon(void);
+void PokeStorageCB_HidePartyPokemon(void);
+void PokeStorageCB_OnSelectedMon(void);
+void PokeStorageCB_MoveMon(void);
+void PokeStorageCB_PlaceMon(void);
+void PokeStorageCB_ShiftMon(void);
+void PokeStorageCB_WithdrawMon(void);
+void PokeStorageCB_DepositMenu(void);
+void PokeStorageCB_ReleaseMon(void);
+void PokeStorageCB_ShowMonSummary(void);
+void PokeStorageCB_ShowMarkMenu(void);
+void PokeStorageCB_HandleMovingMonFromParty(void);
+void PokeStorageCB_HandleBoxOptions(void);
+void PokeStorageCB_HandleWallpapers(void);
+void PokeStorageCB_JumpBox(void);
+void PokeStorageCB_NameBox(void);
+void PokeStorageCB_OnCloseBoxPressed(void);
+void PokeStorageCB_OnBPressed(void);
+
+// Choose box menu
+static void ChooseBoxMenu_CreateSprites(u8 curBox);
+static void ChooseBoxMenu_DestroySprites(void);
+static void ChooseBoxMenu_MoveLeft(void);
+static void ChooseBoxMenu_MoveRight(void);
+static void ChooseBoxMenu_PrintInfo(void);
+void DrawChooseBoxMenuText(const u8 *sourceString, u16 tileX, u16 tileY);
+static void SpriteCB_ChooseBoxArrow(struct Sprite *sprite);
+
+// Wallpaper
+static void AddWallpaperSetsMenu(void);
+static void AddWallpapersMenu(u8 wallpaperSet);
+
+// Misc
+static void CreateMainMenu(u8 whichMenu);
+static void ScrollBackground(void);
+static void UpdateCloseBoxButtonFlash(void);
+static void SetUpHidePartyMenu(void);
+static void SetScrollingBackground(void);
+static void InitPalettesAndSprites(void);
+static void RefreshDisplayMonData(void);
+static void CreateDisplayMonSprite(void);
+static void CreateMarkingComboSprite(void);
+static void CreateWaveformSprites(void);
+static void ClearBottomWindow(void);
+static void InitSupplementalTilemaps(void);
+static void PrintDisplayMonInfo(void);
+static void UpdateWaveformAnimation(void);
+static void SetPartySlotTilemaps(void);
+static void SetPartySlotTilemap(u8 partyIndex, u8 isOccupied);
+static void StopFlashingCloseBoxButton(void);
+static void UpdatePartySlotColors(void);
+static void StartFlashingCloseBoxButton(void);
+static void SetUpDoShowPartyMenu(void);
+static void StartDisplayMonMosaicEffect(void);
+static bool8 DoShowPartyMenu(void);
+static bool8 HidePartyMenu(void);
+static void ShowYesNoWindow(s8);
+static void UpdateCloseBoxButtonTilemap(bool8 normal);
+static void PrintMessage(u8 id);
+static void LoadDisplayMonGfx(u16 species, u32 pid);
+static void SpriteCB_DisplayMonMosaic(struct Sprite *sprite);
+
+struct {
+    const u8 *text;
+    const u8 *desc;
+} static const sMainMenuTexts[OPTIONS_COUNT] =
+{
+    [OPTION_WITHDRAW]   = {gText_WithdrawPokemon, gText_WithdrawMonDescription},
+    [OPTION_DEPOSIT]    = {gText_DepositPokemon,  gText_DepositMonDescription},
+    [OPTION_MOVE_MONS]  = {gText_MovePokemon,     gText_MoveMonDescription},
+    [OPTION_EXIT]       = {gText_SeeYa,           gText_SeeYaDescription}
 };
 
-
-static const union AnimCmd sStorageBoxPopupCursorFrame0[] = {
-    ANIMCMD_FRAME( 0, 5),
+static const union AnimCmd sAnim_ChooseBoxMenu_TopLeft[] =
+{
+    ANIMCMD_FRAME(0, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd sStorageBoxPopupCursorFrame1[] = {
-    ANIMCMD_FRAME( 4, 5),
+static const union AnimCmd sAnim_ChooseBoxMenu_BottomLeft[] =
+{
+    ANIMCMD_FRAME(4, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd sStorageBoxPopupCursorFrame2[] = {
-    ANIMCMD_FRAME( 6, 5),
+static const union AnimCmd sAnim_ChooseBoxMenu_TopRight[] =
+{
+    ANIMCMD_FRAME(6, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd sStorageBoxPopupCursorFrame3[] = {
+static const union AnimCmd sAnim_ChooseBoxMenu_BottomRight[] =
+{
     ANIMCMD_FRAME(10, 5),
     ANIMCMD_END
 };
 
-static const union AnimCmd *const sStorageBoxPopupCursorAnimTable[] = {
-    sStorageBoxPopupCursorFrame0,
-    sStorageBoxPopupCursorFrame1,
-    sStorageBoxPopupCursorFrame2,
-    sStorageBoxPopupCursorFrame3,
+static const union AnimCmd *const sAnims_ChooseBoxMenu[] =
+{
+    sAnim_ChooseBoxMenu_TopLeft,
+    sAnim_ChooseBoxMenu_BottomLeft,
+    sAnim_ChooseBoxMenu_TopRight,
+    sAnim_ChooseBoxMenu_BottomRight
 };
 
-static const union AffineAnimCmd sStorageBoxPopupAffineAnim[] = {
-    AFFINEANIMCMD_FRAME(0xe0, 0xe0, 0, 0),
+static const union AffineAnimCmd sAffineAnim_ChooseBoxMenu[] =
+{
+    AFFINEANIMCMD_FRAME(Q_8_8(0.875), Q_8_8(0.875), 0, 0),
     AFFINEANIMCMD_END
 };
 
-static const union AffineAnimCmd *const sStorageBoxPopupAffineAnimTable[] = {
-    sStorageBoxPopupAffineAnim
+// Unused
+static const union AffineAnimCmd *const sAffineAnims_ChooseBoxMenu[] =
+{
+    sAffineAnim_ChooseBoxMenu
 };
 
-extern const u16 gBoxSelectionPopupPalette[];
-extern const u8 gBoxSelectionPopupCenterTiles[];
-extern const u8 gBoxSelectionPopupSidesTiles[];
+static const u16 sChooseBoxMenu_Pal[];
+static const u8 sChooseBoxMenuCenter_Gfx[0x800];
+static const u8 sChooseBoxMenuSides_Gfx[0x180];
 
-u8 CountPokemonInBoxN(u8 boxId)
+//------------------------------------------------------------------------------
+//  SECTION: Misc utility
+//------------------------------------------------------------------------------
+
+u8 CountMonsInBox(u8 boxId)
 {
-    u16 i;
-    u16 count;
+    u16 i, count;
 
-    for (i = 0, count = 0; i < 30; i++)
+    for (i = 0, count = 0; i < IN_BOX_COUNT; i++)
     {
-        if (GetBoxMonData(gPokemonStorage.boxes[boxId] + i, MON_DATA_SPECIES) != 0)
+        if (GetBoxMonData(&gPokemonStorage.boxes[boxId][i], MON_DATA_SPECIES) != SPECIES_NONE)
             count++;
     }
+
     return count;
 }
 
-s16 GetIndexOfFirstEmptySpaceInBoxN(u8 boxId)
+s16 GetFirstFreeBoxSpot(u8 boxId)
 {
     u16 i;
 
-    for (i = 0; i < 30; i++)
+    for (i = 0; i < IN_BOX_COUNT; i++)
     {
-        if (GetBoxMonData(gPokemonStorage.boxes[boxId] + i, MON_DATA_SPECIES) == 0)
+        if (GetBoxMonData(&gPokemonStorage.boxes[boxId][i], MON_DATA_SPECIES) == SPECIES_NONE)
             return i;
     }
-    return -1;
+
+    return -1; // all spots are taken
 }
 
-u8 GetNumValidDaycarePartyMons(void)
+u8 CountPartyNonEggMons(void)
 {
-    u16 i;
-    u16 count;
+    u16 i, count;
 
     for (i = 0, count = 0; i < PARTY_SIZE; i++)
     {
-        struct Pokemon *pokemon = gPlayerParty + i;
-        if (GetMonData(pokemon, MON_DATA_SPECIES) != 0 && !GetMonData(pokemon, MON_DATA_IS_EGG))
-            count++;
-    }
-    return count;
-}
-
-u8 CountAlivePartyMonsExceptOne(u8 toSkip)
-{
-    u16 i;
-    u16 count;
-
-    for (i = 0, count = 0; i < PARTY_SIZE; i++)
-    {
-        if (i != toSkip)
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE
+            && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
         {
-            struct Pokemon *pokemon = gPlayerParty + i;
-            if (GetMonData(pokemon, MON_DATA_SPECIES) != 0 && !GetMonData(pokemon, MON_DATA_IS_EGG) && GetMonData(pokemon, MON_DATA_HP) != 0)
-                count++;
+            count++;
         }
     }
+
     return count;
 }
 
-u8 CountAlivePartyMonsExceptSelectedOne(void)
+u8 CountPartyAliveNonEggMonsExcept(u8 slotToIgnore)
 {
-    return CountAlivePartyMonsExceptOne(gSpecialVar_0x8004);
-}
-
-u8 StorageSystemGetPartySize(void)
-{
-    u16 i;
-    u16 count;
+    u16 i, count;
 
     for (i = 0, count = 0; i < PARTY_SIZE; i++)
     {
-        if (GetMonData(gPlayerParty + i, MON_DATA_SPECIES) != 0)
+        if (i != slotToIgnore
+            && GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE
+            && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG)
+            && GetMonData(&gPlayerParty[i], MON_DATA_HP) != 0)
+        {
             count++;
+        }
     }
+
     return count;
 }
 
-u8 *CopyStringPaddedWithSpaces(u8 *dest, const u8 *src, u16 pad)
+u16 CountPartyAliveNonEggMons_IgnoreVar0x8004Slot(void)
 {
-    u8 *_dest = StringCopy(dest, src);
-    while (_dest < dest + pad)
-    {
-        *_dest++ = CHAR_SPACE;
-    }
-    *_dest = EOS;
-    return _dest;
+    return CountPartyAliveNonEggMonsExcept(gSpecialVar_0x8004);
 }
 
-void UnusedWriteRectCpu(u16 *dest, u16 dest_left, u16 dest_top, const u16 *src, u16 src_left, u16 src_top, u16 dest_width, u16 dest_height, u16 src_width)
+u8 CountPartyMons(void)
+{
+    u16 i, count;
+
+    for (i = 0, count = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE)
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+u8 *StringCopyAndFillWithSpaces(u8 *dst, const u8 *src, u16 n)
+{
+    u8 *str;
+
+    for (str = StringCopy(dst, src); str < dst + n; str++)
+        *str = CHAR_SPACE;
+
+    *str = EOS;
+    return str;
+}
+
+void WriteRectCpu(u16 *dest, u16 dest_left, u16 dest_top, const u16 *src, u16 src_left, u16 src_top, u16 dest_width, u16 dest_height, u16 src_width)
 {
     u16 i;
 
-    dest_width *= 2;
+    dest_width *= (int)sizeof(u16);
     dest += dest_top * 0x20 + dest_left;
     src += src_top * src_width + src_left;
     for (i = 0; i < dest_height; i++)
@@ -175,403 +276,424 @@ void UnusedWriteRectCpu(u16 *dest, u16 dest_left, u16 dest_top, const u16 *src, 
     }
 }
 
-#define MAX_DMA_BLOCK_SIZE 0x1000
-#define Dma3FillLarge_(value, dest, size, bit)             \
-{                                                          \
-    void *_dest = dest;                                    \
-    u32 _size = size;                                      \
-    while (1)                                              \
-    {                                                      \
-        if (_size <= MAX_DMA_BLOCK_SIZE)                   \
-        {                                                  \
-            DmaFill##bit(3, value, _dest, _size);          \
-            break;                                         \
-        }                                                  \
-        DmaFill##bit(3, value, _dest, MAX_DMA_BLOCK_SIZE); \
-        _dest += MAX_DMA_BLOCK_SIZE;                       \
-        _size -= MAX_DMA_BLOCK_SIZE;                       \
-    }                                                      \
-}
-
-#define Dma3FillLarge16_(value, dest, size) Dma3FillLarge_(value, dest, size, 16)
-#define Dma3FillLarge32_(value, dest, size) Dma3FillLarge_(value, dest, size, 32)
-
-void FillEasyChatTilemapRect(u16 *dest, u16 dest_left, u16 dest_top, u16 width, u16 height)
+void ClearTilemapRectDma(u16 *dest, u16 dest_left, u16 dest_top, u16 width, u16 height)
 {
     u16 i;
 
     dest += dest_top * 0x20 + dest_left;
-    width *= 2;
+    width *= (int)sizeof(u16);
     for (i = 0; i < height; dest += 0x20, i++)
         Dma3FillLarge16_(0, dest, width);
 }
 
-s16 StorageSystemGetNextMonIndex(struct BoxPokemon *box, s8 startIdx, u8 stopIdx, u8 mode)
+s16 AdvanceStorageMonIndex(struct BoxPokemon *boxMons, u8 currIndex, u8 maxIndex, u8 mode)
 {
     s16 i;
     s16 direction;
+
+    // Modes 0 and 2 move forward. Modes 2 and 3 include Eggs on the summary info page.
     if (mode == 0 || mode == 2)
-    {
         direction = 1;
-    }
     else
-    {
         direction = -1;
-    }
+
     if (mode == 2 || mode == 3)
     {
-        for (i = startIdx + direction; i >= 0 && i <= stopIdx; i += direction)
+        for (i = (s8)currIndex + direction; i >= 0 && i <= maxIndex; i += direction)
         {
-            if (GetBoxMonData(box + i, MON_DATA_SPECIES) != 0)
+            if (GetBoxMonData(&boxMons[i], MON_DATA_SPECIES) != SPECIES_NONE)
                 return i;
         }
     }
     else
     {
-        for (i = startIdx + direction; i >= 0 && i <= stopIdx; i += direction)
+        for (i = (s8)currIndex + direction; i >= 0 && i <= maxIndex; i += direction)
         {
-            if (GetBoxMonData(box + i, MON_DATA_SPECIES) != 0 && !GetBoxMonData(box + i, MON_DATA_IS_EGG))
+            if (GetBoxMonData(&boxMons[i], MON_DATA_SPECIES) != SPECIES_NONE
+                && !GetBoxMonData(&boxMons[i], MON_DATA_IS_EGG))
                 return i;
         }
     }
+
     return -1;
 }
 
-void Task_PokemonStorageSystem(u8 taskId)
-{
-    struct Task *task = gTasks + taskId;
-    switch (task->data[0])
-    {
-        case 0:
-            StorageSystemCreatePrimaryMenu(task->data[1]);
-            Menu_DisplayDialogueFrame();
-            Menu_PrintText(gStorageSystemMenuStringPtrs[task->data[1]].desc, 4, 15);
-            task->data[0]++;
-            break;
-        case 1:
-            if (IsWeatherNotFadingIn())
-            {
-                task->data[0]++;
-            }
-            break;
-        case 2:
-            task->data[2] = Menu_ProcessInput();
-            switch(task->data[2])
-            {
-                case -2:
-                    task->data[3] = task->data[1];
-                    if (JOY_NEW(DPAD_UP) && --task->data[3] < 0)
-                        task->data[3] = 3;
 
-                    if (JOY_NEW(DPAD_DOWN) && ++task->data[3] > 3)
-                        task->data[3] = 0;
-                    if (task->data[1] != task->data[3])
-                    {
-                        task->data[1] = task->data[3];
-                        Menu_PrintText(gStorageSystemMenuStringPtrs[task->data[1]].desc, 4, 15);
-                    }
-                    break;
-                case -1:
-                case  3:
-                    Menu_EraseWindowRect(0, 0, 13, 9);
-                    UnlockPlayerFieldControls();
-                    ScriptContext_Enable();
-                    DestroyTask(taskId);
-                    break;
-                default:
-                    if (task->data[2] == 0 && StorageSystemGetPartySize() == PARTY_SIZE)
-                    {
-                        Menu_PrintText(gPCText_PartyFull2, 4, 15);
-                        task->data[0] = 3;
-                    }
-                    else if (task->data[2] == 1 && StorageSystemGetPartySize() == 1)
-                    {
-                        Menu_PrintText(gPCText_OnlyOne, 4, 15);
-                        task->data[0] = 3;
-                    }
-                    else
-                    {
-                        FadeScreen(1, 0);
-                        task->data[0] = 4;
-                    }
-                    break;
+//------------------------------------------------------------------------------
+//  SECTION: Main menu
+//
+//  The below functions generally handle the PC main menu where the main
+//  options can be selected (Withdraw, Deposit, etc.), as well as exiting
+//  Pokémon Storage back to this menu.
+//------------------------------------------------------------------------------
+
+
+enum {
+    STATE_LOAD,
+    STATE_FADE_IN,
+    STATE_HANDLE_INPUT,
+    STATE_ERROR_MSG,
+    STATE_ENTER_PC,
+};
+
+#define tState          data[0]
+#define tSelectedOption data[1]
+#define tInput          data[2]
+#define tNextOption     data[3]
+
+static void Task_PCMainMenu(u8 taskId)
+{
+    struct Task *task = &gTasks[taskId];
+
+    switch (task->tState)
+    {
+    case STATE_LOAD:
+        CreateMainMenu(task->tSelectedOption);
+        Menu_DisplayDialogueFrame();
+        Menu_PrintText(sMainMenuTexts[task->tSelectedOption].desc, 4, 15);
+        task->tState++;
+        break;
+    case STATE_FADE_IN:
+        if (IsWeatherNotFadingIn())
+            task->tState++;
+        break;
+    case STATE_HANDLE_INPUT:
+        task->tInput = Menu_ProcessInput();
+        switch(task->tInput)
+        {
+        case MENU_NOTHING_CHOSEN:
+            task->tNextOption = task->tSelectedOption;
+            if (JOY_NEW(DPAD_UP) && --task->tNextOption < 0)
+                task->tNextOption = OPTIONS_COUNT - 1;
+            if (JOY_NEW(DPAD_DOWN) && ++task->tNextOption > OPTIONS_COUNT - 1)
+                task->tNextOption = OPTION_WITHDRAW;
+
+            if (task->tSelectedOption != task->tNextOption)
+            {
+                task->tSelectedOption = task->tNextOption;
+                Menu_PrintText(sMainMenuTexts[task->tSelectedOption].desc, 4, 15);
             }
             break;
-        case 3:
-            if (JOY_NEW(A_BUTTON | B_BUTTON))
+        case MENU_B_PRESSED:
+        case OPTION_EXIT:
+            Menu_EraseWindowRect(0, 0, 13, 9);
+            UnlockPlayerFieldControls();
+            ScriptContext_Enable();
+            DestroyTask(taskId);
+            break;
+        default:
+            if (task->tInput == OPTION_WITHDRAW && CountPartyMons() == PARTY_SIZE)
             {
-                Menu_PrintText(gStorageSystemMenuStringPtrs[task->data[1]].desc, 4, 15);
-                task->data[0] = 2;
+                // Can't withdraw
+                Menu_PrintText(gText_PartyFull, 4, 15);
+                task->tState = STATE_ERROR_MSG;
             }
-            else if (JOY_NEW(DPAD_UP))
+            else if (task->tInput == OPTION_DEPOSIT && CountPartyMons() == 1)
             {
-                if (--task->data[1] < 0)
-                    task->data[1] = 3;
-                Menu_MoveCursor(-1);
-                task->data[1] = Menu_GetCursorPos();
-                Menu_PrintText(gStorageSystemMenuStringPtrs[task->data[1]].desc, 4, 15);
-                task->data[0] = 2;
+                // Can't deposit
+                Menu_PrintText(gText_JustOnePkmn, 4, 15);
+                task->tState = STATE_ERROR_MSG;
             }
-            else if (JOY_NEW(DPAD_DOWN))
+            else
             {
-                if (++task->data[1] > 3)
-                    task->data[1] = 0;
-                Menu_MoveCursor(1);
-                task->data[1] = Menu_GetCursorPos();
-                Menu_PrintText(gStorageSystemMenuStringPtrs[task->data[1]].desc, 4, 15);
-                task->data[0] = 2;
+                // Enter PC
+                FadeScreen(FADE_TO_BLACK, 0);
+                task->tState = STATE_ENTER_PC;
             }
             break;
-        case 4:
-            if (!gPaletteFade.active)
-            {
-                task_intro_29(task->data[2]);
-                DestroyTask(taskId);
-            }
-            break;
+        }
+        break;
+    case STATE_ERROR_MSG:
+        // Printed "can't do PC option message"
+        // Wait for new input after message
+        if (JOY_NEW(A_BUTTON | B_BUTTON))
+        {
+            Menu_PrintText(sMainMenuTexts[task->tSelectedOption].desc, 4, 15);
+            task->tState = STATE_HANDLE_INPUT;
+        }
+        else if (JOY_NEW(DPAD_UP))
+        {
+            if (--task->tSelectedOption < 0)
+                task->tSelectedOption = OPTIONS_COUNT - 1;
+            Menu_MoveCursor(MENU_CURSOR_DELTA_UP);
+            task->tSelectedOption = Menu_GetCursorPos();
+            Menu_PrintText(sMainMenuTexts[task->tSelectedOption].desc, 4, 15);
+            task->tState = STATE_HANDLE_INPUT;
+        }
+        else if (JOY_NEW(DPAD_DOWN))
+        {
+            if (++task->tSelectedOption > (OPTIONS_COUNT - 1))
+                task->tSelectedOption = OPTION_WITHDRAW;
+            Menu_MoveCursor(MENU_CURSOR_DELTA_DOWN);
+            task->tSelectedOption = Menu_GetCursorPos();
+            Menu_PrintText(sMainMenuTexts[task->tSelectedOption].desc, 4, 15);
+            task->tState = STATE_HANDLE_INPUT;
+        }
+        break;
+    case STATE_ENTER_PC:
+        if (!gPaletteFade.active)
+        {
+            EnterPokeStorage(task->tInput);
+            DestroyTask(taskId);
+        }
+        break;
     }
 }
 
-void ShowPokemonStorageSystem(void)
+void ShowPokemonStorageSystemPC(void)
 {
-    u8 taskId = CreateTask(Task_PokemonStorageSystem, 80);
-    gTasks[taskId].data[0] = 0;
-    gTasks[taskId].data[1] = 0;
+    u8 taskId = CreateTask(Task_PCMainMenu, 80);
+    gTasks[taskId].tState = STATE_LOAD;
+    gTasks[taskId].tSelectedOption = OPTION_WITHDRAW;
     LockPlayerFieldControls();
 }
 
-void FieldCB_ReturnToOverworld(void)
+static void FieldTask_ReturnToPcMenu(void)
 {
-    u8 taskId = CreateTask(Task_PokemonStorageSystem, 80);
-    gTasks[taskId].data[0] = 0;
-    gTasks[taskId].data[1] = gStorageSystemMenuSelection;
-    pal_fill_black();
+    u8 taskId = CreateTask(Task_PCMainMenu, 80);
+    gTasks[taskId].tState = STATE_LOAD;
+    gTasks[taskId].tSelectedOption = sPreviousBoxOption;
+    FadeInFromBlack();
 }
 
-void StorageSystemCreatePrimaryMenu(u8 whichMenu)
+#undef tState
+#undef tSelectedOption
+#undef tInput
+#undef tNextOption
+
+static void CreateMainMenu(u8 whichMenu)
 {
     Menu_DrawStdWindowFrame(0, 0, 13, 9);
-    Menu_PrintItems(2, 1, 4, (const struct MenuAction *)gStorageSystemMenuStringPtrs);
-    ((void (*)(u8, u8, u8, u8))InitMenu)(1, 1, 4, whichMenu);
+    PrintMenuActionTextsAtPos(2, 1, OPTIONS_COUNT, (const struct MenuAction *)sMainMenuTexts);
+    InitMenu(1, 1, OPTIONS_COUNT, whichMenu);
 }
 
-void StorageSystem_ExitToOverworld(void)
+static void CB2_ExitPokeStorage(void)
 {
-    gStorageSystemMenuSelection = gPokemonStorageSystemPtr->unk_0005;
-    gFieldCallback = FieldCB_ReturnToOverworld;
+    sPreviousBoxOption = gPokemonStorageSystemPtr->boxOption;
+    gFieldCallback = FieldTask_ReturnToPcMenu;
     SetMainCallback2(CB2_ReturnToField);
 }
 
 void ResetPokemonStorageSystem(void)
 {
-    u16 boxId;
-    u16 boxMon;
+    u16 boxId, boxPosition;
 
     gPokemonStorage.currentBox = 0;
-    for (boxId = 0; boxId < 14; boxId++)
+    for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
-        for (boxMon = 0; boxMon < 30; boxMon++)
+        for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++)
         {
-            ZeroBoxMonData(gPokemonStorage.boxes[boxId] + boxMon);
+            ZeroBoxMonData(gPokemonStorage.boxes[boxId] + boxPosition);
         }
     }
-    for (boxId = 0; boxId < 14; boxId++)
+    for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
-        u8 *dest = StringCopy(gPokemonStorage.boxNames[boxId], gPCText_BOX);
+        u8 *dest = StringCopy(gPokemonStorage.boxNames[boxId], gText_Box);
         ConvertIntToDecimalStringN(dest, boxId + 1, STR_CONV_MODE_LEFT_ALIGN, 2);
     }
-    for (boxId = 0; boxId < 14; boxId++)
+
+    for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
-        gPokemonStorage.wallpaper[boxId] = boxId & 0x03;
+        gPokemonStorage.boxWallpapers[boxId] = boxId & 0x03;
     }
 }
 
+//------------------------------------------------------------------------------
+//  SECTION: Choose Box menu
+//
+//  The below functions handle the popup menu that allows the player to cycle
+//  through the boxes and select one. Used when storing Pokémon in Deposit mode
+//  and for the Jump feature.
+//------------------------------------------------------------------------------
 
-void StorageSystem_LoadBoxSelectionPopup(struct BoxSelectionPopupWork *popup, u16 tileTag, u16 palTag, u8 subpriority)
+static void LoadChooseBoxMenuGfx(struct ChooseBoxMenu *menu, u16 tileTag, u16 palTag, u8 subpriority)
 {
-    struct SpritePalette palette = {
-        gBoxSelectionPopupPalette, palTag
+    struct SpritePalette palette =
+    {
+        sChooseBoxMenu_Pal, palTag
     };
-    struct SpriteSheet sheets[] = {
-        {gBoxSelectionPopupCenterTiles, 0x800, tileTag},
-        {gBoxSelectionPopupSidesTiles,  0x180, tileTag + 1},
+    struct SpriteSheet sheets[] =
+    {
+        {sChooseBoxMenuCenter_Gfx, sizeof(sChooseBoxMenuCenter_Gfx), tileTag},
+        {sChooseBoxMenuSides_Gfx,  sizeof(sChooseBoxMenuSides_Gfx), tileTag + 1},
         {}
     };
+
+    // The popup has its own palette tag, separate from the hand cursor.
     LoadSpritePalette(&palette);
     LoadSpriteSheets(sheets);
-    gBoxSelectionPopup = popup;
-    popup->tileTag = tileTag;
-    popup->paletteTag = palTag;
-    popup->subpriority = subpriority;
+    sChooseBoxMenu = menu;
+    menu->tileTag = tileTag;
+    menu->paletteTag = palTag;
+    menu->subpriority = subpriority;
 }
 
-void StorageSystem_FreeBoxSelectionPopup(void)
+static void FreeChooseBoxMenu(void)
 {
-    FreeSpritePaletteByTag(gBoxSelectionPopup->paletteTag);
-    FreeSpriteTilesByTag(gBoxSelectionPopup->tileTag);
-    FreeSpriteTilesByTag(gBoxSelectionPopup->tileTag + 1);
+    FreeSpritePaletteByTag(sChooseBoxMenu->paletteTag);
+    FreeSpriteTilesByTag(sChooseBoxMenu->tileTag);
+    FreeSpriteTilesByTag(sChooseBoxMenu->tileTag + 1);
 }
 
-void StorageSystem_OpenBoxSelectionPopup(u8 curBox)
+static void CreateChooseBoxMenuSprites(u8 curBox)
 {
-    StorageSystem_CreateBoxSelectionPopup(curBox);
+    ChooseBoxMenu_CreateSprites(curBox);
 }
 
-void StorageSystem_CloseBoxSelectionPopup(void)
+static void DestroyChooseBoxMenuSprites(void)
 {
-    StorageSystem_DestroyBoxSelectionPopup();
+    ChooseBoxMenu_DestroySprites();
 }
 
-u8 StorageSystem_HandleBoxSelectionInput(void)
+// For the popout window when choosing a box to deposit in or jump to
+static u8 HandleChooseBoxMenuInput(void)
 {
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        return 201;
+        return BOXID_CANCELED;
     }
     if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        return gBoxSelectionPopup->curBox;
+        return sChooseBoxMenu->curBox;
     }
     if (JOY_NEW(DPAD_LEFT))
     {
         PlaySE(SE_SELECT);
-        StorageSystem_RetreatBoxSelection();
+        ChooseBoxMenu_MoveLeft();
     }
     else if (JOY_NEW(DPAD_RIGHT))
     {
         PlaySE(SE_SELECT);
-        StorageSystem_AdvanceBoxSelection();
+        ChooseBoxMenu_MoveRight();
     }
-    return 200;
+    return BOXID_NONE_CHOSEN;
 }
 
-void StorageSystem_CreateBoxSelectionPopup(u8 curBox)
+static void ChooseBoxMenu_CreateSprites(u8 curBox)
 {
     struct OamData oamData = {
-        0, 0, 0, 0, 0, 0,
-        0, 0, 3,
-        0, 0, 1,
-        0
+        .size = SPRITE_SIZE(64x64),
+        .paletteNum = 1
     };
     struct SpriteTemplate template = {
         0, 0, &oamData, gDummySpriteAnimTable, NULL, gDummySpriteAffineAnimTable, SpriteCallbackDummy
     };
+
     u16 i;
     u8 spriteId;
     u8 capacityText[] = {CHAR_SLASH, CHAR_0 + 3, CHAR_0, EOS};
 
-    gBoxSelectionPopup->curBox = curBox;
-    template.tileTag = gBoxSelectionPopup->tileTag;
-    template.paletteTag = gBoxSelectionPopup->paletteTag;
+    sChooseBoxMenu->curBox = curBox;
+    template.tileTag = sChooseBoxMenu->tileTag;
+    template.paletteTag = sChooseBoxMenu->paletteTag;
 
-    spriteId = CreateSprite(&template, 0xA0, 0x60, 0);
-    gBoxSelectionPopup->menuSprite = gSprites + spriteId;
+    spriteId = CreateSprite(&template, 160, 96, 0);
+    sChooseBoxMenu->menuSprite = &gSprites[spriteId];
 
-    oamData.shape = ST_OAM_V_RECTANGLE;
-    oamData.size = 1;
-    template.tileTag = gBoxSelectionPopup->tileTag + 1;
-    template.anims = sStorageBoxPopupCursorAnimTable;
-    for (i = 0; i < 4; i++)
+    oamData.shape = SPRITE_SHAPE(8x32);
+    oamData.size = SPRITE_SIZE(8x32);
+    template.tileTag = sChooseBoxMenu->tileTag + 1;
+    template.anims = sAnims_ChooseBoxMenu;
+    for (i = 0; i < ARRAY_COUNT(sChooseBoxMenu->menuSideSprites); i++)
     {
-        u16 r5;
-        spriteId = CreateSprite(&template, 0x7c, 0x50, gBoxSelectionPopup->subpriority);
-        gBoxSelectionPopup->menuSideSprites[i] = gSprites + spriteId;
-        r5 = 0;
+        u16 anim;
+        spriteId = CreateSprite(&template, 124, 80, sChooseBoxMenu->subpriority);
+        sChooseBoxMenu->menuSideSprites[i] = &gSprites[spriteId];
+        anim = 0;
         if (i & 2)
         {
-            gBoxSelectionPopup->menuSideSprites[i]->x = 0xc4;
-            r5 = 2;
+            sChooseBoxMenu->menuSideSprites[i]->x = 196;
+            anim = 2;
         }
         if (i & 1)
         {
-            gBoxSelectionPopup->menuSideSprites[i]->y = 0x70;
-            gBoxSelectionPopup->menuSideSprites[i]->oam.size = 0;
-            r5++;
+            sChooseBoxMenu->menuSideSprites[i]->y = 112;
+            sChooseBoxMenu->menuSideSprites[i]->oam.size = SPRITE_SIZE(8x16);
+            anim++;
         }
-        StartSpriteAnim(gBoxSelectionPopup->menuSideSprites[i], r5);
+        StartSpriteAnim(sChooseBoxMenu->menuSideSprites[i], anim);
     }
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < ARRAY_COUNT(sChooseBoxMenu->arrowSprites); i++)
     {
-        gBoxSelectionPopup->arrowSprites[i] = StorageSystem_CreateBoxArrowSprite(72 * i + 0x7c, 0x58, i, 0, gBoxSelectionPopup->subpriority);
-        if (gBoxSelectionPopup->arrowSprites[i])
+        sChooseBoxMenu->arrowSprites[i] = CreateChooseBoxArrows(72 * i + 124, 88, i, 0, sChooseBoxMenu->subpriority);
+        if (sChooseBoxMenu->arrowSprites[i])
         {
-            gBoxSelectionPopup->arrowSprites[i]->data[0] = (i == 0 ? -1 : 1);
-            gBoxSelectionPopup->arrowSprites[i]->callback = SpriteCallback_BoxSelectionArrow;
+            sChooseBoxMenu->arrowSprites[i]->data[0] = (i == 0 ? -1 : 1);
+            sChooseBoxMenu->arrowSprites[i]->callback = SpriteCB_ChooseBoxArrow;
         }
     }
-    StorageSystem_RefreshBoxSelectionText();
-    StorageSystem_DrawBoxSelectionText(capacityText, 5, 3);
+    ChooseBoxMenu_PrintInfo();
+    DrawChooseBoxMenuText(capacityText, 5, 3);
 }
 
-const u16 gBoxSelectionPopupPalette[] = INCBIN_U16("graphics/pokemon_storage/box_selection_popup.gbapal");
+static const u16 sChooseBoxMenu_Pal[]        = INCGFX_U16("graphics/pokemon_storage/box_selection_popup.pal", ".gbapal");
+static const u8 sChooseBoxMenuCenter_Gfx[]   = INCGFX_U8("graphics/pokemon_storage/box_selection_popup_center.png", ".4bpp");
+static const u8 sChooseBoxMenuSides_Gfx[]    = INCGFX_U8("graphics/pokemon_storage/box_selection_popup_sides.png", ".4bpp");
 
-const u8 gBoxSelectionPopupCenterTiles[] = INCBIN_U8("graphics/pokemon_storage/box_selection_popup_center.4bpp");
-
-const u8 gBoxSelectionPopupSidesTiles[] = INCBIN_U8("graphics/pokemon_storage/box_selection_popup_sides.4bpp");
-
-void StorageSystem_DestroyBoxSelectionPopup(void)
+static void ChooseBoxMenu_DestroySprites(void)
 {
     u16 i;
-    if (gBoxSelectionPopup->menuSprite)
+    if (sChooseBoxMenu->menuSprite)
     {
-        DestroySprite(gBoxSelectionPopup->menuSprite);
-        gBoxSelectionPopup->menuSprite = NULL;
+        DestroySprite(sChooseBoxMenu->menuSprite);
+        sChooseBoxMenu->menuSprite = NULL;
     }
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < ARRAY_COUNT(sChooseBoxMenu->menuSideSprites); i++)
     {
-        if (gBoxSelectionPopup->menuSideSprites[i])
+        if (sChooseBoxMenu->menuSideSprites[i])
         {
-            DestroySprite(gBoxSelectionPopup->menuSideSprites[i]);
-            gBoxSelectionPopup->menuSideSprites[i] = NULL;
+            DestroySprite(sChooseBoxMenu->menuSideSprites[i]);
+            sChooseBoxMenu->menuSideSprites[i] = NULL;
         }
     }
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < ARRAY_COUNT(sChooseBoxMenu->arrowSprites); i++)
     {
-        if (gBoxSelectionPopup->arrowSprites[i])
-            DestroySprite(gBoxSelectionPopup->arrowSprites[i]);
+        if (sChooseBoxMenu->arrowSprites[i])
+            DestroySprite(sChooseBoxMenu->arrowSprites[i]);
     }
 }
 
-void StorageSystem_AdvanceBoxSelection(void)
+static void ChooseBoxMenu_MoveRight(void)
 {
-    if (++gBoxSelectionPopup->curBox > 13)
-        gBoxSelectionPopup->curBox = 0;
-    StorageSystem_RefreshBoxSelectionText();
+    if (++sChooseBoxMenu->curBox >= TOTAL_BOXES_COUNT)
+        sChooseBoxMenu->curBox = 0;
+    ChooseBoxMenu_PrintInfo();
 }
 
-void StorageSystem_RetreatBoxSelection(void)
+static void ChooseBoxMenu_MoveLeft(void)
 {
-    gBoxSelectionPopup->curBox = (gBoxSelectionPopup->curBox == 0 ? 13 : gBoxSelectionPopup->curBox - 1);
-    StorageSystem_RefreshBoxSelectionText();
+    sChooseBoxMenu->curBox = (sChooseBoxMenu->curBox == 0 ? TOTAL_BOXES_COUNT - 1 : sChooseBoxMenu->curBox - 1);
+    ChooseBoxMenu_PrintInfo();
 }
 
-void StorageSystem_RefreshBoxSelectionText(void)
+static void ChooseBoxMenu_PrintInfo(void)
 {
     u16 numInBox;
     u8 *stringVar;
 
-    numInBox = CountPokemonInBoxN(gBoxSelectionPopup->curBox);
+    numInBox = CountMonsInBox(sChooseBoxMenu->curBox);
 
-    stringVar = StringCopy(gBoxSelectionPopup->textBuffer, gPokemonStorage.boxNames[gBoxSelectionPopup->curBox]);
-    while (stringVar < &gBoxSelectionPopup->textBuffer[8])
+    stringVar = StringCopy(sChooseBoxMenu->textBuffer, gPokemonStorage.boxNames[sChooseBoxMenu->curBox]);
+    while (stringVar < &sChooseBoxMenu->textBuffer[8])
         *stringVar++ = CHAR_SPACE;
     *stringVar = EOS;
 
-    StorageSystem_DrawBoxSelectionText(gBoxSelectionPopup->textBuffer, 0, 1);
-    ConvertIntToDecimalStringN(gBoxSelectionPopup->textBuffer, numInBox, STR_CONV_MODE_RIGHT_ALIGN, 2);
-    StorageSystem_DrawBoxSelectionText(gBoxSelectionPopup->textBuffer, 3, 3);
+    DrawChooseBoxMenuText(sChooseBoxMenu->textBuffer, 0, 1);
+    ConvertIntToDecimalStringN(sChooseBoxMenu->textBuffer, numInBox, STR_CONV_MODE_RIGHT_ALIGN, 2);
+    DrawChooseBoxMenuText(sChooseBoxMenu->textBuffer, 3, 3);
 }
 
-void StorageSystem_DrawBoxSelectionText(const u8 *sourceString, u16 tileX, u16 tileY)
+void DrawChooseBoxMenuText(const u8 *sourceString, u16 tileX, u16 tileY)
 {
-    u8 *vramDest = (u8 *)(BG_CHAR_ADDR(4) + GetSpriteTileStartByTag(gBoxSelectionPopup->tileTag) * 32 + tileY * 256 + tileX * 32);
+    u8 *vramDest = (u8 *)(OBJ_VRAM0 + (GetSpriteTileStartByTag(sChooseBoxMenu->tileTag) * TILE_SIZE_4BPP) + tileY * TILE_OFFSET_4BPP(8) + tileX * TILE_SIZE_4BPP);
 
-    Text_DrawGlyphString(sourceString, vramDest, 1, 32 * 8, 1, &gBoxSelectionPopup->textBuffer[0x14]);
+    CopyFont3JapaneseGlyphs(sourceString, vramDest, 1, TILE_OFFSET_4BPP(8), 1, sChooseBoxMenu->glyphBuffer);
 }
 
-void SpriteCallback_BoxSelectionArrow(struct Sprite *sprite)
+static void SpriteCB_ChooseBoxArrow(struct Sprite *sprite)
 {
     if (++sprite->data[1] > 3)
     {
@@ -585,122 +707,82 @@ void SpriteCallback_BoxSelectionArrow(struct Sprite *sprite)
     }
 }
 
-// Includes
-#define STRING_UTIL_OMIT_DECIMAL_HELPER
-#include "decompress.h"
-#include "constants/species.h"
-#include "data.h"
-#include "ewram.h"
-#include "task.h"
-#include "graphics.h"
-#include "pokemon_summary_screen.h"
-#include "mail.h"
-#include "naming_screen.h"
+// IDs for messages to print with PrintMessage
+enum {
+    MSG_EXIT_BOX,
+    MSG_WHAT_YOU_DO,
+    MSG_PICK_A_THEME,
+    MSG_PICK_A_WALLPAPER,
+    MSG_IS_SELECTED,
+    MSG_JUMP_TO_WHICH_BOX,
+    MSG_DEPOSIT_IN_WHICH_BOX,
+    MSG_WAS_DEPOSITED,
+    MSG_BOX_IS_FULL,
+    MSG_RELEASE_POKE,
+    MSG_WAS_RELEASED,
+    MSG_BYE_BYE,
+    MSG_MARK_POKE,
+    MSG_LAST_POKE,
+    MSG_PARTY_FULL,
+    MSG_HOLDING_POKE,
+    MSG_WHICH_ONE_WILL_TAKE,
+    MSG_CANT_RELEASE_EGG,
+    MSG_CONTINUE_BOX,
+    MSG_CAME_BACK,
+    MSG_WORRIED,
+    MSG_SURPRISE,
+    MSG_PLEASE_REMOVE_MAIL
+};
 
-#define STORAGE_NOTICE_TEXT_ACTIVE (gPSSMenuHeader_Tilemap + 0x17c)
-#define STORAGE_NOTICE_TEXT_IDLE (gPSSMenuHeader_Tilemap + 0x178)
-#define STORAGE_QUICK_MENU_TEXT (gPSSMenuMisc_Tilemap + 0xac)
-#define STORAGE_QUICK_MENU_TEXT_IDLE (gPSSMenuMisc_Tilemap + 0xd0)
-#define STORAGE_TILEMAP_BUFFER ((u8 *)(gSharedMem + 0xc8))
+// IDs for how to resolve variables in the above messages
+enum {
+    MSG_VAR_NONE,
+    MSG_VAR_MON_NAME_1,
+    MSG_VAR_MON_NAME_2, // Unused
+    MSG_VAR_MON_NAME_3, // Unused
+    MSG_VAR_RELEASE_MON_1,
+    MSG_VAR_RELEASE_MON_2, // Unused
+    MSG_VAR_RELEASE_MON_3
+};
 
-// Static type declarations
+struct StorageMessage {
+    const u8 *text;
+    u8 format;
+};
+
+enum {
+    SCREEN_CHANGE_SUMMARY_SCREEN,
+    SCREEN_CHANGE_NAME_BOX,
+};
 
 // Static RAM declarations
 
-EWRAM_DATA u8 sStorageReturnToPreviousMenu = 0;
-EWRAM_DATA u8 sStorageMenuId = 0;
-EWRAM_DATA u8 sStorageSelectedBoxId = 0;
-EWRAM_DATA u8 sStorageTransitionMode = 0;
-
-// Static ROM declarations
-
-void MainCallbackPokemonStorage(void);
-void ProcessSpriteCopyRequestsUpdate(void);
-void Handle0000(void);
-void SetPSSCallback(void (*func)(void));
-void BlendPalettesInitialize(void);
-void SetPSSCallbackWait(void);
-void HandleBoxSetMosaic(void);
-void SetPSSCallbackFinish(void);
-void HandleAddToSomehow(void);
-void HandleIsMail(void);
-void SetPSSCallbackInitialize(void);
-void SetPSSCallbackUpdate(void);
-void Task_WaitForStorageMenuMosaic(void);
-void HandleCalculatePlayerPartyCount(void);
-void HandleStorageSystemHandleBox(void);
-void PrintStorageActionTextWait(void);
-void SetupClearSaveDataScreen(void);
-void PrintStorageActionTextFinish(void);
-void HandleCompactPartySlots(void);
-void PrintStorageActionTextUpdate(void);
-void PrintStorageActionTextInitialize(void);
-void HandleStorageSystemHandleBoxInitialize(void);
-void MainCallbackStorageTransitionMode(void);
-void MainCallbackPlayerPartyCount(void);
-void MainCallbackPlayerPartyCountInitialize(void);
-void HandleCHARBASEInitialize(void);
-void SetPokemonStorageSystemPtrBattleParty(void);
-void HandleLZ77UnComp(void);
-void GetSpriteTileStartBy(void);
-void LoadSpriteSheetWait(void);
-void HandlePokemonStorageSystemPtr(void);
-void BoxSetMosaic(void);
-void SetSpriteCallbackDummyUpdate(struct Sprite *sprite);
-void LoadSpriteSheetInitialize(void);
-void LoadDisplayMonGfx(u16 species, u32 pid);
-void HandleBasicInitMenuWindow(void);
-void StartSpriteAnimIfDifferentInitialize(void);
-void Task_Scene1_Load(void);
-void add_to_c3_somehow(void);
-void HandlePokemonStorageDrawParty(void);
-void HandleADDR(bool8 flag);
-bool8 IsStorageReturnToPrevious(void);
-void SetPokemonStorageSystemPtrInitSingle(void);
-void SetPokemonStorageSystemPtrCleanup(void);
-void SetPokemonStorageSystemPtrFinish(void);
-void HandleADDRInitialize(void);
-void PlayPokemonStorageSystemPokemonStorageSystem(void);
-bool8 IsPokemonStorageSystemPtrInitialize(void);
-void PrintStorageActionText(u8 index);
-void DisplayNoMenuInitialize(s8);
-void HandleMenuEraseWindowRectInput(void);
-void HandleStateOrageActionText(void);
-void HandleStateOnStorageSystem(u8 a0);
-
-extern const u16 gStorageHeaderTilemap[];
-#define gStorageHeaderTilemap (gPSSMenuHeader_Tilemap + 0x138)
-extern const u16 gStorageHeaderTilemapAlt[];
-#define gStorageHeaderTilemapAlt (gPSSMenuHeader_Tilemap + 0x158)
+static EWRAM_DATA bool8 sInPartyMenu = FALSE;
+static EWRAM_DATA u8 sCurrentBoxOption = OPTION_WITHDRAW;
+static EWRAM_DATA u8 sDepositBoxId = 0;
+static EWRAM_DATA u8 sWhichToReshow = SCREEN_CHANGE_SUMMARY_SCREEN;
 
 // .rodata
 
-extern const union AnimCmd gPokemonStorageSystem2SpriteAnim001[];
-extern const union AnimCmd gPokemonStorageSystem2SpriteAnim002[];
-extern const union AnimCmd gPokemonStorageSystem2SpriteAnim003[];
-extern const union AnimCmd gPokemonStorageSystem2SpriteAnim004[];
+static const u16 sScrollingBg_Pal[]          = INCGFX_U16("graphics/pokemon_storage/scrolling_bg.pal", ".gbapal");
+static const u16 sScrollingBg_Gfx[]          = INCGFX_U16("graphics/pokemon_storage/scrolling_bg.png", ".4bpp");
+static const u8 sScrollingBg_Tilemap[]       = INCGFX_U8("graphics/pokemon_storage/scrolling_bg.bin", ".lz");
 
-const u16 gPokemonStorageScrollingBGPalette[] = INCBIN_U16("graphics/pokemon_storage/scrolling_bg.gbapal");
+const u16 gStorageSystemDisplayMenu_Pal[] = INCGFX_U16("graphics/pokemon_storage/display_menu.pal", ".gbapal");
 
-const u16 gPokemonStorageScrollingBGTile[] = INCBIN_U16("graphics/pokemon_storage/scrolling_bg.4bpp");
+const u16 gStorageSystemPkmnDataGray_Pal[] = INCBIN_U16("graphics/pokemon_storage/pkmn_data_gray.pal.bin");
 
-const u8 gPokemonStorageScrollingBGTilemap[] = INCBIN_U8("graphics/pokemon_storage/scrolling_bg_map.bin.lz");
+const u8 gStorageSystemDisplayMenu_Gfx[] = INCGFX_U8("graphics/pokemon_storage/display_menu.png", ".4bpp.lz", "-num_tiles 47");
 
-const u16 gPSSMenu1_Pal[] = INCBIN_U16("graphics/pokemon_storage/pss_menu1.gbapal");
+const u8 gStorageSystemDisplayMenu_Tilemap[] = INCBIN_U8("graphics/pokemon_storage/display_menu.bin");
 
-const u16 gPSSMenu2_Pal[] = INCBIN_U16("graphics/pokemon_storage/pss_menu2_fixed.gbapal");
+const u16 gStorageSystemCloseBoxButton_Pal[] = INCGFX_U16("graphics/pokemon_storage/close_box_button.pal", ".gbapal");
 
-const u8 gPSSMenuHeader_Gfx[] = INCBIN_U8("graphics/pokemon_storage/pss_header.4bpp.lz");
+const u16 gStorageSystemPartyMenu_Pal[] = INCGFX_U16("graphics/pokemon_storage/party_menu.pal", ".gbapal");
 
-const u8 gPSSMenuHeader_Tilemap[] = INCBIN_U8("graphics/pokemon_storage/pss_header_tilemap_compressed.bin");
+const u8 gStorageSystemPartyMenu_Gfx[] = INCGFX_U8("graphics/pokemon_storage/party_menu.png", ".4bpp.lz");
 
-const u16 gPSSMenu4_Pal[] = INCBIN_U16("graphics/pokemon_storage/pss_menu4.gbapal");
-
-const u16 gPSSMenu3_Pal[] = INCBIN_U16("graphics/pokemon_storage/pss_menu3.gbapal");
-
-const u8 gPSSMenuMisc_Gfx[] = INCBIN_U8("graphics/pokemon_storage/pss_misc.4bpp.lz");
-
-const u8 gPSSMenuMisc_Tilemap[] = INCBIN_U8("graphics/pokemon_storage/pss_misc_tilemap_compressed.bin");
+const u8 gStorageSystemPartyMenu_Tilemap[] = INCBIN_U8("graphics/pokemon_storage/party_menu.bin");
 
 static const u16 sPartySlotActiveTilemap[4 * 3] =
 {
@@ -716,32 +798,35 @@ static const u16 sPartySlotEmptyTilemap[4 * 3] =
     0x2348, 0x2349, 0x2349, 0x234A,
 };
 
-const u16 WaveformPalette[] = INCBIN_U16("graphics/pokemon_storage/waveform.gbapal");
-#define sWaveformPalette WaveformPalette
-const struct OamData gOamData_AffineOff_ObjNormal_64x64_3;
+static const u16 sWaveform_Pal[]             = INCGFX_U16("graphics/pokemon_storage/waveform.png", ".gbapal");
+static const u8 sWaveform_Gfx[]              = INCGFX_U8("graphics/pokemon_storage/waveform.png", ".4bpp");
 
-const u8 WaveformTiles[] = INCBIN_U8("graphics/pokemon_storage/waveform.4bpp");
-
-const u16 gPokemonStorageWallpaperPalette0[] = INCBIN_U16("graphics/pokemon_storage/83B6D74.gbapal");
-
-const u16 gPokemonStorageWallpaperPalette1[] = INCBIN_U16("graphics/pokemon_storage/83B6D94.gbapal");
+// Ruby and Sapphire load the two halves of Emerald's unused.pal separately.
+static const u16 sExtraBgBlue_Pal[]          = INCGFX_U16("graphics/pokemon_storage/extra_bg_blue.pal", ".gbapal");
+static const u16 sExtraBgRed_Pal[]           = INCGFX_U16("graphics/pokemon_storage/extra_bg_red.pal", ".gbapal");
 
 struct PokemonStorageSystemData *const gPokemonStorageSystemPtr = &ePokemonStorageSystem;
 
-const struct SpritePalette gWaveformSpritePalette = {
-    sWaveformPalette, 0xdacd
+static const struct SpritePalette sWaveformSpritePalette =
+{
+    sWaveform_Pal, PALTAG_MISC_2
+};
+
+static const struct SpriteSheet sSpriteSheet_Waveform =
+{
+    sWaveform_Gfx, sizeof(sWaveform_Gfx), GFXTAG_WAVEFORM
 };
 
 // .text
 
-void task_intro_29(u8 whichMenu)
+static void EnterPokeStorage(u8 boxOption)
 {
-    sStorageMenuId = whichMenu;
-    gPokemonStorageSystemPtr->unk_0005 = whichMenu;
-    SetMainCallback2(MainCallbackPokemonStorage);
+    sCurrentBoxOption = boxOption;
+    gPokemonStorageSystemPtr->boxOption = boxOption;
+    SetMainCallback2(CB2_InitPokeStorage);
 }
 
-void HandleStateWhichMenu(void)
+static void ResetAllBgCoords(void)
 {
     REG_BG0HOFS = 0;
     REG_BG0VOFS = 0;
@@ -753,33 +838,31 @@ void HandleStateWhichMenu(void)
     REG_BG3VOFS = 0;
 }
 
-void ResetForPokeStorage(void)
+static void ResetForPokeStorage(void)
 {
     ResetPaletteFade();
     ResetSpriteData();
     FreeSpriteTileRanges();
     FreeAllSpritePalettes();
     ResetTasks();
-    gReservedSpriteTileCount = 0x280;
-    SetStorageCopyRequestQueue(&gPokemonStorageSystemPtr->unk_0020, gPokemonStorageSystemPtr->unk_0028, 8);
+    gReservedSpriteTileCount = MAX_MON_ICONS * 16;
+    TilemapRectQueue_Init(&gPokemonStorageSystemPtr->tilemapRectQueue, gPokemonStorageSystemPtr->tilemapRectOps, ARRAY_COUNT(gPokemonStorageSystemPtr->tilemapRectOps));
     gKeyRepeatStartDelay = 20;
 }
 
-void SetStorageSelectedBoxId(void)
+static void InitStartingPosData(void)
 {
-    InitPreviousBoxCursorPositionInitialize();
-    sStorageReturnToPreviousMenu = (gPokemonStorageSystemPtr->unk_0005 == 1 ? 1 : 0);
-    sStorageSelectedBoxId = 0;
+    ClearSavedCursorPos();
+    sInPartyMenu = (gPokemonStorageSystemPtr->boxOption == OPTION_DEPOSIT ? TRUE : FALSE);
+    sDepositBoxId = 0;
 }
 
-void HandleStateStorageSelectedBox(void)
+void EnablePokeStorageDisplay(void)
 {
     REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG_ALL_ON | DISPCNT_OBJ_ON;
 }
 
-extern u8 sPokemonStorageSystem2Data005;
-
-void MainCallbackPokemonStorage(void)
+void CB2_InitPokeStorage(void)
 {
     switch (gMain.state)
     {
@@ -790,7 +873,7 @@ void MainCallbackPokemonStorage(void)
         gMain.state++;
         break;
     case 1:
-        Text_InitScreen(8);
+        Text_LoadWindowTemplate(8);
         gMain.state++;
         break;
     case 2:
@@ -799,62 +882,62 @@ void MainCallbackPokemonStorage(void)
         gMain.state++;
         break;
     case 3:
-        HandleStateWhichMenu();
-        SetStorageSelectedBoxId();
+        ResetAllBgCoords();
+        InitStartingPosData();
         gMain.state++;
         break;
     case 4:
-        ResetPSSMonIconSprites();
+        InitMonIconFields();
         InitCursor();
         gMain.state++;
         break;
     case 5:
-        HandleCHARBASEInitialize();
+        SetScrollingBackground();
         gMain.state++;
         break;
     case 6:
-        HandleLZ77UnComp();
+        InitPalettesAndSprites();
         gMain.state++;
         break;
     case 7:
-        Task_Scene1_Load();
+        InitSupplementalTilemaps();
         gMain.state++;
         break;
     case 8:
-        HandleSpawnBoxIconSprites(gPokemonStorage.currentBox);
-        gPokemonStorageSystemPtr->unk_12bc.baseTileTag = 0x000a;
-        gPokemonStorageSystemPtr->unk_12bc.basePaletteTag = 0xdacb;
-        InitMonMarkingsMenu(&gPokemonStorageSystemPtr->unk_12bc);
-        HandleStateTileLoadState();
+        InitBox(gPokemonStorage.currentBox);
+        gPokemonStorageSystemPtr->markMenu.baseTileTag = GFXTAG_MARKING_MENU;
+        gPokemonStorageSystemPtr->markMenu.basePaletteTag = PALTAG_MARKING_MENU;
+        InitMonMarkingsMenu(&gPokemonStorageSystemPtr->markMenu);
+        BufferMonMarkingsMenuTiles();
         gMain.state++;
         break;
     case 9:
-        HandleStateStorageSelectedBox();
-        SetPSSCallback(BlendPalettesInitialize);
-        SetMainCallback2(Handle0000);
-        SetVBlankCallback(ProcessSpriteCopyRequestsUpdate);
+        EnablePokeStorageDisplay();
+        SetPSSCallback(PokeStorageCB_Show);
+        SetMainCallback2(CB2_PokeStorage);
+        SetVBlankCallback(VBlankCB_PokeStorage);
         gMain.state++;
         break;
     }
 }
 
-void MainCallbackStorageMenuId(void)
+static void CB2_ReturnToPokeStorage(void)
 {
     switch (gMain.state)
     {
     case 0:
         SetVBlankCallback(NULL);
         REG_DISPCNT = 0;
-        gPokemonStorageSystemPtr->unk_0005 = sStorageMenuId;
+        gPokemonStorageSystemPtr->boxOption = sCurrentBoxOption;
         ResetForPokeStorage();
-        if (sStorageTransitionMode == 1)
-            SetMovingMonOrigBox();
-        if (sStorageTransitionMode == 0)
-            InitBoxCursorPosition();
+        if (sWhichToReshow == SCREEN_CHANGE_NAME_BOX)
+            LoadSavedMovingMon();
+        if (sWhichToReshow == SCREEN_CHANGE_SUMMARY_SCREEN)
+            SetSelectionAfterSummaryScreen();
         gMain.state++;
         break;
     case 1:
-        Text_InitScreen(8);
+        Text_LoadWindowTemplate(8);
         gMain.state++;
         break;
     case 2:
@@ -863,1168 +946,1179 @@ void MainCallbackStorageMenuId(void)
         gMain.state++;
         break;
     case 3:
-        HandleStateWhichMenu();
+        ResetAllBgCoords();
         gMain.state++;
         break;
     case 4:
-        ResetPSSMonIconSprites();
-        SetIsMonBeingMoved();
+        InitMonIconFields();
+        InitCursorOnReopen();
         gMain.state++;
         break;
     case 5:
-        HandleCHARBASEInitialize();
+        SetScrollingBackground();
         gMain.state++;
         break;
     case 6:
-        HandleLZ77UnComp();
+        InitPalettesAndSprites();
         gMain.state++;
         break;
     case 7:
-        Task_Scene1_Load();
+        InitSupplementalTilemaps();
         gMain.state++;
         break;
     case 8:
-        HandleSpawnBoxIconSprites(gPokemonStorage.currentBox);
-        gPokemonStorageSystemPtr->unk_12bc.baseTileTag = 0x000a;
-        gPokemonStorageSystemPtr->unk_12bc.basePaletteTag = 0xdacb;
-        InitMonMarkingsMenu(&gPokemonStorageSystemPtr->unk_12bc);
-        HandleStateTileLoadState();
+        InitBox(gPokemonStorage.currentBox);
+        gPokemonStorageSystemPtr->markMenu.baseTileTag = GFXTAG_MARKING_MENU;
+        gPokemonStorageSystemPtr->markMenu.basePaletteTag = PALTAG_MARKING_MENU;
+        InitMonMarkingsMenu(&gPokemonStorageSystemPtr->markMenu);
+        BufferMonMarkingsMenuTiles();
         gMain.state++;
         break;
     case 9:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
-        SetVBlankCallback(ProcessSpriteCopyRequestsUpdate);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        SetVBlankCallback(VBlankCB_PokeStorage);
         gMain.state++;
         break;
     case 10:
-        HandleStateStorageSelectedBox();
-        SetPSSCallback(SetPSSCallbackWait);
-        SetMainCallback2(Handle0000);
+        EnablePokeStorageDisplay();
+        SetPSSCallback(PokeStorageCB_Reshow);
+        SetMainCallback2(CB2_PokeStorage);
         gMain.state++;
         break;
     }
 }
 
-
-void ProcessSpriteCopyRequestsUpdate(void)
+static void VBlankCB_PokeStorage(void)
 {
-    REG_BG2HOFS = gPokemonStorageSystemPtr->unk_08b4;
-    REG_BG3HOFS = gPokemonStorageSystemPtr->unk_000a;
-    REG_BG3VOFS = gPokemonStorageSystemPtr->unk_0008;
+    REG_BG2HOFS = gPokemonStorageSystemPtr->bg2_X;
+    REG_BG3HOFS = gPokemonStorageSystemPtr->bg3_X;
+    REG_BG3VOFS = gPokemonStorageSystemPtr->bg3_Y;
     LoadOam();
     ProcessSpriteCopyRequests();
-    HandleCallback();
+    TilemapRectQueue_Run();
     TransferPlttBuffer();
 }
 
-void Handle0000(void)
+static void CB2_PokeStorage(void)
 {
-    gPokemonStorageSystemPtr->unk_0000();
-    SetPokemonStorageSystemPtrBattleParty();
-    SetPokemonStorageSystemPtrFinish();
+    gPokemonStorageSystemPtr->callback();
+    ScrollBackground();
+    UpdateCloseBoxButtonFlash();
     AnimateSprites();
     BuildOamBuffer();
 }
 
-void Task_ChangeScreen(void)
+void CB2_ChangePokeStorageScreen(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0006)
+    switch (gPokemonStorageSystemPtr->screenChangeType)
     {
-    case 0:
-        ShowPokemonSummaryScreen(gPokemonStorageSystemPtr->unk_2690.pokemon, gPokemonStorageSystemPtr->unk_268d, gPokemonStorageSystemPtr->unk_268c, MainCallbackStorageMenuId, gPokemonStorageSystemPtr->unk_268e);
+    case SCREEN_CHANGE_SUMMARY_SCREEN:
+        ShowPokemonSummaryScreen(gPokemonStorageSystemPtr->summaryMon.mon, gPokemonStorageSystemPtr->summaryStartPos, gPokemonStorageSystemPtr->summaryMaxPos, CB2_ReturnToPokeStorage, gPokemonStorageSystemPtr->summaryScreenMode);
         break;
-    case 1:
-        DoNamingScreen(1, gPokemonStorage.boxNames[gPokemonStorage.currentBox], 0, 0, 0, MainCallbackStorageMenuId);
+    case SCREEN_CHANGE_NAME_BOX:
+        DoNamingScreen(NAMING_SCREEN_BOX, gPokemonStorage.boxNames[gPokemonStorage.currentBox], 0, 0, 0, CB2_ReturnToPokeStorage);
         break;
     }
 }
 
-void SetPSSCallback(void (*func)(void))
+void SetPSSCallback(void (*newFunc)(void))
 {
-    gPokemonStorageSystemPtr->unk_0000 = func;
-    gPokemonStorageSystemPtr->unk_0004 = 0;
+    gPokemonStorageSystemPtr->callback = newFunc;
+    gPokemonStorageSystemPtr->state = 0;
 }
 
-void BlendPalettesInitialize(void)
+void PokeStorageCB_Show(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        BlendPalettes(0xFFFFFFFF, 16, RGB(0, 0, 0));
-        gPokemonStorageSystemPtr->unk_0004++;
+        BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
         PlaySE(SE_PC_LOGIN);
-        gPokemonStorageSystemPtr->unk_000c.tileTag = 14;
-        gPokemonStorageSystemPtr->unk_000c.paletteTag = 0xdad0;
-        gPokemonStorageSystemPtr->unk_000c.unk04 = 0;
-        gPokemonStorageSystemPtr->unk_000c.unk06 = 0;
-        CreateMarkingComboSprite(&gPokemonStorageSystemPtr->unk_000c);
-        BlendPalettes(0xFFFFFFFF, 0, RGB(0, 0, 0));
-        gPokemonStorageSystemPtr->unk_0004++;
+        gPokemonStorageSystemPtr->pcScreenEffect.tileTag = GFXTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.paletteTag = PALTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.horzIncrement = 0;
+        gPokemonStorageSystemPtr->pcScreenEffect.vertIncrement = 0;
+        ComputerScreenOpenEffect(&gPokemonStorageSystemPtr->pcScreenEffect);
+        BlendPalettes(PALETTES_ALL, 0, RGB_BLACK);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 2:
-        if (IsStruct())
-            SetPSSCallback(HandleBoxSetMosaic);
+        if (UpdateComputerScreenOpenEffect())
+            SetPSSCallback(PokeStorageCB_Main);
         break;
     }
 }
 
-void SetPSSCallbackWait(void)
+void PokeStorageCB_Reshow(void)
 {
     if (!UpdatePaletteFade())
-        SetPSSCallback(HandleBoxSetMosaic);
+        SetPSSCallback(PokeStorageCB_Main);
 }
 
-void HandleBoxSetMosaic(void)
+enum {
+    MSTATE_HANDLE_INPUT,
+    MSTATE_MOVE_CURSOR,
+    MSTATE_SCROLL_BOX,
+    MSTATE_WAIT_MSG,
+    MSTATE_ERROR_LAST_PARTY_MON,
+    MSTATE_ERROR_HAS_MAIL,
+    MSTATE_WAIT_ERROR_MSG,
+};
+
+void PokeStorageCB_Main(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
-    case 0:
-        switch (HandleFuncInitialize())
+    case MSTATE_HANDLE_INPUT:
+        switch (HandleInput())
         {
-        case 1:
+        case INPUT_MOVE_CURSOR:
             PlaySE(SE_SELECT);
-            gPokemonStorageSystemPtr->unk_0004 = 1;
+            gPokemonStorageSystemPtr->state = MSTATE_MOVE_CURSOR;
             break;
-        case 5:
-            if (gPokemonStorageSystemPtr->unk_0005 != 2)
+        case INPUT_SHOW_PARTY:
+            if (gPokemonStorageSystemPtr->boxOption != OPTION_MOVE_MONS)
             {
-                PrintStorageActionText(PC_TEXT_WHICH_ONE_WILL_TAKE);
-                gPokemonStorageSystemPtr->unk_0004 = 3;
+                PrintMessage(MSG_WHICH_ONE_WILL_TAKE);
+                gPokemonStorageSystemPtr->state = MSTATE_WAIT_MSG;
             }
             else
             {
-                InitPreviousBoxCursorPositionInitialize();
-                SetPSSCallback(SetPSSCallbackFinish);
+                ClearSavedCursorPos();
+                SetPSSCallback(PokeStorageCB_ShowPartyPokemon);
             }
             break;
-        case 6:
-            if (gPokemonStorageSystemPtr->unk_0005 == 2)
+        case INPUT_HIDE_PARTY:
+            if (gPokemonStorageSystemPtr->boxOption == OPTION_MOVE_MONS)
             {
-                if (IsIsMonBeingMovedInitialize() && ItemIsMail(gPokemonStorageSystemPtr->unk_11f2))
-                    gPokemonStorageSystemPtr->unk_0004 = 5;
+                if (IsMonBeingMoved() && ItemIsMail(gPokemonStorageSystemPtr->displayMonItemId))
+                    gPokemonStorageSystemPtr->state = MSTATE_ERROR_HAS_MAIL;
                 else
-                    SetPSSCallback(HandleAddToSomehow);
+                    SetPSSCallback(PokeStorageCB_HidePartyPokemon);
             }
             break;
-        case 4:
-            SetPSSCallback(MainCallbackPlayerPartyCount);
+        case INPUT_CLOSE_BOX:
+            SetPSSCallback(PokeStorageCB_OnCloseBoxPressed);
             break;
-        case 16:
-            SetPSSCallback(MainCallbackPlayerPartyCountInitialize);
+        case INPUT_PRESSED_B:
+            SetPSSCallback(PokeStorageCB_OnBPressed);
             break;
-        case 7:
+        case INPUT_BOX_OPTIONS:
             PlaySE(SE_SELECT);
-            SetPSSCallback(PrintStorageActionTextUpdate);
+            SetPSSCallback(PokeStorageCB_HandleBoxOptions);
             break;
-        case 8:
+        case INPUT_IN_MENU:
             PlaySE(SE_SELECT);
-            SetPSSCallback(HandleIsMail);
+            SetPSSCallback(PokeStorageCB_OnSelectedMon);
             break;
-        case 9:
+        case INPUT_SCROLL_RIGHT:
             PlaySE(SE_SELECT);
-            gPokemonStorageSystemPtr->unk_08b2 = gPokemonStorage.currentBox + 1;
-            if (gPokemonStorageSystemPtr->unk_08b2 > 13)
-                gPokemonStorageSystemPtr->unk_08b2 = 0;
-            SetPokemonStorageSystemPtr(gPokemonStorageSystemPtr->unk_08b2);
-            gPokemonStorageSystemPtr->unk_0004 = 2;
+            gPokemonStorageSystemPtr->newCurrBoxId = gPokemonStorage.currentBox + 1;
+            if (gPokemonStorageSystemPtr->newCurrBoxId > (TOTAL_BOXES_COUNT - 1))
+                gPokemonStorageSystemPtr->newCurrBoxId = 0;
+            SetUpScrollToBox(gPokemonStorageSystemPtr->newCurrBoxId);
+            gPokemonStorageSystemPtr->state = MSTATE_SCROLL_BOX;
             break;
-        case 10:
+        case INPUT_SCROLL_LEFT:
             PlaySE(SE_SELECT);
-            gPokemonStorageSystemPtr->unk_08b2 = gPokemonStorage.currentBox - 1;
-            if (gPokemonStorageSystemPtr->unk_08b2 < 0)
-                gPokemonStorageSystemPtr->unk_08b2 = 13;
-            SetPokemonStorageSystemPtr(gPokemonStorageSystemPtr->unk_08b2);
-            gPokemonStorageSystemPtr->unk_0004 = 2;
+            gPokemonStorageSystemPtr->newCurrBoxId = gPokemonStorage.currentBox - 1;
+            if (gPokemonStorageSystemPtr->newCurrBoxId < 0)
+                gPokemonStorageSystemPtr->newCurrBoxId = TOTAL_BOXES_COUNT - 1;
+            SetUpScrollToBox(gPokemonStorageSystemPtr->newCurrBoxId);
+            gPokemonStorageSystemPtr->state = MSTATE_SCROLL_BOX;
             break;
-        case 11:
-            if (!IsBoxCursorPosition())
+        case INPUT_DEPOSIT:
+            if (!IsRemovingLastPartyMon())
             {
-                if (ItemIsMail(gPokemonStorageSystemPtr->unk_11f2))
+                if (ItemIsMail(gPokemonStorageSystemPtr->displayMonItemId))
                 {
-                    gPokemonStorageSystemPtr->unk_0004 = 5;
+                    gPokemonStorageSystemPtr->state = MSTATE_ERROR_HAS_MAIL;
                 }
                 else
                 {
                     PlaySE(SE_SELECT);
-                    SetPSSCallback(HandleStorageSystemHandleBox);
+                    SetPSSCallback(PokeStorageCB_DepositMenu);
                 }
             }
             else
             {
-                gPokemonStorageSystemPtr->unk_0004 = 4;
+                gPokemonStorageSystemPtr->state = MSTATE_ERROR_LAST_PARTY_MON;
             }
             break;
-        case 13:
-            if (IsBoxCursorPosition())
+        case INPUT_MOVE_MON:
+            if (IsRemovingLastPartyMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 4;
+                gPokemonStorageSystemPtr->state = MSTATE_ERROR_LAST_PARTY_MON;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                SetPSSCallback(SetPSSCallbackInitialize);
+                SetPSSCallback(PokeStorageCB_MoveMon);
             }
             break;
-        case 14:
+        case INPUT_SHIFT_MON:
             if (!CanShiftMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 4;
+                gPokemonStorageSystemPtr->state = MSTATE_ERROR_LAST_PARTY_MON;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                SetPSSCallback(Task_WaitForStorageMenuMosaic);
+                SetPSSCallback(PokeStorageCB_ShiftMon);
             }
             break;
-        case 12:
+        case INPUT_WITHDRAW:
             PlaySE(SE_SELECT);
-            SetPSSCallback(HandleCalculatePlayerPartyCount);
+            SetPSSCallback(PokeStorageCB_WithdrawMon);
             break;
-        case 15:
+        case INPUT_PLACE_MON:
             PlaySE(SE_SELECT);
-            SetPSSCallback(SetPSSCallbackUpdate);
+            SetPSSCallback(PokeStorageCB_PlaceMon);
             break;
         }
         break;
-    case 1:
-        if (!IsPokemonStorageSystemPtrState())
+    case MSTATE_MOVE_CURSOR:
+        if (!UpdateCursorPos())
         {
-            if (IsBoxCursorPositionInitialize())
-                SetPokemonStorageSystemPtrInitSingle();
+            if (IsCursorOnCloseBox())
+                StartFlashingCloseBoxButton();
             else
-                SetPokemonStorageSystemPtrCleanup();
-            if (gPokemonStorageSystemPtr->unk_11f6)
-                BoxSetMosaic();
-            gPokemonStorageSystemPtr->unk_0004 = 0;
+                StopFlashingCloseBoxButton();
+            if (gPokemonStorageSystemPtr->setMosaic)
+                StartDisplayMonMosaicEffect();
+            gPokemonStorageSystemPtr->state = MSTATE_HANDLE_INPUT;
+        }
+        break;
+    case MSTATE_SCROLL_BOX:
+        if (!ScrollToBox())
+        {
+            gPokemonStorage.currentBox = gPokemonStorageSystemPtr->newCurrBoxId;
+            if (!sInPartyMenu && !IsMonBeingMoved())
+            {
+                RefreshDisplayMon();
+                StartDisplayMonMosaicEffect();
+            }
+            gPokemonStorageSystemPtr->state = MSTATE_HANDLE_INPUT;
+        }
+        break;
+    case MSTATE_WAIT_MSG:
+        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
+        {
+            ClearBottomWindow();
+            gPokemonStorageSystemPtr->state = MSTATE_HANDLE_INPUT;
+        }
+        break;
+    case MSTATE_ERROR_LAST_PARTY_MON:
+        PlaySE(SE_FAILURE);
+        PrintMessage(MSG_LAST_POKE);
+        gPokemonStorageSystemPtr->state = MSTATE_WAIT_ERROR_MSG;
+        break;
+    case MSTATE_ERROR_HAS_MAIL:
+        PlaySE(SE_FAILURE);
+        PrintMessage(MSG_PLEASE_REMOVE_MAIL);
+        gPokemonStorageSystemPtr->state = MSTATE_WAIT_ERROR_MSG;
+        break;
+    case MSTATE_WAIT_ERROR_MSG:
+        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
+        {
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
+        }
+        break;
+    }
+}
+
+void PokeStorageCB_ShowPartyPokemon(void)
+{
+    switch (gPokemonStorageSystemPtr->state)
+    {
+    case 0:
+        SetUpDoShowPartyMenu();
+        gPokemonStorageSystemPtr->state++;
+        break;
+    case 1:
+        if (!DoShowPartyMenu())
+            SetPSSCallback(PokeStorageCB_Main);
+        break;
+    }
+}
+
+void PokeStorageCB_HidePartyPokemon(void)
+{
+    switch (gPokemonStorageSystemPtr->state)
+    {
+    case 0:
+        PlaySE(SE_SELECT);
+        SetUpHidePartyMenu();
+        gPokemonStorageSystemPtr->state++;
+        break;
+    case 1:
+        if (!HidePartyMenu())
+        {
+            SetCursorBoxPosition(GetSavedCursorPos());
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 2:
-        if (!IsPokemonStorageSystemPtrWait())
+        if (!UpdateCursorPos())
         {
-            gPokemonStorage.currentBox = gPokemonStorageSystemPtr->unk_08b2;
-            if (!sStorageReturnToPreviousMenu && !IsIsMonBeingMovedInitialize())
-            {
-                HandleStateIsMonBeing();
-                BoxSetMosaic();
-            }
-            gPokemonStorageSystemPtr->unk_0004 = 0;
-        }
-        break;
-    case 3:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            HandleMenuEraseWindowRectInput();
-            gPokemonStorageSystemPtr->unk_0004 = 0;
-        }
-        break;
-    case 4:
-        PlaySE(SE_FAILURE);
-        PrintStorageActionText(PC_TEXT_LAST_POKE);
-        gPokemonStorageSystemPtr->unk_0004 = 6;
-        break;
-    case 5:
-        PlaySE(SE_FAILURE);
-        PrintStorageActionText(PC_TEXT_PLEASE_REMOVE_MAIL);
-        gPokemonStorageSystemPtr->unk_0004 = 6;
-        break;
-    case 6:
-        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
-        {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            if (gPokemonStorageSystemPtr->setMosaic)
+                StartDisplayMonMosaicEffect();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void SetPSSCallbackFinish(void)
+void PokeStorageCB_OnSelectedMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
-    {
-        case 0:
-            PlayPokemonStorageSystemPokemonStorageSystem();
-            gPokemonStorageSystemPtr->unk_0004++;
-            break;
-        case 1:
-            if (!IsPokemonStorageSystemPtrInitialize())
-                SetPSSCallback(HandleBoxSetMosaic);
-            break;
-    }
-}
-
-void HandleAddToSomehow(void)
-{
-    switch (gPokemonStorageSystemPtr->unk_0004)
-    {
-        case 0:
-            PlaySE(SE_SELECT);
-            add_to_c3_somehow();
-            gPokemonStorageSystemPtr->unk_0004++;
-            break;
-        case 1:
-            if (!IsStorageReturnToPrevious())
-            {
-                HandleStatePartyCount(GetPreviousBoxCursorPosition());
-                gPokemonStorageSystemPtr->unk_0004++;
-            }
-            break;
-        case 2:
-            if (!IsPokemonStorageSystemPtrState())
-            {
-                if (gPokemonStorageSystemPtr->unk_11f6)
-                    BoxSetMosaic();
-                SetPSSCallback(HandleBoxSetMosaic);
-            }
-            break;
-    }
-}
-
-void HandleIsMail(void)
-{
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_IS_SELECTED);
-        HandleMenuPrintItems();
-        gPokemonStorageSystemPtr->unk_0004 = 1;
+        PrintMessage(MSG_IS_SELECTED);
+        AddMenu();
+        gPokemonStorageSystemPtr->state = 1;
         break;
     case 1:
-        switch (HandleMenuGetCursorPos())
+        switch (HandleMenuInput())
         {
-        case -1:
-        case  0:
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+        case MENU_B_PRESSED:
+        case MENU_CANCEL:
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
             break;
-        case 3:
-            if (IsBoxCursorPosition())
+        case MENU_MOVE:
+            if (IsRemovingLastPartyMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 2;
+                gPokemonStorageSystemPtr->state = 2;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                HandleMenuEraseWindowRectInput();
-                SetPSSCallback(SetPSSCallbackInitialize);
+                ClearBottomWindow();
+                SetPSSCallback(PokeStorageCB_MoveMon);
             }
             break;
-        case 5:
+        case MENU_PLACE:
             PlaySE(SE_SELECT);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(SetPSSCallbackUpdate);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_PlaceMon);
             break;
-        case 4:
+        case MENU_SHIFT:
             if (!CanShiftMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 2;
+                gPokemonStorageSystemPtr->state = 2;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                HandleMenuEraseWindowRectInput();
-                SetPSSCallback(Task_WaitForStorageMenuMosaic);
+                ClearBottomWindow();
+                SetPSSCallback(PokeStorageCB_ShiftMon);
             }
             break;
-        case 2:
+        case MENU_WITHDRAW:
             PlaySE(SE_SELECT);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleCalculatePlayerPartyCount);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_WithdrawMon);
             break;
-        case 1:
-            if (IsBoxCursorPosition())
+        case MENU_STORE:
+            if (IsRemovingLastPartyMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 2;
+                gPokemonStorageSystemPtr->state = 2;
             }
-            else if (ItemIsMail(gPokemonStorageSystemPtr->unk_11f2))
+            else if (ItemIsMail(gPokemonStorageSystemPtr->displayMonItemId))
             {
-                gPokemonStorageSystemPtr->unk_0004 = 3;
+                gPokemonStorageSystemPtr->state = 3;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                HandleMenuEraseWindowRectInput();
-                SetPSSCallback(HandleStorageSystemHandleBox);
+                ClearBottomWindow();
+                SetPSSCallback(PokeStorageCB_DepositMenu);
             }
             break;
-        case 7:
-            if (IsBoxCursorPosition())
+        case MENU_RELEASE:
+            if (IsRemovingLastPartyMon())
             {
-                gPokemonStorageSystemPtr->unk_0004 = 2;
+                gPokemonStorageSystemPtr->state = 2;
             }
-            else if (gPokemonStorageSystemPtr->unk_11f9)
+            else if (gPokemonStorageSystemPtr->displayMonIsEgg)
             {
-                gPokemonStorageSystemPtr->unk_0004 = 4;
+                gPokemonStorageSystemPtr->state = 4; // Cannot release an Egg.
             }
-            else if (ItemIsMail(gPokemonStorageSystemPtr->unk_11f2))
+            else if (ItemIsMail(gPokemonStorageSystemPtr->displayMonItemId))
             {
-                gPokemonStorageSystemPtr->unk_0004 = 3;
+                gPokemonStorageSystemPtr->state = 3;
             }
             else
             {
                 PlaySE(SE_SELECT);
-                SetPSSCallback(PrintStorageActionTextWait);
+                SetPSSCallback(PokeStorageCB_ReleaseMon);
             }
             break;
-        case 6:
+        case MENU_SUMMARY:
             PlaySE(SE_SELECT);
-            SetPSSCallback(SetupClearSaveDataScreen);
+            SetPSSCallback(PokeStorageCB_ShowMonSummary);
             break;
-        case 8:
+        case MENU_MARK:
             PlaySE(SE_SELECT);
-            SetPSSCallback(PrintStorageActionTextFinish);
+            SetPSSCallback(PokeStorageCB_ShowMarkMenu);
             break;
         }
         break;
     case 2:
         PlaySE(SE_FAILURE);
-        PrintStorageActionText(PC_TEXT_LAST_POKE);
-        gPokemonStorageSystemPtr->unk_0004 = 5;
+        PrintMessage(MSG_LAST_POKE);
+        gPokemonStorageSystemPtr->state = 5;
         break;
     case 4:
         PlaySE(SE_FAILURE);
-        PrintStorageActionText(PC_TEXT_CANT_RELEASE_EGG);
-        gPokemonStorageSystemPtr->unk_0004 = 5;
+        PrintMessage(MSG_CANT_RELEASE_EGG);
+        gPokemonStorageSystemPtr->state = 5;
         break;
     case 3:
         PlaySE(SE_FAILURE);
-        PrintStorageActionText(PC_TEXT_PLEASE_REMOVE_MAIL);
-        gPokemonStorageSystemPtr->unk_0004 = 5;
+        PrintMessage(MSG_PLEASE_REMOVE_MAIL);
+        gPokemonStorageSystemPtr->state = 5;
         break;
     case 5:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void SetPSSCallbackInitialize(void)
+void PokeStorageCB_MoveMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        SetBoxCursorMovementCallbacks(0);
-        gPokemonStorageSystemPtr->unk_0004++;
+        InitMonPlaceChange(CHANGE_GRAB);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        if (!IsPokemonStorageSystemPtrLastMoves())
+        if (!DoMonPlaceChange())
         {
-            if (sStorageReturnToPreviousMenu)
-                SetPSSCallback(HandleCompactPartySlots);
+            if (sInPartyMenu)
+                SetPSSCallback(PokeStorageCB_HandleMovingMonFromParty);
             else
-                SetPSSCallback(HandleBoxSetMosaic);
+                SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void SetPSSCallbackUpdate(void)
+void PokeStorageCB_PlaceMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        SetBoxCursorMovementCallbacks(1);
-        gPokemonStorageSystemPtr->unk_0004++;
+        InitMonPlaceChange(CHANGE_PLACE);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        if (!IsPokemonStorageSystemPtrLastMoves())
+        if (!DoMonPlaceChange())
         {
-            if (sStorageReturnToPreviousMenu)
-                SetPSSCallback(HandleCompactPartySlots);
+            if (sInPartyMenu)
+                SetPSSCallback(PokeStorageCB_HandleMovingMonFromParty);
             else
-                SetPSSCallback(HandleBoxSetMosaic);
+                SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void Task_WaitForStorageMenuMosaic(void)
+void PokeStorageCB_ShiftMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        SetBoxCursorMovementCallbacks(2);
-        gPokemonStorageSystemPtr->unk_0004++;
+        InitMonPlaceChange(CHANGE_SHIFT);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        if (!IsPokemonStorageSystemPtrLastMoves())
+        if (!DoMonPlaceChange())
         {
-            BoxSetMosaic();
-            SetPSSCallback(HandleBoxSetMosaic);
+            StartDisplayMonMosaicEffect();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void HandleCalculatePlayerPartyCount(void)
+void PokeStorageCB_WithdrawMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        if (CalculatePlayerPartyCount() == 6)
+        if (CalculatePlayerPartyCount() == PARTY_SIZE)
         {
-            PrintStorageActionText(PC_TEXT_PARTY_FULL);
-            gPokemonStorageSystemPtr->unk_0004 = 1;
+            PrintMessage(MSG_PARTY_FULL);
+            gPokemonStorageSystemPtr->state = 1;
         }
         else
         {
-            InitPreviousBoxCursorPosition();
-            SetBoxCursorMovementCallbacks(0);
-            gPokemonStorageSystemPtr->unk_0004 = 2;
+            SaveCursorPos();
+            InitMonPlaceChange(CHANGE_GRAB);
+            gPokemonStorageSystemPtr->state = 2;
         }
         break;
     case 1:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     case 2:
-        if (!IsPokemonStorageSystemPtrLastMoves())
+        if (!DoMonPlaceChange())
         {
-            PlayPokemonStorageSystemPokemonStorageSystem();
-            gPokemonStorageSystemPtr->unk_0004++;
+            SetUpDoShowPartyMenu();
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 3:
-        if (!IsPokemonStorageSystemPtrInitialize())
+        if (!DoShowPartyMenu())
         {
-            SetBoxCursorMovementCallbacks(1);
-            gPokemonStorageSystemPtr->unk_0004++;
+            InitMonPlaceChange(CHANGE_PLACE);
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 4:
-        if (!IsPokemonStorageSystemPtrLastMoves())
+        if (!DoMonPlaceChange())
         {
-            HandleADDRInitialize();
-            gPokemonStorageSystemPtr->unk_0004++;
+            UpdatePartySlotColors();
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 5:
-        SetPSSCallback(HandleAddToSomehow);
+        SetPSSCallback(PokeStorageCB_HidePartyPokemon);
         break;
     }
 }
 
-void HandleStorageSystemHandleBox(void)
+void PokeStorageCB_DepositMenu(void)
 {
-    u8 r4;
+    u8 boxId;
 
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_DEPOSIT_IN_WHICH_BOX);
-        StorageSystem_LoadBoxSelectionPopup(&gPokemonStorageSystemPtr->boxSelectionPopup, 0x0007, 0xdaca, 3);
-        StorageSystem_OpenBoxSelectionPopup(sStorageSelectedBoxId);
-        gPokemonStorageSystemPtr->unk_0004++;
+        PrintMessage(MSG_DEPOSIT_IN_WHICH_BOX);
+        LoadChooseBoxMenuGfx(&gPokemonStorageSystemPtr->chooseBoxMenu, GFXTAG_CHOOSE_BOX_MENU, PALTAG_MISC_1, 3);
+        CreateChooseBoxMenuSprites(sDepositBoxId);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        r4 = StorageSystem_HandleBoxSelectionInput();
-        if (r4 == 200);
-        else if (r4 == 201)
+        boxId = HandleChooseBoxMenuInput();
+        if (boxId == BOXID_NONE_CHOSEN);
+        else if (boxId == BOXID_CANCELED)
         {
-            HandleMenuEraseWindowRectInput();
-            StorageSystem_CloseBoxSelectionPopup();
-            StorageSystem_FreeBoxSelectionPopup();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            DestroyChooseBoxMenuSprites();
+            FreeChooseBoxMenu();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         else
         {
-            if (TryStorePartyMonInBox(r4))
+            if (TryStorePartyMonInBox(boxId))
             {
-                HandleMenuEraseWindowRectInput();
-                StorageSystem_CloseBoxSelectionPopup();
-                StorageSystem_FreeBoxSelectionPopup();
-                gPokemonStorageSystemPtr->unk_0004 = 2;
+                ClearBottomWindow();
+                DestroyChooseBoxMenuSprites();
+                FreeChooseBoxMenu();
+                gPokemonStorageSystemPtr->state = 2;
             }
             else
             {
-                PrintStorageActionText(PC_TEXT_BOX_IS_FULL);
-                gPokemonStorageSystemPtr->unk_0004 = 4;
+                PrintMessage(MSG_BOX_IS_FULL);
+                gPokemonStorageSystemPtr->state = 4;
             }
-            sStorageSelectedBoxId = r4;
+            sDepositBoxId = boxId;
         }
         break;
     case 2:
         CompactPartySlots();
-        SetPokemonStorageSystemPtrInitialize();
-        gPokemonStorageSystemPtr->unk_0004++;
+        CompactPartySprites();
+        gPokemonStorageSystemPtr->state++;
         break;
     case 3:
-        if (GetPokemonStorageSystemPtr() == 0)
+        if (GetNumPartySpritesCompacting() == 0)
         {
-            StartSpriteAnimWait();
-            BoxSetMosaic();
-            HandleADDRInitialize();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ResetSelectionAfterDeposit();
+            StartDisplayMonMosaicEffect();
+            UpdatePartySlotColors();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     case 4:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            PrintStorageActionText(PC_TEXT_DEPOSIT_IN_WHICH_BOX);
-            gPokemonStorageSystemPtr->unk_0004 = 1;
+            PrintMessage(MSG_DEPOSIT_IN_WHICH_BOX);
+            gPokemonStorageSystemPtr->state = 1;
         }
         break;
     }
 }
 
-void PrintStorageActionTextWait(void)
+void PokeStorageCB_ReleaseMon(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_RELEASE_POKE);
-        DisplayNoMenuInitialize(1);
-        gPokemonStorageSystemPtr->unk_0004++;
+        PrintMessage(MSG_RELEASE_POKE);
+        ShowYesNoWindow(1);
+        gPokemonStorageSystemPtr->state++;
         // fallthrough
     case 1:
         switch (Menu_ProcessInputNoWrap())
         {
-            case -1:
-            case  1:
-                HandleMenuEraseWindowRectInput();
-                SetPSSCallback(HandleBoxSetMosaic);
-                break;
-            case  0:
-                HandleMenuEraseWindowRectInput();
-                HandleExpandBoxMon();
-                HandleStringCopy();
-                gPokemonStorageSystemPtr->unk_0004++;
-                break;
+        case MENU_B_PRESSED:
+        case  1: // No
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
+            break;
+        case  0: // Yes
+            ClearBottomWindow();
+            InitCanReleaseMonVars();
+            InitReleaseMon();
+            gPokemonStorageSystemPtr->state++;
+            break;
         }
         break;
     case 2:
-        GetBoxMonInitialize();
-        if (!IsPokemonStorageSystemPtrPrepare())
+        RunCanReleaseMon();
+        if (!TryHideReleaseMon())
         {
             while (1)
             {
-                s8 r0 = GetBoxMonInitialize();
-                if (r0 == 1)
+                s8 canRelease = RunCanReleaseMon();
+                if (canRelease == TRUE)
                 {
-                    gPokemonStorageSystemPtr->unk_0004++;
+                    gPokemonStorageSystemPtr->state++;
                     break;
                 }
-                if (r0 == 0)
+                if (canRelease == FALSE)
                 {
-                    gPokemonStorageSystemPtr->unk_0004 = 8;
+                    gPokemonStorageSystemPtr->state = 8;
                     break;
                 }
             }
         }
         break;
     case 3:
-        HandleGetPreferredBox();
-        HandlePokemonStorageSystemPtr();
-        PrintStorageActionText(PC_TEXT_WAS_RELEASED);
-        gPokemonStorageSystemPtr->unk_0004++;
+        ReleaseMon();
+        RefreshDisplayMonData();
+        PrintMessage(MSG_WAS_RELEASED);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 4:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            PrintStorageActionText(PC_TEXT_BYE_BYE);
-            gPokemonStorageSystemPtr->unk_0004++;
+            PrintMessage(MSG_BYE_BYE);
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 5:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            HandleMenuEraseWindowRectInput();
-            if (sStorageReturnToPreviousMenu)
+            ClearBottomWindow();
+            if (sInPartyMenu)
             {
                 CompactPartySlots();
-                SetPokemonStorageSystemPtrInitialize();
-                gPokemonStorageSystemPtr->unk_0004++;
+                CompactPartySprites();
+                gPokemonStorageSystemPtr->state++;
             }
             else
             {
-                gPokemonStorageSystemPtr->unk_0004 = 7;
+                gPokemonStorageSystemPtr->state = 7;
             }
         }
         break;
     case 6:
-        if (GetPokemonStorageSystemPtr() == 0)
+        if (GetNumPartySpritesCompacting() == 0)
         {
-            HandleStateIsMonBeing();
-            BoxSetMosaic();
-            HandleADDRInitialize();
-            gPokemonStorageSystemPtr->unk_0004++;
+            RefreshDisplayMon();
+            StartDisplayMonMosaicEffect();
+            UpdatePartySlotColors();
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 7:
-        SetPSSCallback(HandleBoxSetMosaic);
+        SetPSSCallback(PokeStorageCB_Main);
         break;
     case 8:
-        PrintStorageActionText(PC_TEXT_WAS_RELEASED);
-        gPokemonStorageSystemPtr->unk_0004++;
+        // Start the sequence for a Pokémon that cannot be released.
+        PrintMessage(MSG_WAS_RELEASED);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 9:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            PrintStorageActionText(PC_TEXT_SURPRISE);
-            gPokemonStorageSystemPtr->unk_0004++;
+            PrintMessage(MSG_SURPRISE);
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 10:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            HandleMenuEraseWindowRectInput();
-            StartSpriteAffineAnimInitialize();
-            gPokemonStorageSystemPtr->unk_0004++;
+            ClearBottomWindow();
+            ReshowReleaseMon();
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 11:
-        if (!IsPokemonStorageSystemPtrInput())
+        if (!ResetReleaseMonSpritePtr())
         {
-            StartSpriteAnimPrepare();
-            PrintStorageActionText(PC_TEXT_CAME_BACK);
-            gPokemonStorageSystemPtr->unk_0004++;
+            TrySetCursorFistAnim();
+            PrintMessage(MSG_CAME_BACK);
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 12:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            PrintStorageActionText(PC_TEXT_WORRIED);
-            gPokemonStorageSystemPtr->unk_0004++;
+            PrintMessage(MSG_WORRIED);
+            gPokemonStorageSystemPtr->state++;
         }
         break;
     case 13:
         if (JOY_NEW(A_BUTTON | B_BUTTON))
         {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void SetupClearSaveDataScreen(void)
+void PokeStorageCB_ShowMonSummary(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
         InitSummaryScreenData();
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gPokemonStorageSystemPtr->unk_0004++;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
         if (!UpdatePaletteFade())
         {
-            sStorageTransitionMode = 0;
-            gPokemonStorageSystemPtr->unk_0006 = 0;
-            SetMainCallback2(Task_ChangeScreen);
+            sWhichToReshow = SCREEN_CHANGE_SUMMARY_SCREEN;
+            gPokemonStorageSystemPtr->screenChangeType = SCREEN_CHANGE_SUMMARY_SCREEN;
+            SetMainCallback2(CB2_ChangePokeStorageScreen);
         }
         break;
     }
 }
 
-void PrintStorageActionTextFinish(void)
+void PokeStorageCB_ShowMarkMenu(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_MARK_POKE);
-        gPokemonStorageSystemPtr->unk_12bc.markings = gPokemonStorageSystemPtr->unk_11f7;
-        OpenMonMarkingsMenu(gPokemonStorageSystemPtr->unk_11f7, 0xb0, 0x10);
-        gPokemonStorageSystemPtr->unk_0004++;
+        PrintMessage(MSG_MARK_POKE);
+        gPokemonStorageSystemPtr->markMenu.markings = gPokemonStorageSystemPtr->displayMonMarkings;
+        OpenMonMarkingsMenu(gPokemonStorageSystemPtr->displayMonMarkings, 0xb0, 0x10);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
         if (!HandleMonMarkingsMenuInput())
         {
             FreeMonMarkingsMenu();
-            HandleMenuEraseWindowRectInput();
-            SetBoxMon(gPokemonStorageSystemPtr->unk_12bc.markings);
-            HandlePokemonStorageSystemPtr();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPokeStorageMonMarkings(gPokemonStorageSystemPtr->markMenu.markings);
+            RefreshDisplayMonData();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void HandleCompactPartySlots(void)
+void PokeStorageCB_HandleMovingMonFromParty(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
         CompactPartySlots();
-        SetPokemonStorageSystemPtrInitialize();
-        gPokemonStorageSystemPtr->unk_0004++;
+        CompactPartySprites();
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        if (GetPokemonStorageSystemPtr() == 0)
+        if (GetNumPartySpritesCompacting() == 0)
         {
-            HandleADDRInitialize();
-            SetPSSCallback(HandleBoxSetMosaic);
+            UpdatePartySlotColors();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void PrintStorageActionTextUpdate(void)
+// Handle options menu that shows when the box title bar is selected
+void PokeStorageCB_HandleBoxOptions(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_WHAT_YOU_DO);
-        HandleMenuPrintItems();
-        gPokemonStorageSystemPtr->unk_0004++;
+        PrintMessage(MSG_WHAT_YOU_DO);
+        AddMenu();
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        switch (HandleMenuGetCursorPos())
+        switch (HandleMenuInput())
         {
-        case -1:
-        case  0:
-            InitPokemonStorageSystemPtr(TRUE);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+        case MENU_B_PRESSED:
+        case MENU_CANCEL:
+            AnimateBoxScrollArrows(TRUE);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
             break;
-        case 11:
+        case MENU_NAME:
             PlaySE(SE_SELECT);
-            SetPSSCallback(MainCallbackStorageTransitionMode);
+            SetPSSCallback(PokeStorageCB_NameBox);
             break;
-        case 10:
+        case MENU_WALLPAPER:
             PlaySE(SE_SELECT);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(PrintStorageActionTextInitialize);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_HandleWallpapers);
             break;
-        case 9:
+        case MENU_JUMP:
             PlaySE(SE_SELECT);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleStorageSystemHandleBoxInitialize);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_JumpBox);
             break;
         }
         break;
     }
 }
 
-void PrintStorageActionTextInitialize(void)
+void PokeStorageCB_HandleWallpapers(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        HandleStateOrageActionText();
-        PrintStorageActionText(PC_TEXT_PICK_A_THEME);
-        gPokemonStorageSystemPtr->unk_0004++;
+        AddWallpaperSetsMenu();
+        PrintMessage(MSG_PICK_A_THEME);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        gPokemonStorageSystemPtr->unk_0d5e = HandleMenuGetCursorPos();
-        switch (gPokemonStorageSystemPtr->unk_0d5e)
+        gPokemonStorageSystemPtr->wallpaperSetId = HandleMenuInput();
+        switch (gPokemonStorageSystemPtr->wallpaperSetId)
         {
-        case -1:
-            InitPokemonStorageSystemPtr(TRUE);
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+        case MENU_B_PRESSED:
+            AnimateBoxScrollArrows(TRUE);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
             break;
-        case 12 ... 15:
+        case MENU_SCENERY_1 ... MENU_ETCETERA:
             PlaySE(SE_SELECT);
-            gPokemonStorageSystemPtr->unk_0d5e -= 12;
-            HandleStateOnStorageSystem(gPokemonStorageSystemPtr->unk_0d5e);
-            PrintStorageActionText(PC_TEXT_PICK_A_WALLPAPER);
-            gPokemonStorageSystemPtr->unk_0004++;
+            gPokemonStorageSystemPtr->wallpaperSetId -= MENU_WALLPAPER_SETS_START;
+            AddWallpapersMenu(gPokemonStorageSystemPtr->wallpaperSetId);
+            PrintMessage(MSG_PICK_A_WALLPAPER);
+            gPokemonStorageSystemPtr->state++;
             break;
         }
         break;
     case 2:
-        gPokemonStorageSystemPtr->unk_0d60 = HandleMenuGetCursorPos();
-        switch (gPokemonStorageSystemPtr->unk_0d60)
+        gPokemonStorageSystemPtr->wallpaperId = HandleMenuInput();
+        switch (gPokemonStorageSystemPtr->wallpaperId)
         {
-        case -1:
-            HandleMenuEraseWindowRectInput();
-            gPokemonStorageSystemPtr->unk_0004 = 0;
+        case MENU_B_PRESSED:
+            ClearBottomWindow();
+            gPokemonStorageSystemPtr->state = 0;
             break;
-        case -2:
+        case MENU_NOTHING_CHOSEN:
             break;
         default:
             PlaySE(SE_SELECT);
-            HandleMenuEraseWindowRectInput();
-            gPokemonStorageSystemPtr->unk_0d60 -= 16;
-            HandleGetPreferredBoxFinish(gPokemonStorageSystemPtr->unk_0d60);
-            gPokemonStorageSystemPtr->unk_0004++;
+            ClearBottomWindow();
+            gPokemonStorageSystemPtr->wallpaperId -= MENU_WALLPAPERS_START;
+            SetWallpaperForCurrentBox(gPokemonStorageSystemPtr->wallpaperId);
+            gPokemonStorageSystemPtr->state++;
             break;
         }
         break;
     case 3:
-        if (!IsPokemonStorageSystemPtr())
+        if (!DoWallpaperGfxChange())
         {
-            InitPokemonStorageSystemPtr(TRUE);
-            SetPSSCallback(HandleBoxSetMosaic);
+            AnimateBoxScrollArrows(TRUE);
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void HandleStorageSystemHandleBoxInitialize(void)
+void PokeStorageCB_JumpBox(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        PrintStorageActionText(PC_TEXT_JUMP_TO_WHICH_BOX);
-        StorageSystem_LoadBoxSelectionPopup(&gPokemonStorageSystemPtr->boxSelectionPopup, 0x0007, 0xdaca, 3);
-        StorageSystem_OpenBoxSelectionPopup(gPokemonStorage.currentBox);
-        gPokemonStorageSystemPtr->unk_0004++;
+        PrintMessage(MSG_JUMP_TO_WHICH_BOX);
+        LoadChooseBoxMenuGfx(&gPokemonStorageSystemPtr->chooseBoxMenu, GFXTAG_CHOOSE_BOX_MENU, PALTAG_MISC_1, 3);
+        CreateChooseBoxMenuSprites(gPokemonStorage.currentBox);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
-        gPokemonStorageSystemPtr->unk_08b2 = StorageSystem_HandleBoxSelectionInput();
-        switch (gPokemonStorageSystemPtr->unk_08b2)
+        gPokemonStorageSystemPtr->newCurrBoxId = HandleChooseBoxMenuInput();
+        switch (gPokemonStorageSystemPtr->newCurrBoxId)
         {
-        case 200:
+        case BOXID_NONE_CHOSEN:
             break;
         default:
-            HandleMenuEraseWindowRectInput();
-            StorageSystem_CloseBoxSelectionPopup();
-            StorageSystem_FreeBoxSelectionPopup();
-            if (gPokemonStorageSystemPtr->unk_08b2 == 201 || gPokemonStorageSystemPtr->unk_08b2 == gPokemonStorage.currentBox)
+            ClearBottomWindow();
+            DestroyChooseBoxMenuSprites();
+            FreeChooseBoxMenu();
+            if (gPokemonStorageSystemPtr->newCurrBoxId == BOXID_CANCELED || gPokemonStorageSystemPtr->newCurrBoxId == gPokemonStorage.currentBox)
             {
-                InitPokemonStorageSystemPtr(TRUE);
-                SetPSSCallback(HandleBoxSetMosaic);
+                AnimateBoxScrollArrows(TRUE);
+                SetPSSCallback(PokeStorageCB_Main);
             }
             else
             {
-                gPokemonStorageSystemPtr->unk_0004++;
+                gPokemonStorageSystemPtr->state++;
             }
             break;
         }
         break;
     case 2:
-        SetPokemonStorageSystemPtr(gPokemonStorageSystemPtr->unk_08b2);
-        gPokemonStorageSystemPtr->unk_0004++;
+        SetUpScrollToBox(gPokemonStorageSystemPtr->newCurrBoxId);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 3:
-        if (!IsPokemonStorageSystemPtrWait())
+        if (!ScrollToBox())
         {
-            gPokemonStorage.currentBox = gPokemonStorageSystemPtr->unk_08b2;
-            SetPSSCallback(HandleBoxSetMosaic);
+            gPokemonStorage.currentBox = gPokemonStorageSystemPtr->newCurrBoxId;
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     }
 }
 
-void MainCallbackStorageTransitionMode(void)
+void PokeStorageCB_NameBox(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        InitSavedMovingMon();
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gPokemonStorageSystemPtr->unk_0004++;
+        SaveMovingMon();
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 1:
         if (!UpdatePaletteFade())
         {
-            sStorageTransitionMode = 1;
-            gPokemonStorageSystemPtr->unk_0006 = 1;
-            SetMainCallback2(Task_ChangeScreen);
+            sWhichToReshow = SCREEN_CHANGE_NAME_BOX;
+            gPokemonStorageSystemPtr->screenChangeType = SCREEN_CHANGE_NAME_BOX;
+            SetMainCallback2(CB2_ChangePokeStorageScreen);
         }
         break;
     }
 }
 
-void MainCallbackPlayerPartyCount(void)
+void PokeStorageCB_OnCloseBoxPressed(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        if (IsIsMonBeingMovedInitialize())
+        if (IsMonBeingMoved())
         {
             PlaySE(SE_FAILURE);
-            PrintStorageActionText(PC_TEXT_HOLDING_POKE);
-            gPokemonStorageSystemPtr->unk_0004 = 1;
+            PrintMessage(MSG_HOLDING_POKE);
+            gPokemonStorageSystemPtr->state = 1;
         }
         else
         {
             PlaySE(SE_SELECT);
-            PrintStorageActionText(PC_TEXT_EXIT_BOX);
-            DisplayNoMenuInitialize(0);
-            gPokemonStorageSystemPtr->unk_0004 = 2;
+            PrintMessage(MSG_EXIT_BOX);
+            ShowYesNoWindow(0);
+            gPokemonStorageSystemPtr->state = 2;
         }
         break;
     case 1:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     case 2:
         switch (Menu_ProcessInputNoWrap())
         {
         case 1:
-        case -1:
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+        case MENU_B_PRESSED:
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
             break;
         case 0:
             PlaySE(SE_PC_OFF);
-            HandleMenuEraseWindowRectInput();
-            gPokemonStorageSystemPtr->unk_0004++;
+            ClearBottomWindow();
+            gPokemonStorageSystemPtr->state++;
             break;
         }
         break;
     case 3:
-        gPokemonStorageSystemPtr->unk_000c.tileTag = 0x000e;
-        gPokemonStorageSystemPtr->unk_000c.paletteTag = 0xdad0;
-        gPokemonStorageSystemPtr->unk_000c.unk04 = 20;
-        gPokemonStorageSystemPtr->unk_000c.unk06 = 0;
-        HandleIndexOfSpritePalette(&gPokemonStorageSystemPtr->unk_000c);
-        gPokemonStorageSystemPtr->unk_0004++;
+        gPokemonStorageSystemPtr->pcScreenEffect.tileTag = GFXTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.paletteTag = PALTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.horzIncrement = 20;
+        gPokemonStorageSystemPtr->pcScreenEffect.vertIncrement = 0;
+        ComputerScreenCloseEffect(&gPokemonStorageSystemPtr->pcScreenEffect);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 4:
-        if (IsTaskID())
+        if (UpdateComputerScreenCloseEffect())
         {
             gPlayerPartyCount = CalculatePlayerPartyCount();
-            SetMainCallback2(StorageSystem_ExitToOverworld);
+            SetMainCallback2(CB2_ExitPokeStorage);
         }
         break;
     }
 }
 
-void MainCallbackPlayerPartyCountInitialize(void)
+void PokeStorageCB_OnBPressed(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_0004)
+    switch (gPokemonStorageSystemPtr->state)
     {
     case 0:
-        if (IsIsMonBeingMovedInitialize())
+        if (IsMonBeingMoved())
         {
             PlaySE(SE_FAILURE);
-            PrintStorageActionText(PC_TEXT_HOLDING_POKE);
-            gPokemonStorageSystemPtr->unk_0004 = 1;
+            PrintMessage(MSG_HOLDING_POKE);
+            gPokemonStorageSystemPtr->state = 1;
         }
         else
         {
             PlaySE(SE_SELECT);
-            PrintStorageActionText(PC_TEXT_CONTINUE_BOX);
-            DisplayNoMenuInitialize(0);
-            gPokemonStorageSystemPtr->unk_0004 = 2;
+            PrintMessage(MSG_CONTINUE_BOX);
+            ShowYesNoWindow(0);
+            gPokemonStorageSystemPtr->state = 2;
         }
         break;
     case 1:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
         }
         break;
     case 2:
         switch (Menu_ProcessInputNoWrap())
         {
         case 0:
-            HandleMenuEraseWindowRectInput();
-            SetPSSCallback(HandleBoxSetMosaic);
+            ClearBottomWindow();
+            SetPSSCallback(PokeStorageCB_Main);
             break;
-        case -1:
+        case MENU_B_PRESSED:
         case 1:
             PlaySE(SE_PC_OFF);
-            HandleMenuEraseWindowRectInput();
-            gPokemonStorageSystemPtr->unk_0004++;
+            ClearBottomWindow();
+            gPokemonStorageSystemPtr->state++;
             break;
         }
         break;
     case 3:
-        gPokemonStorageSystemPtr->unk_000c.tileTag = 0x000e;
-        gPokemonStorageSystemPtr->unk_000c.paletteTag = 0xdad0;
-        gPokemonStorageSystemPtr->unk_000c.unk04 = 20;
-        gPokemonStorageSystemPtr->unk_000c.unk06 = 0;
-        HandleIndexOfSpritePalette(&gPokemonStorageSystemPtr->unk_000c);
-        gPokemonStorageSystemPtr->unk_0004++;
+        gPokemonStorageSystemPtr->pcScreenEffect.tileTag = GFXTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.paletteTag = PALTAG_PC_SCREEN_EFFECT;
+        gPokemonStorageSystemPtr->pcScreenEffect.horzIncrement = 20;
+        gPokemonStorageSystemPtr->pcScreenEffect.vertIncrement = 0;
+        ComputerScreenCloseEffect(&gPokemonStorageSystemPtr->pcScreenEffect);
+        gPokemonStorageSystemPtr->state++;
         break;
     case 4:
-        if (IsTaskID())
+        if (UpdateComputerScreenCloseEffect())
         {
             gPlayerPartyCount = CalculatePlayerPartyCount();
-            SetMainCallback2(StorageSystem_ExitToOverworld);
+            SetMainCallback2(CB2_ExitPokeStorage);
         }
         break;
     }
 }
 
-void HandleCHARBASEInitialize(void)
+static void SetScrollingBackground(void)
 {
-    gPokemonStorageSystemPtr->unk_0007 = 0;
-    gPokemonStorageSystemPtr->unk_0008 = 0;
-    gPokemonStorageSystemPtr->unk_000a = 0;
+    gPokemonStorageSystemPtr->scrollBackgroundTimer = 0;
+    gPokemonStorageSystemPtr->bg3_Y = 0;
+    gPokemonStorageSystemPtr->bg3_X = 0;
     REG_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
-    DmaCopy16Defvars(3, gPokemonStorageScrollingBGTile, BG_SCREEN_ADDR(28), sizeof gPokemonStorageScrollingBGTile);
-    LZ77UnCompVram(gPokemonStorageScrollingBGTilemap, BG_SCREEN_ADDR(30));
-    LoadPalette(gPokemonStorageScrollingBGPalette, 0xd0, 0x10);
+    DmaCopy16Defvars(3, sScrollingBg_Gfx, BG_SCREEN_ADDR(28), sizeof sScrollingBg_Gfx);
+    LZ77UnCompVram(sScrollingBg_Tilemap, BG_SCREEN_ADDR(30));
+    LoadPalette(sScrollingBg_Pal, BG_PLTT_ID(13), PLTT_SIZEOF(8));
 }
 
-void SetPokemonStorageSystemPtrBattleParty(void)
+static void ScrollBackground(void)
 {
-    if (++gPokemonStorageSystemPtr->unk_0007 >= 2)
+    if (++gPokemonStorageSystemPtr->scrollBackgroundTimer >= 2)
     {
-        gPokemonStorageSystemPtr->unk_0007 = 0;
-        gPokemonStorageSystemPtr->unk_0008--;
-        gPokemonStorageSystemPtr->unk_000a++;
+        gPokemonStorageSystemPtr->scrollBackgroundTimer = 0;
+        gPokemonStorageSystemPtr->bg3_Y--;
+        gPokemonStorageSystemPtr->bg3_X++;
     }
 }
 
-void HandleLZ77UnComp(void)
+static void InitPalettesAndSprites(void)
 {
-    LZ77UnCompVram(gPSSMenuHeader_Gfx, BG_SCREEN_ADDR(10));
-    LZ77UnCompVram(gPSSMenuHeader_Tilemap, BG_SCREEN_ADDR(31));
-    LoadPalette(gPSSMenu1_Pal, 0x10, 0x20);
-    LoadPalette(gPSSMenu2_Pal, 0x00, 0x20);
-    LoadPalette(gPokemonStorageWallpaperPalette0, 0xB0, 0x20);
-    LoadPalette(gPokemonStorageWallpaperPalette1, 0xC0, 0x20);
-    LoadSpritePalette(&gWaveformSpritePalette);
-    LoadSpriteSheetInitialize();
-    GetSpriteTileStartBy();
-    LoadSpriteSheetWait();
-    HandlePokemonStorageSystemPtr();
+    LZ77UnCompVram(gStorageSystemDisplayMenu_Gfx, BG_SCREEN_ADDR(10));
+    LZ77UnCompVram(gStorageSystemDisplayMenu_Tilemap, BG_SCREEN_ADDR(31));
+    LoadPalette(gStorageSystemDisplayMenu_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+    LoadPalette(gStorageSystemPkmnDataGray_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+    LoadPalette(sExtraBgBlue_Pal, BG_PLTT_ID(11), PLTT_SIZE_4BPP);
+    LoadPalette(sExtraBgRed_Pal, BG_PLTT_ID(12), PLTT_SIZE_4BPP);
+    LoadSpritePalette(&sWaveformSpritePalette);
+    CreateDisplayMonSprite();
+    CreateMarkingComboSprite();
+    CreateWaveformSprites();
+    RefreshDisplayMonData();
 }
 
-void GetSpriteTileStartBy(void)
+static void CreateMarkingComboSprite(void)
 {
-    gPokemonStorageSystemPtr->unk_12ac = InitMonMarkingsMenuPalette(0x000d, 0xdace, 0);
-    gPokemonStorageSystemPtr->unk_12ac->oam.priority = 0;
-    gPokemonStorageSystemPtr->unk_12ac->subpriority = 1;
-    gPokemonStorageSystemPtr->unk_12ac->x = 0x28;
-    gPokemonStorageSystemPtr->unk_12ac->y = 0x90;
-    gPokemonStorageSystemPtr->unk_12b8 = BG_CHAR_ADDR(4) + 32 * GetSpriteTileStartByTag(0x000d);
+    gPokemonStorageSystemPtr->markingComboSprite = CreateMonMarkingComboSprite(GFXTAG_MARKING_COMBO, PALTAG_MARKING_COMBO, NULL);
+    gPokemonStorageSystemPtr->markingComboSprite->oam.priority = 0;
+    gPokemonStorageSystemPtr->markingComboSprite->subpriority = 1;
+    gPokemonStorageSystemPtr->markingComboSprite->x = 0x28;
+    gPokemonStorageSystemPtr->markingComboSprite->y = 0x90;
+    gPokemonStorageSystemPtr->markingComboTilesPtr = OBJ_VRAM0 + TILE_SIZE_4BPP * GetSpriteTileStartByTag(GFXTAG_MARKING_COMBO);
 }
 
-const struct SpriteTemplate gPokemonStorageSystem2SpriteTemplate001;
+static const struct SpriteTemplate sSpriteTemplate_Waveform;
 
-void LoadSpriteSheetWait(void)
+static void CreateWaveformSprites(void)
 {
     u16 i;
-    struct SpriteSheet sheet = {WaveformTiles, 0x1c0, 0x0005};
+    struct SpriteSheet sheet = sSpriteSheet_Waveform;
 
     LoadSpriteSheet(&sheet);
-    for (i = 0; i < 2; i++)
+    for (i = 0; i < (int)ARRAY_COUNT(gPokemonStorageSystemPtr->waveformSprites); i++)
     {
-        u8 spriteId = CreateSprite(&gPokemonStorageSystem2SpriteTemplate001, i * 63 + 8, 9, 2);
-        gPokemonStorageSystemPtr->unk_12b0[i] = gSprites + spriteId;
+        u8 spriteId = CreateSprite(&sSpriteTemplate_Waveform, i * 63 + 8, 9, 2);
+        gPokemonStorageSystemPtr->waveformSprites[i] = gSprites + spriteId;
     }
 }
 
-void HandlePokemonStorageSystemPtr(void)
+static void RefreshDisplayMonData(void)
 {
-    LoadDisplayMonGfx(gPokemonStorageSystemPtr->unk_11f0, gPokemonStorageSystemPtr->unk_11ec);
-    HandleBasicInitMenuWindow();
-    StartSpriteAnimIfDifferentInitialize();
+    LoadDisplayMonGfx(gPokemonStorageSystemPtr->displayMonSpecies, gPokemonStorageSystemPtr->displayMonPersonality);
+    PrintDisplayMonInfo();
+    UpdateWaveformAnimation();
 }
 
-void BoxSetMosaic(void)
+static void StartDisplayMonMosaicEffect(void)
 {
-    HandlePokemonStorageSystemPtr();
-    if (gPokemonStorageSystemPtr->unk_2700)
+    RefreshDisplayMonData();
+    if (gPokemonStorageSystemPtr->displayMonSprite)
     {
-        gPokemonStorageSystemPtr->unk_2700->oam.mosaic = TRUE;
-        gPokemonStorageSystemPtr->unk_2700->data[0] = 10;
-        gPokemonStorageSystemPtr->unk_2700->data[1] = 1;
-        gPokemonStorageSystemPtr->unk_2700->callback = SetSpriteCallbackDummyUpdate;
-        REG_MOSAIC = (gPokemonStorageSystemPtr->unk_2700->data[0] << 12) | (gPokemonStorageSystemPtr->unk_2700->data[0] << 8);
+        gPokemonStorageSystemPtr->displayMonSprite->oam.mosaic = TRUE;
+        gPokemonStorageSystemPtr->displayMonSprite->data[0] = 10;
+        gPokemonStorageSystemPtr->displayMonSprite->data[1] = 1;
+        gPokemonStorageSystemPtr->displayMonSprite->callback = SpriteCB_DisplayMonMosaic;
+        REG_MOSAIC = (gPokemonStorageSystemPtr->displayMonSprite->data[0] << 12) | (gPokemonStorageSystemPtr->displayMonSprite->data[0] << 8);
     }
 }
 
-void SetSpriteCallbackDummyUpdate(struct Sprite *sprite)
+static void SpriteCB_DisplayMonMosaic(struct Sprite *sprite)
 {
     sprite->data[0] -= sprite->data[1];
     if (sprite->data[0] < 0)
@@ -2037,258 +2131,253 @@ void SetSpriteCallbackDummyUpdate(struct Sprite *sprite)
     }
 }
 
-const struct OamData gOamData_AffineOff_ObjNormal_64x64_3;
+static const struct SpriteTemplate sSpriteTemplate_DisplayMon;
 
-void LoadSpriteSheetInitialize(void)
+static void CreateDisplayMonSprite(void)
 {
     u16 i;
-    u16 startTile;
-    u8 paletteNum;
+    u16 tileStart;
+    u8 palSlot;
     u8 spriteId;
 
-    struct SpriteSheet spriteSheet = {
-        .data = gPokemonStorageSystemPtr->unk_2784,
-        .size = 0x800,
-        .tag = 0x0002
+    struct SpriteSheet sheet = {
+        .data = gPokemonStorageSystemPtr->tileBuffer,
+        .size = MON_PIC_SIZE,
+        .tag = GFXTAG_DISPLAY_MON
     };
-    struct SpritePalette spritePalette = {
-        .data = gPokemonStorageSystemPtr->unk_2704,
-        .tag = 0xDAC7
+    struct SpritePalette palette = {
+        .data = gPokemonStorageSystemPtr->displayMonPalBuffer,
+        .tag = PALTAG_DISPLAY_MON
     };
-    struct SpriteTemplate spriteTemplate = {
-        .tileTag = 0x0002,
-        .paletteTag = 0xDAC7,
-        .oam = &gOamData_AffineOff_ObjNormal_64x64_3,
-        .anims = gDummySpriteAnimTable,
-        .images = NULL,
-        .affineAnims = gDummySpriteAffineAnimTable,
-        .callback = SpriteCallbackDummy
-    };
+    struct SpriteTemplate template = sSpriteTemplate_DisplayMon;
 
-    for (i = 0; i < 0x800; i++)
+    for (i = 0; i < MON_PIC_SIZE; i++)
     {
-        gPokemonStorageSystemPtr->unk_2784[i] = 0;
+        gPokemonStorageSystemPtr->tileBuffer[i] = 0;
     }
-    for (i = 0; i < 0x10; i++)
+    for (i = 0; i < (int)ARRAY_COUNT(gPokemonStorageSystemPtr->displayMonPalBuffer); i++)
     {
-        gPokemonStorageSystemPtr->unk_2704[i] = 0;
+        gPokemonStorageSystemPtr->displayMonPalBuffer[i] = 0;
     }
-    gPokemonStorageSystemPtr->unk_2700 = NULL;
+    gPokemonStorageSystemPtr->displayMonSprite = NULL;
     do
     {
-        startTile = LoadSpriteSheet(&spriteSheet);
-        if (startTile == 0)
+        tileStart = LoadSpriteSheet(&sheet);
+        if (tileStart == 0)
             break;
 
-        paletteNum = LoadSpritePalette(&spritePalette);
-        if (paletteNum == 0xFF)
+        palSlot = LoadSpritePalette(&palette);
+        if (palSlot == 0xFF)
             break;
 
-        spriteId = CreateSprite(&spriteTemplate, 0x28, 0x30, 0);
+        spriteId = CreateSprite(&template, 40, 48, 0);
         if (spriteId == MAX_SPRITES)
             break;
 
-        gPokemonStorageSystemPtr->unk_2700 = &gSprites[spriteId];
-        gPokemonStorageSystemPtr->unk_26fa = 0x100 + 16 * paletteNum;
-        gPokemonStorageSystemPtr->unk_26fc = (void *)(OBJ_VRAM0 + 32 * startTile);
+        gPokemonStorageSystemPtr->displayMonSprite = &gSprites[spriteId];
+        gPokemonStorageSystemPtr->displayMonPalOffset = OBJ_PLTT_ID(palSlot);
+        gPokemonStorageSystemPtr->displayMonTilePtr = (void *)(OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart);
     } while (0);
-    if (gPokemonStorageSystemPtr->unk_2700 == NULL)
+    if (gPokemonStorageSystemPtr->displayMonSprite == NULL)
     {
-        FreeSpriteTilesByTag(0x0002);
-        FreeSpritePaletteByTag(0xDAC7);
+        FreeSpriteTilesByTag(GFXTAG_DISPLAY_MON);
+        FreeSpritePaletteByTag(PALTAG_DISPLAY_MON);
     }
 }
 
-void LoadDisplayMonGfx(u16 species, u32 pid)
+static void LoadDisplayMonGfx(u16 species, u32 pid)
 {
-    if (gPokemonStorageSystemPtr->unk_2700)
+    if (gPokemonStorageSystemPtr->displayMonSprite)
     {
         if (species != SPECIES_NONE)
         {
-            HandleLoadSpecialPokePic(gMonFrontPicTable + species, gMonFrontPicCoords[species].coords, 1, gPokemonStorageSystemPtr->unk_4784, gPokemonStorageSystemPtr->unk_2784, species, pid);
-            LZ77UnCompWram(gPokemonStorageSystemPtr->unk_11e8, gPokemonStorageSystemPtr->unk_2704);
-            CpuCopy32(gPokemonStorageSystemPtr->unk_2784, gPokemonStorageSystemPtr->unk_26fc, 0x800);
-            LoadPalette(gPokemonStorageSystemPtr->unk_2704, gPokemonStorageSystemPtr->unk_26fa, 0x20);
-            gPokemonStorageSystemPtr->unk_2700->invisible = FALSE;
+            HandleLoadSpecialPokePic(gMonFrontPicTable + species, gMonFrontPicCoords[species].size, 1, gPokemonStorageSystemPtr->unusedBuffer, gPokemonStorageSystemPtr->tileBuffer, species, pid);
+            LZ77UnCompWram(gPokemonStorageSystemPtr->displayMonPalette, gPokemonStorageSystemPtr->displayMonPalBuffer);
+            CpuCopy32(gPokemonStorageSystemPtr->tileBuffer, gPokemonStorageSystemPtr->displayMonTilePtr, MON_PIC_SIZE);
+            LoadPalette(gPokemonStorageSystemPtr->displayMonPalBuffer, gPokemonStorageSystemPtr->displayMonPalOffset, PLTT_SIZE_4BPP);
+            gPokemonStorageSystemPtr->displayMonSprite->invisible = FALSE;
         }
         else
         {
-            gPokemonStorageSystemPtr->unk_2700->invisible = TRUE;
+            gPokemonStorageSystemPtr->displayMonSprite->invisible = TRUE;
         }
     }
 }
 
-void HandleBasicInitMenuWindow(void)
+static void PrintDisplayMonInfo(void)
 {
     u16 line;
     const u8 *noticeText;
 
     BasicInitMenuWindow(24);
-    for (line = 0; line < 3; line++)
-        Menu_PrintText((u8 *)(gSharedMem + 0xc35 + line * 36), 1, ((line << 25) + (0xB0u << 20)) >> 24);
+    for (line = 0; line < ARRAY_COUNT(ePokemonStorageSystem.displayMonText); line++)
+        Menu_PrintText(ePokemonStorageSystem.displayMonText[line], 1, 11 + line * 2);
     BasicInitMenuWindow(8);
 
-    if (gPokemonStorageSystemPtr->unk_11f0)
+    if (gPokemonStorageSystemPtr->displayMonSpecies)
     {
-        if (gPokemonStorageSystemPtr->unk_11f9)
-            noticeText = STORAGE_NOTICE_TEXT_ACTIVE;
-        else if (gPokemonStorageSystemPtr->unk_11f8 <= 99)
-            noticeText = STORAGE_NOTICE_TEXT_IDLE;
+        if (gPokemonStorageSystemPtr->displayMonIsEgg)
+            noticeText = gStorageSystemDisplayMenu_Tilemap + 0x17C;
+        else if (gPokemonStorageSystemPtr->displayMonLevel <= 99)
+            noticeText = gStorageSystemDisplayMenu_Tilemap + 0x178;
         else
             noticeText = NULL;
-        HandleDmaCopy16Defvars(gPokemonStorageSystemPtr->unk_11f7, gPokemonStorageSystemPtr->unk_12b8);
-        gPokemonStorageSystemPtr->unk_12ac->invisible = FALSE;
+        UpdateMonMarkingTiles(gPokemonStorageSystemPtr->displayMonMarkings, gPokemonStorageSystemPtr->markingComboTilesPtr);
+        gPokemonStorageSystemPtr->markingComboSprite->invisible = FALSE;
     }
     else
     {
-        noticeText = STORAGE_NOTICE_TEXT_ACTIVE;
-        gPokemonStorageSystemPtr->unk_12ac->invisible = TRUE;
+        noticeText = gStorageSystemDisplayMenu_Tilemap + 0x17C;
+        gPokemonStorageSystemPtr->markingComboSprite->invisible = TRUE;
     }
     if (noticeText != NULL)
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(31), 6, 11, noticeText, 0, 0, 1, 2, 1);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(31), 6, 11, noticeText, 0, 0, 1, 2, 1);
 }
 
-void StartSpriteAnimIfDifferentInitialize(void)
+// Turn the wave animation on the sides of the data panel on/off
+static void UpdateWaveformAnimation(void)
 {
     u16 i;
 
-    if (gPokemonStorageSystemPtr->unk_11f0)
+    if (gPokemonStorageSystemPtr->displayMonSpecies != SPECIES_NONE)
     {
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(31), 1, 0, (const u8 *)gStorageHeaderTilemap, 0, 0, 8, 2, 8);
-        for (i = 0; i < 2; i++)
-            StartSpriteAnimIfDifferent(gPokemonStorageSystemPtr->unk_12b0[i], i * 2 + 1);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(31), 1, 0, gStorageSystemDisplayMenu_Tilemap + 0x138, 0, 0, 8, 2, 8);
+        for (i = 0; i < (int)ARRAY_COUNT(gPokemonStorageSystemPtr->waveformSprites); i++)
+            StartSpriteAnimIfDifferent(gPokemonStorageSystemPtr->waveformSprites[i], i * 2 + 1);
     }
     else
     {
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(31), 1, 0, (const u8 *)gStorageHeaderTilemapAlt, 0, 0, 8, 2, 8);
-        for (i = 0; i < 2; i++)
-            StartSpriteAnim(gPokemonStorageSystemPtr->unk_12b0[i], i * 2);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(31), 1, 0, gStorageSystemDisplayMenu_Tilemap + 0x158, 0, 0, 8, 2, 8);
+        for (i = 0; i < (int)ARRAY_COUNT(gPokemonStorageSystemPtr->waveformSprites); i++)
+            StartSpriteAnim(gPokemonStorageSystemPtr->waveformSprites[i], i * 2);
     }
 }
 
-void Task_Scene1_Load(void)
+static void InitSupplementalTilemaps(void)
 {
     REG_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(15);
-    LZ77UnCompVram(gPSSMenuMisc_Gfx, BG_SCREEN_ADDR(13));
-    LZ77UnCompVram(gPSSMenuMisc_Tilemap, STORAGE_TILEMAP_BUFFER);
-    LoadPalette(gPSSMenu3_Pal, 0x20, 0x20);
-    LoadPalette(gPSSMenu4_Pal, 0x30, 0x20);
-    DmaClear16(3, BG_SCREEN_ADDR(15), 0x800);
-    HandlePokemonStorageDrawParty();
-    if (sStorageReturnToPreviousMenu)
+    LZ77UnCompVram(gStorageSystemPartyMenu_Gfx, BG_SCREEN_ADDR(13));
+    LZ77UnCompVram(gStorageSystemPartyMenu_Tilemap, ePokemonStorageSystem.partyMenuTilemapBuffer);
+    LoadPalette(gStorageSystemPartyMenu_Pal, BG_PLTT_ID(2), PLTT_SIZE_4BPP);
+    LoadPalette(gStorageSystemCloseBoxButton_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+    DmaClear16(3, BG_SCREEN_ADDR(15), BG_SCREEN_SIZE);
+    SetPartySlotTilemaps();
+    if (sInPartyMenu)
     {
-        HandleADDR(TRUE);
-        HandleSpawnMonIconSprite(TRUE);
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 10, 0, STORAGE_TILEMAP_BUFFER, 0, 0, 12, 22, 12);
+        UpdateCloseBoxButtonTilemap(TRUE);
+        CreatePartyMonsSprites(TRUE);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 10, 0, ePokemonStorageSystem.partyMenuTilemapBuffer, 0, 0, 12, 22, 12);
     }
     else
     {
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 10, 0, STORAGE_TILEMAP_BUFFER, 0, 20, 12, 2, 12);
-        HandleADDR(TRUE);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 10, 0, ePokemonStorageSystem.partyMenuTilemapBuffer, 0, 20, 12, 2, 12);
+        UpdateCloseBoxButtonTilemap(TRUE);
     }
-    gPokemonStorageSystemPtr->unk_08af = 0;
+    gPokemonStorageSystemPtr->closeBoxFlashing = FALSE;
 }
 
-void SetPokemonStorageSystemPtrPrepare(void)
+static void SetUpShowPartyMenu(void)
 {
-    gPokemonStorageSystemPtr->unk_08a8 = 20;
-    gPokemonStorageSystemPtr->unk_08aa = 2;
-    gPokemonStorageSystemPtr->unk_08ad = 0;
-    HandleSpawnMonIconSprite(FALSE);
+    gPokemonStorageSystemPtr->partyMenuTilemapSourceY = 20;
+    gPokemonStorageSystemPtr->partyMenuY = 2;
+    gPokemonStorageSystemPtr->partyMenuMoveTimer = 0;
+    CreatePartyMonsSprites(FALSE);
 }
 
-bool8 IsStorageReturnToPreviousInitialize(void)
+static bool8 ShowPartyMenu(void)
 {
-    if (gPokemonStorageSystemPtr->unk_08ad == 20)
+    if (gPokemonStorageSystemPtr->partyMenuMoveTimer == 20)
         return FALSE;
-    gPokemonStorageSystemPtr->unk_08a8--;
-    gPokemonStorageSystemPtr->unk_08aa++;
-    QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 10, 0, STORAGE_TILEMAP_BUFFER, 0, gPokemonStorageSystemPtr->unk_08a8, 12, gPokemonStorageSystemPtr->unk_08aa, 12);
-    SetPokemonStorageSystemPtrUpdate(8);
-    if (++gPokemonStorageSystemPtr->unk_08ad == 20)
+    gPokemonStorageSystemPtr->partyMenuTilemapSourceY--;
+    gPokemonStorageSystemPtr->partyMenuY++;
+    TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 10, 0, ePokemonStorageSystem.partyMenuTilemapBuffer, 0, gPokemonStorageSystemPtr->partyMenuTilemapSourceY, 12, gPokemonStorageSystemPtr->partyMenuY, 12);
+    MovePartySprites(TILE_HEIGHT);
+    if (++gPokemonStorageSystemPtr->partyMenuMoveTimer == 20)
     {
-        sStorageReturnToPreviousMenu = 1;
+        sInPartyMenu = TRUE;
         return FALSE;
     }
     return TRUE;
 }
 
-void add_to_c3_somehow(void)
+static void SetUpHidePartyMenu(void)
 {
-    gPokemonStorageSystemPtr->unk_08a8 = 0;
-    gPokemonStorageSystemPtr->unk_08aa = 22;
-    gPokemonStorageSystemPtr->unk_08ad = 0;
+    gPokemonStorageSystemPtr->partyMenuTilemapSourceY = 0;
+    gPokemonStorageSystemPtr->partyMenuY = 22;
+    gPokemonStorageSystemPtr->partyMenuMoveTimer = 0;
 }
 
-bool8 IsStorageReturnToPrevious(void)
+static bool8 HidePartyMenu(void)
 {
-    if (gPokemonStorageSystemPtr->unk_08ad == 20)
+    if (gPokemonStorageSystemPtr->partyMenuMoveTimer == 20)
         return FALSE;
-    gPokemonStorageSystemPtr->unk_08a8++;
-    gPokemonStorageSystemPtr->unk_08aa--;
-    QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 10, 0, STORAGE_TILEMAP_BUFFER, 0, gPokemonStorageSystemPtr->unk_08a8, 12, gPokemonStorageSystemPtr->unk_08aa, 12);
-    IsStorageCopyRequestQueue(BG_SCREEN_ADDR(15), 10, gPokemonStorageSystemPtr->unk_08aa, 12, 1);
-    SetPokemonStorageSystemPtrUpdate(-8);
-    if (++gPokemonStorageSystemPtr->unk_08ad == 20)
+    gPokemonStorageSystemPtr->partyMenuTilemapSourceY++;
+    gPokemonStorageSystemPtr->partyMenuY--;
+    TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 10, 0, ePokemonStorageSystem.partyMenuTilemapBuffer, 0, gPokemonStorageSystemPtr->partyMenuTilemapSourceY, 12, gPokemonStorageSystemPtr->partyMenuY, 12);
+    TilemapRectQueue_AddClear(BG_SCREEN_ADDR(15), 10, gPokemonStorageSystemPtr->partyMenuY, 12, 1);
+    MovePartySprites(-TILE_HEIGHT);
+    if (++gPokemonStorageSystemPtr->partyMenuMoveTimer == 20)
     {
-        sStorageReturnToPreviousMenu = 0;
-        DestroyMonIconSprite();
+        sInPartyMenu = FALSE;
+        DestroyAllPartyMonIcons();
         CompactPartySlots();
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 21, 0, STORAGE_QUICK_MENU_TEXT, 0, 0, 1, 2, 9);
+        // The close box button gets partially covered by
+        // the party menu, restore it
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 21, 0, gStorageSystemPartyMenu_Tilemap + 0xAC, 0, 0, 1, 2, 9);
         return FALSE;
     }
     return TRUE;
 }
 
-void HandleADDR(bool8 flag)
+static void UpdateCloseBoxButtonTilemap(bool8 normal)
 {
-    if (flag)
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 21, 0, STORAGE_QUICK_MENU_TEXT, 0, 0, 9, 2, 9);
+    if (normal)
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 21, 0, gStorageSystemPartyMenu_Tilemap + 0xAC, 0, 0, 9, 2, 9);
     else
-        QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 21, 0, STORAGE_QUICK_MENU_TEXT_IDLE, 0, 0, 9, 2, 9);
+        TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 21, 0, gStorageSystemPartyMenu_Tilemap + 0xD0, 0, 0, 9, 2, 9);
 }
 
-void SetPokemonStorageSystemPtrInitSingle(void)
+static void StartFlashingCloseBoxButton(void)
 {
-    gPokemonStorageSystemPtr->unk_08af = 1;
-    gPokemonStorageSystemPtr->unk_08b0 = 30;
-    gPokemonStorageSystemPtr->unk_08b1 = 1;
+    gPokemonStorageSystemPtr->closeBoxFlashing = TRUE;
+    gPokemonStorageSystemPtr->closeBoxFlashTimer = 30;
+    gPokemonStorageSystemPtr->closeBoxFlashState = TRUE;
 }
 
-void SetPokemonStorageSystemPtrCleanup(void)
+static void StopFlashingCloseBoxButton(void)
 {
-    if (gPokemonStorageSystemPtr->unk_08af)
+    if (gPokemonStorageSystemPtr->closeBoxFlashing)
     {
-        gPokemonStorageSystemPtr->unk_08af = 0;
-        HandleADDR(TRUE);
+        gPokemonStorageSystemPtr->closeBoxFlashing = FALSE;
+        UpdateCloseBoxButtonTilemap(TRUE);
     }
 }
 
-void SetPokemonStorageSystemPtrFinish(void)
+static void UpdateCloseBoxButtonFlash(void)
 {
-    if (gPokemonStorageSystemPtr->unk_08af && ++gPokemonStorageSystemPtr->unk_08b0 > 30)
+    if (gPokemonStorageSystemPtr->closeBoxFlashing && ++gPokemonStorageSystemPtr->closeBoxFlashTimer > 30)
     {
-        gPokemonStorageSystemPtr->unk_08b0 = 0;
-        gPokemonStorageSystemPtr->unk_08b1 = gPokemonStorageSystemPtr->unk_08b1 ? FALSE : TRUE;
-        HandleADDR(gPokemonStorageSystemPtr->unk_08b1);
+        gPokemonStorageSystemPtr->closeBoxFlashTimer = 0;
+        gPokemonStorageSystemPtr->closeBoxFlashState = gPokemonStorageSystemPtr->closeBoxFlashState ? FALSE : TRUE;
+        UpdateCloseBoxButtonTilemap(gPokemonStorageSystemPtr->closeBoxFlashState);
     }
 }
 
-static void PokemonStorage_DrawPartySlotTilemap(u8 partyIndex, u8 isOccupied);
-
-void HandlePokemonStorageDrawParty(void)
+static void SetPartySlotTilemaps(void)
 {
     u8 i;
     u8 isOccupied;
 
+    // Skips first party slot, it should always be drawn
+    // as if it has a Pokémon in it
     for (i = 1; i < PARTY_SIZE; i++)
     {
         isOccupied = GetMonData(gPlayerParty + i, MON_DATA_SPECIES) != 0;
-        PokemonStorage_DrawPartySlotTilemap(i, isOccupied);
+        SetPartySlotTilemap(i, isOccupied);
     }
 }
 
-static void PokemonStorage_DrawPartySlotTilemap(u8 partyIndex, u8 isOccupied)
+static void SetPartySlotTilemap(u8 partyIndex, u8 isOccupied)
 {
     u16 column, row;
     u16 mapOffset;
@@ -2300,43 +2389,43 @@ static void PokemonStorage_DrawPartySlotTilemap(u8 partyIndex, u8 isOccupied)
     for (row = 0; row < 3; row++)
     {
         for (column = 0; column < 4; column++)
-            ((u16 *)STORAGE_TILEMAP_BUFFER)[mapOffset + column] = slotTilemap[column];
+            ((u16 *)ePokemonStorageSystem.partyMenuTilemapBuffer)[mapOffset + column] = slotTilemap[column];
 
         slotTilemap += 4;
         mapOffset += 12;
     }
 }
 
-void HandleADDRInitialize(void)
+static void UpdatePartySlotColors(void)
 {
-    HandlePokemonStorageDrawParty();
-    QueueStorageTileCopyRequestWithStride(BG_SCREEN_ADDR(15), 10, 0, STORAGE_TILEMAP_BUFFER, 0, 0, 12, 22, 12);
+    SetPartySlotTilemaps();
+    TilemapRectQueue_AddCopy(BG_SCREEN_ADDR(15), 10, 0, ePokemonStorageSystem.partyMenuTilemapBuffer, 0, 0, 12, 22, 12);
 }
 
-void PlayPokemonStorageSystemPokemonStorageSystem(void)
+static void SetUpDoShowPartyMenu(void)
 {
-    gPokemonStorageSystemPtr->unk_08ae = 0;
+    gPokemonStorageSystemPtr->showPartyMenuState = 0;
     PlaySE(SE_WIN_OPEN);
-    SetPokemonStorageSystemPtrPrepare();
+    SetUpShowPartyMenu();
 }
 
-bool8 IsPokemonStorageSystemPtrInitialize(void)
+static bool8 DoShowPartyMenu(void)
 {
-    switch (gPokemonStorageSystemPtr->unk_08ae)
+    switch (gPokemonStorageSystemPtr->showPartyMenuState)
     {
     case 0:
-        if (!IsStorageReturnToPreviousInitialize())
+        if (!ShowPartyMenu())
         {
             SetCursorInParty();
-            gPokemonStorageSystemPtr->unk_08ae++;
+            gPokemonStorageSystemPtr->showPartyMenuState++;
         }
         break;
     case 1:
-        if (!IsPokemonStorageSystemPtrState())
+        if (!UpdateCursorPos())
         {
-            if (gPokemonStorageSystemPtr->unk_11f6)
-                BoxSetMosaic();
-            gPokemonStorageSystemPtr->unk_08ae++;
+            if (gPokemonStorageSystemPtr->setMosaic)
+                StartDisplayMonMosaicEffect();
+            gPokemonStorageSystemPtr->showPartyMenuState++;
         }
         break;
     case 2:
@@ -2345,238 +2434,244 @@ bool8 IsPokemonStorageSystemPtrInitialize(void)
     return TRUE;
 }
 
-const struct StorageAction gPCStorageActionTexts[] =
+static const struct OamData sOamData_DisplayMon;
+static const struct SpriteTemplate sSpriteTemplate_DisplayMon =
 {
-    {PCText_ExitBox, 0},
-    {PCText_WhatYouDo, 0},
-    {PCText_PickATheme, 0},
-    {PCText_PickAWallpaper, 0},
-    {PCText_IsSelected, 1},
-    {PCText_JumpToWhichBox, 0},
-    {PCText_DepositInWhichBox, 0},
-    {PCText_WasDeposited, 1},
-    {PCText_BoxIsFull, 0},
-    {PCText_ReleasePoke, 0},
-    {PCText_WasReleased, 4},
-    {PCText_ByeBye, 6},
-    {PCText_MarkPoke, 0},
-    {PCText_LastPoke, 0},
-    {PCText_PartyFull, 0},
-    {PCText_HoldingPoke, 0},
-    {PCText_WhichOneWillTake, 0},
-    {PCText_CantReleaseEgg, 0},
-    {PCText_ContinueBox, 0},
-    {PCText_CameBack, 1},
-    {PCText_Worried, 0},
-    {PCText_Surprise, 0},
-    {PCText_PleaseRemoveMail, 0}
+    .tileTag = GFXTAG_DISPLAY_MON,
+    .paletteTag = PALTAG_DISPLAY_MON,
+    .oam = &sOamData_DisplayMon,
+    .anims = gDummySpriteAnimTable,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
 };
 
-void PrintStorageActionText(u8 index)
+static const struct StorageMessage sMessages[] =
 {
-    u8 *ptr;
+    [MSG_EXIT_BOX]             = {.text = gText_ExitFromBox,             .format = MSG_VAR_NONE},
+    [MSG_WHAT_YOU_DO]          = {.text = gText_WhatDoYouWantToDo,       .format = MSG_VAR_NONE},
+    [MSG_PICK_A_THEME]         = {.text = gText_PleasePickATheme,        .format = MSG_VAR_NONE},
+    [MSG_PICK_A_WALLPAPER]     = {.text = gText_PickTheWallpaper,        .format = MSG_VAR_NONE},
+    [MSG_IS_SELECTED]          = {.text = gText_PkmnIsSelected,          .format = MSG_VAR_MON_NAME_1},
+    [MSG_JUMP_TO_WHICH_BOX]    = {.text = gText_JumpToWhichBox,          .format = MSG_VAR_NONE},
+    [MSG_DEPOSIT_IN_WHICH_BOX] = {.text = gText_DepositInWhichBox,       .format = MSG_VAR_NONE},
+    [MSG_WAS_DEPOSITED]        = {.text = gText_PkmnWasDeposited,        .format = MSG_VAR_MON_NAME_1},
+    [MSG_BOX_IS_FULL]          = {.text = gText_BoxIsFull2,              .format = MSG_VAR_NONE},
+    [MSG_RELEASE_POKE]         = {.text = gText_ReleaseThisPokemon,      .format = MSG_VAR_NONE},
+    [MSG_WAS_RELEASED]         = {.text = gText_PkmnWasReleased,         .format = MSG_VAR_RELEASE_MON_1},
+    [MSG_BYE_BYE]              = {.text = gText_ByeByePkmn,              .format = MSG_VAR_RELEASE_MON_3},
+    [MSG_MARK_POKE]            = {.text = gText_MarkYourPkmn,            .format = MSG_VAR_NONE},
+    [MSG_LAST_POKE]            = {.text = gText_ThatsYourLastPkmn,       .format = MSG_VAR_NONE},
+    [MSG_PARTY_FULL]           = {.text = gText_YourPartysFull,          .format = MSG_VAR_NONE},
+    [MSG_HOLDING_POKE]         = {.text = gText_YoureHoldingAPkmn,       .format = MSG_VAR_NONE},
+    [MSG_WHICH_ONE_WILL_TAKE]  = {.text = gText_WhichOneWillYouTake,     .format = MSG_VAR_NONE},
+    [MSG_CANT_RELEASE_EGG]     = {.text = gText_YouCantReleaseAnEgg,     .format = MSG_VAR_NONE},
+    [MSG_CONTINUE_BOX]         = {.text = gText_ContinueBoxOperations,   .format = MSG_VAR_NONE},
+    [MSG_CAME_BACK]            = {.text = gText_PkmnCameBack,            .format = MSG_VAR_MON_NAME_1},
+    [MSG_WORRIED]              = {.text = gText_WasItWorriedAboutYou,    .format = MSG_VAR_NONE},
+    [MSG_SURPRISE]             = {.text = gText_FiveEllipsesExclamation, .format = MSG_VAR_NONE},
+    [MSG_PLEASE_REMOVE_MAIL]   = {.text = gText_PleaseRemoveTheMail,     .format = MSG_VAR_NONE}
+};
+
+static void PrintMessage(u8 id)
+{
+    u8 *txtPtr;
 
     Menu_DrawStdWindowFrame(10, 16, 29, 19);
 
-    switch (gPCStorageActionTexts[index].format)
+    switch (sMessages[id].format)
     {
-    case PC_TEXT_FMT_UNK_02:
-        ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPCStorageActionTexts[index].text);
-        ptr = StringCopy(ptr, gPokemonStorageSystemPtr->unk_11fa);
+    case MSG_VAR_MON_NAME_2:
+        txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, sMessages[id].text);
+        txtPtr = StringCopy(txtPtr, gPokemonStorageSystemPtr->displayMonName);
         break;
-    case PC_TEXT_FMT_UNK_05:
-        ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPCStorageActionTexts[index].text);
-        ptr = StringCopy(ptr, gPokemonStorageSystemPtr->unk_26e4);
+    case MSG_VAR_RELEASE_MON_2:
+        txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, sMessages[id].text);
+        txtPtr = StringCopy(txtPtr, gPokemonStorageSystemPtr->releaseMonName);
         break;
-    case PC_TEXT_FMT_MON_NAME:
-        // {var} + " is selected."
-        ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPokemonStorageSystemPtr->unk_11fa);
-        ptr = StringCopy(ptr, gPCStorageActionTexts[index].text);
+    case MSG_VAR_MON_NAME_1:
+        // Selection, deposit and return messages follow the displayed name.
+        txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, gPokemonStorageSystemPtr->displayMonName);
+        txtPtr = StringCopy(txtPtr, sMessages[id].text);
         break;
-    case PC_TEXT_FMT_MON_NAME_2:
-        // {var} + " was released."
-        ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPokemonStorageSystemPtr->unk_26e4);
-        ptr = StringCopy(ptr, gPCStorageActionTexts[index].text);
+    case MSG_VAR_RELEASE_MON_1:
+        txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, gPokemonStorageSystemPtr->releaseMonName);
+        txtPtr = StringCopy(txtPtr, sMessages[id].text);
         break;
-    case PC_TEXT_FMT_UNK_03:
+    case MSG_VAR_MON_NAME_3:
         {
-            const u8 *stringLength;
+            const u8 *suffix;
             const u8 *text;
 
-            text = gPCStorageActionTexts[index].text;
-            stringLength = &text[StringLength(text)] + 1;
+            text = sMessages[id].text;
+            suffix = &text[StringLength(text)] + 1;
 
-            ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPCStorageActionTexts[index].text);
-            ptr = StringCopy(ptr, gPokemonStorageSystemPtr->unk_11fa);
-            ptr = StringCopy(ptr, stringLength);
+            txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, sMessages[id].text);
+            txtPtr = StringCopy(txtPtr, gPokemonStorageSystemPtr->displayMonName);
+            txtPtr = StringCopy(txtPtr, suffix);
         }
         break;
-    case PC_TEXT_FMT_MON_NAME_AFTER_EXCL_MARK:
+    case MSG_VAR_RELEASE_MON_3:
         {
-            const u8 *stringLength;
+            const u8 *suffix;
             const u8 *text;
 
-            text = gPCStorageActionTexts[index].text;
-            stringLength = &text[StringLength(text)] + 1;
+            text = sMessages[id].text;
+            suffix = &text[StringLength(text)] + 1;
 
-            ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPCStorageActionTexts[index].text);
-            ptr = StringCopy(ptr, gPokemonStorageSystemPtr->unk_26e4);
-            ptr = StringCopy(ptr, stringLength);
+            txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, sMessages[id].text);
+            txtPtr = StringCopy(txtPtr, gPokemonStorageSystemPtr->releaseMonName);
+            txtPtr = StringCopy(txtPtr, suffix);
         }
         break;
-    case PC_TEXT_FMT_NORMAL:
+    case MSG_VAR_NONE:
     default:
-        ptr = StringCopy(gPokemonStorageSystemPtr->unk_2694, gPCStorageActionTexts[index].text);
+        txtPtr = StringCopy(gPokemonStorageSystemPtr->messageText, sMessages[id].text);
         break;
     }
 
-    while (ptr < gPokemonStorageSystemPtr->unk_26a6)
+    while (txtPtr < gPokemonStorageSystemPtr->messageTextBoundary)
     {
-        ptr[0] = CHAR_SPACE;
-        ptr++;
+        txtPtr[0] = CHAR_SPACE;
+        txtPtr++;
     }
 
-    ptr[0] = EOS;
-    Menu_PrintText(gPokemonStorageSystemPtr->unk_2694, 11, 17);
+    txtPtr[0] = EOS;
+    Menu_PrintText(gPokemonStorageSystemPtr->messageText, 11, 17);
 }
 
-const struct OamData gOamData_AffineOff_ObjNormal_64x64_3 = {
-    .size = 3
+static const struct OamData sOamData_DisplayMon =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(64x64),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
 };
 
-const struct OamData gOamData_AffineOff_ObjNormal_16x8_3 = {
-    .shape = ST_OAM_H_RECTANGLE
+static const struct OamData sOamData_Waveform =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x8),
+    .tileNum = 0,
+    .priority = 0,
+    .paletteNum = 0,
+    .affineParam = 0
 };
 
-const union AnimCmd gPokemonStorageSystem2SpriteAnim001[] = {
+static const union AnimCmd sAnim_Waveform_LeftOff[] =
+{
     ANIMCMD_FRAME(0, 5),
     ANIMCMD_END
 };
 
-const union AnimCmd gPokemonStorageSystem2SpriteAnim002[] = {
+static const union AnimCmd sAnim_Waveform_LeftOn[] =
+{
     ANIMCMD_FRAME(2, 8),
     ANIMCMD_FRAME(4, 8),
     ANIMCMD_FRAME(6, 8),
     ANIMCMD_JUMP(0)
 };
 
-const union AnimCmd gPokemonStorageSystem2SpriteAnim003[] = {
+static const union AnimCmd sAnim_Waveform_RightOff[] =
+{
     ANIMCMD_FRAME(8, 5),
     ANIMCMD_END
 };
 
-const union AnimCmd gPokemonStorageSystem2SpriteAnim004[] = {
+static const union AnimCmd sAnim_Waveform_RightOn[] =
+{
     ANIMCMD_FRAME(10, 8),
-    ANIMCMD_FRAME( 4, 8),
+    ANIMCMD_FRAME(4, 8),
     ANIMCMD_FRAME(12, 8),
     ANIMCMD_JUMP(0)
 };
 
-const union AnimCmd *const gPokemonStorageSystem2SpriteAnimTable001[] = {
-    gPokemonStorageSystem2SpriteAnim001,
-    gPokemonStorageSystem2SpriteAnim002,
-    gPokemonStorageSystem2SpriteAnim003,
-    gPokemonStorageSystem2SpriteAnim004
+static const union AnimCmd *const sAnims_Waveform[] =
+{
+    sAnim_Waveform_LeftOff,
+    sAnim_Waveform_LeftOn,
+    sAnim_Waveform_RightOff,
+    sAnim_Waveform_RightOn
 };
 
-const struct SpriteTemplate gPokemonStorageSystem2SpriteTemplate001 = {
-    0x0005,
-    0xdacd,
-    &gOamData_AffineOff_ObjNormal_16x8_3,
-    gPokemonStorageSystem2SpriteAnimTable001,
-    NULL,
-    gDummySpriteAffineAnimTable,
-    SpriteCallbackDummy
+static const struct SpriteTemplate sSpriteTemplate_Waveform =
+{
+    .tileTag = GFXTAG_WAVEFORM,
+    .paletteTag = PALTAG_MISC_2,
+    .oam = &sOamData_Waveform,
+    .anims = sAnims_Waveform,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
 };
 
-void DisplayNoMenuInitialize(s8 a0)
+static void ShowYesNoWindow(s8 cursorPos)
 {
     DisplayYesNoMenu(23, 10);
-    Menu_MoveCursor(a0);
+    Menu_MoveCursor(cursorPos);
 }
 
-void HandleMenuEraseWindowRectInput(void)
+static void ClearBottomWindow(void)
 {
     Menu_EraseWindowRect(10, 16, 29, 19);
     Menu_EraseWindowRect(23, 10, 29, 15);
 }
 
-void HandleStateOrageActionText(void)
+static void AddWallpaperSetsMenu(void)
 {
-    SetPokemonStorageSystemPtrHISTORY();
-    HandleStringLength(12);
-    HandleStringLength(13);
-    HandleStringLength(14);
-    HandleStringLength(15);
-    HandleMenuPrintItems();
+    InitPokeStorageMenu();
+    SetMenuText(MENU_SCENERY_1);
+    SetMenuText(MENU_SCENERY_2);
+    SetMenuText(MENU_SCENERY_3);
+    SetMenuText(MENU_ETCETERA);
+    AddMenu();
 }
 
-void HandleStateOnStorageSystem(u8 a0)
+static void AddWallpapersMenu(u8 wallpaperSet)
 {
-    SetPokemonStorageSystemPtrHISTORY();
-    switch (a0)
+    InitPokeStorageMenu();
+    switch (wallpaperSet)
     {
-    case 0:
-        HandleStringLength(16);
-        HandleStringLength(17);
-        HandleStringLength(18);
-        HandleStringLength(19);
+    case (MENU_SCENERY_1 - MENU_WALLPAPER_SETS_START):
+        SetMenuText(MENU_FOREST);
+        SetMenuText(MENU_CITY);
+        SetMenuText(MENU_DESERT);
+        SetMenuText(MENU_SAVANNA);
         break;
-    case 1:
-        HandleStringLength(20);
-        HandleStringLength(21);
-        HandleStringLength(22);
-        HandleStringLength(23);
+    case (MENU_SCENERY_2 - MENU_WALLPAPER_SETS_START):
+        SetMenuText(MENU_CRAG);
+        SetMenuText(MENU_VOLCANO);
+        SetMenuText(MENU_SNOW);
+        SetMenuText(MENU_CAVE);
         break;
-    case 2:
-        HandleStringLength(24);
-        HandleStringLength(25);
-        HandleStringLength(26);
-        HandleStringLength(27);
+    case (MENU_SCENERY_3 - MENU_WALLPAPER_SETS_START):
+        SetMenuText(MENU_BEACH);
+        SetMenuText(MENU_SEAFLOOR);
+        SetMenuText(MENU_RIVER);
+        SetMenuText(MENU_SKY);
         break;
-    case 3:
-        HandleStringLength(28);
-        HandleStringLength(29);
-        HandleStringLength(30);
-        HandleStringLength(31);
+    case (MENU_ETCETERA - MENU_WALLPAPER_SETS_START):
+        SetMenuText(MENU_POLKADOT);
+        SetMenuText(MENU_POKECENTER);
+        SetMenuText(MENU_MACHINE);
+        SetMenuText(MENU_SIMPLE);
         break;
     }
-    HandleMenuPrintItems();
+    AddMenu();
 }
-
-extern const struct OamData gOamData_AffineOff_ObjNormal_32x32;
-
-const struct SpriteTemplate sPokemonStorageSpriteTemplate1 =
-{
-    0x000f,
-    0xdac0,
-    &gOamData_AffineOff_ObjNormal_32x32,
-    gDummySpriteAnimTable,
-    NULL,
-    gDummySpriteAffineAnimTable,
-    SpriteCallbackDummy
-};
-
-const struct OamData gOamData_AffineOff_ObjNormal_32x32 =
-{
-    .size = 2
-};
-
-const union AffineAnimCmd gPokemonStorageSystem3SpriteAffineAnim001[] =
-{
-    AFFINEANIMCMD_FRAME(-2, -2, 0, 120),
-    AFFINEANIMCMD_END
-};
-
-const union AffineAnimCmd gPokemonStorageSystem3SpriteAffineAnim002[] =
-{
-    AFFINEANIMCMD_FRAME(0x10, 0x10, 0, 0),
-    AFFINEANIMCMD_FRAME(0x10, 0x10, 0, 15),
-    AFFINEANIMCMD_END
-};
-
-const union AffineAnimCmd *const gPokemonStorageSystem3SpriteAffineAnimTable001[] =
-{
-    gPokemonStorageSystem3SpriteAffineAnim001,
-    gPokemonStorageSystem3SpriteAffineAnim002
-};

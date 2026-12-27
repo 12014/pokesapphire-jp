@@ -1,8 +1,8 @@
-Underwater_SeafloorCavern_Text_197435::
+Underwater_SeafloorCavern_Text_SubExplorer1:
 	.string "せんすいてい　には\n"
 	.string "「かいえん　1ごう」と　かかれている\p"
-	.string "{ATTACKING_TRAINER}だんが　カイナから\n"
+	.string "{EVIL_TEAM}だんが　カイナから\n"
 	.string "うばって　いった　せんすいてい　だ！\p"
-	.string "{ATTACKING_TRAINER}だんは\n"
+	.string "{EVIL_TEAM}だんは\n"
 	.string "ここから　うえに　あがったみたいだ$"
 

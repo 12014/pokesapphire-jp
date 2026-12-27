@@ -1,29 +1,16 @@
-#ifndef GUARD_BATTLEAI_H
-#define GUARD_BATTLEAI_H
+#ifndef GUARD_BATTLE_AI_SCRIPT_COMMANDS_H
+#define GUARD_BATTLE_AI_SCRIPT_COMMANDS_H
 
-enum
-{
-    TARGET,
-    USER
-};
+// return values for BattleAI_ChooseMoveOrAction
+// 0 - 3 are move idx
+#define AI_CHOICE_FLEE 4
+#define AI_CHOICE_WATCH 5
 
-// AI states
-enum
-{
-    BATTLEAI_SETTING_UP,
-    BATTLEAI_PROCESSING,
-    BATTLEAI_FINISHED,
-    BATTLEAI_DO_NOT_PROCESS
-};
-
-// battle_ai
-void BattleAI_SetupAIData(void);
-u8 BattleAI_GetAIActionToUse(void);
-void BattleAI_DoAIProcessing(void);
-void RecordLastUsedMoveByTarget(void);
-void AIStackPushVar(u8 *);
-u8 AIStackPop(void);
 void BattleAI_HandleItemUseBeforeAISetup(void);
-void RecordAbilityBattle(u8 a, u8 b);
+void BattleAI_SetupAIData(void);
+u8 BattleAI_ChooseMoveOrAction(void);
+void ClearBattlerMoveHistory(u8 battler);
+void RecordAbilityBattle(u8 battler, u8 abilityId);
+void RecordItemEffectBattle(u8 battler, u8 itemEffect);
 
-#endif
+#endif // GUARD_BATTLE_AI_SCRIPT_COMMANDS_H

@@ -12,6 +12,7 @@
   "connections": null,
   "object_events": [
     {
+      "local_id": "LOCALID_RIVALS_HOUSE_2F_RIVAL",
       "graphics_id": "OBJ_EVENT_GFX_RIVAL_BRENDAN_NORMAL",
       "x": 0,
       "y": 2,
@@ -21,8 +22,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "LittlerootTown_BrendansHouse_2F_EventScript_152A9D",
-      "flag": "FLAG_HIDE_BRENDAN_UPSTAIRS"
+      "script": "RivalsHouse_2F_EventScript_Rival",
+      "flag": "FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_BEDROOM"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_0",
@@ -34,8 +35,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_2"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_1"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_1",
@@ -47,8 +48,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_3"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_2"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_2",
@@ -60,8 +61,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_4"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_3"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_3",
@@ -73,8 +74,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_5"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_4"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_4",
@@ -86,8 +87,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_6"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_5"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_5",
@@ -99,8 +100,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_7"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_6"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_6",
@@ -112,8 +113,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_8"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_7"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_7",
@@ -125,8 +126,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_9"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_8"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_8",
@@ -138,8 +139,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_10"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_9"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_9",
@@ -151,8 +152,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_11"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_10"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_A",
@@ -164,8 +165,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_12"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_11"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_VAR_B",
@@ -177,10 +178,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_DECORATION_13"
+      "script": "NULL",
+      "flag": "FLAG_DECORATION_12"
     },
     {
+      "local_id": "LOCALID_PLAYERS_HOUSE_2F_MOM",
       "graphics_id": "OBJ_EVENT_GFX_MOM",
       "x": 7,
       "y": 1,
@@ -190,8 +192,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
-      "flag": "FLAG_HIDE_MOM_UPSTAIRS"
+      "script": "NULL",
+      "flag": "FLAG_HIDE_LITTLEROOT_TOWN_PLAYERS_BEDROOM_MOM"
     }
   ],
   "warp_events": [
@@ -227,7 +229,7 @@
       "y": 1,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "LittlerootTown_BrendansHouse_2F_EventScript_1B69D3"
+      "script": "LittlerootTown_BrendansHouse_2F_EventScript_WallClock"
     },
     {
       "type": "sign",

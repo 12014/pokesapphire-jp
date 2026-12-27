@@ -1,68 +1,63 @@
-
 #ifndef GUARD_TRADE_H
 #define GUARD_TRADE_H
 
-struct TradeWindowStorage {
-    /* The Japanese text window occupies 0x24 bytes. */
-    u32 reserved[9];
-};
+#include "window.h"
+#include "constants/trade.h"
 
-struct TradeEwramSubstruct2 {
+struct TradeAnimState
+{
     /*0x0000*/ u8 filler_0000;
-    /*0x0004*/ struct TradeWindowStorage window;
+    /*0x0004*/ struct Window window;
     /*0x0028*/ u8 textWindowBaseTileNum;
-    /*0x002c*/ struct Pokemon pokemon;
-    /*0x0090*/ u8 unk_009c;
-    /*0x0091*/ u8 unk_009d;
+    /*0x002c*/ struct Pokemon tempMon;
+    /*0x0090*/ u8 playerFinishStatus;
+    /*0x0091*/ u8 partnerFinishStatus;
     /*0x0092*/ u16 linkData[10];
-    /*0x00a6*/ u8 unk_00b2;
-    /*0x00a7*/ u8 unk_00b3;
-    /*0x00a8*/ u16 unk_00b4;
-    /*0x00aa*/ u16 unk_00b6;
+    /*0x00a6*/ u8 linkTimeoutZero1;
+    /*0x00a7*/ u8 linkTimeoutZero2;
+    /*0x00a8*/ u16 linkTimeoutTimer;
+    /*0x00aa*/ u16 neverRead_AA;
     // Sprite indices
-    /*0x00ac*/ u8 pokePicSpriteIdxs[2];
-    /*0x00ae*/ u8 unk_00ba;
-    /*0x00af*/ u8 unk_00bb;
-    /*0x00b0*/ u8 unk_00bc;
-    /*0x00b1*/ u8 unk_00bd;
+    /*0x00ac*/ u8 monSpriteIds[2];
+    /*0x00ae*/ u8 connectionSpriteId1;
+    /*0x00af*/ u8 connectionSpriteId2;
+    /*0x00b0*/ u8 cableEndSpriteId;
+    /*0x00b1*/ u8 scheduleLinkTransfer;
     // Timer
-    /*0x00b4*/ u32 unk_00c0;
+    /*0x00b4*/ u32 timer;
     // Scene index
-    /*0x00b8*/ u16 unk_00c4;
-    /*0x00ba*/ u8 filler_00c6[0x3c];
-    /*0x00f6*/ u8 unk_0102;
-    /*0x00f7*/ u8 unk_0103;
-    /*0x00f8*/ u16 unk_0104;
-    /*0x00fa*/ u16 unk_0106;
-    /*0x00fc*/ u16 unk_0108;
-    /*0x00fe*/ u16 unk_010a;
-    /*0x0100*/ u16 unk_010c;
-    /*0x0102*/ s16 unk_010e;
+    /*0x00b8*/ u16 state;
+    /*0x00ba*/ u8 filler_00ba[0x3c];
+    /*0x00f6*/ u8 releasePokeballSpriteId;
+    /*0x00f7*/ u8 bouncingPokeballSpriteId;
+    /*0x00f8*/ u16 texX;
+    /*0x00fa*/ u16 texY;
+    /*0x00fc*/ u16 neverRead_FC;
+    /*0x00fe*/ u16 neverRead_FE;
+    /*0x0100*/ u16 scrX;
+    /*0x0102*/ s16 scrY;
     /*0x0104*/ s16 bg1vofs;
     /*0x0106*/ s16 bg1hofs;
     /*0x0108*/ s16 bg2vofs;
     /*0x010a*/ s16 bg2hofs;
-    /*0x010c*/ u16 unk_0118;
-    /*0x010e*/ u16 unk_011a;
-    /*0x0110*/ u16 unk_011c;
-    /*0x0112*/ u8 isLinkTrade;
-    /*0x0114*/ u16 tradeSpecies[2];
-    /*0x0118*/ u16 unk_0124;
+    /*0x010c*/ u16 sXY;
+    /*0x010e*/ u16 gbaScale;
+    /*0x0110*/ u16 alpha;
+    /*0x0112*/ bool8 isLinkTrade;
+    /*0x0114*/ u16 monSpecies[2];
+    /*0x0118*/ u16 cachedMapMusic;
 };
 
-extern struct TradeEwramSubstruct2 *gTradeRuntime;
-extern const u16 gTradeBackgroundPalette[];
-extern const u32 gTradeBackgroundCharacterGfx[];
-extern const u16 gTradeBackgroundTilemap[];
-extern const u16 gTradeBackgroundCableTilemap[];
+extern struct TradeAnimState *gTradeAnim;
+extern struct Mail gTradeMail[PARTY_SIZE];
+extern u8 gSelectedTradeMonPositions[2];
+
+extern const u16 gTradePlatform_Tilemap[];
 
 void CB2_StartCreateTradeMenu(void);
-void HandleStateTradeBackgroundCable(void);
-void HandleStateTradeBackgroundCableInitialize(void);
-extern const u8 gOtherText_MaleSymbol3[2];
-extern const u8 gOtherText_FemaleSymbol3[2];
-extern const u8 gOtherText_GenderlessSymbol[2];
-
+void CB2_LinkTrade(void);
+void CB2_InitInGameTrade(void);
+void DoInGameTradeScene(void);
 void LoadTradeAnimGfx(void);
 
-#endif //POKERUBY_TRADE_H
+#endif //GUARD_TRADE_H

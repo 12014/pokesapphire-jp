@@ -1,6 +1,7 @@
 #include "global.h"
 #include "landmark.h"
 #include "event_data.h"
+#include "strings.h"
 #include "constants/region_map_sections.h"
 
 struct Landmark
@@ -11,122 +12,86 @@ struct Landmark
 
 struct LandmarkList
 {
-    u8 mapSection;
+    mapsec_u8_t mapSection;
     u8 id;
     const struct Landmark *const *landmarks;
 };
 
-extern const u8 gLandmarkName_FlowerShop[];
-extern const u8 gLandmarkName_PetalburgWoods[];
-extern const u8 gLandmarkName_MrBrineysCottage[];
-extern const u8 gLandmarkName_AbandonedShip[];
-extern const u8 gLandmarkName_SlateportBeach[];
-extern const u8 gLandmarkName_CyclingRoad[];
-extern const u8 gLandmarkName_NewMauville[];
-extern const u8 gLandmarkName_TrickHouse[];
-extern const u8 gLandmarkName_OldLadysRestShop[];
-extern const u8 gLandmarkName_Desert[];
-extern const u8 gLandmarkName_WinstrateFamily[];
-extern const u8 gLandmarkName_CableCar[];
-extern const u8 gLandmarkName_GlassWorkshop[];
-extern const u8 gLandmarkName_WeatherInstitute[];
-extern const u8 gLandmarkName_MeteorFalls[];
-extern const u8 gLandmarkName_TunnelersRestHouse[];
-extern const u8 gLandmarkName_RusturfTunnel[];
-extern const u8 gLandmarkName_PokemonDayCare[];
-extern const u8 gLandmarkName_SafariZoneEntrance[];
-extern const u8 gLandmarkName_MtPyre[];
-extern const u8 gLandmarkName_ShoalCave[];
-extern const u8 gLandmarkName_SeafloorCavern[];
-extern const u8 gLandmarkName_GraniteCave[];
-extern const u8 gLandmarkName_OceanCurrent[];
-extern const u8 gLandmarkName_LanettesHouse[];
-extern const u8 gLandmarkName_FieryPath[];
-extern const u8 gLandmarkName_JaggedPass[];
-extern const u8 gLandmarkName_BerryMastersHouse[];
-extern const u8 gLandmarkName_IslandCave[];
-extern const u8 gLandmarkName_DesertRuins[];
-extern const u8 gLandmarkName_ScorchedSlab[];
-extern const u8 gLandmarkName_AncientTomb[];
-extern const u8 gLandmarkName_SealedChamber[];
-extern const u8 gLandmarkName_FossilManiacsHouse[];
-extern const u8 gLandmarkName_HuntersHouse[];
+const u8 LandmarkName_FlowerShop[] = _("フラワーショップ");
+const u8 LandmarkName_PetalburgWoods[] = _("トウカのもり");
+const u8 LandmarkName_MrBrineysCottage[] = _("ハギろうじんのこや");
+const u8 LandmarkName_AbandonedShip[] = _("すてられぶね");
+const u8 LandmarkName_SeashoreHouse[] = _("うみのいえ");
+const u8 LandmarkName_SlateportBeach[] = _("カイナのすなはま");
+const u8 LandmarkName_CyclingRoad[] = _("サイクリング　ロード");
+const u8 LandmarkName_NewMauville[] = _("ニューキンセツ");
+const u8 LandmarkName_TrickHouse[] = _("カラクリやしき");
+const u8 LandmarkName_OldLadysRestShop[] = _("ケンコーばあさん");
+const u8 LandmarkName_Desert[] = _("さばく");
+const u8 LandmarkName_WinstrateFamily[] = _("カチヌキ　ファミリー");
+const u8 LandmarkName_CableCar[] = _("ロープウェイのりば");
+const u8 LandmarkName_GlassWorkshop[] = _("ガラスざいくのみせ");
+const u8 LandmarkName_WeatherInstitute[] = _("てんきけんきゅうじょ");
+const u8 LandmarkName_MeteorFalls[] = _("りゅうせいのたき");
+const u8 LandmarkName_TunnelersRestHouse[] = _("さぎょういんつめしょ");
+const u8 LandmarkName_RusturfTunnel[] = _("カナシダトンネル");
+const u8 LandmarkName_PokemonDayCare[] = _("ポケモンそだてや");
+const u8 LandmarkName_SafariZoneEntrance[] = _("サファリゾーンいりぐち");
+const u8 LandmarkName_MtPyre[] = _("おくりびやま");
+const u8 LandmarkName_ShoalCave[] = _("あさせのほらあな");
+const u8 LandmarkName_SeafloorCavern[] = _("かいていどうくつ");
+const u8 LandmarkName_GraniteCave[] = _("いしのどうくつ");
+const u8 LandmarkName_OceanCurrent[] = _("かいりゅう");
+const u8 LandmarkName_LanettesHouse[] = _("マユミのいえ");
+const u8 LandmarkName_FieryPath[] = _("ほのおのぬけみち");
+const u8 LandmarkName_JaggedPass[] = _("デコボコさんどう");
+const u8 LandmarkName_SkyPillar[] = _("そらのはしら");
+const u8 LandmarkName_BerryMastersHouse[] = _("きのみ　めいじんのいえ");
+const u8 LandmarkName_IslandCave[] = _("こじまのよこあな");
+const u8 LandmarkName_DesertRuins[] = _("さばくいせき");
+const u8 LandmarkName_ScorchedSlab[] = _("ひでりのいわと");
+const u8 LandmarkName_AncientTomb[] = _("こだいづか");
+const u8 LandmarkName_SealedChamber[] = _("おふれのせきしつ");
+const u8 LandmarkName_FossilManiacsHouse[] = _("かせきマニアのいえ");
+const u8 LandmarkName_HuntersHouse[] = _("ハンターのこや");
 
-const u8 gLandmarkName_FlowerShop[] = _("フラワーショップ");
-const u8 gLandmarkName_PetalburgWoods[] = _("トウカのもり");
-const u8 gLandmarkName_MrBrineysCottage[] = _("ハギろうじんのこや");
-const u8 gLandmarkName_AbandonedShip[] = _("すてられぶね");
-const u8 gLandmarkName_SeashoreHouse[] = _("うみのいえ");
-const u8 gLandmarkName_SlateportBeach[] = _("カイナのすなはま");
-const u8 gLandmarkName_CyclingRoad[] = _("サイクリング　ロード");
-const u8 gLandmarkName_NewMauville[] = _("ニューキンセツ");
-const u8 gLandmarkName_TrickHouse[] = _("カラクリやしき");
-const u8 gLandmarkName_OldLadysRestShop[] = _("ケンコーばあさん");
-const u8 gLandmarkName_Desert[] = _("さばく");
-const u8 gLandmarkName_WinstrateFamily[] = _("カチヌキ　ファミリー");
-const u8 gLandmarkName_CableCar[] = _("ロープウェイのりば");
-const u8 gLandmarkName_GlassWorkshop[] = _("ガラスざいくのみせ");
-const u8 gLandmarkName_WeatherInstitute[] = _("てんきけんきゅうじょ");
-const u8 gLandmarkName_MeteorFalls[] = _("りゅうせいのたき");
-const u8 gLandmarkName_TunnelersRestHouse[] = _("さぎょういんつめしょ");
-const u8 gLandmarkName_RusturfTunnel[] = _("カナシダトンネル");
-const u8 gLandmarkName_PokemonDayCare[] = _("ポケモンそだてや");
-const u8 gLandmarkName_SafariZoneEntrance[] = _("サファリゾーンいりぐち");
-const u8 gLandmarkName_MtPyre[] = _("おくりびやま");
-const u8 gLandmarkName_ShoalCave[] = _("あさせのほらあな");
-const u8 gLandmarkName_SeafloorCavern[] = _("かいていどうくつ");
-const u8 gLandmarkName_GraniteCave[] = _("いしのどうくつ");
-const u8 gLandmarkName_OceanCurrent[] = _("かいりゅう");
-const u8 gLandmarkName_LanettesHouse[] = _("マユミのいえ");
-const u8 gLandmarkName_FieryPath[] = _("ほのおのぬけみち");
-const u8 gLandmarkName_JaggedPass[] = _("デコボコさんどう");
-const u8 gLandmarkName_SkyPillar[] = _("そらのはしら");
-const u8 gLandmarkName_BerryMastersHouse[] = _("きのみ　めいじんのいえ");
-const u8 gLandmarkName_IslandCave[] = _("こじまのよこあな");
-const u8 gLandmarkName_DesertRuins[] = _("さばくいせき");
-const u8 gLandmarkName_ScorchedSlab[] = _("ひでりのいわと");
-const u8 gLandmarkName_AncientTomb[] = _("こだいづか");
-const u8 gLandmarkName_SealedChamber[] = _("おふれのせきしつ");
-const u8 gLandmarkName_FossilManiacsHouse[] = _("かせきマニアのいえ");
-const u8 gLandmarkName_HuntersHouse[] = _("ハンターのこや");
-
-static const struct Landmark Landmark_FlowerShop = {gLandmarkName_FlowerShop, FLAG_LANDMARK_FLOWER_SHOP};
-static const struct Landmark Landmark_PetalburgWoods = {gLandmarkName_PetalburgWoods, -1};
-static const struct Landmark Landmark_MrBrineysCottage = {gLandmarkName_MrBrineysCottage, FLAG_LANDMARK_MR_BRINEY_HOUSE};
-static const struct Landmark Landmark_AbandonedShip = {gLandmarkName_AbandonedShip, FLAG_LANDMARK_ABANDONED_SHIP};
-static const struct Landmark Landmark_SeashoreHouse = {gLandmarkName_SeashoreHouse, FLAG_LANDMARK_SEASHORE_HOUSE};
-static const struct Landmark Landmark_SlateportBeach = {gLandmarkName_SlateportBeach, -1};
-static const struct Landmark Landmark_CyclingRoad = {gLandmarkName_CyclingRoad, -1};
-static const struct Landmark Landmark_NewMauville = {gLandmarkName_NewMauville, FLAG_LANDMARK_NEW_MAUVILLE};
-static const struct Landmark Landmark_TrickHouse = {gLandmarkName_TrickHouse, FLAG_LANDMARK_TRICK_HOUSE};
-static const struct Landmark Landmark_OldLadysRestShop = {gLandmarkName_OldLadysRestShop, FLAG_LANDMARK_OLD_LADY_REST_SHOP};
-static const struct Landmark Landmark_Desert = {gLandmarkName_Desert, -1};
-static const struct Landmark Landmark_WinstrateFamily = {gLandmarkName_WinstrateFamily, FLAG_LANDMARK_WINSTRATE_FAMILY};
-static const struct Landmark Landmark_CableCar = {gLandmarkName_CableCar, -1};
-static const struct Landmark Landmark_GlassWorkshop = {gLandmarkName_GlassWorkshop, FLAG_LANDMARK_GLASS_WORKSHOP};
-static const struct Landmark Landmark_WeatherInstitute = {gLandmarkName_WeatherInstitute, -1};
-static const struct Landmark Landmark_MeteorFalls = {gLandmarkName_MeteorFalls, -1};
-static const struct Landmark Landmark_TunnelersRestHouse = {gLandmarkName_TunnelersRestHouse, FLAG_LANDMARK_TUNNELERS_REST_HOUSE};
-static const struct Landmark Landmark_RusturfTunnel = {gLandmarkName_RusturfTunnel, -1};
-static const struct Landmark Landmark_PokemonDayCare = {gLandmarkName_PokemonDayCare, FLAG_LANDMARK_POKEMON_DAYCARE};
-static const struct Landmark Landmark_SafariZoneEntrance = {gLandmarkName_SafariZoneEntrance, -1};
-static const struct Landmark Landmark_MtPyre = {gLandmarkName_MtPyre, -1};
-static const struct Landmark Landmark_ShoalCave = {gLandmarkName_ShoalCave, -1};
-static const struct Landmark Landmark_SeafloorCavern = {gLandmarkName_SeafloorCavern, FLAG_LANDMARK_SEAFLOOR_CAVERN};
-static const struct Landmark Landmark_GraniteCave = {gLandmarkName_GraniteCave, -1};
-static const struct Landmark Landmark_OceanCurrent = {gLandmarkName_OceanCurrent, -1};
-static const struct Landmark Landmark_LanettesHouse = {gLandmarkName_LanettesHouse, FLAG_LANDMARK_LANETTES_HOUSE};
-static const struct Landmark Landmark_FieryPath = {gLandmarkName_FieryPath, FLAG_LANDMARK_FIERY_PATH};
-static const struct Landmark Landmark_JaggedPass = {gLandmarkName_JaggedPass, -1};
-static const struct Landmark Landmark_BerryMastersHouse = {gLandmarkName_BerryMastersHouse, FLAG_LANDMARK_BERRY_MASTERS_HOUSE};
-static const struct Landmark Landmark_IslandCave = {gLandmarkName_IslandCave, FLAG_LANDMARK_ISLAND_CAVE};
-static const struct Landmark Landmark_DesertRuins = {gLandmarkName_DesertRuins, FLAG_LANDMARK_DESERT_RUINS};
-static const struct Landmark Landmark_ScorchedSlab = {gLandmarkName_ScorchedSlab, FLAG_LANDMARK_SCORCHED_SLAB};
-static const struct Landmark Landmark_AncientTomb = {gLandmarkName_AncientTomb, FLAG_LANDMARK_ANCIENT_TOMB};
-static const struct Landmark Landmark_SealedChamber = {gLandmarkName_SealedChamber, FLAG_LANDMARK_SEALED_CHAMBER};
-static const struct Landmark Landmark_FossilManiacsHouse = {gLandmarkName_FossilManiacsHouse, FLAG_LANDMARK_FOSSIL_MANIACS_HOUSE};
-static const struct Landmark Landmark_HuntersHouse = {gLandmarkName_HuntersHouse, FLAG_LANDMARK_HUNTERS_HOUSE};
-static const struct Landmark Landmark_SkyPillar = {gLandmarkName_SkyPillar, FLAG_LANDMARK_SKY_PILLAR};
+static const struct Landmark Landmark_FlowerShop = {LandmarkName_FlowerShop, FLAG_LANDMARK_FLOWER_SHOP};
+static const struct Landmark Landmark_PetalburgWoods = {LandmarkName_PetalburgWoods, -1};
+static const struct Landmark Landmark_MrBrineysCottage = {LandmarkName_MrBrineysCottage, FLAG_LANDMARK_MR_BRINEY_HOUSE};
+static const struct Landmark Landmark_AbandonedShip = {LandmarkName_AbandonedShip, FLAG_LANDMARK_ABANDONED_SHIP};
+static const struct Landmark Landmark_SeashoreHouse = {LandmarkName_SeashoreHouse, FLAG_LANDMARK_SEASHORE_HOUSE};
+static const struct Landmark Landmark_SlateportBeach = {LandmarkName_SlateportBeach, -1};
+static const struct Landmark Landmark_CyclingRoad = {LandmarkName_CyclingRoad, -1};
+static const struct Landmark Landmark_NewMauville = {LandmarkName_NewMauville, FLAG_LANDMARK_NEW_MAUVILLE};
+static const struct Landmark Landmark_TrickHouse = {LandmarkName_TrickHouse, FLAG_LANDMARK_TRICK_HOUSE};
+static const struct Landmark Landmark_OldLadysRestShop = {LandmarkName_OldLadysRestShop, FLAG_LANDMARK_OLD_LADY_REST_SHOP};
+static const struct Landmark Landmark_Desert = {LandmarkName_Desert, -1};
+static const struct Landmark Landmark_WinstrateFamily = {LandmarkName_WinstrateFamily, FLAG_LANDMARK_WINSTRATE_FAMILY};
+static const struct Landmark Landmark_CableCar = {LandmarkName_CableCar, -1};
+static const struct Landmark Landmark_GlassWorkshop = {LandmarkName_GlassWorkshop, FLAG_LANDMARK_GLASS_WORKSHOP};
+static const struct Landmark Landmark_WeatherInstitute = {LandmarkName_WeatherInstitute, -1};
+static const struct Landmark Landmark_MeteorFalls = {LandmarkName_MeteorFalls, -1};
+static const struct Landmark Landmark_TunnelersRestHouse = {LandmarkName_TunnelersRestHouse, FLAG_LANDMARK_TUNNELERS_REST_HOUSE};
+static const struct Landmark Landmark_RusturfTunnel = {LandmarkName_RusturfTunnel, -1};
+static const struct Landmark Landmark_PokemonDayCare = {LandmarkName_PokemonDayCare, FLAG_LANDMARK_POKEMON_DAYCARE};
+static const struct Landmark Landmark_SafariZoneEntrance = {LandmarkName_SafariZoneEntrance, -1};
+static const struct Landmark Landmark_MtPyre = {LandmarkName_MtPyre, -1};
+static const struct Landmark Landmark_ShoalCave = {LandmarkName_ShoalCave, -1};
+static const struct Landmark Landmark_SeafloorCavern = {LandmarkName_SeafloorCavern, FLAG_LANDMARK_SEAFLOOR_CAVERN};
+static const struct Landmark Landmark_GraniteCave = {LandmarkName_GraniteCave, -1};
+static const struct Landmark Landmark_OceanCurrent = {LandmarkName_OceanCurrent, -1};
+static const struct Landmark Landmark_LanettesHouse = {LandmarkName_LanettesHouse, FLAG_LANDMARK_LANETTES_HOUSE};
+static const struct Landmark Landmark_FieryPath = {LandmarkName_FieryPath, FLAG_LANDMARK_FIERY_PATH};
+static const struct Landmark Landmark_JaggedPass = {LandmarkName_JaggedPass, -1};
+static const struct Landmark Landmark_BerryMastersHouse = {LandmarkName_BerryMastersHouse, FLAG_LANDMARK_BERRY_MASTERS_HOUSE};
+static const struct Landmark Landmark_IslandCave = {LandmarkName_IslandCave, FLAG_LANDMARK_ISLAND_CAVE};
+static const struct Landmark Landmark_DesertRuins = {LandmarkName_DesertRuins, FLAG_LANDMARK_DESERT_RUINS};
+static const struct Landmark Landmark_ScorchedSlab = {LandmarkName_ScorchedSlab, FLAG_LANDMARK_SCORCHED_SLAB};
+static const struct Landmark Landmark_AncientTomb = {LandmarkName_AncientTomb, FLAG_LANDMARK_ANCIENT_TOMB};
+static const struct Landmark Landmark_SealedChamber = {LandmarkName_SealedChamber, FLAG_LANDMARK_SEALED_CHAMBER};
+static const struct Landmark Landmark_FossilManiacsHouse = {LandmarkName_FossilManiacsHouse, FLAG_LANDMARK_FOSSIL_MANIACS_HOUSE};
+static const struct Landmark Landmark_HuntersHouse = {LandmarkName_HuntersHouse, FLAG_LANDMARK_HUNTERS_HOUSE};
+static const struct Landmark Landmark_SkyPillar = {LandmarkName_SkyPillar, FLAG_LANDMARK_SKY_PILLAR};
 
 static const struct Landmark *const Landmarks_Route104_0[]  =
 {
@@ -349,9 +314,9 @@ static const struct Landmark *const Landmarks_MtChimney_2[]  =
     NULL,
 };
 
-static const struct LandmarkList gLandmarkLists[] =
+static const struct LandmarkList sLandmarkLists[] =
 {
-	{MAPSEC_ROUTE_104, 0, Landmarks_Route104_0},
+    {MAPSEC_ROUTE_104, 0, Landmarks_Route104_0},
     {MAPSEC_ROUTE_104, 1, Landmarks_Route104_1},
     {MAPSEC_ROUTE_105, 0, Landmarks_Route105_0},
     {MAPSEC_ROUTE_106, 1, Landmarks_Route106_1},
@@ -381,8 +346,13 @@ static const struct LandmarkList gLandmarkLists[] =
     {MAPSEC_ROUTE_120, 2, Landmarks_Route120_2},
     {MAPSEC_ROUTE_121, 2, Landmarks_Route121_2},
     {MAPSEC_ROUTE_122, 0, Landmarks_Route122_0},
+#ifdef BUGFIX
+    {MAPSEC_ROUTE_122, 1, Landmarks_Route122_0},
+    {MAPSEC_ROUTE_123, 0, Landmarks_Route123_0},
+#else
     {MAPSEC_ROUTE_123, 0, Landmarks_Route123_0},
     {MAPSEC_ROUTE_122, 1, Landmarks_Route122_0},
+#endif
     {MAPSEC_ROUTE_124, 7, Landmarks_Route124_7},
     {MAPSEC_ROUTE_125, 2, Landmarks_Route125_2},
     {MAPSEC_ROUTE_128, 1, Landmarks_Route128_1},
@@ -399,9 +369,9 @@ static const struct LandmarkList gLandmarkLists[] =
     {MAPSEC_NONE, 0, NULL},
 };
 
-static const struct Landmark *const *GetLandmarks(u8 mapSection, u8 id);
+static const struct Landmark *const *GetLandmarks(mapsec_u8_t mapSection, u8 id);
 
-const u8 *GetLandmarkName(u8 mapSection, u8 id, u8 count)
+const u8 *GetLandmarkName(mapsec_u8_t mapSection, u8 id, u8 count)
 {
     const struct Landmark *const *landmarks = GetLandmarks(mapSection, id);
 
@@ -428,25 +398,25 @@ const u8 *GetLandmarkName(u8 mapSection, u8 id, u8 count)
     return (*landmarks)->name;
 }
 
-static const struct Landmark *const *GetLandmarks(u8 mapSection, u8 id)
+static const struct Landmark *const *GetLandmarks(mapsec_u8_t mapSection, u8 id)
 {
     u16 i = 0;
 
-    for (; gLandmarkLists[i].mapSection != MAPSEC_NONE; i++)
+    for (; sLandmarkLists[i].mapSection != MAPSEC_NONE; i++)
     {
-        if (gLandmarkLists[i].mapSection > mapSection)
+        if (sLandmarkLists[i].mapSection > mapSection)
             return NULL;
-        if (gLandmarkLists[i].mapSection == mapSection)
+        if (sLandmarkLists[i].mapSection == mapSection)
             break;
     }
 
-    if (gLandmarkLists[i].mapSection == MAPSEC_NONE)
+    if (sLandmarkLists[i].mapSection == MAPSEC_NONE)
         return NULL;
 
-    for (; gLandmarkLists[i].mapSection == mapSection; i++)
+    for (; sLandmarkLists[i].mapSection == mapSection; i++)
     {
-        if (gLandmarkLists[i].id == id)
-            return gLandmarkLists[i].landmarks;
+        if (sLandmarkLists[i].id == id)
+            return sLandmarkLists[i].landmarks;
     }
 
     return NULL;

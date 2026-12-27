@@ -1,179 +1,146 @@
 #include "global.h"
-#include "battle.h"
 #include "battle_anim.h"
-#include "util.h"
+#include "contest.h"
+#include "battle.h"
+#include "graphics.h"
 #include "decompress.h"
 #include "ewram.h"
 #include "palette.h"
-#include "random.h"
-#include "battle_anim_internal.h"
 #include "sound.h"
+#include "sprite.h"
 #include "task.h"
-#include "trig.h"
-#include "constants/battle.h"
+#include "util.h"
+#include "constants/rgb.h"
 #include "constants/songs.h"
 
-extern s16 gBattleAnimArgs[];
-extern u8 gBattleAnimAttacker;
-extern u8 gBattleAnimTarget;
-extern u8 gHealthboxSpriteIds[];
-extern u8 gBattlersCount;
-extern u8 gBattlerSpriteIds[];
-extern u8 gBattleEnvironment;
-extern u16 gBattlerPartyIndexes[];
-extern u8 gBattlerTarget;
-extern u8 gEffectBattler;
-extern u8 gBattlerAttacker;
-extern u8 gAnimVisualTaskCount;
+static void StartBlendAnimSpriteColor(u8, u32);
+static void AnimTask_BlendSpriteColor_Step2(u8);
+static void AnimTask_HardwarePaletteFade_Step(u8);
+static void AnimTask_TraceMonBlended_Step(u8);
+static void AnimMonTrace(struct Sprite *);
+static void AnimTask_DrawFallingWhiteLinesOnAttacker_Step(u8);
+static void StatsChangeAnimation_Step1(u8);
+static void StatsChangeAnimation_Step3(u8);
+static void AnimTask_Flash_Step(u8);
+static void SetPalettesToColor(u32, u16);
+static void AnimTask_UpdateSlidingBg(u8);
+static void UpdateMonScrollingBgMask(u8);
+static void AnimTask_WaitAndRestoreVisibility(u8);
 
-extern const u8 gBattleAnimMaskCurseGfx[];
-extern const u8 gBattleAnimMaskCurseTilemap[];
-extern const u8 gBattleStatMask1_Tilemap[];
-extern const u8 gBattleStatMask2_Tilemap[];
-extern const u8 gBattleStatMask_Gfx[];
-extern const u16 gBattleStatMask1_Pal[];
-extern const u16 gBattleStatMask2_Pal[];
-extern const u16 gBattleStatMask3_Pal[];
-extern const u16 gBattleStatMask4_Pal[];
-extern const u16 gBattleStatMask5_Pal[];
-extern const u16 gBattleStatMask6_Pal[];
-extern const u16 gBattleStatMask7_Pal[];
-extern const u16 gBattleStatMask8_Pal[];
+static const u16 sCurseLinesPalette[] = { RGB_WHITE };
 
-extern void Anim_Flying_Step10(struct Sprite *);
-
-extern const u16 gBattleAnimNormalWhitePalette;
-static void AnimTask_BlendSpriteColor_Step1(u8 taskId, u32 selectedPalettes);
-static void AnimTask_BlendSpriteColor_Step2(u8 taskId);
-static void AnimTask_Normal_Step17(u8 taskId);
-static void AnimTask_Normal_Step19(u8 taskId);
-static void Anim_Normal_Step16(struct Sprite *sprite);
-static void AnimTask_Normal_Step21(u8 taskId);
-static void AnimTask_Normal_Step23(u8 taskId);
-static void AnimTask_Normal_Step24(u8 taskId);
-static void AnimTask_Normal_Step26(u8 taskId);
-static void Anim_Normal_Step17(u32, u16);
-static void AnimTask_Normal_Step29(u8 taskId);
-static void AnimTask_Normal_Step35(u8 taskId);
-static void AnimTask_Normal_Step45(u8 taskId);
-
-void AnimTask_Normal_Step13(u8 taskId)
+void AnimTask_BlendBattleAnimPal(u8 taskId)
 {
-    u32 selectedPalettes = UnpackSelectedBattleAnimPalettes(gBattleAnimArgs[0]);
-    selectedPalettes |= GetBattleMonSpritePalettesMask(
-        (gBattleAnimArgs[0] >> 7)  & 1,
-        (gBattleAnimArgs[0] >> 8)  & 1,
-        (gBattleAnimArgs[0] >> 9)  & 1,
-        (gBattleAnimArgs[0] >> 10) & 1);
-
-    AnimTask_BlendSpriteColor_Step1(taskId, selectedPalettes);
+    u32 selectedPalettes = UnpackSelectedBattlePalettes(gBattleAnimArgs[0]);
+    selectedPalettes |= GetBattleMonSpritePalettesMask((gBattleAnimArgs[0] >>  7) & 1,
+                                    (gBattleAnimArgs[0] >>  8) & 1,
+                                    (gBattleAnimArgs[0] >>  9) & 1,
+                                    (gBattleAnimArgs[0] >> 10) & 1);
+    StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
-void AnimTask_Normal_Step14(u8 taskId)
+void AnimTask_BlendBattleAnimPalExclude(u8 taskId)
 {
     u8 battler;
     u32 selectedPalettes;
-    u8 sp[2];
+    u8 animBattlers[2];
 
-    sp[1] = 0xFF;
-    selectedPalettes = UnpackSelectedBattleAnimPalettes(1);
+    animBattlers[1] = 0xFF;
+    selectedPalettes = UnpackSelectedBattlePalettes(F_PAL_BG);
     switch (gBattleAnimArgs[0])
     {
     case 2:
         selectedPalettes = 0;
         // fall through
-    case 0:
-        sp[0] = gBattleAnimAttacker;
+    case ANIM_ATTACKER:
+        animBattlers[0] = gBattleAnimAttacker;
         break;
     case 3:
         selectedPalettes = 0;
         // fall through
-    case 1:
-        sp[0] = gBattleAnimTarget;
+    case ANIM_TARGET:
+        animBattlers[0] = gBattleAnimTarget;
         break;
     case 4:
-        sp[0] = gBattleAnimAttacker;
-        sp[1] = gBattleAnimTarget;
+        animBattlers[0] = gBattleAnimAttacker;
+        animBattlers[1] = gBattleAnimTarget;
         break;
     case 5:
-        sp[0] = 0xFF;
+        animBattlers[0] = 0xFF;
         break;
     case 6:
         selectedPalettes = 0;
-        sp[0] = gBattleAnimAttacker ^ 2;
+        animBattlers[0] = BATTLE_PARTNER(gBattleAnimAttacker);
         break;
     case 7:
         selectedPalettes = 0;
-        sp[0] = gBattleAnimTarget ^ 2;
+        animBattlers[0] = BATTLE_PARTNER(gBattleAnimTarget);
         break;
     }
 
-    for (battler = 0; battler < 4; battler++)
+    for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
     {
-        if (battler != sp[0] && battler != sp[1] && IsAnimBankSpriteVisible(battler))
-        {
-            u8 paletteIndex = GetSpritePalIdxByBattler(battler);
-            selectedPalettes |= (0x10000 << paletteIndex);
-        }
+        if (battler != animBattlers[0] && battler != animBattlers[1] && IsBattlerSpriteVisible(battler))
+            selectedPalettes |= 0x10000 << GetSpritePalIdxByBattler(battler);
     }
 
-    AnimTask_BlendSpriteColor_Step1(taskId, selectedPalettes);
+    StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
-void AnimTask_Normal_Step15(u8 taskId)
+void AnimTask_SetCamouflageBlend(u8 taskId)
 {
-    u32 selectedPalettes = UnpackSelectedBattleAnimPalettes(gBattleAnimArgs[0]);
-
+    u32 selectedPalettes = UnpackSelectedBattlePalettes(gBattleAnimArgs[0]);
     switch (gBattleEnvironment)
     {
     case BATTLE_ENVIRONMENT_GRASS:
-        gBattleAnimArgs[4] = 0x0B0C;
+        gBattleAnimArgs[4] = RGB(12, 24, 2);
         break;
     case BATTLE_ENVIRONMENT_LONG_GRASS:
-        gBattleAnimArgs[4] = 0x09E0;
+        gBattleAnimArgs[4] = RGB(0, 15, 2);
         break;
     case BATTLE_ENVIRONMENT_SAND:
-        gBattleAnimArgs[4] = 0x2F1E;
+        gBattleAnimArgs[4] = RGB(30, 24, 11);
         break;
     case BATTLE_ENVIRONMENT_UNDERWATER:
-        gBattleAnimArgs[4] = 0x4800;
+        gBattleAnimArgs[4] = RGB(0, 0, 18);
         break;
     case BATTLE_ENVIRONMENT_WATER:
-        gBattleAnimArgs[4] = 0x7ECB;
+        gBattleAnimArgs[4] = RGB(11, 22, 31);
         break;
     case BATTLE_ENVIRONMENT_POND:
-        gBattleAnimArgs[4] = 0x7ECB;
+        gBattleAnimArgs[4] = RGB(11, 22, 31);
         break;
     case BATTLE_ENVIRONMENT_MOUNTAIN:
-        gBattleAnimArgs[4] = 0x2A16;
+        gBattleAnimArgs[4] = RGB(22, 16, 10);
         break;
     case BATTLE_ENVIRONMENT_CAVE:
-        gBattleAnimArgs[4] = 0x0D2E;
+        gBattleAnimArgs[4] = RGB(14, 9, 3);
         break;
     case BATTLE_ENVIRONMENT_BUILDING:
-        gBattleAnimArgs[4] = 0x7FFF;
+        gBattleAnimArgs[4] = RGB_WHITE;
         break;
     case BATTLE_ENVIRONMENT_PLAIN:
-        gBattleAnimArgs[4] = 0x7FFF;
+        gBattleAnimArgs[4] = RGB_WHITE;
         break;
     }
 
-    AnimTask_BlendSpriteColor_Step1(taskId, selectedPalettes);
+    StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
-// Used to add a color mask to a Sprite.
-// arg 0: spriteId
-// arg 1: ??? unknown
-// arg 2: ??? unknown
-// arg 3: coefficient
-// arg 4: color code
-void AnimTask_BlendSpriteColor(u8 taskId)
+// Blends an animation particle palette.
+// arg 0: palette tag
+// arg 1: delay
+// arg 2: initial blend amount
+// arg 3: target blend amount
+// arg 4: blend color
+void AnimTask_BlendParticle(u8 taskId)
 {
     u8 paletteIndex = IndexOfSpritePaletteTag(gBattleAnimArgs[0]);
-    AnimTask_BlendSpriteColor_Step1(taskId, 1 << (paletteIndex + 16));
+    u32 selectedPalettes = 1 << (paletteIndex + 16);
+    StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
-static void AnimTask_BlendSpriteColor_Step1(u8 taskId, u32 selectedPalettes)
+static void StartBlendAnimSpriteColor(u8 taskId, u32 selectedPalettes)
 {
     gTasks[taskId].data[0] = selectedPalettes;
     gTasks[taskId].data[1] = selectedPalettes >> 16;
@@ -189,7 +156,7 @@ static void AnimTask_BlendSpriteColor_Step1(u8 taskId, u32 selectedPalettes)
 static void AnimTask_BlendSpriteColor_Step2(u8 taskId)
 {
     u32 selectedPalettes;
-    u16 singlePaletteMask = 0;
+    u16 singlePaletteOffset = 0;
 
     if (gTasks[taskId].data[9] == gTasks[taskId].data[2])
     {
@@ -198,8 +165,8 @@ static void AnimTask_BlendSpriteColor_Step2(u8 taskId)
         while (selectedPalettes != 0)
         {
             if (selectedPalettes & 1)
-                BlendPalette(singlePaletteMask, 16, gTasks[taskId].data[10], gTasks[taskId].data[5]);
-            singlePaletteMask += 0x10;
+                BlendPalette(singlePaletteOffset, 16, gTasks[taskId].data[10], gTasks[taskId].data[5]);
+            singlePaletteOffset += 16;
             selectedPalettes >>= 1;
         }
 
@@ -216,7 +183,7 @@ static void AnimTask_BlendSpriteColor_Step2(u8 taskId)
     }
 }
 
-void AnimTask_Normal_Step16(u8 taskId)
+void AnimTask_HardwarePaletteFade(u8 taskId)
 {
     BeginHardwarePaletteFade(
         gBattleAnimArgs[0],
@@ -225,16 +192,17 @@ void AnimTask_Normal_Step16(u8 taskId)
         gBattleAnimArgs[3],
         gBattleAnimArgs[4]);
 
-    gTasks[taskId].func = AnimTask_Normal_Step17;
+    gTasks[taskId].func = AnimTask_HardwarePaletteFade_Step;
 }
 
-static void AnimTask_Normal_Step17(u8 taskId)
+static void AnimTask_HardwarePaletteFade_Step(u8 taskId)
 {
     if (!gPaletteFade.active)
         DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step18(u8 taskId)
+// Used to leave blended traces of a mon, usually to imply speed as in Agility or Aerial Ace
+void AnimTask_TraceMonBlended(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
@@ -244,10 +212,10 @@ void AnimTask_Normal_Step18(u8 taskId)
     task->data[3] = gBattleAnimArgs[2];
     task->data[4] = gBattleAnimArgs[3];
     task->data[5] = 0;
-    task->func = AnimTask_Normal_Step19;
+    task->func = AnimTask_TraceMonBlended_Step;
 }
 
-static void AnimTask_Normal_Step19(u8 taskId)
+static void AnimTask_TraceMonBlended_Step(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
 
@@ -259,14 +227,14 @@ static void AnimTask_Normal_Step19(u8 taskId)
         }
         else
         {
-            task->data[6] = duplicate_obj_of_side_rel2move_in_transparent_mode(task->data[0]);
+            task->data[6] = CloneBattlerSpriteWithBlend(task->data[0]);
             if (task->data[6] >= 0)
             {
                 gSprites[task->data[6]].oam.priority = task->data[0] ? 1 : 2;
                 gSprites[task->data[6]].data[0] = task->data[3];
                 gSprites[task->data[6]].data[1] = taskId;
                 gSprites[task->data[6]].data[2] = 5;
-                gSprites[task->data[6]].callback = Anim_Normal_Step16;
+                gSprites[task->data[6]].callback = AnimMonTrace;
                 task->data[5]++;
             }
 
@@ -280,7 +248,7 @@ static void AnimTask_Normal_Step19(u8 taskId)
     }
 }
 
-static void Anim_Normal_Step16(struct Sprite *sprite)
+static void AnimMonTrace(struct Sprite *sprite)
 {
     if (sprite->data[0])
     {
@@ -289,25 +257,28 @@ static void Anim_Normal_Step16(struct Sprite *sprite)
     else
     {
         gTasks[sprite->data[1]].data[sprite->data[2]]--;
-        obj_delete_but_dont_free_vram(sprite);
+        DestroySpriteWithActiveSheet(sprite);
     }
 }
 
-void AnimTask_Normal_Step20(u8 taskId)
+// Only used by Curse for non-Ghost mons
+void AnimTask_DrawFallingWhiteLinesOnAttacker(u8 taskId)
 {
     u16 species;
     int spriteId, newSpriteId;
-    u16 var0;
-    struct BattleAnimBgData subStruct;
+    u16 restorePartnerPriority;
+    struct BattleAnimBgData animBgData;
 
-    var0 = 0;
+    restorePartnerPriority = 0;
     gBattle_WIN0H = 0;
     gBattle_WIN0V = 0;
-    REG_WININ = 0x3F3F;
-    REG_WINOUT = 0x3F3D;
+    REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+        | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+    REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+        | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
     REG_DISPCNT |= DISPCNT_OBJWIN_ON;
-    REG_BLDCNT = 0x3F42;
-    REG_BLDALPHA = 0x0C08;
+    REG_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND;
+    REG_BLDALPHA = BLDALPHA_BLEND(8, 12);
     REG_BG1CNT_BITFIELD.priority = 0;
     REG_BG1CNT_BITFIELD.screenSize = 0;
     REG_BG1CNT_BITFIELD.areaOverflowMode = 1;
@@ -320,11 +291,11 @@ void AnimTask_Normal_Step20(u8 taskId)
         if (GetBattlerPosition(gBattleAnimAttacker) == B_POSITION_OPPONENT_RIGHT
          || GetBattlerPosition(gBattleAnimAttacker) == B_POSITION_PLAYER_LEFT)
         {
-            if (IsAnimBankSpriteVisible(gBattleAnimAttacker ^ 2) == TRUE)
+            if (IsBattlerSpriteVisible(BATTLE_PARTNER(gBattleAnimAttacker)) == TRUE)
             {
-                gSprites[gBattlerSpriteIds[gBattleAnimAttacker ^ 2]].oam.priority -= 1;
+                gSprites[gBattlerSpriteIds[BATTLE_PARTNER(gBattleAnimAttacker)]].oam.priority -= 1;
                 REG_BG1CNT_BITFIELD.priority = 1;
-                var0 = 1;
+                restorePartnerPriority = 1;
             }
         }
     }
@@ -341,27 +312,27 @@ void AnimTask_Normal_Step20(u8 taskId)
             species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[gBattleAnimAttacker]], MON_DATA_SPECIES);
     }
 
-    spriteId = GetAnimBattlerSpriteId(0);
+    spriteId = GetAnimBattlerSpriteId(ANIM_ATTACKER);
     newSpriteId = CreateInvisibleSpriteCopy(gBattleAnimAttacker, spriteId, species);
-    GetBattleAnimBg1Data(&subStruct);
-    DmaFill32Defvars(3, 0, subStruct.field_4, 0x1000);
-    LZDecompressVram(&gBattleAnimMaskCurseTilemap, subStruct.field_4);
+    GetBattleAnimBg1Data(&animBgData);
+    DmaFill32Defvars(3, 0, animBgData.bgTilemap, 0x1000);
+    LZDecompressVram(gBattleAnimMaskTilemap_Curse, animBgData.bgTilemap);
     if (IsContest())
-        RelocateBattleBgPal(subStruct.field_8, (u16 *)subStruct.field_4, 0, 0);
+        RelocateBattleBgPal(animBgData.paletteId, animBgData.bgTilemap, 0, 0);
 
-    LZDecompressVram(&gBattleAnimMaskCurseGfx, subStruct.field_0);
-    LoadPalette(&gBattleAnimNormalWhitePalette, subStruct.field_8 * 16 + 1, 2);
+    LZDecompressVram(gBattleAnimMaskImage_Curse, animBgData.bgTiles);
+    LoadPalette(sCurseLinesPalette, BG_PLTT_ID(animBgData.paletteId) + 1, PLTT_SIZEOF(1));
 
     gBattle_BG1_X = -gSprites[spriteId].x + 32;
     gBattle_BG1_Y = -gSprites[spriteId].y + 32;
     gTasks[taskId].data[0] = newSpriteId;
-    gTasks[taskId].data[6] = var0;
-    gTasks[taskId].func = AnimTask_Normal_Step21;
+    gTasks[taskId].data[6] = restorePartnerPriority;
+    gTasks[taskId].func = AnimTask_DrawFallingWhiteLinesOnAttacker_Step;
 }
 
-static void AnimTask_Normal_Step21(u8 taskId)
+static void AnimTask_DrawFallingWhiteLinesOnAttacker_Step(u8 taskId)
 {
-    struct BattleAnimBgData subStruct;
+    struct BattleAnimBgData animBgData;
     struct Sprite *sprite;
 
     gTasks[taskId].data[10] += 4;
@@ -372,11 +343,13 @@ static void AnimTask_Normal_Step21(u8 taskId)
         gBattle_BG1_Y += 64;
         if (++gTasks[taskId].data[11] == 4)
         {
-            ResetBattleAnimBg(0);
+            ResetBattleAnimBg(FALSE);
             gBattle_WIN0H = 0;
             gBattle_WIN0V = 0;
-            REG_WININ = 0x3F3F;
-            REG_WINOUT = 0x3F3F;
+            REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+                | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+            REG_WINOUT = WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+                | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
 
             if (!IsContest())
                 REG_BG1CNT_BITFIELD.charBaseBlock = 0;
@@ -384,14 +357,14 @@ static void AnimTask_Normal_Step21(u8 taskId)
             REG_DISPCNT ^= DISPCNT_OBJWIN_ON;
             REG_BLDCNT = 0;
             REG_BLDALPHA = 0;
-            sprite = &gSprites[GetAnimBattlerSpriteId(0)]; // unused
+            sprite = &gSprites[GetAnimBattlerSpriteId(ANIM_ATTACKER)]; // unused
             sprite = &gSprites[gTasks[taskId].data[0]];
             DestroySprite(sprite);
 
-            GetBattleAnimBg1Data(&subStruct);
-            DmaFill32Defvars(3, 0, subStruct.field_4, 0x800);
+            GetBattleAnimBg1Data(&animBgData);
+            DmaFill32Defvars(3, 0, animBgData.bgTilemap, 0x800);
             if (gTasks[taskId].data[6] == 1)
-                gSprites[gBattlerSpriteIds[gBattleAnimAttacker ^ 2]].oam.priority++;
+                gSprites[gBattlerSpriteIds[BATTLE_PARTNER(gBattleAnimAttacker)]].oam.priority++;
 
             REG_BG1CNT_BITFIELD.areaOverflowMode = 0;
             do {} while(0); // needed to match. perhaps part of a debug macro
@@ -401,67 +374,91 @@ static void AnimTask_Normal_Step21(u8 taskId)
     }
 }
 
-void AnimTask_Normal_Step22(u8 taskId)
+// Arguments copied into taskData in StatsChangeAnimation_Step1
+#define aDecrease          taskData[0]
+#define aAnimStatId        taskData[1]
+#define aIsTarget          taskData[2]
+#define aMultipleBattlers  taskData[3] // The stat change task always sets this to FALSE.
+#define aSharply           taskData[4]
+
+// Task data defines for InitStatsChangeAnimation
+#define tAnimSpriteId1    data[0]
+#define tVelocity         data[1]
+#define tMultipleBattlers data[2]
+#define tAnimSpriteId2    data[3]
+#define tTargetBlend      data[4]
+#define tWaitTime         data[5]
+#define tHidBattler2      data[6]
+#define tBattler2SpriteId data[7]
+#define tWaitTimer        data[10]
+#define tFadeTimer        data[11]
+#define tBlend            data[12]
+#define tState            data[15]
+
+void InitStatsChangeAnimation(u8 taskId)
 {
     u8 i;
 
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ARRAY_COUNT(gBattleAnimArgs); i++)
         gTasks[taskId].data[i] = gBattleAnimArgs[i];
 
-    gTasks[taskId].func = AnimTask_Normal_Step23;
+    gTasks[taskId].func = StatsChangeAnimation_Step1;
 }
 
-static void AnimTask_Normal_Step23(u8 taskId)
+static void StatsChangeAnimation_Step1(u8 taskId)
 {
     int i;
     u8 battler1, battler2;
     u16 species;
     u8 spriteId, spriteId2;
-    u16 var0;
-    struct BattleAnimBgData subStruct;
-    s16 taskData[8];
+    u16 hidBattler2;
+    struct BattleAnimBgData animBgData;
+    s16 taskData[ANIM_ARGS_COUNT];
 
     spriteId2 = 0;
-    var0 = 0;
+    hidBattler2 = FALSE;
 
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ANIM_ARGS_COUNT; i++)
     {
         taskData[i] = gTasks[taskId].data[i];
         gTasks[taskId].data[i] = 0;
     }
 
-    if (taskData[2] == 0)
+    if (aIsTarget == FALSE)
         battler1 = gBattleAnimAttacker;
     else
         battler1 = gBattleAnimTarget;
 
-    battler2 = battler1 ^ 2;
-    if (IsContest() || (taskData[3] && !IsAnimBankSpriteVisible(battler2)))
-        taskData[3] = 0;
+    battler2 = BATTLE_PARTNER(battler1);
+    if (IsContest() || (aMultipleBattlers && !IsBattlerSpriteVisible(battler2)))
+        aMultipleBattlers = FALSE;
 
     gBattle_WIN0H = 0;
     gBattle_WIN0V = 0;
-    REG_WININ = 0x3F3F;
-    REG_WINOUT = 0x3F3D;
+    REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+        | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+    REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+        | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
     REG_DISPCNT |= DISPCNT_OBJWIN_ON;
-    REG_BLDCNT = 0x3F42;
-    REG_BLDALPHA = 0x1000;
+    REG_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND;
+    REG_BLDALPHA = BLDALPHA_BLEND(0, 16);
     REG_BG1CNT_BITFIELD.priority = 0;
     REG_BG1CNT_BITFIELD.screenSize = 0;
     REG_BG1CNT_BITFIELD.areaOverflowMode = 1;
     if (!IsContest())
         REG_BG1CNT_BITFIELD.charBaseBlock = 1;
 
-    if (IsDoubleBattle() && taskData[3] == 0)
+    if (IsDoubleBattle() && aMultipleBattlers == FALSE)
     {
         if (GetBattlerPosition(battler1) == B_POSITION_OPPONENT_RIGHT
          || GetBattlerPosition(battler1) == B_POSITION_PLAYER_LEFT)
         {
-            if (IsAnimBankSpriteVisible(battler2) == TRUE)
+            if (IsBattlerSpriteVisible(battler2) == TRUE)
             {
+                // Keep the partner in front of the stat change background.
                 gSprites[gBattlerSpriteIds[battler2]].oam.priority -= 1;
                 REG_BG1CNT_BITFIELD.priority = 1;
-                var0 = 1;
+                hidBattler2 = TRUE;
             }
         }
     }
@@ -479,107 +476,113 @@ static void AnimTask_Normal_Step23(u8 taskId)
     }
 
     spriteId = CreateInvisibleSpriteCopy(battler1, gBattlerSpriteIds[battler1], species);
-    if (taskData[3])
+    if (aMultipleBattlers)
         spriteId2 = CreateInvisibleSpriteCopy(battler2, gBattlerSpriteIds[battler2], species);
 
-    GetBattleAnimBg1Data(&subStruct);
-    if (taskData[0] == 0)
-        LZDecompressVram(&gBattleStatMask1_Tilemap, subStruct.field_4);
+    GetBattleAnimBg1Data(&animBgData);
+    if (aDecrease == FALSE)
+        LZDecompressVram(gStatAnim_Increase_Tilemap, animBgData.bgTilemap);
     else
-        LZDecompressVram(&gBattleStatMask2_Tilemap, subStruct.field_4);
+        LZDecompressVram(gStatAnim_Decrease_Tilemap, animBgData.bgTilemap);
 
     if (IsContest())
-        RelocateBattleBgPal(subStruct.field_8, (u16 *)subStruct.field_4, 0, 0);
+        RelocateBattleBgPal(animBgData.paletteId, animBgData.bgTilemap, 0, 0);
 
-    LZDecompressVram(&gBattleStatMask_Gfx, subStruct.field_0);
+    LZDecompressVram(gStatAnim_Gfx, animBgData.bgTiles);
 
-    if (taskData[1] == 0)
-        LoadCompressedPalette(gBattleStatMask2_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 1)
-        LoadCompressedPalette(gBattleStatMask1_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 2)
-        LoadCompressedPalette(gBattleStatMask3_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 3)
-        LoadCompressedPalette(gBattleStatMask4_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 4)
-        LoadCompressedPalette(gBattleStatMask6_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 5)
-        LoadCompressedPalette(gBattleStatMask7_Pal, subStruct.field_8 << 4, 32);
-    else if (taskData[1] == 6)
-        LoadCompressedPalette(gBattleStatMask8_Pal, subStruct.field_8 << 4, 32);
+    if (aAnimStatId == STAT_ANIM_PAL_ATK)
+        LoadCompressedPalette(gStatAnim_Attack_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_DEF)
+        LoadCompressedPalette(gStatAnim_Defense_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_ACC)
+        LoadCompressedPalette(gStatAnim_Accuracy_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_SPEED)
+        LoadCompressedPalette(gStatAnim_Speed_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_EVASION)
+        LoadCompressedPalette(gStatAnim_Evasion_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_SPATK)
+        LoadCompressedPalette(gStatAnim_SpAttack_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+    else if (aAnimStatId == STAT_ANIM_PAL_SPDEF)
+        LoadCompressedPalette(gStatAnim_SpDefense_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
     else
-        LoadCompressedPalette(gBattleStatMask5_Pal, subStruct.field_8 << 4, 32);
+        LoadCompressedPalette(gStatAnim_Multiple_Pal, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
 
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
 
-    if (taskData[0] == 1)
+    if (aDecrease == TRUE)
     {
         gBattle_BG1_X = 64;
-        gTasks[taskId].data[1] = -3;
+        gTasks[taskId].tVelocity = -3;
     }
     else
     {
-        gTasks[taskId].data[1] = 3;
+        gTasks[taskId].tVelocity = 3;
     }
 
-    if (taskData[4] == 0)
+    if (aSharply == FALSE)
     {
-        gTasks[taskId].data[4] = 10;
-        gTasks[taskId].data[5] = 20;
+        gTasks[taskId].tTargetBlend = 10;
+        gTasks[taskId].tWaitTime = 20;
     }
     else
     {
-        gTasks[taskId].data[4] = 13;
-        gTasks[taskId].data[5] = 30;
+        gTasks[taskId].tTargetBlend = 13;
+        gTasks[taskId].tWaitTime = 30;
     }
 
-    gTasks[taskId].data[0] = spriteId;
-    gTasks[taskId].data[2] = taskData[3];
-    gTasks[taskId].data[3] = spriteId2;
-    gTasks[taskId].data[6] = var0;
-    gTasks[taskId].data[7] = gBattlerSpriteIds[battler2];
-    gTasks[taskId].func = AnimTask_Normal_Step24;
+    gTasks[taskId].tAnimSpriteId1 = spriteId;
+    gTasks[taskId].tMultipleBattlers = aMultipleBattlers;
+    gTasks[taskId].tAnimSpriteId2 = spriteId2;
+    gTasks[taskId].tHidBattler2 = hidBattler2;
+    gTasks[taskId].tBattler2SpriteId = gBattlerSpriteIds[battler2];
+    gTasks[taskId].func = StatsChangeAnimation_Step3;
 
-    if (taskData[0] == 0)
+    if (aDecrease == FALSE)
         PlaySE12WithPanning(SE_M_STAT_INCREASE, BattleAnimAdjustPanning2(SOUND_PAN_ATTACKER));
     else
         PlaySE12WithPanning(SE_M_STAT_DECREASE, BattleAnimAdjustPanning2(SOUND_PAN_ATTACKER));
 }
 
-static void AnimTask_Normal_Step24(u8 taskId)
+static void StatsChangeAnimation_Step3(u8 taskId)
 {
-    gBattle_BG1_Y += gTasks[taskId].data[1];
+    gBattle_BG1_Y += gTasks[taskId].tVelocity;
 
-    switch (gTasks[taskId].data[15])
+    switch (gTasks[taskId].tState)
     {
     case 0:
-        if (gTasks[taskId].data[11]++ > 0)
+        // Fade in
+        if (gTasks[taskId].tFadeTimer++ > 0)
         {
-            gTasks[taskId].data[11] = 0;
-            gTasks[taskId].data[12]++;
-            REG_BLDALPHA = ((16 - gTasks[taskId].data[12]) << 8) | gTasks[taskId].data[12];
-            if (gTasks[taskId].data[12] == gTasks[taskId].data[4])
-                gTasks[taskId].data[15]++;
+            gTasks[taskId].tFadeTimer = 0;
+            gTasks[taskId].tBlend++;
+            REG_BLDALPHA = BLDALPHA_BLEND(gTasks[taskId].tBlend, 16 - gTasks[taskId].tBlend);
+            if (gTasks[taskId].tBlend == gTasks[taskId].tTargetBlend)
+                gTasks[taskId].tState++;
         }
         break;
     case 1:
-        if (++gTasks[taskId].data[10] == gTasks[taskId].data[5])
-            gTasks[taskId].data[15]++;
+        // Wait
+        if (++gTasks[taskId].tWaitTimer == gTasks[taskId].tWaitTime)
+            gTasks[taskId].tState++;
         break;
     case 2:
-        if (gTasks[taskId].data[11]++ > 0)
+        // Fade out
+        if (gTasks[taskId].tFadeTimer++ > 0)
         {
-            gTasks[taskId].data[11] = 0;
-            gTasks[taskId].data[12]--;
-            REG_BLDALPHA = ((16 - gTasks[taskId].data[12]) << 8) | gTasks[taskId].data[12];
-            if (gTasks[taskId].data[12] == 0)
+            gTasks[taskId].tFadeTimer = 0;
+            gTasks[taskId].tBlend--;
+            REG_BLDALPHA = BLDALPHA_BLEND(gTasks[taskId].tBlend, 16 - gTasks[taskId].tBlend);
+            if (gTasks[taskId].tBlend == 0)
             {
-                ResetBattleAnimBg(0);
+                // Reset
+                ResetBattleAnimBg(FALSE);
                 gBattle_WIN0H = 0;
                 gBattle_WIN0V = 0;
-                REG_WININ = 0x3F3F;
-                REG_WINOUT = 0x3F3F;
+                REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+                    | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+                REG_WINOUT = WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+                    | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
 
                 if (!IsContest())
                     REG_BG1CNT_BITFIELD.charBaseBlock = 0;
@@ -587,12 +590,13 @@ static void AnimTask_Normal_Step24(u8 taskId)
                 REG_DISPCNT ^= DISPCNT_OBJWIN_ON;
                 REG_BLDCNT = 0;
                 REG_BLDALPHA = 0;
-                DestroySprite(&gSprites[gTasks[taskId].data[0]]);
-                if (gTasks[taskId].data[2])
-                    DestroySprite(&gSprites[gTasks[taskId].data[3]]);
+                DestroySprite(&gSprites[gTasks[taskId].tAnimSpriteId1]);
+                if (gTasks[taskId].tMultipleBattlers)
+                    DestroySprite(&gSprites[gTasks[taskId].tAnimSpriteId2]);
 
-                if (gTasks[taskId].data[6] == 1)
-                    gSprites[gTasks[taskId].data[7]].oam.priority++;
+                // Restore battler 2's priority
+                if (gTasks[taskId].tHidBattler2 == TRUE)
+                    gSprites[gTasks[taskId].tBattler2SpriteId].oam.priority++;
 
                 REG_BG1CNT_BITFIELD.areaOverflowMode = 0;
                 DestroyAnimVisualTask(taskId);
@@ -602,22 +606,40 @@ static void AnimTask_Normal_Step24(u8 taskId)
     }
 }
 
-void AnimTask_Normal_Step25(u8 taskId)
+#undef aDecrease
+#undef aAnimStatId
+#undef aIsTarget
+#undef aMultipleBattlers
+#undef aSharply
+#undef tAnimSpriteId1
+#undef tVelocity
+#undef tMultipleBattlers
+#undef tAnimSpriteId2
+#undef tTargetBlend
+#undef tWaitTime
+#undef tHidBattler2
+#undef tBattler2SpriteId
+#undef tWaitTimer
+#undef tFadeTimer
+#undef tBlend
+#undef tState
+
+void AnimTask_Flash(u8 taskId)
 {
-    u32 selectedPalettes = GetBattleMonSpritePalettesMask(1, 1, 1, 1);
-    Anim_Normal_Step17(selectedPalettes, 0);
+    u32 selectedPalettes = GetBattleMonSpritePalettesMask(TRUE, TRUE, TRUE, TRUE);
+    SetPalettesToColor(selectedPalettes, RGB_BLACK);
     gTasks[taskId].data[14] = selectedPalettes >> 16;
 
-    selectedPalettes = GetBattlePalettesMask(1, 0, 0, 0, 0, 0, 0) & 0xFFFF;
-    Anim_Normal_Step17(selectedPalettes, 0xFFFF);
+    selectedPalettes = GetBattlePalettesMask(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE) & PALETTES_BG;
+    SetPalettesToColor(selectedPalettes, RGB_WHITEALPHA);
     gTasks[taskId].data[15] = selectedPalettes;
 
     gTasks[taskId].data[0] = 0;
     gTasks[taskId].data[1] = 0;
-    gTasks[taskId].func = AnimTask_Normal_Step26;
+    gTasks[taskId].func = AnimTask_Flash_Step;
 }
 
-static void AnimTask_Normal_Step26(u8 taskId)
+static void AnimTask_Flash_Step(u8 taskId)
 {
     u16 i;
     struct Task *task = &gTasks[taskId];
@@ -641,16 +663,10 @@ static void AnimTask_Normal_Step26(u8 taskId)
             for (i = 0; i < 16; i++)
             {
                 if ((task->data[15] >> i) & 1)
-                {
-                    u16 paletteOffset = i * 16;
-                    BlendPalette(paletteOffset, 16, task->data[2], 0xFFFF);
-                }
+                    BlendPalette(BG_PLTT_ID(i), 16, task->data[2], RGB_WHITEALPHA);
 
                 if ((task->data[14] >> i) & 1)
-                {
-                    u16 paletteOffset = i * 16 + 0x100;
-                    BlendPalette(paletteOffset, 16, task->data[2], 0);
-                }
+                    BlendPalette(OBJ_PLTT_ID(i), 16, task->data[2], RGB_BLACK);
             }
 
             if (task->data[2] == 0)
@@ -663,7 +679,7 @@ static void AnimTask_Normal_Step26(u8 taskId)
     }
 }
 
-static void Anim_Normal_Step17(u32 selectedPalettes, u16 color)
+static void SetPalettesToColor(u32 selectedPalettes, u16 color)
 {
     u16 i;
 
@@ -671,7 +687,7 @@ static void Anim_Normal_Step17(u32 selectedPalettes, u16 color)
     {
         if (selectedPalettes & 1)
         {
-            u16 curOffset = i * 16;
+            u16 curOffset = PLTT_ID(i);
             u16 paletteOffset = curOffset;
             while (curOffset < paletteOffset + 16)
             {
@@ -684,30 +700,30 @@ static void Anim_Normal_Step17(u32 selectedPalettes, u16 color)
     }
 }
 
-void AnimTask_Normal_Step27(u8 taskId)
+void AnimTask_BlendNonAttackerPalettes(u8 taskId)
 {
-    u32 i;
+    u32 battler;
     int j;
     u32 selectedPalettes = 0;
 
-    for (i = 0; i < 4; i++)
+    for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
     {
-        if (gBattleAnimAttacker != i)
-            selectedPalettes |= 1 << (i + 16);
+        if (gBattleAnimAttacker != battler)
+            selectedPalettes |= 1 << (battler + 16);
     }
 
     for (j = 5; j != 0; j--)
         gBattleAnimArgs[j] = gBattleAnimArgs[j - 1];
 
-    AnimTask_BlendSpriteColor_Step1(taskId, selectedPalettes);
+    StartBlendAnimSpriteColor(taskId, selectedPalettes);
 }
 
-void AnimTask_Normal_Step28(u8 taskId)
+void AnimTask_StartSlidingBg(u8 taskId)
 {
     u8 newTaskId;
 
-    UpdateAnimBg3ScreenSize(0);
-    newTaskId = CreateTask(AnimTask_Normal_Step29, 5);
+    UpdateAnimBg3ScreenSize(FALSE);
+    newTaskId = CreateTask(AnimTask_UpdateSlidingBg, 5);
     if (gBattleAnimArgs[2] && GetBattlerSide(gBattleAnimAttacker) != B_SIDE_PLAYER)
     {
         gBattleAnimArgs[0] = -gBattleAnimArgs[0];
@@ -721,7 +737,7 @@ void AnimTask_Normal_Step28(u8 taskId)
     DestroyAnimVisualTask(taskId);
 }
 
-static void AnimTask_Normal_Step29(u8 taskId)
+static void AnimTask_UpdateSlidingBg(u8 taskId)
 {
     gTasks[taskId].data[10] += gTasks[taskId].data[1];
     gTasks[taskId].data[11] += gTasks[taskId].data[2];
@@ -734,62 +750,65 @@ static void AnimTask_Normal_Step29(u8 taskId)
     {
         gBattle_BG3_X = 0;
         gBattle_BG3_Y = 0;
-        UpdateAnimBg3ScreenSize(1);
+        UpdateAnimBg3ScreenSize(TRUE);
         DestroyTask(taskId);
     }
 }
 
-void AnimTask_Normal_Step30(u8 taskId)
+void AnimTask_GetAttackerSide(u8 taskId)
 {
-    gBattleAnimArgs[7] = GetBattlerSide(gBattleAnimAttacker);
+    gBattleAnimArgs[ARG_RET_ID] = GetBattlerSide(gBattleAnimAttacker);
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step31(u8 taskId)
+void AnimTask_GetTargetSide(u8 taskId)
 {
-    gBattleAnimArgs[7] = GetBattlerSide(gBattleAnimTarget);
+    gBattleAnimArgs[ARG_RET_ID] = GetBattlerSide(gBattleAnimTarget);
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step32(u8 taskId)
+void AnimTask_GetTargetIsAttackerPartner(u8 taskId)
 {
-    gBattleAnimArgs[7] = (gBattleAnimAttacker ^ 2) == gBattleAnimTarget;
+    gBattleAnimArgs[ARG_RET_ID] = BATTLE_PARTNER(gBattleAnimAttacker) == gBattleAnimTarget;
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step33(u8 taskId)
+// For hiding or subsequently revealing all other battlers
+void AnimTask_SetAllNonAttackersInvisiblity(u8 taskId)
 {
-    u16 i;
+    u16 battler;
 
-    for (i = 0; i < 4; i++)
+    for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
     {
-        if (i != gBattleAnimAttacker && IsAnimBankSpriteVisible(i))
-            gSprites[gBattlerSpriteIds[i]].invisible = gBattleAnimArgs[0];
+        if (battler != gBattleAnimAttacker && IsBattlerSpriteVisible(battler))
+            gSprites[gBattlerSpriteIds[battler]].invisible = gBattleAnimArgs[0];
     }
 
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step34(u8 taskId, int unused, u16 arg2, u8 battler1, u8 arg4, u8 arg5, u8 arg6, u8 arg7, const u8 *arg8, const u8 *arg9, const u16 *palette)
+void StartMonScrollingBgMask(u8 taskId, int UNUSED unused, u16 scrollSpeed, u8 battler, bool8 includePartner, u8 numFadeSteps, u8 fadeStepDelay, u8 duration, const u32 *gfx, const u32 *tilemap, const u32 *palette)
 {
     u16 species;
     u8 spriteId, spriteId2;
-    struct BattleAnimBgData subStruct;
+    struct BattleAnimBgData animBgData;
     u8 battler2;
 
     spriteId2 = 0;
-    battler2 = battler1 ^ 2;
+    battler2 = BATTLE_PARTNER(battler);
 
-    if (IsContest() || (arg4 && !IsAnimBankSpriteVisible(battler2)))
-        arg4 = 0;
+    if (IsContest() || (includePartner && !IsBattlerSpriteVisible(battler2)))
+        includePartner = FALSE;
 
     gBattle_WIN0H = 0;
     gBattle_WIN0V = 0;
-    REG_WININ = 0x3F3F;
-    REG_WINOUT = 0x3F3D;
+    REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+        | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+    REG_WINOUT = WINOUT_WIN01_BG0 | WINOUT_WIN01_BG2 | WINOUT_WIN01_BG3 | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+        | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
     REG_DISPCNT |= DISPCNT_OBJWIN_ON;
-    REG_BLDCNT = 0x3F42;
-    REG_BLDALPHA = 0x1000;
+    REG_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND;
+    REG_BLDALPHA = BLDALPHA_BLEND(0, 16);
     REG_BG1CNT_BITFIELD.priority = 0;
     REG_BG1CNT_BITFIELD.screenSize = 0;
     REG_BG1CNT_BITFIELD.areaOverflowMode = 1;
@@ -802,36 +821,37 @@ void AnimTask_Normal_Step34(u8 taskId, int unused, u16 arg2, u8 battler1, u8 arg
     }
     else
     {
-        if (GetBattlerSide(battler1) != B_SIDE_PLAYER)
-            species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler1]], MON_DATA_SPECIES);
+        if (GetBattlerSide(battler) != B_SIDE_PLAYER)
+            species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
         else
-            species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler1]], MON_DATA_SPECIES);
+            species = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_SPECIES);
     }
 
-    spriteId = CreateInvisibleSpriteCopy(battler1, gBattlerSpriteIds[battler1], species);
-    if (arg4)
+    spriteId = CreateInvisibleSpriteCopy(battler, gBattlerSpriteIds[battler], species);
+    if (includePartner)
         spriteId2 = CreateInvisibleSpriteCopy(battler2, gBattlerSpriteIds[battler2], species);
 
-    GetBattleAnimBg1Data(&subStruct);
-    LZDecompressVram(arg9, subStruct.field_4);
+    GetBattleAnimBg1Data(&animBgData);
+    LZDecompressVram(tilemap, animBgData.bgTilemap);
     if (IsContest())
-        RelocateBattleBgPal(subStruct.field_8, (u16 *)subStruct.field_4, 0, 0);
+        RelocateBattleBgPal(animBgData.paletteId, animBgData.bgTilemap, 0, 0);
 
-    LZDecompressVram(arg8, subStruct.field_0);
-    LoadCompressedPalette(palette, subStruct.field_8 << 4, 32);
+    LZDecompressVram(gfx, animBgData.bgTiles);
+    LoadCompressedPalette(palette, BG_PLTT_ID(animBgData.paletteId), PLTT_SIZE_4BPP);
+
     gBattle_BG1_X = 0;
     gBattle_BG1_Y = 0;
-    gTasks[taskId].data[1] = arg2;
-    gTasks[taskId].data[4] = arg5;
-    gTasks[taskId].data[5] = arg7;
-    gTasks[taskId].data[6] = arg6;
+    gTasks[taskId].data[1] = scrollSpeed;
+    gTasks[taskId].data[4] = numFadeSteps;
+    gTasks[taskId].data[5] = duration;
+    gTasks[taskId].data[6] = fadeStepDelay;
     gTasks[taskId].data[0] = spriteId;
-    gTasks[taskId].data[2] = arg4;
+    gTasks[taskId].data[2] = includePartner;
     gTasks[taskId].data[3] = spriteId2;
-    gTasks[taskId].func = AnimTask_Normal_Step35;
+    gTasks[taskId].func = UpdateMonScrollingBgMask;
 }
 
-static void AnimTask_Normal_Step35(u8 taskId)
+static void UpdateMonScrollingBgMask(u8 taskId)
 {
     gTasks[taskId].data[13] += gTasks[taskId].data[1] < 0 ? -gTasks[taskId].data[1] : gTasks[taskId].data[1];
     if (gTasks[taskId].data[1] < 0)
@@ -847,7 +867,7 @@ static void AnimTask_Normal_Step35(u8 taskId)
         {
             gTasks[taskId].data[11] = 0;
             gTasks[taskId].data[12]++;
-            REG_BLDALPHA = ((16 - gTasks[taskId].data[12]) << 8) | gTasks[taskId].data[12];
+            REG_BLDALPHA = BLDALPHA_BLEND(gTasks[taskId].data[12], 16 - gTasks[taskId].data[12]);
             if (gTasks[taskId].data[12] == gTasks[taskId].data[4])
                 gTasks[taskId].data[15]++;
         }
@@ -861,14 +881,16 @@ static void AnimTask_Normal_Step35(u8 taskId)
         {
             gTasks[taskId].data[11] = 0;
             gTasks[taskId].data[12]--;
-            REG_BLDALPHA = ((16 - gTasks[taskId].data[12]) << 8) | gTasks[taskId].data[12];
+            REG_BLDALPHA = BLDALPHA_BLEND(gTasks[taskId].data[12], 16 - gTasks[taskId].data[12]);
             if (gTasks[taskId].data[12] == 0)
             {
-                ResetBattleAnimBg(0);
+                ResetBattleAnimBg(FALSE);
                 gBattle_WIN0H = 0;
                 gBattle_WIN0V = 0;
-                REG_WININ = 0x3F3F;
-                REG_WINOUT = 0x3F3F;
+                REG_WININ = WININ_WIN0_BG_ALL | WININ_WIN0_OBJ | WININ_WIN0_CLR
+                    | WININ_WIN1_BG_ALL | WININ_WIN1_OBJ | WININ_WIN1_CLR;
+                REG_WINOUT = WINOUT_WIN01_BG_ALL | WINOUT_WIN01_OBJ | WINOUT_WIN01_CLR
+                    | WINOUT_WINOBJ_BG_ALL | WINOUT_WINOBJ_OBJ | WINOUT_WINOBJ_CLR;
 
                 if (!IsContest())
                     REG_BG1CNT_BITFIELD.charBaseBlock = 0;
@@ -894,140 +916,140 @@ void AnimTask_GetBattleEnvironment(u8 taskId)
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step36(u8 taskId)
+void AnimTask_CopyPalUnfadedToBackup(u8 taskId)
 {
     u32 selectedPalettes;
     u8 *dest;
     int offset;
-    int i = 0;
+    int paletteIndex = 0;
 
     if (gBattleAnimArgs[0] == 0)
     {
-        selectedPalettes = GetBattlePalettesMask(1, 0, 0, 0, 0, 0, 0);
+        selectedPalettes = GetBattlePalettesMask(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
         while ((selectedPalettes & 1) == 0)
         {
             selectedPalettes >>= 1;
-            i++;
+            paletteIndex++;
         }
     }
     else if (gBattleAnimArgs[0] == 1)
     {
-        i = gBattleAnimAttacker + 16;
+        paletteIndex = gBattleAnimAttacker + 16;
     }
     else if (gBattleAnimArgs[0] == 2)
     {
-        i = gBattleAnimTarget + 16;
+        paletteIndex = gBattleAnimTarget + 16;
     }
 
-    offset = gBattleAnimArgs[1] * 32;
+    offset = gBattleAnimArgs[1] * (int)PLTT_SIZE_4BPP;
     dest = IsContest() ? &((u8 *)eBattleAnimPalBackup_Contest)[offset] : &((u8 *)eBattleAnimPalBackup_Battle)[offset];
     // This doesn't match when u16* is used.
-    memcpy(dest, &((u8 *)gPlttBufferUnfaded)[i * 32], 32);
+    memcpy(dest, &((u8 *)gPlttBufferUnfaded)[paletteIndex * (int)PLTT_SIZE_4BPP], PLTT_SIZE_4BPP);
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step37(u8 taskId)
+void AnimTask_CopyPalUnfadedFromBackup(u8 taskId)
 {
     u32 selectedPalettes;
     u8 *src;
     u8 *dest;
     int offset;
-    int i = 0;
+    int paletteIndex = 0;
 
     if (gBattleAnimArgs[0] == 0)
     {
-        selectedPalettes = GetBattlePalettesMask(1, 0, 0, 0, 0, 0, 0);
+        selectedPalettes = GetBattlePalettesMask(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
         while ((selectedPalettes & 1) == 0)
         {
             selectedPalettes >>= 1;
-            i++;
+            paletteIndex++;
         }
     }
     else if (gBattleAnimArgs[0] == 1)
     {
-        i = gBattleAnimAttacker + 16;
+        paletteIndex = gBattleAnimAttacker + 16;
     }
     else if (gBattleAnimArgs[0] == 2)
     {
-        i = gBattleAnimTarget + 16;
+        paletteIndex = gBattleAnimTarget + 16;
     }
 
-    dest = &((u8 *)gPlttBufferUnfaded)[i * 32];
-    offset = gBattleAnimArgs[1] * 32;
+    dest = &((u8 *)gPlttBufferUnfaded)[paletteIndex * (int)PLTT_SIZE_4BPP];
+    offset = gBattleAnimArgs[1] * (int)PLTT_SIZE_4BPP;
     src = IsContest() ? &((u8 *)eBattleAnimPalBackup_Contest)[offset] : &((u8 *)eBattleAnimPalBackup_Battle)[offset];
     // This doesn't match when u16* is used.
-    memcpy(dest, src, 32);
+    memcpy(dest, src, PLTT_SIZE_4BPP);
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step38(u8 taskId)
+void AnimTask_CopyPalFadedToUnfaded(u8 taskId)
 {
     u32 selectedPalettes;
-    int i = 0;
+    int paletteIndex = 0;
 
     if (gBattleAnimArgs[0] == 0)
     {
-        selectedPalettes = GetBattlePalettesMask(1, 0, 0, 0, 0, 0, 0);
+        selectedPalettes = GetBattlePalettesMask(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
         while ((selectedPalettes & 1) == 0)
         {
             selectedPalettes >>= 1;
-            i++;
+            paletteIndex++;
         }
     }
     else if (gBattleAnimArgs[0] == 1)
     {
-        i = gBattleAnimAttacker + 16;
+        paletteIndex = gBattleAnimAttacker + 16;
     }
     else if (gBattleAnimArgs[0] == 2)
     {
-        i = gBattleAnimTarget + 16;
+        paletteIndex = gBattleAnimTarget + 16;
     }
 
-    memcpy(&gPlttBufferUnfaded[i * 16], &gPlttBufferFaded[i * 16], 32);
+    memcpy(&gPlttBufferUnfaded[PLTT_ID(paletteIndex)], &gPlttBufferFaded[PLTT_ID(paletteIndex)], PLTT_SIZE_4BPP);
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step39(u8 taskId)
+void AnimTask_IsContest(u8 taskId)
 {
     if (IsContest())
-        gBattleAnimArgs[7] = 1;
+        gBattleAnimArgs[ARG_RET_ID] = TRUE;
     else
-        gBattleAnimArgs[7] = 0;
+        gBattleAnimArgs[ARG_RET_ID] = FALSE;
 
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step40(u8 taskId)
+void AnimTask_SetAnimAttackerAndTargetForEffectTgt(u8 taskId)
 {
     gBattleAnimAttacker = gBattlerTarget;
     gBattleAnimTarget = gEffectBattler;
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step41(u8 taskId)
+void AnimTask_IsTargetSameSide(u8 taskId)
 {
     if (GetBattlerSide(gBattleAnimAttacker) == GetBattlerSide(gBattleAnimTarget))
-        gBattleAnimArgs[7] = 1;
+        gBattleAnimArgs[ARG_RET_ID] = TRUE;
     else
-        gBattleAnimArgs[7] = 0;
+        gBattleAnimArgs[ARG_RET_ID] = FALSE;
 
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step42(u8 taskId)
+void AnimTask_SetAnimTargetToBattlerTarget(u8 taskId)
 {
     gBattleAnimTarget = gBattlerTarget;
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step43(u8 taskId)
+void AnimTask_SetAnimAttackerAndTargetForEffectAtk(u8 taskId)
 {
     gBattleAnimAttacker = gBattlerAttacker;
     gBattleAnimTarget = gEffectBattler;
     DestroyAnimVisualTask(taskId);
 }
 
-void AnimTask_Normal_Step44(u8 taskId)
+void AnimTask_SetAttackerInvisibleWaitForSignal(u8 taskId)
 {
     if (IsContest())
     {
@@ -1037,12 +1059,12 @@ void AnimTask_Normal_Step44(u8 taskId)
     {
         gTasks[taskId].data[0] = gBattleSpriteInfo[gBattleAnimAttacker].invisible;
         gBattleSpriteInfo[gBattleAnimAttacker].invisible = TRUE;
-        gTasks[taskId].func = AnimTask_Normal_Step45;
+        gTasks[taskId].func = AnimTask_WaitAndRestoreVisibility;
         gAnimVisualTaskCount--;
     }
 }
 
-static void AnimTask_Normal_Step45(u8 taskId)
+static void AnimTask_WaitAndRestoreVisibility(u8 taskId)
 {
     if (gBattleAnimArgs[7] == 0x1000)
     {

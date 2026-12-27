@@ -1,29 +1,39 @@
-ProgrammableWaveData_84553BC:: @ 84553BC
-	.incbin "sound/programmable_wave_samples/84553BC.pcm"
+    .align 2
+ProgrammableWaveData_1::
+	.incbin "sound/programmable_wave_samples/01.pcm"
 
-ProgrammableWaveData_84553CC:: @ 84553CC
-	.incbin "sound/programmable_wave_samples/84553CC.pcm"
+    .align 2
+ProgrammableWaveData_2::
+	.incbin "sound/programmable_wave_samples/02.pcm"
 
-ProgrammableWaveData_84553DC:: @ 84553DC
-	.incbin "sound/programmable_wave_samples/84553DC.pcm"
+    .align 2
+ProgrammableWaveData_3::
+	.incbin "sound/programmable_wave_samples/03.pcm"
 
-ProgrammableWaveData_84553EC:: @ 84553EC
-	.incbin "sound/programmable_wave_samples/84553EC.pcm"
+    .align 2
+ProgrammableWaveData_4::
+	.incbin "sound/programmable_wave_samples/04.pcm"
 
-ProgrammableWaveData_84553FC:: @ 84553FC
-	.incbin "sound/programmable_wave_samples/84553FC.pcm"
+    .align 2
+ProgrammableWaveData_5::
+	.incbin "sound/programmable_wave_samples/05.pcm"
 
-ProgrammableWaveData_845540C:: @ 845540C
-	.incbin "sound/programmable_wave_samples/845540C.pcm"
+    .align 2
+ProgrammableWaveData_6::
+	.incbin "sound/programmable_wave_samples/06.pcm"
 
-ProgrammableWaveData_845541C:: @ 845541C
-	.incbin "sound/programmable_wave_samples/845541C.pcm"
+    .align 2
+ProgrammableWaveData_7::
+	.incbin "sound/programmable_wave_samples/07.pcm"
 
-ProgrammableWaveData_845542C:: @ 845542C
-	.incbin "sound/programmable_wave_samples/845542C.pcm"
+    .align 2
+ProgrammableWaveData_14::
+	.incbin "sound/programmable_wave_samples/14.pcm"
 
-ProgrammableWaveData_845543C:: @ 845543C
-	.incbin "sound/programmable_wave_samples/845543C.pcm"
+    .align 2
+ProgrammableWaveData_15::
+	.incbin "sound/programmable_wave_samples/15.pcm"
 
-ProgrammableWaveData_845544C:: @ 845544C
-	.incbin "sound/programmable_wave_samples/845544C.pcm"
+    .align 2
+ProgrammableWaveData_16::
+	.incbin "sound/programmable_wave_samples/16.pcm"

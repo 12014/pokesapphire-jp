@@ -1,4 +1,4 @@
-FortreeCity_Gym_Text_GymGuideAdvice::
+FortreeCity_Gym_Text_GymGuideAdvice:
 	.string "げんき　しとぉや！！\n"
 	.string "チャンピオンを　めざす　{PLAYER}！！\p"
 	.string "ヒワマキシティ　ジムの　リーダー　ナギは\n"
@@ -9,17 +9,17 @@ FortreeCity_Gym_Text_GymGuideAdvice::
 	.string "はばたこうと　するのを　まっている！\p"
 	.string "じゃ　きばってこォー！！$"
 
-FortreeCity_Gym_Text_GymGuidePostVictory::
+FortreeCity_Gym_Text_GymGuidePostVictory:
 	.string "えんやっと　きみは　はばたいたッ！$"
 
-FortreeCity_Gym_Text_JaredIntro::
+FortreeCity_Gym_Text_JaredIntro:
 	.string "かれいな　とりポケモンの　たたかいを\n"
 	.string "みせて　やるぜっ！$"
 
-FortreeCity_Gym_Text_JaredDefeat::
+FortreeCity_Gym_Text_JaredDefeat:
 	.string "きみ‥‥　つよいんだな‥‥$"
 
-FortreeCity_Gym_Text_JaredPostBattle::
+FortreeCity_Gym_Text_JaredPostBattle:
 	.string "トレーナーは　あたまの　かいてんも\n"
 	.string "はやく　なければ　つとまらないぜ！\p"
 	.string "きみは　リーダーの　ところまで\n"
@@ -64,7 +64,7 @@ FortreeCity_Gym_Text_KyleePostBattle::
 	.string "ナギさんが　いてくれるから\n"
 	.string "ヒワマキの　ひとは　あんしんして　くらせるの$"
 
-FortreeCity_Gym_Text_WinonaIntro::
+FortreeCity_Gym_Text_WinonaIntro:
 	.string "わたしは　この　ヒワマキ　ジムで\n"
 	.string "リーダーを　している　ナギ‥‥\p"
 	.string "とりポケモンと　こころを　かよわし\n"
@@ -74,18 +74,18 @@ FortreeCity_Gym_Text_WinonaIntro::
 	.string "さあ　わたしと　ポケモンが　おりなす\n"
 	.string "かれいな　まいを　みせましょう！$"
 
-FortreeCity_Gym_Text_WinonaDefeat::
+FortreeCity_Gym_Text_WinonaDefeat:
 	.string "わたしより　かれいに\n"
 	.string "ポケモンを　たたかわせる　ひと‥‥\l"
 	.string "はじめて　であいました‥‥\p"
 	.string "その　じつりょくを　みとめ\n"
 	.string "この　ジムバッジを　おわたしします！$"
 
-FortreeCity_Gym_Text_ReceivedFeatherBadge::
+FortreeCity_Gym_Text_ReceivedFeatherBadge:
 	.string "{PLAYER}は　ナギから\n"
 	.string "フェザーバッジを　もらった！$"
 
-FortreeCity_Gym_Text_ExplainFeatherBadgeTakeThis::
+FortreeCity_Gym_Text_ExplainFeatherBadgeTakeThis:
 	.string "フェザーバッジを　つけてると\n"
 	.string "ひとから　もらった　ポケモンでも\l"
 	.string "レベル70までの　ポケモンなら\l"
@@ -95,23 +95,22 @@ FortreeCity_Gym_Text_ExplainFeatherBadgeTakeThis::
 	.string "そして　これを\n"
 	.string "あなたに　プレゼント　します$"
 
-FortreeCity_Gym_Text_ExplainAerialAce::
+FortreeCity_Gym_Text_ExplainAerialAce:
 	.string "わざマシン40の　なかみは\n"
 	.string "つばめがえし！\p"
 	.string "その　すばやさ‥‥\n"
 	.string "どんな　ポケモンでも\l"
 	.string "よけることは　できないでしょう！$"
 
-FortreeCity_Gym_Text_WinonaPostBattle::
+FortreeCity_Gym_Text_WinonaPostBattle:
 	.string "あなたには　まけました　けど\p"
 	.string "わたしは　これからも\n"
 	.string "とりポケモンに　こだわって　いきます$"
 
-FortreeCity_Gym_Text_GymStatue::
+FortreeCity_Gym_Text_GymStatue:
 	.string "ヒワマキシティ　ポケモンジム$"
 
-FortreeCity_Gym_Text_GymStatueCertified::
+FortreeCity_Gym_Text_GymStatueCertified:
 	.string "ヒワマキシティ　ポケモンジム\p"
 	.string "ナギ　にんてい　トレーナー！\n"
 	.string "{PLAYER}$"
-

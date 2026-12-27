@@ -1,12 +1,12 @@
-Route112_CableCarStation_Text_1924F5::
+Route112_CableCarStation_Text_CableCarReadyGetOn:
 	.string "のぼり　ロープウェイ\n"
 	.string "まもなく　しゅっぱつ　です\l"
 	.string "ごりように　なられますか？$"
 
-sTextData068::
+Route112_CableCarStation_Text_StepThisWay2:
 	.string "では　こちらに　どうぞ！$"
 
-Route112_CableCarStation_Text_192548::
+Route112_CableCarStation_Text_RideAnotherTime:
 	.string "またの　ごりようを\n"
 	.string "よろしく　おねがい　しまーす！$"
 

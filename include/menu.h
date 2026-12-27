@@ -3,19 +3,26 @@
 
 #include "task.h"
 #include "text.h"
+#include "window.h"
+
+#define MENU_NOTHING_CHOSEN -2
+#define MENU_B_PRESSED -1
+
+#define MENU_CURSOR_DELTA_NONE   0
+#define MENU_CURSOR_DELTA_UP    -1
+#define MENU_CURSOR_DELTA_DOWN   1
+#define MENU_CURSOR_DELTA_LEFT  -1
+#define MENU_CURSOR_DELTA_RIGHT  1
 
 typedef bool8 (*MenuFunc)();
 
 struct MenuAction
 {
-   const u8 *text;
-   MenuFunc func;
-};
-
-struct MenuAction2
-{
     const u8 *text;
-    TaskFunc func;
+    union {
+        void (*void_u8)(u8);
+        u8 (*u8_void)(void);
+    } func;
 };
 
 extern const struct MenuAction gMenuYesNoItems[];
@@ -27,68 +34,43 @@ extern u16 gMenuTextWindowContentTileOffset;
 extern u16 gMenuMessageBoxContentTileOffset;
 
 void CloseMenu(void);
-void AppendToList(u8 *list, u8 *pindex, u32 value);
 void InitMenuWindow(int templateId);
-void InitMenuWindowFromTemplate(const struct WindowTemplate *);
 void MultistepInitMenuWindowBegin(int templateId);
-void MultistepInitMenuWindowBeginFromTemplate(const struct WindowTemplate *);
 bool32 MultistepInitMenuWindowContinue(void);
-void Menu_InitWindowWithTileOffset(int, u16);
-void Menu_LoadStdFrameGraphicsOverrideStyle(u8);
+void InitMenuWindowWithCustomTileOffsets(int templateId, u16 tileOffset);
+void Menu_LoadStdFrameGraphicsOverrideStyle(u8 frameType);
 void Menu_LoadStdFrameGraphics(void);
 void BasicInitMenuWindow(int templateId);
-void BasicInitMenuWindowFromTemplate(const struct WindowTemplate *);
-void Menu_PrintText(const u8 *, u8, u8);
-void Menu_EraseWindowRect(u8, u8, u8, u8);
-void Menu_BlankWindowRect(u8, u8, u8, u8);
+void Menu_PrintText(const u8 *str, u8 left, u8 top);
+void Menu_EraseWindowRect(u8 left, u8 top, u8 right, u8 bottom);
+void Menu_BlankWindowRect(u8 left, u8 top, u8 right, u8 bottom);
 void Menu_EraseScreen(void);
-void Menu_DrawStdWindowFrame(u8, u8, u8, u8);
-void Menu_PrintMessageWithFrame(const u8 *);
-void Menu_PrintCharacter(u8, u8, u8);
-u16 Menu_GetTilemapEntry(u8, u8);
-void Menu_DrawBoxOutline(u16, u8, u8, u8, u8);
+void Menu_DrawStdWindowFrame(u8 left, u8 top, u8 right, u8 bottom);
+void Menu_PrintTextWithStdFrame(const u8 *str);
+void Menu_PrintChar(u8 c, u8 left, u8 top);
+u16 Menu_GetWindowTilemapEntry(u8 x, u8 y);
+void Menu_FillWindowBorder(u16 tilemapEntry, u8 left, u8 top, u8 right, u8 bottom);
 void Menu_DisplayDialogueFrame(void);
-void MenuPrintMessage(const u8 *, u8, u8);
-void MenuPrintMessageDefaultCoords(const u8 *);
-void Menu_SetText(const u8 *);
+void MenuPrintMessage(const u8 *str, u8 left, u8 top);
+void MenuPrintMessageDefaultCoords(const u8 *str);
+void Menu_SetText(const u8 *str);
 u8 Menu_UpdateWindowText(void);
-u8 Menu_PrintOneCharacter(void);
+u8 Menu_PrintWindowSimple(void);
 void Menu_ClearWindowText(void);
-u8 Menu_MoveCursor(s8);
-u8 Menu_MoveCursorNoWrap(s8);
 u8 Menu_GetCursorPos(void);
 s8 Menu_ProcessInput(void);
 s8 Menu_ProcessInputNoWrap(void);
-void PrintGridMenu(u8, u8, u8, u8, const struct MenuAction[], u8);
-s8 Menu_ProcessInputGridLayout(void);
-u8 Menu_GetColumnXCoord(u8);
-void Menu_PrintItems(u8, u8, u8, const void *);
-void Menu_PrintItemsReordered(u8 left, u8 top, u8 menuItemCount, const void * menuItems, const u8 *order);
-void InitYesNoMenu(u8, u8);
-void DisplayYesNoMenu(u8, u8);
-s8 Menu_ProcessInputNoWrap_(void);
-u8 Menu_PrintTextPixelCoords(const u8 *, u8, u16, u8);
-u8 MenuPrint_LeftAligned(const u8 *, u8, u16, u8, u32);
-u8 MenuPrint_LeftAlignedBuffer(u8 *, u8 *, u8, u16, u8, u32);
-int MenuPrint_LeftAlignedMultiline(const u8 *, u8, u16, u8, u8, u32);
-void MenuPrint_RightAligned(const u8 *, u8, u8);
-void MenuPrint_AlignedToRightOfReferenceString(const u8 *, u8, u8, const u8 *);
-void MenuPrint_Centered(const u8 *, u8, u8, u16);
-u8 *AlignInt1InMenuWindow(u8 *, s32, u8, u8);
-u8 *AlignInt2InMenuWindow(u8 *, s32, u8, u8);
-u8 *AlignStringInMenuWindow(u8 *, const u8 *, u8, u8);
-u8 GetStringWidthInMenuWindow(const u8 *);
-u8 Menu_GetTextWindowPaletteNum(void);
-void Menu_GetTextColors(u8 *, u8 *, u8 *);
-u32 Menu_UpdateWindowTextOverrideLineLength(u8);
-struct Window *Menu_GetWindow(void);
-u8 InitMenu(u8, u8, u8, u8);
-void Menu_DestroyCursor(void);
-u8 MoveMenuCursor3(s8 delta);
+void InitYesNoMenu(u8 left, u8 top);
+s8 Menu_ProcessYesNoInputNoWrap(void);
+void PrintMenuActionTexts(u8 left, u8 top, u8 itemCount, const struct MenuAction *menuActions, const u8 *actionIds);
+void DrawMenuActionGrid(u8 left, u8 top, u8 itemCount, u8 initialCursorPos, const struct MenuAction menuActions[], u8 columns);
+u8 Menu_GetColumnXCoord(u8 column);
+u8 Menu_MoveCursor(s8 cursorDelta);
+u8 Menu_MoveCursorNoWrapAround(s8 cursorDelta);
+void DisplayYesNoMenu(u8 left, u8 top);
+s8 Menu_ProcessGridInput(void);
+void PrintMenuActionTextsAtPos(u8 left, u8 top, u8 itemCount, const void *menuActions);
+u8 InitMenu(u8 left, u8 top, u8 numChoices, u8 initialCursorPos);
+u8 MoveMenuCursorInTwoColumns(s8 delta);
 
-#ifndef Menu_PrintTextPixelCoords
-#define Menu_PrintTextPixelCoords(str, left, top, style) \
-    ((void (*)(const u8 *, u8, u16, u8))(void *)Menu_PrintText)((str), (left), (top), (style))
-#endif
-
-#endif
+#endif // GUARD_MENU_H

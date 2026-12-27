@@ -1,160 +1,137 @@
-RusturfTunnel_MapScripts:: @ 815C745
-	map_script MAP_SCRIPT_ON_TRANSITION, RusturfTunnel_MapScript1_15C762
-	map_script MAP_SCRIPT_ON_FRAME_TABLE, RusturfTunnel_MapScript2_15C750
+RusturfTunnel_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, RusturfTunnel_OnTransition
+	map_script MAP_SCRIPT_ON_FRAME_TABLE, RusturfTunnel_OnFrame
 	.byte 0
 
-RusturfTunnel_MapScript2_15C750:: @ 815C750
-	map_script_2 VAR_RUSTURF_TUNNEL_STATE, 4, RusturfTunnel_EventScript_15C7D1
-	map_script_2 VAR_RUSTURF_TUNNEL_STATE, 5, RusturfTunnel_EventScript_15C7D1
+RusturfTunnel_OnFrame:
+	map_script_2 VAR_RUSTURF_TUNNEL_STATE, 4, RusturfTunnel_EventScript_ClearTunnelScene
+	map_script_2 VAR_RUSTURF_TUNNEL_STATE, 5, RusturfTunnel_EventScript_ClearTunnelScene
 	.2byte 0
 
-RusturfTunnel_MapScript1_15C762:: @ 815C762
+RusturfTunnel_OnTransition:
 	call Common_EventScript_SetupEvilTeamGfxIds
-	compare VAR_RUSTURF_TUNNEL_STATE, 2
-	call_if_eq RusturfTunnel_EventScript_15C773
+	call_if_eq VAR_RUSTURF_TUNNEL_STATE, 2, RusturfTunnel_EventScript_SetGruntAndPeekoPos
 	end
 
-RusturfTunnel_EventScript_15C773:: @ 815C773
-	setobjectxyperm 7, 13, 4
-	setobjectxyperm 6, 13, 5
+RusturfTunnel_EventScript_SetGruntAndPeekoPos::
+	setobjectxyperm LOCALID_RUSTURF_TUNNEL_PEEKO, 13, 4
+	setobjectxyperm LOCALID_RUSTURF_TUNNEL_GRUNT, 13, 5
 	return
 
-RusturfTunnel_EventScript_15C782:: @ 815C782
+RusturfTunnel_EventScript_Wanda::
 	lock
 	faceplayer
-	msgbox RusturfTunnel_Text_194766, MSGBOX_DEFAULT
+	msgbox RusturfTunnel_Text_BoyfriendOnOtherSideOfRock, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-RusturfTunnel_EventScript_15C799:: @ 815C799
+RusturfTunnel_EventScript_WandasBoyfriend::
 	lock
 	faceplayer
-	goto_if_set FLAG_TEMP_1, RusturfTunnel_EventScript_15C7BC
+	goto_if_set FLAG_TEMP_1, RusturfTunnel_EventScript_AlreadySpokenTo
 	setflag FLAG_TEMP_1
-	msgbox RusturfTunnel_Text_1944C5, MSGBOX_DEFAULT
+	msgbox RusturfTunnel_Text_WhyCantTheyKeepDigging, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-RusturfTunnel_EventScript_15C7BC:: @ 815C7BC
-	msgbox RusturfTunnel_Text_1945B2, MSGBOX_DEFAULT
+RusturfTunnel_EventScript_AlreadySpokenTo::
+	msgbox RusturfTunnel_Text_ToGetToVerdanturf, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-RusturfTunnel_EventScript_15C7D1:: @ 815C7D1
+RusturfTunnel_EventScript_ClearTunnelScene::
 	lockall
-	compare VAR_TEMP_1, 1
-	call_if_eq RusturfTunnel_EventScript_15C8CA
-	compare VAR_TEMP_1, 2
-	call_if_eq RusturfTunnel_EventScript_15C8DF
-	compare VAR_TEMP_1, 3
-	call_if_eq RusturfTunnel_EventScript_15C8EA
-	call RusturfTunnel_EventScript_15C92D
-	msgbox RusturfTunnel_Text_19461D, MSGBOX_DEFAULT
-	compare VAR_TEMP_1, 2
-	call_if_eq RusturfTunnel_EventScript_15C8EB
-	compare VAR_TEMP_1, 3
-	call_if_eq RusturfTunnel_EventScript_15C8EB
-	giveitem ITEM_HM04_STRENGTH
-	setflag FLAG_RECEIVED_HM04
-	msgbox RusturfTunnel_Text_194693, MSGBOX_DEFAULT
+	call_if_eq VAR_TEMP_1, 1, RusturfTunnel_EventScript_FaceWandasBoyfriend1
+	call_if_eq VAR_TEMP_1, 2, RusturfTunnel_EventScript_FaceWandasBoyfriend2
+	call_if_eq VAR_TEMP_1, 3, RusturfTunnel_EventScript_FaceWandasBoyfriend3
+	call RusturfTunnel_EventScript_WandasBoyfriendNotice
+	msgbox RusturfTunnel_Text_YouShatteredBoulderTakeHM, MSGBOX_DEFAULT
+	call_if_eq VAR_TEMP_1, 2, RusturfTunnel_EventScript_WandasBoyfriendApproachPlayer
+	call_if_eq VAR_TEMP_1, 3, RusturfTunnel_EventScript_WandasBoyfriendApproachPlayer
+	giveitem ITEM_HM_STRENGTH
+	setflag FLAG_RECEIVED_HM_STRENGTH
+	msgbox RusturfTunnel_Text_ExplainStrength, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_TEMP_1, 1
-	call_if_eq RusturfTunnel_EventScript_15C880
-	compare VAR_TEMP_1, 2
-	call_if_eq RusturfTunnel_EventScript_15C892
-	compare VAR_TEMP_1, 3
-	call_if_eq RusturfTunnel_EventScript_15C8AE
-	msgbox RusturfTunnel_Text_194706, MSGBOX_DEFAULT
+	call_if_eq VAR_TEMP_1, 1, RusturfTunnel_EventScript_BoyfriendApproachWanda1
+	call_if_eq VAR_TEMP_1, 2, RusturfTunnel_EventScript_BoyfriendApproachWanda2
+	call_if_eq VAR_TEMP_1, 3, RusturfTunnel_EventScript_BoyfriendApproachWanda3
+	msgbox RusturfTunnel_Text_WandaReunion, MSGBOX_DEFAULT
 	closemessage
-	compare VAR_TEMP_1, 1
-	call_if_eq RusturfTunnel_EventScript_15C8F7
-	compare VAR_TEMP_1, 2
-	call_if_eq RusturfTunnel_EventScript_15C909
-	compare VAR_TEMP_1, 3
-	call_if_eq RusturfTunnel_EventScript_15C91B
+	call_if_eq VAR_TEMP_1, 1, RusturfTunnel_EventScript_WandaAndBoyfriendExit1
+	call_if_eq VAR_TEMP_1, 2, RusturfTunnel_EventScript_WandaAndBoyfriendExit2
+	call_if_eq VAR_TEMP_1, 3, RusturfTunnel_EventScript_WandaAndBoyfriendExit3
 	call RusturfTunnel_EventScript_SetRusturfTunnelOpen
 	releaseall
 	end
 
-RusturfTunnel_EventScript_15C880:: @ 815C880
-	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_15C96A
-	applymovement 1, RusturfTunnel_Movement_15C98F
-	waitmovement 0
+RusturfTunnel_EventScript_BoyfriendApproachWanda1::
+	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_PlayerWatchBoyfriend1
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_BoyfriendApproachWanda1
+	waitmovement LOCALID_NONE
 	return
 
-RusturfTunnel_EventScript_15C892:: @ 815C892
-	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_15C96D
-	applymovement 1, RusturfTunnel_Movement_15C994
-	waitmovement 0
-	applymovement 10, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RusturfTunnel_EventScript_BoyfriendApproachWanda2::
+	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_PlayerWatchBoyfriend
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_BoyfriendApproachWanda
+	waitmovement LOCALID_NONE
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDA, Common_Movement_WalkInPlaceFasterDown
 	return
 
-RusturfTunnel_EventScript_15C8AE:: @ 815C8AE
-	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_15C96D
-	applymovement 1, RusturfTunnel_Movement_15C994
-	waitmovement 0
-	applymovement 10, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RusturfTunnel_EventScript_BoyfriendApproachWanda3::
+	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_PlayerWatchBoyfriend
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_BoyfriendApproachWanda
+	waitmovement LOCALID_NONE
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDA, Common_Movement_WalkInPlaceFasterDown
 	return
 
-RusturfTunnel_EventScript_15C8CA:: @ 815C8CA
-	applymovement 1, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RusturfTunnel_EventScript_FaceWandasBoyfriend1::
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, Common_Movement_WalkInPlaceFasterUp
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
 	return
 
-RusturfTunnel_EventScript_15C8DF:: @ 815C8DF
-	applymovement 1, RusturfTunnel_Movement_15C970
-	waitmovement 0
+RusturfTunnel_EventScript_FaceWandasBoyfriend2::
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_BoyfriendFaceRight
 	return
 
-RusturfTunnel_EventScript_15C8EA:: @ 815C8EA
+RusturfTunnel_EventScript_FaceWandasBoyfriend3::
 	return
 
-RusturfTunnel_EventScript_15C8EB:: @ 815C8EB
+RusturfTunnel_EventScript_WandasBoyfriendApproachPlayer::
 	closemessage
-	applymovement 1, RusturfTunnel_Movement_15C98D
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_WandasBoyfriendApproachPlayer
 	return
 
-RusturfTunnel_EventScript_15C8F7:: @ 815C8F7
-	applymovement 10, RusturfTunnel_Movement_15C945
-	applymovement 1, RusturfTunnel_Movement_15C973
-	waitmovement 0
+RusturfTunnel_EventScript_WandaAndBoyfriendExit1::
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDA, RusturfTunnel_Movement_WandaExit1
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_WandasBoyfriendExit1
+	waitmovement LOCALID_NONE
 	return
 
-RusturfTunnel_EventScript_15C909:: @ 815C909
-	applymovement 10, RusturfTunnel_Movement_15C951
-	applymovement 1, RusturfTunnel_Movement_15C980
-	waitmovement 0
+RusturfTunnel_EventScript_WandaAndBoyfriendExit2::
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDA, RusturfTunnel_Movement_WandaExit
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_WandasBoyfriendExit
+	waitmovement LOCALID_NONE
 	return
 
-RusturfTunnel_EventScript_15C91B:: @ 815C91B
-	applymovement 10, RusturfTunnel_Movement_15C951
-	applymovement 1, RusturfTunnel_Movement_15C980
-	waitmovement 0
+RusturfTunnel_EventScript_WandaAndBoyfriendExit3::
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDA, RusturfTunnel_Movement_WandaExit
+	applymovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, RusturfTunnel_Movement_WandasBoyfriendExit
+	waitmovement LOCALID_NONE
 	return
 
-RusturfTunnel_EventScript_15C92D:: @ 815C92D
+RusturfTunnel_EventScript_WandasBoyfriendNotice::
 	playse SE_PIN
-	applymovement 1, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 1, Common_Movement_Delay48
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_WANDAS_BF, Common_Movement_Delay48
 	return
 
-RusturfTunnel_Movement_15C945:: @ 815C945
+RusturfTunnel_Movement_WandaExit1:
 	walk_right
 	walk_right
 	walk_right
@@ -168,7 +145,7 @@ RusturfTunnel_Movement_15C945:: @ 815C945
 	walk_down
 	step_end
 
-RusturfTunnel_Movement_15C951:: @ 815C951
+RusturfTunnel_Movement_WandaExit:
 	walk_right
 	walk_right
 	walk_right
@@ -182,41 +159,41 @@ RusturfTunnel_Movement_15C951:: @ 815C951
 	walk_down
 	step_end
 
-@ 815C95D
+RusturfTunnel_Movement_Unused1:
 	walk_left
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-@ 815C960
+RusturfTunnel_Movement_Unused2:
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	delay_8
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-@ 815C965
+RusturfTunnel_Movement_Unused3:
 	walk_up
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	delay_8
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-RusturfTunnel_Movement_15C96A:: @ 815C96A
+RusturfTunnel_Movement_PlayerWatchBoyfriend1:
 	walk_left
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-RusturfTunnel_Movement_15C96D:: @ 815C96D
+RusturfTunnel_Movement_PlayerWatchBoyfriend:
 	walk_right
-	walk_in_place_fastest_left
+	walk_in_place_faster_left
 	step_end
 
-RusturfTunnel_Movement_15C970:: @ 815C970
+RusturfTunnel_Movement_BoyfriendFaceRight:
 	walk_up
-	walk_in_place_fastest_right
+	walk_in_place_faster_right
 	step_end
 
-RusturfTunnel_Movement_15C973:: @ 815C973
+RusturfTunnel_Movement_WandasBoyfriendExit1:
 	walk_right
 	walk_right
 	walk_right
@@ -231,7 +208,7 @@ RusturfTunnel_Movement_15C973:: @ 815C973
 	walk_down
 	step_end
 
-RusturfTunnel_Movement_15C980:: @ 815C980
+RusturfTunnel_Movement_WandasBoyfriendExit:
 	walk_up
 	walk_right
 	walk_right
@@ -246,122 +223,120 @@ RusturfTunnel_Movement_15C980:: @ 815C980
 	walk_down
 	step_end
 
-RusturfTunnel_Movement_15C98D:: @ 815C98D
+RusturfTunnel_Movement_WandasBoyfriendApproachPlayer:
 	walk_right
 	step_end
 
-RusturfTunnel_Movement_15C98F:: @ 815C98F
+RusturfTunnel_Movement_BoyfriendApproachWanda1:
 	walk_in_place_fast_up
 	walk_in_place_fast_up
 	walk_fast_up
 	walk_fast_right
 	step_end
 
-RusturfTunnel_Movement_15C994:: @ 815C994
+RusturfTunnel_Movement_BoyfriendApproachWanda:
 	walk_in_place_fast_right
 	walk_in_place_fast_right
 	walk_fast_right
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-RusturfTunnel_EventScript_15C999:: @ 815C999
+RusturfTunnel_EventScript_TunnelBlockagePos1::
 	setvar VAR_TEMP_1, 1
 	end
 
-RusturfTunnel_EventScript_15C99F:: @ 815C99F
+RusturfTunnel_EventScript_TunnelBlockagePos2::
 	setvar VAR_TEMP_1, 2
 	end
 
-RusturfTunnel_EventScript_15C9A5:: @ 815C9A5
+RusturfTunnel_EventScript_TunnelBlockagePos3::
 	setvar VAR_TEMP_1, 3
 	end
 
-RusturfTunnel_EventScript_15C9AB:: @ 815C9AB
+RusturfTunnel_EventScript_GruntBackUp::
 	lockall
-	msgbox RusturfTunnel_Text_194159, MSGBOX_DEFAULT
+	msgbox RusturfTunnel_Text_ComeAndGetSome, MSGBOX_DEFAULT
 	closemessage
-	applymovement 6, RusturfTunnel_Movement_15C9D3
-	applymovement 7, RusturfTunnel_Movement_15C9D3
-	waitmovement 0
-	moveobjectoffscreen 6
-	moveobjectoffscreen 7
+	applymovement LOCALID_RUSTURF_TUNNEL_GRUNT, RusturfTunnel_Movement_GruntAndPeekoBackUp
+	applymovement LOCALID_RUSTURF_TUNNEL_PEEKO, RusturfTunnel_Movement_GruntAndPeekoBackUp
+	waitmovement LOCALID_NONE
+	copyobjectxytoperm LOCALID_RUSTURF_TUNNEL_GRUNT
+	copyobjectxytoperm LOCALID_RUSTURF_TUNNEL_PEEKO
 	setvar VAR_RUSTURF_TUNNEL_STATE, 3
 	releaseall
 	end
 
-RusturfTunnel_Movement_15C9D3:: @ 815C9D3
+RusturfTunnel_Movement_GruntAndPeekoBackUp:
 	lock_facing_direction
 	walk_right
 	unlock_facing_direction
 	step_end
 
-RusturfTunnel_EventScript_15C9D7:: @ 815C9D7
+RusturfTunnel_EventScript_Peeko::
 	lock
 	faceplayer
 	waitse
-	playmoncry SPECIES_WINGULL, 0
-	msgbox RusturfTunnel_Text_194188, MSGBOX_DEFAULT
+	playmoncry SPECIES_WINGULL, CRY_MODE_NORMAL
+	msgbox RusturfTunnel_Text_Peeko, MSGBOX_DEFAULT
 	waitmoncry
 	release
 	end
 
-RusturfTunnel_EventScript_15C9EA:: @ 815C9EA
+RusturfTunnel_EventScript_Grunt::
 	lock
 	faceplayer
 	playbgm MUS_EVIL_TEAM, FALSE
-	msgbox RusturfTunnel_Text_19419B, MSGBOX_DEFAULT
-	trainerbattle_no_intro TRAINER_RUSTURF_TUNNEL_GRUNT, RusturfTunnel_Text_194243
-	msgbox RusturfTunnel_Text_194274, MSGBOX_DEFAULT
+	msgbox RusturfTunnel_Text_GruntIntro, MSGBOX_DEFAULT
+	trainerbattle_no_intro TRAINER_GRUNT_RUSTURF_TUNNEL, RusturfTunnel_Text_GruntDefeat
+	msgbox RusturfTunnel_Text_GruntTakePackage, MSGBOX_DEFAULT
 	giveitem ITEM_DEVON_GOODS
 	closemessage
-	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_15CA99
-	applymovement 6, RusturfTunnel_Movement_15CAA2
-	waitmovement 0
-	removeobject 6
+	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_PushPlayerAsideForGrunt
+	applymovement LOCALID_RUSTURF_TUNNEL_GRUNT, RusturfTunnel_Movement_GruntEscape
+	waitmovement LOCALID_NONE
+	removeobject LOCALID_RUSTURF_TUNNEL_GRUNT
 	delay 50
-	addobject 5
-	applymovement 5, RusturfTunnel_Movement_15CAAC
-	waitmovement 0
-	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_15CA9F
-	applymovement 5, RusturfTunnel_Movement_15CAC0
-	waitmovement 0
-	msgbox RusturfTunnel_Text_19432A, MSGBOX_DEFAULT
-	applymovement 5, Common_Movement_FacePlayer
-	waitmovement 0
-	message RusturfTunnel_Text_19434F
+	addobject LOCALID_RUSTURF_TUNNEL_BRINEY
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_BRINEY, RusturfTunnel_Movement_BrineyApproachPeeko1
+	applymovement LOCALID_PLAYER, RusturfTunnel_Movement_PlayerMoveAsideForBriney
+	applymovement LOCALID_RUSTURF_TUNNEL_BRINEY, RusturfTunnel_Movement_BrineyApproachPeeko2
+	waitmovement LOCALID_NONE
+	msgbox RusturfTunnel_Text_PeekoGladToSeeYouSafe, MSGBOX_DEFAULT
+	applywaitmovement LOCALID_RUSTURF_TUNNEL_BRINEY, Common_Movement_FacePlayer
+	message RusturfTunnel_Text_ThankYouLetsGoHomePeeko
 	waitmessage
 	waitse
-	playmoncry SPECIES_WINGULL, 0
+	playmoncry SPECIES_WINGULL, CRY_MODE_NORMAL
 	waitbuttonpress
 	waitmoncry
 	closemessage
-	applymovement 5, RusturfTunnel_Movement_15CAB4
-	applymovement 7, RusturfTunnel_Movement_15CAC3
-	waitmovement 0
-	removeobject 5
-	removeobject 7
+	applymovement LOCALID_RUSTURF_TUNNEL_BRINEY, RusturfTunnel_Movement_BrineyExit
+	applymovement LOCALID_RUSTURF_TUNNEL_PEEKO, RusturfTunnel_Movement_PeekoExit
+	waitmovement LOCALID_NONE
+	removeobject LOCALID_RUSTURF_TUNNEL_BRINEY
+	removeobject LOCALID_RUSTURF_TUNNEL_PEEKO
 	clearflag FLAG_DEVON_GOODS_STOLEN
 	setflag FLAG_RECOVERED_DEVON_GOODS
-	setvar VAR_RUSTBORO_STATE, 4
+	setvar VAR_RUSTBORO_CITY_STATE, 4
 	setvar VAR_BRINEY_HOUSE_STATE, 1
-	setflag FLAG_HIDE_BRINEY_ROUTE116
+	setflag FLAG_HIDE_ROUTE_116_MR_BRINEY
 	release
 	end
 
-RusturfTunnel_Movement_15CA99:: @ 815CA99
+RusturfTunnel_Movement_PushPlayerAsideForGrunt:
 	face_down
 	lock_facing_direction
 	walk_up
 	unlock_facing_direction
-	walk_in_place_fastest_left
+	walk_in_place_faster_left
 	step_end
 
-RusturfTunnel_Movement_15CA9F:: @ 815CA9F
+RusturfTunnel_Movement_PlayerMoveAsideForBriney:
 	walk_down
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-RusturfTunnel_Movement_15CAA2:: @ 815CAA2
+RusturfTunnel_Movement_GruntEscape:
 	walk_fast_left
 	walk_fast_left
 	walk_fast_left
@@ -373,7 +348,7 @@ RusturfTunnel_Movement_15CAA2:: @ 815CAA2
 	walk_fast_left
 	step_end
 
-RusturfTunnel_Movement_15CAAC:: @ 815CAAC
+RusturfTunnel_Movement_BrineyApproachPeeko1:
 	walk_right
 	walk_right
 	walk_right
@@ -383,7 +358,7 @@ RusturfTunnel_Movement_15CAAC:: @ 815CAAC
 	walk_right
 	step_end
 
-RusturfTunnel_Movement_15CAB4:: @ 815CAB4
+RusturfTunnel_Movement_BrineyExit:
 	walk_left
 	walk_left
 	walk_left
@@ -397,12 +372,12 @@ RusturfTunnel_Movement_15CAB4:: @ 815CAB4
 	walk_left
 	step_end
 
-RusturfTunnel_Movement_15CAC0:: @ 815CAC0
+RusturfTunnel_Movement_BrineyApproachPeeko2:
 	delay_16
 	walk_right
 	step_end
 
-RusturfTunnel_Movement_15CAC3:: @ 815CAC3
+RusturfTunnel_Movement_PeekoExit:
 	walk_left
 	walk_left
 	walk_left
@@ -414,7 +389,7 @@ RusturfTunnel_Movement_15CAC3:: @ 815CAC3
 	walk_left
 	step_end
 
-RusturfTunnel_EventScript_15CACD:: @ 815CACD
-	trainerbattle_single TRAINER_MIKE_2, RusturfTunnel_Text_194814, RusturfTunnel_Text_1948A2
-	msgbox RusturfTunnel_Text_1948C4, MSGBOX_AUTOCLOSE
+RusturfTunnel_EventScript_Mike::
+	trainerbattle_single TRAINER_MIKE_2, RusturfTunnel_Text_MikeIntro, RusturfTunnel_Text_MikeDefeat
+	msgbox RusturfTunnel_Text_MikePostBattle, MSGBOX_AUTOCLOSE
 	end

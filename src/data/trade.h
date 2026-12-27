@@ -1,342 +1,458 @@
-#ifndef GUARD_DATA_TRADE_H
-#define GUARD_DATA_TRADE_H
+#define GFXTAG_MENU_TEXT       200 // Used as a base tag in CB2_CreateTradeMenu and CB2_ReturnToTradeMenu
+#define GFXTAG_CURSOR          300
+#define GFXTAG_LINK_MON_GLOW   5550
+#define GFXTAG_LINK_MON_SHADOW 5552
+#define GFXTAG_CABLE_END       5554
+#define GFXTAG_GBA_SCREEN      5556
+#define GFXTAG_POKEBALL        5557
 
-struct TradeAssetInterleaveHeader
+#define PALTAG_CURSOR    2345
+#define PALTAG_MENU_TEXT 4925
+#define PALTAG_LINK_MON  5551
+#define PALTAG_GBA       5555
+#define PALTAG_POKEBALL  5558
+
+static const u32 UNUSED sUnusedStructSizes[] =
 {
-    u32 monIconBufferSize;
-    u32 interleavedDataSize;
-    u32 headerSize;
-    u32 menuGfxSize;
-    u32 partyTilemapCount;
-    u32 menuTilemapRows;
-    u32 stripesTilemapSize;
+    sizeof(struct SaveBlock2),
+    sizeof(struct SaveBlock1),
+    sizeof(struct MapHeader),
+    0x00000530,
+    sizeof(struct Mail),        //or ObjectEvent / ObjectEventGraphicsInfo
+    sizeof(struct Pokemon),     //or TrainerCard
+    0x000004D8
 };
 
-const struct TradeAssetInterleaveHeader sScriptAssetInterleaveHeader =
+static const u16 sTradeMovesBoxTilemap[] = INCBIN_U16("graphics/trade/moves_box_map.bin");
+static const u16 sTradePartyBoxTilemap[] = INCBIN_U16("graphics/trade/party_box_map.bin");
+static const u8 sTradeStripesBG2Tilemap[] = INCBIN_U8("graphics/trade/stripes_bg2_map.bin");
+static const u8 sTradeStripesBG3Tilemap[] = INCBIN_U8("graphics/trade/stripes_bg3_map.bin");
+
+static const struct OamData sOamData_MenuText =
 {
-    .monIconBufferSize = 0x0890,
-    .interleavedDataSize = 0x3AC0,
-    .headerSize = 0x001C,
-    .menuGfxSize = 0x0530,
-    .partyTilemapCount = 0x24,
-    .menuTilemapRows = 0x64,
-    .stripesTilemapSize = 0x04D8
-};
-
-const u16 gTradeMenuPalette[] =
-    INCBIN_U16("graphics/trade/trade_menu.gbapal");
-const u32 gTradeMenuGfx[] =
-    INCBIN_U32("graphics/trade/trade_menu.4bpp");
-const u16 gTradeMenuTilemap[] =
-    INCBIN_U16("graphics/trade/trade_menu_map.bin");
-const u16 gTradePartyBoxTilemap[] =
-    INCBIN_U16("graphics/trade/trade_party_map.bin");
-const u16 gTradeStripesBG2Tilemap[] =
-    INCBIN_U16("graphics/trade/trade_stripes_bg2_map.bin");
-const u16 gTradeStripesBG3Tilemap[] =
-    INCBIN_U16("graphics/trade/trade_stripes_bg3_map.bin");
-
-
-extern const u16 gTradeMenuPalette[];
-extern const u8 sText_Cancel[];
-extern const u8 sText_ChooseAPkmn[];
-extern const u8 sText_Summary[];
-extern const u8 sText_Trade[];
-extern const u8 sText_CancelTrade[];
-extern const u8 sText_PressBButtonToQuit[];
-void Task_DrawSelectionSummary(u8);
-void Task_DrawSelectionTrade(u8);
-
-const u8 sTradeMenuTilemap001[] __attribute__((aligned(1))) = INCBIN_U8("data/trade_entities/sTradeMenuTilemap001.bin");
-const u16 gTradeMonBoxTilemap[] = INCBIN_U16("graphics/trade/mon_box_map.bin");
-const u32 gTradeSelectedMonTiles[] = INCBIN_U32("graphics/trade/selected_mon_sprite.4bpp");
-const u8 sTradeSelectedMonTilesAlignment[12] __attribute__((aligned(1))) = {};
-const u32 gTradeMonBoxTiles[] = INCBIN_U32("graphics/trade/mon_box_tiles.4bpp");
-const u8 sTradeMonBoxTilesAlignment[8] __attribute__((aligned(1))) = {};
-const u8 sTradeMenuTilemap002[] __attribute__((aligned(1))) = INCBIN_U8("data/trade_entities/sTradeMenuTilemap002.bin");
-const u8 sTradeMenuTilemap003[] __attribute__((aligned(1))) = INCBIN_U8("data/trade_entities/sTradeMenuTilemap003.bin");
-const struct OamData sTradeMenuTextOam =
-{
-    .shape = ST_OAM_H_RECTANGLE,
-    .size = 2,
+    .shape = SPRITE_SHAPE(32x16),
+    .size = SPRITE_SIZE(32x16),
     .priority = 1
 };
 
-const union AnimCmd sAnim_TradeMenuText0[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(0, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeMenuText1[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(8, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeMenuText2[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(16, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeMenuText3[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(24, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeMenuText4[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(32, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeMenuText5[] __attribute__((aligned(1))) = { ANIMCMD_FRAME(40, 5), ANIMCMD_END };
-
-const union AnimCmd *const sAnims_TradeMenuText[] __attribute__((aligned(1))) = {
-    sAnim_TradeMenuText0,
-    sAnim_TradeMenuText1,
-    sAnim_TradeMenuText2,
-    sAnim_TradeMenuText3,
-    sAnim_TradeMenuText4,
-    sAnim_TradeMenuText5,
-};
-const u16 TradeScreenTextPalette[] __attribute__((aligned(1))) = INCBIN_U16("graphics/trade/text1.gbapal");
-const u16 UnrefTradeScreenTextPalette[] __attribute__((aligned(1))) = INCBIN_U16("graphics/trade/text2.gbapal");
-const struct SpriteSheet gTradeMonTileBufferSpriteSheets[] =
+static const union AnimCmd sAnim_MenuText_0[] =
 {
-    { .data = gSharedMem + 118784, .size = 256, .tag = 200 },
-    { .data = gSharedMem + 119040, .size = 256, .tag = 201 },
-    { .data = gSharedMem + 119296, .size = 256, .tag = 202 },
-    { .data = gSharedMem + 119552, .size = 256, .tag = 203 },
-    { .data = gSharedMem + 119808, .size = 256, .tag = 204 },
-    { .data = gSharedMem + 120064, .size = 256, .tag = 205 },
-    { .data = gSharedMem + 120320, .size = 256, .tag = 206 },
-    { .data = gSharedMem + 120576, .size = 256, .tag = 207 },
-    { .data = gSharedMem + 120832, .size = 256, .tag = 208 },
-    { .data = gSharedMem + 121088, .size = 256, .tag = 209 },
-    { .data = gSharedMem + 121344, .size = 256, .tag = 210 },
-    { .data = gSharedMem + 121600, .size = 256, .tag = 211 },
-    { .data = gSharedMem + 121856, .size = 256, .tag = 212 },
-};
-const struct SpritePalette gSpritePalette_TradeScreenText =
-{
-    .data = TradeScreenTextPalette,
-    .tag = 4925,
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_END
 };
 
-extern const struct OamData sTradeMenuTextOam;
-extern const union AnimCmd *const sAnims_TradeMenuText[];
-
-const struct SpriteTemplate sTradeMenuTextSpriteTemplate =
+static const union AnimCmd sAnim_MenuText_1[] =
 {
-    .tileTag = 200,
-    .paletteTag = 4925,
-    .oam = &sTradeMenuTextOam,
-    .anims = sAnims_TradeMenuText,
+    ANIMCMD_FRAME(8, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_MenuText_2[] =
+{
+    ANIMCMD_FRAME(16, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_MenuText_3[] =
+{
+    ANIMCMD_FRAME(24, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_MenuText_4[] =
+{
+    ANIMCMD_FRAME(32, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_MenuText_5[] =
+{
+    ANIMCMD_FRAME(40, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sAnims_MenuText[] =
+{
+    sAnim_MenuText_0,
+    sAnim_MenuText_1,
+    sAnim_MenuText_2,
+    sAnim_MenuText_3,
+    sAnim_MenuText_4,
+    sAnim_MenuText_5
+};
+
+static const u16 sMenuText_Pal[] = INCGFX_U16("graphics/trade/text.pal", ".gbapal");
+const u16 UnrefTradeScreenTextPalette[] = INCGFX_U16("graphics/trade/text2.pal", ".gbapal");
+
+static const struct SpriteSheet sTradeMenuTextSpriteSheets[] =
+{
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PLAYER_NAME_L], 256, GFXTAG_MENU_TEXT + GFXTAG_PLAYER_NAME_L},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PLAYER_NAME_M], 256, GFXTAG_MENU_TEXT + GFXTAG_PLAYER_NAME_M},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PLAYER_NAME_R], 256, GFXTAG_MENU_TEXT + GFXTAG_PLAYER_NAME_R},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PARTNER_NAME_L], 256, GFXTAG_MENU_TEXT + GFXTAG_PARTNER_NAME_L},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PARTNER_NAME_M], 256, GFXTAG_MENU_TEXT + GFXTAG_PARTNER_NAME_M},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_PARTNER_NAME_R], 256, GFXTAG_MENU_TEXT + GFXTAG_PARTNER_NAME_R},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_CANCEL], 256, GFXTAG_MENU_TEXT + GFXTAG_CANCEL},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_CHOOSE_PKMN_L], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_L},
+    {eTradeSharedMem.tileBuffers[ GFXTAG_CHOOSE_PKMN_M], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_M},
+    {eTradeSharedMem.tileBuffers[GFXTAG_CHOOSE_PKMN_R], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_R},
+    {eTradeSharedMem.tileBuffers[GFXTAG_CHOOSE_PKMN_EMPTY_1], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_EMPTY_1},
+    {eTradeSharedMem.tileBuffers[GFXTAG_CHOOSE_PKMN_EMPTY_2], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_EMPTY_2},
+    {eTradeSharedMem.tileBuffers[GFXTAG_CHOOSE_PKMN_EMPTY_3], 256, GFXTAG_MENU_TEXT + GFXTAG_CHOOSE_PKMN_EMPTY_3},
+};
+
+static const struct SpritePalette sSpritePalette_MenuText =
+{
+    .data = sMenuText_Pal,
+    .tag = PALTAG_MENU_TEXT
+};
+
+static const struct SpriteTemplate sSpriteTemplate_MenuText =
+{
+    .tileTag = GFXTAG_MENU_TEXT,
+    .paletteTag = PALTAG_MENU_TEXT,
+    .oam = &sOamData_MenuText,
+    .anims = sAnims_MenuText,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallbackDummy
+    .callback = SpriteCallbackDummy,
 };
-const struct OamData sTradeCursorOam =
+
+static const struct OamData sOamData_Cursor =
 {
-    .shape = ST_OAM_H_RECTANGLE,
-    .size = 3,
+    .shape = SPRITE_SHAPE(64x32),
+    .size = SPRITE_SIZE(64x32),
     .priority = 1
 };
-const union AnimCmd sAnim_TradeCursorNormal[] = { ANIMCMD_FRAME(0, 5), ANIMCMD_END };
-const union AnimCmd sAnim_TradeCursorCancel[] = { ANIMCMD_FRAME(32, 5), ANIMCMD_END };
-const union AnimCmd *const sAnims_TradeCursor[] =
-{
-    sAnim_TradeCursorNormal,
-    sAnim_TradeCursorCancel
-};
-const struct SpriteSheet sSelectedMonSpriteSheet =
-{
-    .data = (const u8 *)gTradeSelectedMonTiles,
-    .size = 2048,
-    .tag = 300
-};
-const struct SpritePalette sSelectedMonSpritePalette =
-{
-    .data = &gTradeMenuPalette[48],
-    .tag = 2345
-};
-extern const struct OamData sTradeCursorOam;
-extern const union AnimCmd *const sAnims_TradeCursor[];
 
-const struct SpriteTemplate sTradeCursorSpriteTemplate =
+static const union AnimCmd sAnim_Cursor_Normal[] =
 {
-    .tileTag = 300,
-    .paletteTag = 2345,
-    .oam = &sTradeCursorOam,
-    .anims = sAnims_TradeCursor,
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sAnim_Cursor_OnCancel[] =
+{
+    ANIMCMD_FRAME(32, 5),
+    ANIMCMD_END
+};
+
+enum {
+    CURSOR_ANIM_NORMAL,
+    CURSOR_ANIM_ON_CANCEL,
+};
+
+static const union AnimCmd *const sAnims_Cursor[] =
+{
+    [CURSOR_ANIM_NORMAL]    = sAnim_Cursor_Normal,
+    [CURSOR_ANIM_ON_CANCEL] = sAnim_Cursor_OnCancel
+};
+
+static const struct SpriteSheet sCursor_SpriteSheet =
+{
+    .data = gTradeCursor_Gfx,
+    .size = 0x800,
+    .tag = GFXTAG_CURSOR
+};
+
+static const struct SpritePalette sCursor_SpritePalette =
+{
+    .data = gTradeCursor_Pal,
+    .tag = PALTAG_CURSOR
+};
+
+static const struct SpriteTemplate sSpriteTemplate_Cursor =
+{
+    .tileTag = GFXTAG_CURSOR,
+    .paletteTag = PALTAG_CURSOR,
+    .oam = &sOamData_Cursor,
+    .anims = sAnims_Cursor,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallbackDummy
+    .callback = SpriteCallbackDummy,
 };
-const u8 sText_Cancel[] __attribute__((aligned(1))) = _("やめる");
-const u8 sText_ChooseAPkmn[] __attribute__((aligned(1))) = _("ポケモンを　えらんで　ください");
-const u8 sText_Summary[] __attribute__((aligned(1))) = _("つよさをみる");
-const u8 sText_Trade[] __attribute__((aligned(1))) = _("こうかんにだす");
-const u8 sText_CancelTrade[] __attribute__((aligned(1))) = _("こうかん　を　やめますか？");
-const u8 sText_PressBButtonToQuit[] __attribute__((aligned(1))) = _("Bボタン　で　もどります");
-const u8 *const sTradeActionTexts[] __attribute__((aligned(1))) = {
-    sText_Cancel,
-    sText_ChooseAPkmn,
-    sText_Summary,
-    sText_Trade,
-    sText_CancelTrade,
-    sText_PressBButtonToQuit,
-};
-const u8 gTradeNextSelectedMonTable[][4][6] __attribute__((aligned(1))) = {
-    { { 4,  2, 12, 12,  0,  0}, { 2,  4, 12, 12,  0,  0}, { 7,  6,  1,  0,  0,  0}, { 1,  6,  7,  0,  0,  0} },
-    { { 5,  3, 12, 12,  0,  0}, { 3,  5, 12, 12,  0,  0}, { 0,  7,  6,  1,  0,  0}, { 6,  7,  0,  1,  0,  0} },
-    { { 0,  0,  0,  0,  0,  0}, { 4,  0,  0,  0,  0,  0}, { 9,  8,  7,  6,  0,  0}, { 3,  1,  0,  0,  0,  0} },
-    { { 1,  1,  1,  1,  0,  0}, { 5,  1,  1,  1,  0,  0}, { 2,  9,  8,  7,  0,  0}, { 8,  9,  6,  6,  0,  0} },
-    { { 2,  2,  2,  2,  0,  0}, { 0,  0,  0,  0,  0,  0}, {11, 10,  9,  8,  7,  6}, { 5,  3,  1,  0,  0,  0} },
-    { { 3,  3,  3,  3,  0,  0}, { 1,  1,  1,  1,  0,  0}, { 4,  4,  4,  4,  0,  0}, {10,  8,  6,  0,  0,  0} },
-    { {10,  8, 12,  0,  0,  0}, { 8, 10, 12,  0,  0,  0}, { 1,  0,  0,  0,  0,  0}, { 7,  0,  1,  0,  0,  0} },
-    { {12,  0,  0,  0,  0,  0}, { 9, 12,  0,  0,  0,  0}, { 6,  0,  0,  0,  0,  0}, { 0,  0,  0,  0,  0,  0} },
-    { { 6,  0,  0,  0,  0,  0}, {10,  6,  0,  0,  0,  0}, { 3,  2,  1,  0,  0,  0}, { 9,  7,  0,  0,  0,  0} },
-    { { 7,  0,  0,  0,  0,  0}, {11, 12,  0,  0,  0,  0}, { 8,  0,  0,  0,  0,  0}, { 2,  1,  0,  0,  0,  0} },
-    { { 8,  0,  0,  0,  0,  0}, { 6,  0,  0,  0,  0,  0}, { 5,  4,  3,  2,  1,  0}, {11,  9,  7,  0,  0,  0} },
-    { { 9,  0,  0,  0,  0,  0}, {12,  0,  0,  0,  0,  0}, {10,  0,  0,  0,  0,  0}, { 4,  2,  0,  0,  0,  0} },
-    { {11,  9,  7,  6,  0,  0}, { 7,  6,  0,  0,  0,  0}, {12,  0,  0,  0,  0,  0}, {12,  0,  0,  0,  0,  0} },
-};
-const u8 gTradeMonSpriteCoords[][2] __attribute__((aligned(1))) = {
-    { 1,  5}, { 8,  5}, { 1, 10}, { 8, 10}, { 1, 15}, { 8, 15},
-    {16,  5}, {23,  5}, {16, 10}, {23, 10}, {16, 15}, {23, 15},
-    {23, 18}
-};
-const u8 gTradeLevelDisplayCoords[][2] __attribute__((aligned(1))) = {
-    {5,4},{12,4},{5,9},{12,9},{5,14},{12,14},
-    {20,4},{27,4},{20,9},{27,9},{20,14},{27,14}
-};
-const u8 gTradeMonBoxCoords[][2] __attribute__((aligned(1))) = {
-    {1,3},{8,3},{1,8},{8,8},{1,13},{8,13},
-    {16,3},{23,3},{16,8},{23,8},{16,13},{23,13}
-};
-const u8 gTradeUnknownSpriteCoords[][2][2] __attribute__((aligned(1))) = {
-    {{60,10},{180,10}}, {{48,10},{168,10}}
-};
-const u8 sText_Summary2[] __attribute__((aligned(1))) = _("ステータスをみる");
-const u8 sText_Trade2[] __attribute__((aligned(1))) = _("こうかんにだす");
-const u8 sText_CommunicationStandby[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}つうしんたいきちゅう！\nしばらくおまちください");
-const u8 sText_TheTradeHasBeenCanceled[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}こうかんは\nキャンセル　されました！");
-const u8 sText_YourPkmnCantBeTraded[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}そのポケモンを　こうかんすると\nせんとうできなくなっちゃうよ！");
-const u8 sText_OtherTrainersPkmnCantBeTraded[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}これでこうかんすると　あいてが\nせんとうできなくなっちゃうよ！");
-const u8 sText_WaitingForYourFriend[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}ともだちの　しゅうりょうを\nまっています……");
-const u8 sText_YourFriendWantsToTrade[] __attribute__((aligned(1))) = _("{COLOR DARK_GREY}{HIGHLIGHT WHITE2}{SHADOW LIGHT_GREY}ともだちは　ポケモンの\nこうかんを　したいようです！");
-const u8 *const sTradeStatusMessages[] =
+
+static const u8 *const sActionTexts[] =
 {
-    sText_CommunicationStandby,
-    sText_TheTradeHasBeenCanceled,
-    sText_YourPkmnCantBeTraded,
-    sText_OtherTrainersPkmnCantBeTraded,
-    sText_WaitingForYourFriend,
-    sText_YourFriendWantsToTrade,
+    [TEXT_CANCEL]       = sText_Cancel,
+    [TEXT_CHOOSE_MON]   = sText_ChooseAPkmn,
+    [TEXT_SUMMARY]      = sText_Summary,
+    [TEXT_TRADE]        = sText_Trade,
+    [TEXT_CANCEL_TRADE] = sText_CancelTrade,
+    [TEXT_PRESS_B_TO_EXIT] = gText_PressBToExit
 };
-const u8 gTradeMessageWindowRects[][4] =
+
+// This is used to determine the next mon to select when the D-Pad is
+// pressed in a given direction.
+// Note that the mons are laid out like this.
+// 0-5 are the player's party and 6-11 are the trading partner's party.
+// 12 is the cancel button.
+//  0  1  6  7
+//  2  3  8  9
+//  4  5 10 11
+//          12
+// 1st array is the current positions
+// 2nd array is directions of input
+// 3rd array is the next positions to go to (unoccupied spaces are skipped over)
+static const u8 sCursorMoveDestinations[(PARTY_SIZE * 2) + 1][4][PARTY_SIZE] =
 {
-    {8, 7, 22, 12},
-    {8, 7, 22, 12},
-    {6, 7, 24, 12},
-    {6, 7, 24, 12},
-    {8, 7, 22, 12},
-    {7, 7, 23, 12},
+    {
+        {4,  2,  12, 12, 0,  0}, // UP
+        {2,  4,  12, 12, 0,  0}, // DOWN
+        {7,  6,  1,  0,  0,  0}, // LEFT
+        {1,  6,  7,  0,  0,  0}  // RIGHT
+    },
+    {
+        {5,  3,  12, 12, 0,  0},
+        {3,  5,  12, 12, 0,  0},
+        {0,  7,  6,  1,  0,  0},
+        {6,  7,  0,  1,  0,  0}
+    },
+    {
+        {0,  0,  0,  0,  0,  0},
+        {4,  0,  0,  0,  0,  0},
+        {9,  8,  7,  6,  0,  0},
+        {3,  1,  0,  0,  0,  0}
+    },
+    {
+        {1,  1,  1,  1,  0,  0},
+        {5,  1,  1,  1,  0,  0},
+        {2,  9,  8,  7,  0,  0},
+        {8,  9,  6,  6,  0,  0}
+    },
+    {
+        {2,  2,  2,  2,  0,  0},
+        {0,  0,  0,  0,  0,  0},
+        {11, 10, 9,  8,  7,  6},
+        {5,  3,  1,  0,  0,  0}
+    },
+    {
+        {3,  3,  3,  3,  0,  0},
+        {1,  1,  1,  1,  0,  0},
+        {4,  4,  4,  4,  0,  0},
+        {10, 8,  6,  0,  0,  0}
+    },
+    {
+        {10, 8,  12, 0,  0,  0},
+        {8,  10, 12, 0,  0,  0},
+        {1,  0,  0,  0,  0,  0},
+        {7,  0,  1,  0,  0,  0}
+    },
+    {
+        {12, 0,  0,  0,  0,  0},
+        {9,  12, 0,  0,  0,  0},
+        {6,  0,  0,  0,  0,  0},
+        {0,  0,  0,  0,  0,  0}
+    },
+    {
+        {6,  0,  0,  0,  0,  0},
+        {10, 6,  0,  0,  0,  0},
+        {3,  2,  1,  0,  0,  0},
+        {9,  7,  0,  0,  0,  0}
+    },
+    {
+        {7,  0,  0,  0,  0,  0},
+        {11, 12, 0,  0,  0,  0},
+        {8,  0,  0,  0,  0,  0},
+        {2,  1,  0,  0,  0,  0}
+    },
+    {
+        {8,  0,  0,  0,  0,  0},
+        {6,  0,  0,  0,  0,  0},
+        {5,  4,  3,  2,  1,  0},
+        {11, 9,  7,  0,  0,  0}
+    },
+    {
+        {9,  0,  0,  0,  0,  0},
+        {12, 0,  0,  0,  0,  0},
+        {10, 0,  0,  0,  0,  0},
+        {4,  2,  0,  0,  0,  0}
+    },
+    {
+        {11, 9,  7,  6,  0,  0},
+        {7,  6,  0,  0,  0,  0},
+        {12, 0,  0,  0,  0,  0},
+        {12, 0,  0,  0,  0,  0}
+    }
 };
-const u8 gOtherText_Terminator[] __attribute__((aligned(1))) = _("と　");
-const u8 sTradeTextTo[] __attribute__((aligned(1))) = _("を　こうかんしますか？");
-const struct MenuAction2 sTradeSelectionMenuActions[] =
+
+#define COL0_X 1
+#define COL1_X 8
+#define COL2_X 16
+#define COL3_X 23
+#define ROW0_Y 5
+#define ROW1_Y 10
+#define ROW2_Y 15
+#define ROW3_Y 18
+
+static const u8 sTradeMonSpriteCoords[(PARTY_SIZE * 2) + 1][2] =
 {
-    { sText_Summary2, Task_DrawSelectionSummary },
-    { sText_Trade2, Task_DrawSelectionTrade },
+    // Player's party
+    {COL0_X, ROW0_Y},
+    {COL1_X, ROW0_Y},
+    {COL0_X, ROW1_Y},
+    {COL1_X, ROW1_Y},
+    {COL0_X, ROW2_Y},
+    {COL1_X, ROW2_Y},
+    // Partners's party
+    {COL2_X, ROW0_Y},
+    {COL3_X, ROW0_Y},
+    {COL2_X, ROW1_Y},
+    {COL3_X, ROW1_Y},
+    {COL2_X, ROW2_Y},
+    {COL3_X, ROW2_Y},
+    // Cancel
+    {COL3_X, ROW3_Y}
 };
-const u8 sTradeWindowClearRects[][2] =
+
+static const u8 sTradeMonLevelCoords[PARTY_SIZE * 2][2] = {
+    [TRADE_PLAYER] =
+        { 5,  4},
+        {12,  4},
+        { 5,  9},
+        {12,  9},
+        { 5, 14},
+        {12, 14},
+    [TRADE_PARTNER * PARTY_SIZE] =
+        {20,  4},
+        {27,  4},
+        {20,  9},
+        {27,  9},
+        {20, 14},
+        {27, 14},
+};
+
+static const u8 sTradeMonBoxCoords[PARTY_SIZE * 2][2] = {
+    [TRADE_PLAYER] =
+        { 1,  3},
+        { 8,  3},
+        { 1,  8},
+        { 8,  8},
+        { 1, 13},
+        { 8, 13},
+    [TRADE_PARTNER * PARTY_SIZE] =
+        {16,  3},
+        {23,  3},
+        {16,  8},
+        {23,  8},
+        {16, 13},
+        {23, 13},
+};
+
+static const u8 sTradeMenuNameSpriteCoords[][2][2] =
 {
-    {0, 14},
-    {15, 29},
+    {
+        { 60, 10},
+        {180, 10},
+    },
+    {
+        { 48, 10},
+        {168, 10}
+    }
 };
-const u8 sTradeMoveLabelPositions[][2] =
+
+static const u8 *const sMessages[] =
 {
-    {3, 5},
-    {3, 7},
-    {18, 5},
-    {18, 7},
+    [MSG_STANDBY]                    = sText_CommunicationStandby,
+    [MSG_CANCELED]                   = sText_TheTradeHasBeenCanceled,
+    [MSG_ONLY_MON1]                  = sText_OnlyPkmnForBattle,
+    [MSG_FRIENDS_MON_CANT_BE_TRADED] = gText_OtherTrainersPkmnCantBeTraded,
+    [MSG_WAITING_FOR_FRIEND]         = sText_WaitingForYourFriend,
+    [MSG_FRIEND_WANTS_TO_TRADE]      = sText_YourFriendWantsToTrade
 };
-const u8 sTradeTextMoveListStart[] __attribute__((aligned(1))) = _("");
-const u8 gOtherText_MaleSymbol3[] __attribute__((aligned(1))) = _("♂");
-const u8 gOtherText_FemaleSymbol3[] __attribute__((aligned(1))) = _("♀");
-const u8 gOtherText_GenderlessSymbol[] __attribute__((aligned(1))) = _("$");
-const u8 sTradeTextMoves[] __attribute__((aligned(1))) = _("わざ");
-const u8 sTradeTextMoveListSeparator[] __attribute__((aligned(1))) = _("\n");
-const u8 sTradeTextSpace[] __attribute__((aligned(1))) = _("／");
-const u8 sTradeTextLevel[] __attribute__((aligned(1))) = _("Lv");
-const u8 sTradeTextEgg[] __attribute__((aligned(1))) = _("ーーー");
-const u8 gOtherText_FourQuestions[] __attribute__((aligned(1))) = _("？？？？");
-const u8 gTradeDebugSendCountText[] __attribute__((aligned(1))) =
-    _("かいめの　そうしん");
-const u8 gTradeDebugReceiveCountText[] __attribute__((aligned(1))) =
-    _("　　　かいめの　じゅしん");
-const u8 gTradeDebugPokemonIconSetText[] __attribute__((aligned(1))) =
-    _("　　　ポケモンアイコンセット");
-const u8 gTradeDebugObjTextSetText[] __attribute__((aligned(1))) =
-    _("　OBJテキストセット");
-const u8 gTradeDebugCellSetText[] __attribute__((aligned(1))) =
-    _("　　セルセット");
-const u8 gTradeDebugObjTextAddText[] __attribute__((aligned(1))) =
-    _("　　　　　　　OBJテキストADD");
-const u8 gTradeDebugSystemMessageAddText[] __attribute__((aligned(1))) =
-    _("　　システムメッセージADD");
-const u8 gTradeDebugBackgroundSetText[] __attribute__((aligned(1))) =
-    _("はいけいセット");
-const u8 gTradeDebugTradeSuccessText[] __attribute__((aligned(1))) =
-    _("　　　　　こうかんせいりつ　　　　　");
-const u8 gTradeDebugTradeFailureText[] __attribute__((aligned(1))) =
-    _("だめだたらしいよ　　　　　");
-const u8 sTradeMoveColumnPositions[][2] =
+
+static const u8 sTradeMessageWindowRects[][4] =
 {
-    {4, 3},
-    {19, 3},
-    {0, 0},
+    [MSG_STANDBY] = {8, 7, 22, 12},
+    [MSG_CANCELED] = {8, 7, 22, 12},
+    [MSG_ONLY_MON1] = {6, 7, 24, 12},
+    [MSG_FRIENDS_MON_CANT_BE_TRADED] = {6, 7, 24, 12},
+    [MSG_WAITING_FOR_FRIEND] = {8, 7, 22, 12},
+    [MSG_FRIEND_WANTS_TO_TRADE] = {7, 7, 23, 12}
 };
-const u16 gTradeBallPalette[] __attribute__((aligned(1))) = INCBIN_U16("graphics/trade/ball.gbapal");
-const u32 gTradeBallTiles[] __attribute__((aligned(1))) = INCBIN_U32("graphics/trade/ball.4bpp");
-const u16 gTradeBackgroundPalette[] __attribute__((aligned(1))) = INCBIN_U16("graphics/trade/trade_bg_combined.gbapal");
-const u32 gTradeBackgroundCharacterGfx[] __attribute__((aligned(1))) = INCBIN_U32("graphics/trade/trade_gba_shadow.4bpp");
-const u32 gTradePokeballSymbolGfx[] __attribute__((aligned(1))) = INCBIN_U32("graphics/trade/pokeball_symbol.8bpp");
-const u16 gTradeBackgroundTilemap[] __attribute__((aligned(1))) = INCBIN_U16("data/trade_entities/gTradeBackgroundTilemap.bin");
-const u16 gTradeBackgroundCableTilemap[] __attribute__((aligned(1))) = INCBIN_U16("data/trade_entities/gTradeBackgroundCableTilemap.bin");
-const u16 gTradeCableCloseupTilemap[] __attribute__((aligned(1))) = INCBIN_U16("data/trade_entities/gTradeCableCloseupTilemap.bin");
 
+const u8 sText_TradeWith[] = _("と　");
 
-void SpriteCB_BouncingPokeball(struct Sprite *);
-void SpriteCB_LinkMonGlow(struct Sprite *);
-void SpriteCB_LinkMonShadow(struct Sprite *);
-void SpriteCB_CableEndSending(struct Sprite *);
-void SpriteCB_GbaScreen(struct Sprite *);
+static const struct MenuAction sSelectTradeMonActions[] =
+{
+    {sText_Summary2, {Task_DrawSelectionSummary}},
+    {sText_Trade2,   {Task_DrawSelectionTrade}}
+};
 
-extern const u32 gTradeBallTiles[];
-extern const u16 gTradeBallPalette[];
+static const u8 sTradePartyWindowColumnBounds[][2] =
+{
+    [TRADE_PLAYER]  = { 0, 14},
+    [TRADE_PARTNER] = {15, 29}
+};
 
-const u16 sTradeCableCloseupTilemapTail[] =
-    INCBIN_U16("graphics/trade/trade_middle_map_prefix.bin");
+static const u8 sTradeSelectedMonTextCoords[][2] =
+{
+    { 3,  5},
+    { 3,  7},
+    {18,  5},
+    {18,  7}
+};
 
-const u16 sTradePokeballSymbolTilemap[] =
-    INCBIN_U16("data/trade_entities/gTradePokeballSymbolTilemap.bin");
+static const u8 sText_EmptyString[] = _("");
+const u8 gText_MaleSymbol4[] = _("♂");
+const u8 gText_FemaleSymbol4[] = _("♀");
+const u8 gText_GenderlessSymbol[] = _("$");
+const u8 sText_TradeMoves[] = _("わざ");
+const u8 sText_NewLine[] = _("\n");
+const u8 sText_Slash[] = _("／");
 
-const u16 sTradeUnusedPalette1[] =
-    INCBIN_U16("graphics/trade/trade_unused_palette1.gbapal");
-const u16 sTradeCableEndPalette[] =
-    INCBIN_U16("graphics/trade/cable_end.gbapal");
-const u16 sTradeUnusedPalette2[] =
-    INCBIN_U16("graphics/trade/trade_unused_palette2.gbapal");
-const u16 sTradeUnusedPalette3[] =
-    INCBIN_U16("graphics/trade/trade_unused_palette3.gbapal");
-const u16 sTradeLinkMonPalette[] =
-    INCBIN_U16("graphics/trade/glow.gbapal");
+const u8 gText_TradeSetupMessagesJP[][13] = {
+    _("かいめの そうしん"),
+    _("かいめの じゅしん"),
+    _("ポケモンアイコンセット"),
+    _("OBJテキストセット"),
+    _("セルセット"),
+    _("OBJテキストADD"),
+    _("システムメッセージADD"),
+    _("はいけいセット"),
+};
 
-const u32 sTradeLinkMonGlowTiles[] =
-    INCBIN_U32("graphics/trade/glow1.4bpp");
-const u32 sTradeLinkMonShadowTiles[] =
-    INCBIN_U32("graphics/trade/glow2.4bpp");
-const u32 sTradeCableEndTiles[] =
-    INCBIN_U32("graphics/trade/cable_end.4bpp");
-const u32 sTradeGbaScreenTiles[] =
-    INCBIN_U32("graphics/trade/gba_screen.4bpp");
-const u32 sTradeGbaAffineTiles[] =
-    INCBIN_U32("graphics/trade/gba_affine.8bpp");
-const u16 sTradeGbaAffineTilemap[] =
-    INCBIN_U16("data/trade_entities/gTradeGbaAffineTilemap.bin");
+const u8 gText_TradeEstablishedJP[] = _("こうかんせいりつ     ");
+const u8 gText_TradeFailedJP[] = _("だめだたらしいよ     ");
+static const u8 sSelectedMonLevelGenderCoords[3][2] =
+{
+    [TRADE_PLAYER]  = {4,  3},
+    [TRADE_PARTNER] = {19, 3}
+};
 
-const struct OamData sTradePokeballOam =
+static const u16 sPokeball_Pal[] = INCGFX_U16("graphics/trade/pokeball.png", ".gbapal");
+static const u8 sPokeball_Gfx[] = INCGFX_U8("graphics/trade/pokeball.png", ".4bpp");
+const u16 gTradeGba2_Pal[] = INCGFX_U16("graphics/trade/gba_pal2.pal", ".gbapal");
+const u8 gTradeGba_Gfx[] = INCGFX_U8("graphics/trade/gba.png", ".4bpp", "-num_tiles 152");
+static const u8 sPokeballSymbol_Gfx[] = INCGFX_U8("graphics/trade/pokeball_symbol.png", ".8bpp");
+const u16 gTradePlatform_Tilemap[] = INCBIN_U16("graphics/trade/platform.bin");
+static const u16 sGbaMapCable[] = INCBIN_U16("graphics/trade/gba_map_cable.bin");
+static const u16 sCableCloseup_Map[] = INCBIN_U16("graphics/trade/crossing_highlight_cable.bin");
+static const u16 sPokeballSymbol_Map[] = INCBIN_U16("graphics/trade/pokeball_symbol_map.bin");
+static const u16 UNUSED sUnusedPal1[] = INCGFX_U16("graphics/trade/unused1.pal", ".gbapal");
+static const u16 sGba_Pal[] = INCGFX_U16("graphics/trade/gba.pal", ".gbapal");
+static const u16 UNUSED sUnusedPal2[] = INCGFX_U16("graphics/trade/unused2.pal", ".gbapal");
+const u16 gTradeBlankPalette[16] = {};
+static const u16 sLinkMon_Pal[] = INCGFX_U16("graphics/trade/link_mon.pal", ".gbapal");
+static const u8 sLinkMonGlow_Gfx[] = INCGFX_U8("graphics/trade/link_mon_glow.png", ".4bpp");
+static const u8 sLinkMonShadow_Gfx[] = INCGFX_U8("graphics/trade/link_mon_shadow.png", ".4bpp");
+static const u8 sCableEnd_Gfx[] = INCGFX_U8("graphics/trade/cable_end.png", ".4bpp");
+static const u8 sGbaScreen_Gfx[] = INCGFX_U8("graphics/trade/gba_screen.png", ".4bpp");
+static const u8 sGbaAffine_Gfx[] = INCGFX_U8("graphics/trade/gba_affine.png", ".8bpp", "-num_tiles 129"); // Only the gfx for when the GBA is zooming in/out
+static const u8 sGbaAffineMapCable[] = INCBIN_U8("graphics/trade/gba_affine_map_cable.bin");
+
+static const struct OamData sOamData_Pokeball =
 {
     .affineMode = ST_OAM_AFFINE_NORMAL,
-    .size = 1
+    .shape = SPRITE_SHAPE(16x16),
+    .size = SPRITE_SIZE(16x16)
 };
 
-const union AnimCmd sAnim_TradePokeballSpinOnce[] =
+static const union AnimCmd sAnim_Pokeball_SpinOnce[] =
 {
-    ANIMCMD_FRAME(0, 3),
-    ANIMCMD_FRAME(4, 3),
-    ANIMCMD_FRAME(8, 3),
+    ANIMCMD_FRAME( 0, 3),
+    ANIMCMD_FRAME( 4, 3),
+    ANIMCMD_FRAME( 8, 3),
     ANIMCMD_FRAME(12, 3),
     ANIMCMD_FRAME(16, 3),
     ANIMCMD_FRAME(20, 3),
@@ -347,15 +463,15 @@ const union AnimCmd sAnim_TradePokeballSpinOnce[] =
     ANIMCMD_FRAME(40, 3),
     ANIMCMD_FRAME(44, 3),
     ANIMCMD_LOOP(1),
-    ANIMCMD_FRAME(0, 3),
+    ANIMCMD_FRAME( 0, 3),
     ANIMCMD_END
 };
 
-const union AnimCmd sAnim_TradePokeballSpinTwice[] =
+static const union AnimCmd sAnim_Pokeball_SpinTwice[] =
 {
-    ANIMCMD_FRAME(0, 3),
-    ANIMCMD_FRAME(4, 3),
-    ANIMCMD_FRAME(8, 3),
+    ANIMCMD_FRAME( 0, 3),
+    ANIMCMD_FRAME( 4, 3),
+    ANIMCMD_FRAME( 8, 3),
     ANIMCMD_FRAME(12, 3),
     ANIMCMD_FRAME(16, 3),
     ANIMCMD_FRAME(20, 3),
@@ -366,358 +482,362 @@ const union AnimCmd sAnim_TradePokeballSpinTwice[] =
     ANIMCMD_FRAME(40, 3),
     ANIMCMD_FRAME(44, 3),
     ANIMCMD_LOOP(2),
-    ANIMCMD_FRAME(0, 3),
+    ANIMCMD_FRAME( 0, 3),
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnims_TradePokeball[] =
+static const union AnimCmd *const sAnims_Pokeball[] =
 {
-    sAnim_TradePokeballSpinOnce,
-    sAnim_TradePokeballSpinTwice
+    sAnim_Pokeball_SpinOnce,
+    sAnim_Pokeball_SpinTwice
 };
 
-const union AffineAnimCmd sAffineAnim_TradePokeballNormal[] =
+static const union AffineAnimCmd sAffineAnim_Pokeball_Normal[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, 0, 1),
     AFFINEANIMCMD_END
 };
 
-const union AffineAnimCmd sAffineAnim_TradePokeballSquish[] =
+static const union AffineAnimCmd sAffineAnim_Pokeball_Squish[] =
 {
     AFFINEANIMCMD_FRAME(-8, 0, 0, 20),
     AFFINEANIMCMD_END
 };
 
-const union AffineAnimCmd sAffineAnim_TradePokeballUnsquish[] =
+static const union AffineAnimCmd sAffineAnim_Pokeball_Unsquish[] =
 {
-    AFFINEANIMCMD_FRAME(96, 256, 0, 0),
-    AFFINEANIMCMD_FRAME(0, 0, 0, 5),
-    AFFINEANIMCMD_FRAME(8, 0, 0, 20),
+    AFFINEANIMCMD_FRAME(Q_8_8(0.375), Q_8_8(1), 0,  0),
+    AFFINEANIMCMD_FRAME(   0,     0, 0,  5),
+    AFFINEANIMCMD_FRAME(   8,     0, 0, 20),
     AFFINEANIMCMD_END
 };
 
-const union AffineAnimCmd *const sAffineAnims_TradePokeball[] =
+static const union AffineAnimCmd *const sAffineAnims_Pokeball[] =
 {
-    sAffineAnim_TradePokeballNormal,
-    sAffineAnim_TradePokeballSquish,
-    sAffineAnim_TradePokeballUnsquish
+    sAffineAnim_Pokeball_Normal,
+    sAffineAnim_Pokeball_Squish,
+    sAffineAnim_Pokeball_Unsquish
 };
 
-const struct SpriteSheet sTradePokeballSpriteSheet =
+static const struct SpriteSheet sPokeBallSpriteSheet =
 {
-    .data = (const u8 *)gTradeBallTiles,
-    .size = 1536,
-    .tag = 5557
+    .data = sPokeball_Gfx,
+    .size = sizeof(sPokeball_Gfx),
+    .tag = GFXTAG_POKEBALL
 };
 
-const struct SpritePalette sTradePokeballSpritePalette =
+static const struct SpritePalette sPokeBallSpritePalette =
 {
-    .data = gTradeBallPalette,
-    .tag = 5558
+    .data = sPokeball_Pal,
+    .tag = PALTAG_POKEBALL
 };
 
-const struct SpriteTemplate sTradePokeballSpriteTemplate =
+static const struct SpriteTemplate sSpriteTemplate_Pokeball =
 {
-    .tileTag = 5557,
-    .paletteTag = 5558,
-    .oam = &sTradePokeballOam,
-    .anims = sAnims_TradePokeball,
+    .tileTag = GFXTAG_POKEBALL,
+    .paletteTag = PALTAG_POKEBALL,
+    .oam = &sOamData_Pokeball,
+    .anims = sAnims_Pokeball,
     .images = NULL,
-    .affineAnims = sAffineAnims_TradePokeball,
+    .affineAnims = sAffineAnims_Pokeball,
     .callback = SpriteCB_BouncingPokeball
 };
 
-const struct OamData sTradeLinkMonGlowOam =
+static const struct OamData sOamData_LinkMonGlow =
 {
     .affineMode = ST_OAM_AFFINE_NORMAL,
     .objMode = ST_OAM_OBJ_BLEND,
-    .size = 2,
+    .shape = SPRITE_SHAPE(32x32),
+    .size = SPRITE_SIZE(32x32),
     .priority = 1
 };
 
-const union AnimCmd sAnim_TradeLinkMonGlow[] =
+static const union AnimCmd sAnim_LinkMonGlow[] =
 {
-    ANIMCMD_FRAME(0, 5, .hFlip = TRUE, .vFlip = TRUE),
+    ANIMCMD_FRAME(0, 5, .hFlip = TRUE, .vFlip = TRUE), // ? The graphic is a perfect circle, no need to flip
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnims_TradeLinkMonGlow[] =
+static const union AnimCmd *const sAnims_LinkMonGlow[] =
 {
-    sAnim_TradeLinkMonGlow
+    sAnim_LinkMonGlow
 };
 
-const union AffineAnimCmd sAffineAnim_TradeLinkMonGlow[] =
+static const union AffineAnimCmd sAffineAnim_LinkMonGlow[] =
 {
     AFFINEANIMCMD_FRAME(-10, -10, 0, 5),
     AFFINEANIMCMD_FRAME(10, 10, 0, 5),
     AFFINEANIMCMD_JUMP(0)
 };
 
-const union AffineAnimCmd *const sAffineAnims_TradeLinkMonGlow[] =
+static const union AffineAnimCmd *const sAffineAnims_LinkMonGlow[] =
 {
-    sAffineAnim_TradeLinkMonGlow
+    sAffineAnim_LinkMonGlow
 };
 
-const struct SpriteSheet sTradeGlow1SpriteSheet =
+static const struct SpriteSheet sSpriteSheet_LinkMonGlow =
 {
-    .data = (const u8 *)sTradeLinkMonGlowTiles,
-    .size = 512,
-    .tag = 5550
+    .data = sLinkMonGlow_Gfx,
+    .size = sizeof(sLinkMonGlow_Gfx),
+    .tag = GFXTAG_LINK_MON_GLOW
 };
 
-const struct SpritePalette sTradeLinkMonSpritePalette =
+static const struct SpritePalette sSpritePalette_LinkMon =
 {
-    .data = sTradeLinkMonPalette,
-    .tag = 5551
+    .data = sLinkMon_Pal,
+    .tag = PALTAG_LINK_MON
 };
 
-const struct SpritePalette sTradeCableEndSpritePalette =
+static const struct SpritePalette sSpritePalette_Gba =
 {
-    .data = sTradeCableEndPalette,
-    .tag = 5555
+    .data = sGba_Pal,
+    .tag = PALTAG_GBA
 };
 
-const struct SpriteTemplate sTradeLinkMonGlowSpriteTemplate =
+static const struct SpriteTemplate sSpriteTemplate_LinkMonGlow =
 {
-    .tileTag = 5550,
-    .paletteTag = 5551,
-    .oam = &sTradeLinkMonGlowOam,
-    .anims = sAnims_TradeLinkMonGlow,
+    .tileTag = GFXTAG_LINK_MON_GLOW,
+    .paletteTag = PALTAG_LINK_MON,
+    .oam = &sOamData_LinkMonGlow,
+    .anims = sAnims_LinkMonGlow,
     .images = NULL,
-    .affineAnims = sAffineAnims_TradeLinkMonGlow,
+    .affineAnims = sAffineAnims_LinkMonGlow,
     .callback = SpriteCB_LinkMonGlow
 };
 
-const struct OamData sTradeLinkMonShadowOam =
+static const struct OamData sOamData_LinkMonShadow =
 {
-    .shape = ST_OAM_V_RECTANGLE,
-    .size = 2,
+    .shape = SPRITE_SHAPE(16x32),
+    .size = SPRITE_SIZE(16x32),
     .priority = 1
 };
 
-const union AnimCmd sAnim_TradeLinkMonShadow0[] =
+static const union AnimCmd sAnim_LinkMonShadow_Big[] =
 {
-    ANIMCMD_FRAME(0, 5, .hFlip = TRUE, .vFlip = TRUE),
+    ANIMCMD_FRAME(0, 5, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_END
 };
 
-const union AnimCmd sAnim_TradeLinkMonShadow1[] =
+static const union AnimCmd sAnim_LinkMonShadow_Small[] =
 {
-    ANIMCMD_FRAME(8, 5, .hFlip = TRUE, .vFlip = TRUE),
+    ANIMCMD_FRAME(8, 5, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnims_TradeLinkMonShadow[] =
-{
-    sAnim_TradeLinkMonShadow0,
-    sAnim_TradeLinkMonShadow1
+enum {
+    ANIM_LINKMON_BIG,
+    ANIM_LINKMON_SMALL,
 };
 
-const struct SpriteSheet sTradeLinkMonShadowSpriteSheet =
+static const union AnimCmd *const sAnims_LinkMonShadow[] =
 {
-    .data = (const u8 *)sTradeLinkMonShadowTiles,
-    .size = 768,
-    .tag = 5552
+    [ANIM_LINKMON_BIG]   = sAnim_LinkMonShadow_Big,
+    [ANIM_LINKMON_SMALL] = sAnim_LinkMonShadow_Small
 };
 
-const struct SpriteTemplate sTradeLinkMonShadowSpriteTemplate =
+static const struct SpriteSheet sSpriteSheet_LinkMonShadow =
 {
-    .tileTag = 5552,
-    .paletteTag = 5551,
-    .oam = &sTradeLinkMonShadowOam,
-    .anims = sAnims_TradeLinkMonShadow,
+    .data = sLinkMonShadow_Gfx,
+    .size = 0x300,
+    .tag = GFXTAG_LINK_MON_SHADOW
+};
+
+static const struct SpriteTemplate sSpriteTemplate_LinkMonShadow =
+{
+    .tileTag = GFXTAG_LINK_MON_SHADOW,
+    .paletteTag = PALTAG_LINK_MON,
+    .oam = &sOamData_LinkMonShadow,
+    .anims = sAnims_LinkMonShadow,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_LinkMonShadow
 };
 
-const struct OamData sTradeCableEndOam =
+static const struct OamData sOamData_CableEnd =
 {
-    .shape = ST_OAM_V_RECTANGLE,
-    .size = 2,
+    .shape = SPRITE_SHAPE(16x32),
+    .size = SPRITE_SIZE(16x32),
     .priority = 1
 };
 
-const union AnimCmd sAnim_TradeCableEnd[] =
+static const union AnimCmd sAnim_CableEnd[] =
 {
     ANIMCMD_FRAME(0, 10),
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnims_TradeCableEnd[] =
+static const union AnimCmd *const sAnims_CableEnd[] =
 {
-    sAnim_TradeCableEnd
+    sAnim_CableEnd
 };
 
-const struct SpriteSheet sTradeCableEndSpriteSheet =
+static const struct SpriteSheet sSpriteSheet_CableEnd =
 {
-    .data = (const u8 *)sTradeCableEndTiles,
-    .size = 256,
-    .tag = 5554
+    .data = sCableEnd_Gfx,
+    .size = 0x100,
+    .tag = GFXTAG_CABLE_END
 };
 
-const struct SpriteTemplate sTradeCableEndSpriteTemplate =
+static const struct SpriteTemplate sSpriteTemplate_CableEnd =
 {
-    .tileTag = 5554,
-    .paletteTag = 5555,
-    .oam = &sTradeCableEndOam,
-    .anims = sAnims_TradeCableEnd,
+    .tileTag = GFXTAG_CABLE_END,
+    .paletteTag = PALTAG_GBA,
+    .oam = &sOamData_CableEnd,
+    .anims = sAnims_CableEnd,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_CableEndSending
 };
 
-const struct OamData sTradeGbaScreenOam =
+static const struct OamData sOamData_GbaScreen =
 {
-    .shape = ST_OAM_H_RECTANGLE,
-    .size = 3,
+    .shape = SPRITE_SHAPE(64x32),
+    .size = SPRITE_SIZE(64x32),
     .priority = 1
 };
 
-const union AnimCmd sAnim_TradeGbaScreen[] =
+static const union AnimCmd sAnim_GbaScreen_Long[] =
 {
-    ANIMCMD_FRAME(0, 2, .vFlip = TRUE, .hFlip = TRUE),
+    ANIMCMD_FRAME( 0, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_FRAME(32, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_FRAME(64, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_FRAME(96, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_FRAME(64, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_FRAME(32, 2, .vFlip = TRUE, .hFlip = TRUE),
-    ANIMCMD_FRAME(0, 2, .vFlip = TRUE, .hFlip = TRUE),
+    ANIMCMD_FRAME( 0, 2, .vFlip = TRUE, .hFlip = TRUE),
     ANIMCMD_LOOP(8),
     ANIMCMD_END
 };
 
-const union AnimCmd *const sAnims_TradeGbaScreen[] =
+static const union AnimCmd *const sAnims_GbaScreen_Long[] =
 {
-    sAnim_TradeGbaScreen
+    sAnim_GbaScreen_Long
 };
 
-const struct SpriteSheet sTradeGbaScreenSpriteSheet =
+static const struct SpriteSheet sSpriteSheet_GbaScreen =
 {
-    .data = (const u8 *)sTradeGbaScreenTiles,
-    .size = 4096,
-    .tag = 5556
+    .data = sGbaScreen_Gfx,
+    .size = sizeof(sGbaScreen_Gfx),
+    .tag = GFXTAG_GBA_SCREEN
 };
 
-const struct SpriteTemplate sTradeGbaScreenSpriteTemplate =
+static const struct SpriteTemplate sSpriteTemplate_GbaScreenFlash_Long =
 {
-    .tileTag = 5556,
-    .paletteTag = 5555,
-    .oam = &sTradeGbaScreenOam,
-    .anims = sAnims_TradeGbaScreen,
+    .tileTag = GFXTAG_GBA_SCREEN,
+    .paletteTag = PALTAG_GBA,
+    .oam = &sOamData_GbaScreen,
+    .anims = sAnims_GbaScreen_Long,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_GbaScreen
 };
 
-const u16 sTradeGlowPaletteAnimTable[] =
-{
-    RGB(18, 24, 31),
-    RGB(18, 24, 31),
-    RGB(18, 24, 31),
-    RGB(31, 31, 31),
-    RGB(31, 31, 31),
-    RGB(31, 31, 31),
-    RGB(18, 24, 31),
-    RGB(18, 24, 31),
-    RGB(18, 24, 31),
-    RGB(31, 31, 31),
-    RGB(31, 31, 31),
-    RGB(31, 31, 31)
-};
+static const u16 sLinkMonShadow_Pal[] = INCGFX_U16("graphics/trade/link_mon_shadow.pal", ".gbapal");
 
-const union AffineAnimCmd sAffineAnim_TradeCrossingMon[] =
+static const union AffineAnimCmd sAffineAnim_CrossingMonPic[] =
 {
-    AFFINEANIMCMD_FRAME(-256, 256, 0, 0),
+    AFFINEANIMCMD_FRAME(Q_8_8(-1), Q_8_8(1), 0, 0),
     AFFINEANIMCMD_JUMP(0)
 };
 
-const union AffineAnimCmd *const sAffineAnims_TradeCrossingMon[] =
+static const union AffineAnimCmd *const sAffineAnims_CrossingMonPics[] =
 {
-    sAffineAnim_TradeCrossingMon
+    sAffineAnim_CrossingMonPic
 };
 
-const struct InGameTrade sIngameTrades[] =
+static const struct InGameTrade sIngameTrades[] =
 {
+    [INGAME_TRADE_MAKUHITA] =
     {
-        .name = _("ポテマル"),
+        .nickname = _("ポテマル"),
         .species = SPECIES_MAKUHITA,
         .ivs = {5, 5, 4, 4, 4, 4},
-        .secondAbility = TRUE,
+        .abilityNum = TRUE,
         .otId = 49562,
-        .stats = {5, 5, 5, 5, 30},
-        .personality = 40000,
+        .conditions = {5, 5, 5, 5, 30},
+        .personality = 0x9C40,
         .heldItem = ITEM_X_ATTACK,
-        .mailNum = 255,
+        .mailNum = -1,
         .otName = _("モーリン"),
         .otGender = MALE,
         .sheen = 10,
-        .playerSpecies = SPECIES_SLAKOTH
+        .requestedSpecies = SPECIES_SLAKOTH,
     },
+    [INGAME_TRADE_SKITTY] =
     {
-        .name = _("ベル"),
+        .nickname = _("ベル"),
         .species = SPECIES_SKITTY,
         .ivs = {5, 4, 4, 5, 4, 4},
-        .secondAbility = FALSE,
+        .abilityNum = FALSE,
         .otId = 2259,
-        .stats = {5, 5, 30, 5, 5},
-        .personality = 1233792535,
+        .conditions = {5, 5, 30, 5, 5},
+        .personality = 0x498A2E17,
         .heldItem = ITEM_GLITTER_MAIL,
         .mailNum = 0,
         .otName = _("ユキポン"),
         .otGender = FEMALE,
         .sheen = 10,
-        .playerSpecies = SPECIES_PIKACHU
+        .requestedSpecies = SPECIES_PIKACHU,
     },
+    [INGAME_TRADE_CORSOLA] =
     {
-        .name = _("モモちゃん"),
+        .nickname = _("モモちゃん"),
         .species = SPECIES_CORSOLA,
         .ivs = {4, 4, 5, 4, 4, 5},
-        .secondAbility = TRUE,
+        .abilityNum = TRUE,
         .otId = 50183,
-        .stats = {5, 30, 5, 5, 5},
-        .personality = 1284967295,
+        .conditions = {5, 30, 5, 5, 5},
+        .personality = 0x4C970B7F,
         .heldItem = ITEM_TROPIC_MAIL,
         .mailNum = 1,
         .otName = _("サトチン"),
         .otGender = FEMALE,
         .sheen = 10,
-        .playerSpecies = SPECIES_BELLOSSOM
+        .requestedSpecies = SPECIES_BELLOSSOM,
     }
 };
 
-const u16 sIngameTradeMail[] =
+static const u16 sIngameTradeMail[][MAIL_WORDS_COUNT + 1] =
 {
-    10777, 2048, 3072, 2632, 315, 5132, 5673, 4158, 65535, 0,
-    9808, 4155, 3072, 9859, 5699, 4158, 10974, 5654, 4146, 0,
-    13580, 10243, 822, 4383, 3396, 0, 65280,
+    {
+        EC_POKEMON_NATIONAL(PIKACHU),
+        EC_WORD_THANKS,
+        EC_WORD_EXCL,
+        EC_WORD_HERS,
+        EC_POKEMON(SKITTY),
+        EC_WORD_FULL,
+        EC_WORD_EATS,
+        EC_WORD_WITHOUT,
+        EC_EMPTY_WORD,
+        0
+    }, {
+        EC_MOVE2(PETAL_DANCE),
+        EC_WORD_DID,
+        EC_WORD_EXCL,
+        EC_MOVE2(SPIKE_CANNON),
+        EC_WORD_LOOKS,
+        EC_WORD_WITHOUT,
+        EC_POKEMON_NATIONAL(CORSOLA),
+        EC_WORD_LAVISH,
+        EC_WORD_EVER,
+        0
+    }
 };
 
-const u8 sTradeTextWillBeSent[] =
-    _("{STR_VAR_1}に　{STR_VAR_2}を　おくります！");
-const u8 sTradeTextByeBye[] =
-    _("ばいばい　{STR_VAR_2}！");
-const u8 sTradeTextSentOverPoke[] =
-    _("{STR_VAR_1}から　{STR_VAR_3}が　おくられてきた！");
-const u8 sTradeTextTakeGoodCare[] =
-    _("{STR_VAR_3}を　かわいがって　あげてね！");
+static const u8 sText_WaitingForCompletion[] = _("しゅうりょうまちです   ");
 
-const s8 sTradeBallVerticalVelocityTable[] =
+static const s8 sTradeBallVerticalVelocityTable[] =
 {
-    0, 0, 1, 0, 1, 0, 1, 1,
-    1, 1, 2, 2, 2, 2, 3, 3,
-    3, 3, 4, 4, 4, 4, -4, -4,
-    -4, -3, -3, -3, -3, -2, -2, -2,
-    -2, -1, -1, -1, -1, 0, -1, 0,
-    -1, 0, 0, 0, 0, 0, 1, 0,
-    1, 0, 1, 1, 1, 1, 2, 2,
-    2, 2, 3, 3, 3, 3, 4, 4,
-    4, 4, -4, -3, -3, -2, -2, -1,
-    -1, -1, 0, -1, 0, 0, 0, 0,
-    0, 0, 1, 0, 1, 1, 1, 2,
-    2, 3, 3, 4, -4, -3, -2, -1,
-    -1, -1, 0, 0, 0, 0, 1, 0,
-    1, 1, 2, 3, 0, 0, 0
+     0,  0,  1,  0,  1,  0,  1,  1,  1,
+     1,  2,  2,  2,  2,  3,  3,  3,  3,
+     4,  4,  4,  4, -4, -4, -4, -3, -3,
+    -3, -3, -2, -2, -2, -2, -1, -1, -1,
+    -1,  0, -1,  0, -1,  0,  0,  0,  0,
+     0,  1,  0,  1,  0,  1,  1,  1,  1,
+     2,  2,  2,  2,  3,  3,  3,  3,  4,
+     4,  4,  4, -4, -3, -3, -2, -2, -1,
+    -1, -1,  0, -1,  0,  0,  0,  0,  0,
+     0,  1,  0,  1,  1,  1,  2,  2,  3,
+     3,  4, -4, -3, -2, -1, -1, -1,  0,
+     0,  0,  0,  1,  0,  1,  1,  2,  3
 };
-
-#endif // GUARD_DATA_TRADE_H

@@ -11,14 +11,14 @@
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": [
     {
-      "direction": "left",
+      "map": "MAP_VERDANTURF_TOWN",
       "offset": 0,
-      "map": "MAP_VERDANTURF_TOWN"
+      "direction": "left"
     },
     {
-      "direction": "right",
+      "map": "MAP_MAUVILLE_CITY",
       "offset": 0,
-      "map": "MAP_MAUVILLE_CITY"
+      "direction": "right"
     }
   ],
   "object_events": [
@@ -32,11 +32,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_150D57",
+      "script": "Route117_EventScript_Woman",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_LITTLE_BOY_2",
+      "graphics_id": "OBJ_EVENT_GFX_LITTLE_BOY",
       "x": 26,
       "y": 13,
       "elevation": 3,
@@ -45,11 +45,12 @@
       "movement_range_y": 2,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_150D60",
+      "script": "Route117_EventScript_LittleBoy",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_OLD_MAN_2",
+      "local_id": "LOCALID_DAYCARE_MAN",
+      "graphics_id": "OBJ_EVENT_GFX_OLD_MAN",
       "x": 47,
       "y": 4,
       "elevation": 3,
@@ -58,11 +59,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_1B222D",
+      "script": "Route117_EventScript_DaycareMan",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_ZIGZAGOON",
+      "graphics_id": "OBJ_EVENT_GFX_ZIGZAGOON_2",
       "x": 33,
       "y": 3,
       "elevation": 3,
@@ -71,11 +72,11 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
+      "script": "NULL",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_KECLEON_1",
+      "graphics_id": "OBJ_EVENT_GFX_KECLEON",
       "x": 39,
       "y": 4,
       "elevation": 3,
@@ -84,7 +85,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
+      "script": "NULL",
       "flag": "0"
     },
     {
@@ -97,7 +98,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
+      "script": "NULL",
       "flag": "0"
     },
     {
@@ -110,7 +111,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "0x0",
+      "script": "NULL",
       "flag": "0"
     },
     {
@@ -123,11 +124,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "Route117_EventScript_150E09",
+      "script": "Route117_EventScript_Dylan",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_WOMAN_3",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_2",
       "x": 31,
       "y": 11,
       "elevation": 3,
@@ -136,11 +137,11 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route117_EventScript_150DCB",
+      "script": "Route117_EventScript_Lydia",
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
       "x": 10,
       "y": 9,
       "elevation": 3,
@@ -149,7 +150,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route117_EventScript_150D8D",
+      "script": "Route117_EventScript_Isaac",
       "flag": "0"
     },
     {
@@ -161,8 +162,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "29",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_117_WEPEAR_3",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -174,8 +175,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "28",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_117_WEPEAR_2",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -187,8 +188,8 @@
       "movement_range_x": 0,
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
-      "trainer_sight_or_berry_tree_id": "27",
-      "script": "S_BerryTree",
+      "trainer_sight_or_berry_tree_id": "BERRY_TREE_ROUTE_117_WEPEAR_1",
+      "script": "BerryTreeScript",
       "flag": "0"
     },
     {
@@ -201,8 +202,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_1B1598",
-      "flag": "FLAG_ITEM_ROUTE117_1"
+      "script": "Route117_EventScript_ItemGreatBall",
+      "flag": "FLAG_ITEM_ROUTE_117_GREAT_BALL"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_CUTTABLE_TREE",
@@ -214,7 +215,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "S_CuttableTree",
+      "script": "EventScript_CutTree",
       "flag": "FLAG_TEMP_11"
     },
     {
@@ -227,8 +228,8 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_1B15A5",
-      "flag": "FLAG_ITEM_ROUTE117_2"
+      "script": "Route117_EventScript_ItemRevive",
+      "flag": "FLAG_ITEM_ROUTE_117_REVIVE"
     },
     {
       "graphics_id": "OBJ_EVENT_GFX_RUNNING_TRIATHLETE_F",
@@ -240,7 +241,7 @@
       "movement_range_y": 4,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "3",
-      "script": "Route117_EventScript_150E47",
+      "script": "Route117_EventScript_Maria",
       "flag": "0"
     },
     {
@@ -253,7 +254,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "4",
-      "script": "Route117_EventScript_150E85",
+      "script": "Route117_EventScript_Derek",
       "flag": "0"
     },
     {
@@ -266,7 +267,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_150EE2",
+      "script": "Route117_EventScript_Meg",
       "flag": "0"
     },
     {
@@ -279,7 +280,7 @@
       "movement_range_y": 0,
       "trainer_type": "TRAINER_TYPE_NORMAL",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_150E9C",
+      "script": "Route117_EventScript_Anna",
       "flag": "0"
     },
     {
@@ -292,7 +293,7 @@
       "movement_range_y": 1,
       "trainer_type": "TRAINER_TYPE_NONE",
       "trainer_sight_or_berry_tree_id": "0",
-      "script": "Route117_EventScript_150D69",
+      "script": "Route117_EventScript_Girl",
       "flag": "0"
     }
   ],
@@ -313,7 +314,7 @@
       "y": 6,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route117_EventScript_150D72"
+      "script": "Route117_EventScript_RouteSignVerdanturf"
     },
     {
       "type": "sign",
@@ -321,7 +322,7 @@
       "y": 12,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route117_EventScript_150D7B"
+      "script": "Route117_EventScript_RouteSignMauville"
     },
     {
       "type": "sign",
@@ -329,7 +330,7 @@
       "y": 5,
       "elevation": 0,
       "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
-      "script": "Route117_EventScript_150D84"
+      "script": "Route117_EventScript_DayCareSign"
     },
     {
       "type": "hidden_item",
@@ -337,7 +338,7 @@
       "y": 18,
       "elevation": 3,
       "item": "ITEM_REPEL",
-      "flag": "FLAG_HIDDEN_ITEM_48"
+      "flag": "FLAG_HIDDEN_ITEM_ROUTE_117_REPEL"
     }
   ]
 }

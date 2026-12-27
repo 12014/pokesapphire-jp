@@ -1,165 +1,143 @@
 #include "global.h"
-#include "field_message_box.h"
 #include "menu.h"
 #include "string_util.h"
 #include "task.h"
 #include "text.h"
 #include "text_window.h"
+#include "field_message_box.h"
 
-static EWRAM_DATA struct TextPrinterWindow gFieldMessageBoxWindow = {0};
+static EWRAM_DATA struct Window sFieldMessageBoxWindow = {0};
 
-EWRAM_DATA const u8 *gRamScriptRetAddr = NULL;
-EWRAM_DATA u32 gFieldMessageBoxMode = 0;
-EWRAM_DATA u16 sPauseCounter = 0;
-EWRAM_DATA u16 sMovingNpcId = 0;
-EWRAM_DATA u16 sMovingNpcMapBank = 0;
-EWRAM_DATA u16 sMovingNpcMapId = 0;
-EWRAM_DATA u16 sFieldEffectScriptId = 0;
-EWRAM_DATA ALIGNED(4) u8 sWildEncounterImmunitySteps = 0;
-EWRAM_DATA u16 sPreviousPlayerMetatileBehavior = 0;
+static u8 sFieldMessageBoxMode;
 
-static u8 sMessageBoxMode;
-
-static void Task_FieldMessageBox(u8 taskId);
-static void CreateFieldMessageBoxTask(void);
-static void DestroyFieldMessageBoxTask(void);
-static void PrintFieldMessage(const u8 *message);
-static void PrintFieldMessageFromStringVar4(void);
+static void ExpandStringAndStartDrawFieldMessage(const u8 *str);
+static void StartDrawFieldMessage(void);
 
 void InitFieldMessageBox(void)
 {
-    sMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
     TextWindow_SetDlgFrameBaseTileNum(gMenuTextWindowContentTileOffset);
-    Text_InitWindowWithTemplate(&gFieldMessageBoxWindow, 6);
+    Text_InitWindowWithTemplate(&sFieldMessageBoxWindow, 6);
 }
 
-static void Task_FieldMessageBox(u8 taskId)
+#define tState data[0]
+
+static void Task_DrawFieldMessage(u8 taskId)
 {
     struct Task *task = &gTasks[taskId];
-    switch (task->data[0])
+
+    switch (task->tState)
     {
-    case 0:
-        TextWindow_LoadDialogueFrameTiles((struct TextPrinterWindow *)&gFieldMessageBoxWindow);
-        task->data[0]++;
-        break;
-    case 1:
-        TextWindow_DrawDialogueFrame((struct TextPrinterWindow *)&gFieldMessageBoxWindow);
-        task->data[0]++;
-        break;
-    case 2:
-        switch (sMessageBoxMode)
-        {
-        case FIELD_MESSAGE_BOX_NORMAL:
-            if (!Text_UpdateMessage((struct TextPrinterWindow *)&gFieldMessageBoxWindow))
-                return;
+        case 0:
+            TextWindow_LoadDialogueFrameTiles(&sFieldMessageBoxWindow);
+            task->tState++;
             break;
-        case FIELD_MESSAGE_BOX_AUTO_SCROLL:
-            if (!Text_UpdateMessageNoSkip((struct TextPrinterWindow *)&gFieldMessageBoxWindow))
-                return;
+        case 1:
+            TextWindow_DrawDialogueFrame(&sFieldMessageBoxWindow);
+            task->tState++;
             break;
-        }
-        sMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+        case 2:
+            switch (sFieldMessageBoxMode)
+            {
+                case FIELD_MESSAGE_BOX_NORMAL:
+                    if (!Text_UpdateWindow(&sFieldMessageBoxWindow))
+                        return;
+                    break;
+                case FIELD_MESSAGE_BOX_AUTO_SCROLL:
+                    if (!Text_UpdateWindowAutoscroll(&sFieldMessageBoxWindow))
+                        return;
+                    break;
+            }
+            sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+            DestroyTask(taskId);
+    }
+}
+
+#undef tState
+
+static void CreateTask_DrawFieldMessage(void)
+{
+    CreateTask(Task_DrawFieldMessage, 0x50);
+}
+
+static void DestroyTask_DrawFieldMessage(void)
+{
+    u8 taskId = FindTaskIdByFunc(Task_DrawFieldMessage);
+    if (taskId != TASK_NONE)
         DestroyTask(taskId);
-    }
 }
 
-static void CreateFieldMessageBoxTask(void)
+bool8 ShowFieldMessage(const u8 *str)
 {
-    CreateTask(Task_FieldMessageBox, 80);
-}
-
-static void DestroyFieldMessageBoxTask(void)
-{
-    u8 taskId = FindTaskIdByFunc(Task_FieldMessageBox);
-    if (taskId != 0xFF)
-        DestroyTask(taskId);
-}
-
-bool8 ShowFieldMessage(const u8 *message)
-{
-    if (sMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
-    {
+    if (sFieldMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
         return FALSE;
-    }
-    else
-    {
-        PrintFieldMessage(message);
-        sMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
-        return TRUE;
-    }
-}
-
-bool8 ShowFieldAutoScrollMessage(const u8 *message)
-{
-    if (sMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
-    {
-        return FALSE;
-    }
-    else
-    {
-        sMessageBoxMode = FIELD_MESSAGE_BOX_AUTO_SCROLL;
-        PrintFieldMessage(message);
-        return TRUE;
-    }
-}
-
-bool8 ShowFieldAutoScrollMessageUnchecked(const u8 *message)
-{
-    sMessageBoxMode = FIELD_MESSAGE_BOX_AUTO_SCROLL;
-    PrintFieldMessage(message);
+    ExpandStringAndStartDrawFieldMessage(str);
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
     return TRUE;
 }
 
-bool8 ShowFieldMessageFromStringVar4(const u8 *message)
+bool8 ShowFieldAutoScrollMessage(const u8 *str)
 {
-    if (sMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
-    {
+    if (sFieldMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
         return FALSE;
-    }
-    else
-    {
-        sMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
-        PrintFieldMessageFromStringVar4();
-        return TRUE;
-    }
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_AUTO_SCROLL;
+    ExpandStringAndStartDrawFieldMessage(str);
+    return TRUE;
 }
 
-static void PrintFieldMessage(const u8 *message)
+static bool8 UNUSED ForceShowFieldAutoScrollMessage(const u8 *str)
 {
-    StringExpandPlaceholders(gStringVar4, message);
-    Text_StartMessage((struct TextPrinterWindow *)&gFieldMessageBoxWindow, gStringVar4, gMenuTextTileOffset, 4, 15);
-    CreateFieldMessageBoxTask();
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_AUTO_SCROLL;
+    ExpandStringAndStartDrawFieldMessage(str);
+    return TRUE;
 }
 
-static void PrintFieldMessageFromStringVar4(void)
+// Same as ShowFieldMessage, but instead of accepting a
+// string arg it just prints whats already in gStringVar4
+bool8 ShowFieldMessageFromBuffer(void)
 {
-    Text_StartMessage((struct TextPrinterWindow *)&gFieldMessageBoxWindow, gStringVar4, gMenuTextTileOffset, 4, 15);
-    CreateFieldMessageBoxTask();
+    if (sFieldMessageBoxMode != FIELD_MESSAGE_BOX_HIDDEN)
+        return FALSE;
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_NORMAL;
+    StartDrawFieldMessage();
+    return TRUE;
+}
+
+static void ExpandStringAndStartDrawFieldMessage(const u8 *str)
+{
+    StringExpandPlaceholders(gStringVar4, str);
+    Text_StartPrinter(&sFieldMessageBoxWindow, gStringVar4, gMenuTextTileOffset, 4, 15);
+    CreateTask_DrawFieldMessage();
+}
+
+static void StartDrawFieldMessage(void)
+{
+    Text_StartPrinter(&sFieldMessageBoxWindow, gStringVar4, gMenuTextTileOffset, 4, 15);
+    CreateTask_DrawFieldMessage();
 }
 
 void HideFieldMessageBox(void)
 {
-    DestroyFieldMessageBoxTask();
-    TextWindow_EraseDialogueFrame((struct TextPrinterWindow *)&gFieldMessageBoxWindow);
-    sMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    DestroyTask_DrawFieldMessage();
+    TextWindow_EraseDialogueFrame(&sFieldMessageBoxWindow);
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
 }
 
 u8 GetFieldMessageBoxMode(void)
 {
-    return sMessageBoxMode;
+    return sFieldMessageBoxMode;
 }
 
 bool8 IsFieldMessageBoxHidden(void)
 {
-    if (sMessageBoxMode == FIELD_MESSAGE_BOX_HIDDEN)
+    if (sFieldMessageBoxMode == FIELD_MESSAGE_BOX_HIDDEN)
         return TRUE;
-    else
-        return FALSE;
+    return FALSE;
 }
 
-void HideFieldMessageBoxInstant(void)
+static void UNUSED ReplaceFieldMessageWithDialogueFrame(void)
 {
-    DestroyFieldMessageBoxTask();
-    TextWindow_DrawDialogueFrame((struct TextPrinterWindow *)&gFieldMessageBoxWindow);
-    sMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
+    DestroyTask_DrawFieldMessage();
+    TextWindow_DrawDialogueFrame(&sFieldMessageBoxWindow);
+    sFieldMessageBoxMode = FIELD_MESSAGE_BOX_HIDDEN;
 }

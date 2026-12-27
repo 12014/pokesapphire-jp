@@ -1,64 +1,64 @@
-Route102_Text_1A16B6:: @ 81A16B6
+BerryTree_Text_ItsSoftLoamySoil:
 	.string "ふかふかの　つちだ！$"
 
-Route102_Text_1A16CD:: @ 81A16CD
+BerryTree_Text_WantToPlant:
 	.string "ふかふかの　つちだ！\n"
 	.string "きのみを　うめますか？$"
 
-Route102_Text_1A16FB:: @ 81A16FB
+BerryTree_Text_PlantedOneBerry:
 	.string "{PLAYER}は　ふかふかの　つちに\n"
 	.string "{STR_VAR_1}のみを　うめた！$"
 
-Route102_Text_1A172C:: @ 81A172C
+BerryTree_Text_BerryGrowthStage1:
 	.string "{STR_VAR_1}のみを　うめた　ばしょだ！$"
 
-Route102_Text_1A174B:: @ 81A174B
+BerryTree_Text_BerryGrowthStage2:
 	.string "{STR_VAR_1}の　めが　でてきた！$"
 
-Route102_Text_1A175C:: @ 81A175C
+BerryTree_Text_BerryGrowthStage3:
 	.string "{STR_VAR_1}の　みきが　おおきく　なってきた！$"
 
-Route102_Text_1A177D:: @ 81A177D
+BerryTree_Text_BerryGrowthStage4:
 	.string "{STR_VAR_1}の　はなが　{STR_VAR_2}　さいてる！$"
 
-Route102_Text_1A179F:: @ 81A179F
+BerryTree_Text_CareAdverbGreat:
 	.string "とてもうつくしく$"
 
-Route102_Text_1A17B0:: @ 81A17B0
+BerryTree_Text_CareAdverbPoor:
 	.string "かわいく$"
 
-Route102_Text_1A17B7:: @ 81A17B7
+BerryTree_Text_CareAdverbGood:
 	.string "きれいに$"
 
-Route102_Text_1A17C0:: @ 81A17C0
+BerryTree_Text_WantToPick:
 	.string "{STR_VAR_1}のみが　{STR_VAR_2}こ　できてる！\p"
 	.string "{STR_VAR_1}のみを　とりますか？$"
 
-Route102_Text_1A17FD:: @ 81A17FD
+BerryTree_Text_PickedTheBerry:
 	.string "{PLAYER}は　{STR_VAR_1}のみを　{STR_VAR_2}こ　とった！$"
 
-Route102_Text_1A181A:: @ 81A181A
+BerryTree_Text_PutAwayBerry:
 	.string "{PLAYER}は　{STR_VAR_1}のみを\n"
 	.string "きのみポケットに　しまった！\p"
 	.string "つちは　もとの　ふかふかに　もどった！$"
 
-Route102_Text_1A1881:: @ 81A1881
+BerryTree_Text_BerryPocketFull:
 	.string "バッグの　きのみポケットが　いっぱいだった\p"
 	.string "{STR_VAR_1}のみを　あきらめた$"
 
-Route102_Text_1A18C5:: @ 81A18C5
+BerryTree_Text_BerryLeftUnpicked:
 	.string "{PLAYER}は　{STR_VAR_1}のみを\n"
 	.string "そのままに　しておいた$"
 
-Route102_Text_1A18E6:: @ 81A18E6
+BerryTree_Text_WantToWater:
 	.string "もっている　ホエルコじょうろ　で\n"
 	.string "{STR_VAR_1}に　みずを　あげますか？$"
 
-Route102_Text_1A1912:: @ 81A1912
+BerryTree_Text_WateredTheBerry:
 	.string "{PLAYER}は　{STR_VAR_1}に　みずを　あげた！$"
 
-Route102_Text_1A1925:: @ 81A1925
+BerryTree_Text_PlantIsDelighted:
 	.string "とっても　よろこんでる　みたい！$"
 
-Route102_Text_1A1946:: @ 81A1946
+BerryTree_Text_ExclamationPoint:
 	.string "！$"

@@ -16,19 +16,16 @@
 #include "mystery_event_msg.h"
 #include "pokemon_storage_system.h"
 #include "constants/berry.h"
+#include "constants/items.h"
 #include "constants/species.h"
 
 extern ScrCmdFunc gMysteryEventScriptCmdTable[];
 extern ScrCmdFunc gMysteryEventScriptCmdTableEnd[];
 
-// 0x1 in Japanese, 0x1 in English FRLG and English Emerald
-#define LANGUAGE_MASK (1 << 0)
-
-// 0x1 in FireRed, 0x2 in LeafGreen, 0x200 in Emerald
 #ifdef SAPPHIRE
-#define VERSION_MASK (1 << 8)
+#define VERSION_MASK MEVENT_VERSION_SAPPHIRE
 #else
-#define VERSION_MASK (1 << 7)
+#define VERSION_MASK MEVENT_VERSION_RUBY
 #endif
 
 #define mScriptBase data[0]
@@ -36,18 +33,18 @@ extern ScrCmdFunc gMysteryEventScriptCmdTableEnd[];
 #define mStatus data[2]
 #define mValid data[3]
 
-static EWRAM_DATA struct ScriptContext sMysteryEventScriptContext = {0};
+EWRAM_DATA static struct ScriptContext sMysteryEventScriptContext = {0};
 
-static bool32 CheckCompatibility(u16 unk0, u32 unk1, u16 unk2, u32 version)
+static bool32 CheckCompatibility(u16 languageMask16, u32 languageMask32, u16 compatibilityMask, u32 version)
 {
-    if (!(unk0 & LANGUAGE_MASK))
+    if (!(languageMask16 & MEVENT_LANGUAGE_JAPANESE))
         return FALSE;
 
-    if (!(unk1 & LANGUAGE_MASK))
+    if (!(languageMask32 & MEVENT_LANGUAGE_JAPANESE))
         return FALSE;
 
     // 0x1 in FRLG, 0x4 in Emerald
-    if (!(unk2 & 0x4))
+    if (!(compatibilityMask & 0x4))
         return FALSE;
 
     if (!(version & VERSION_MASK))
@@ -94,70 +91,66 @@ void SetMysteryEventScriptStatus(u32 status)
     sMysteryEventScriptContext.mStatus = status;
 }
 
-static int CalcChecksum(u8 *data, int size)
+static u32 CalcByteArraySum(const u8 *data, u32 length)
 {
-    unsigned int i;
-    int sum = 0;
-
-    for (i = 0; i < size; i++)
+    u32 sum, i;
+    for (sum = 0, i = 0; i < length; i++)
         sum += data[i];
-
     return sum;
 }
 
-static u32 GetWord(u8 *ptr)
+static u32 ReadMysteryEventScriptWord(u8 *src)
 {
-    return ptr[0] | (ptr[1] << 8) | (ptr[2] << 16) | (ptr[3] << 24);
+    return T1_READ_32(src);
 }
 
-static void SetWord(u8 *ptr, u32 val)
+static void WriteMysteryEventScriptWord(u8 *dest, u32 word)
 {
-    ptr[0] = val;
-    ptr[1] = val >> 8;
-    ptr[2] = val >> 16;
-    ptr[3] = val >> 24;
+    T2_WRITE_32(dest, word);
 }
 
-bool8 ValidateMysteryEventScriptChecksum(u8 *a1, const u8 * _a2)
+// These helpers only handle me_checkcompat (0x11 bytes) followed by me_checksum
+// or me_crc. Both store the result, data start and data end as 32-bit words.
+bool8 TrySetMysteryEventScriptChecksum(u8 *script, const u8 *sourceScript)
 {
-    int a2 = (int)_a2;
-    if (a1[0x0] == 1 && a1[0x11] == 15 && !GetWord(a1 + 0x12))
+    int sourceScriptAddress = (int)sourceScript;
+
+    if (script[0] == 1 && script[0x11] == 15 && !ReadMysteryEventScriptWord(script + 0x12))
     {
-        int v4 = GetWord(a1 + 0x16) - a2 + (int)a1;
-        int v5 = GetWord(a1 + 0x1A);
-        int v6 = CalcChecksum((u8*)v4, v5 - a2 + (int)a1 - v4);
-        SetWord(a1 + 0x12, v6);
+        int dataStartAddress = ReadMysteryEventScriptWord(script + 0x16) - sourceScriptAddress + (int)script;
+        int sourceDataEndAddress = ReadMysteryEventScriptWord(script + 0x1A);
+        int checksum = CalcByteArraySum((u8 *)dataStartAddress, sourceDataEndAddress - sourceScriptAddress + (int)script - dataStartAddress);
+        WriteMysteryEventScriptWord(script + 0x12, checksum);
         return TRUE;
     }
 
     return FALSE;
 }
 
-bool8 ValidateMysteryEventScriptCRC(u8 *a1, const u8 * _a2)
+bool8 TrySetMysteryEventScriptCRC(u8 *script, const u8 *sourceScript)
 {
-    int a2 = (int)_a2;
-    if (a1[0x0] == 1 && a1[0x11] == 16 && !GetWord(a1 + 0x12))
+    int sourceScriptAddress = (int)sourceScript;
+
+    if (script[0] == 1 && script[0x11] == 16 && !ReadMysteryEventScriptWord(script + 0x12))
     {
-        int v4 = GetWord(a1 + 0x16) - a2 + (int)a1;
-        int v5 = GetWord(a1 + 0x1A);
-        int v6 = CalcCRC16((u8*)v4, v5 - a2 + (int)a1 - v4);
-        SetWord(a1 + 0x12, v6);
+        int dataStartAddress = ReadMysteryEventScriptWord(script + 0x16) - sourceScriptAddress + (int)script;
+        int sourceDataEndAddress = ReadMysteryEventScriptWord(script + 0x1A);
+        int crc = CalcCRC16((u8 *)dataStartAddress, sourceDataEndAddress - sourceScriptAddress + (int)script - dataStartAddress);
+        WriteMysteryEventScriptWord(script + 0x12, crc);
         return TRUE;
     }
 
     return FALSE;
 }
 
-static u32 CalcRecordMixingGiftChecksum(void)
+static int CalcRecordMixingGiftChecksum(void)
 {
-    u32 sum = 0;
-    int i;
-    char *data = (char *)&gSaveBlock1.recordMixingGift.data;
+    unsigned int i;
+    int sum = 0;
+    u8 *data = (u8 *)(&gSaveBlock1.recordMixingGift.data);
 
     for (i = 0; i < sizeof(gSaveBlock1.recordMixingGift.data); i++)
-    {
         sum += data[i];
-    }
 
     return sum;
 }
@@ -165,11 +158,11 @@ static u32 CalcRecordMixingGiftChecksum(void)
 static bool32 IsRecordMixingGiftValid(void)
 {
     struct RecordMixingGiftData *data = &gSaveBlock1.recordMixingGift.data;
-    u32 checksum = CalcRecordMixingGiftChecksum();
+    int checksum = CalcRecordMixingGiftChecksum();
 
-    if (data->unk0 == 0
+    if (data->giftMarker == 0
         || data->quantity == 0
-        || data->itemId == 0
+        || data->itemId == ITEM_NONE
         || checksum == 0
         || checksum != gSaveBlock1.recordMixingGift.checksum)
         return FALSE;
@@ -182,15 +175,15 @@ static void ClearRecordMixingGift(void)
     CpuFill16(0, &gSaveBlock1.recordMixingGift, sizeof(gSaveBlock1.recordMixingGift));
 }
 
-static void SetRecordMixingGift(u8 unk, u8 quantity, u16 itemId)
+static void SetRecordMixingGift(u8 giftMarker, u8 quantity, u16 itemId)
 {
-    if (!unk || !quantity || !itemId)
+    if (!giftMarker || !quantity || !itemId)
     {
         ClearRecordMixingGift();
     }
     else
     {
-        gSaveBlock1.recordMixingGift.data.unk0 = unk;
+        gSaveBlock1.recordMixingGift.data.giftMarker = giftMarker;
         gSaveBlock1.recordMixingGift.data.quantity = quantity;
         gSaveBlock1.recordMixingGift.data.itemId = itemId;
         gSaveBlock1.recordMixingGift.checksum = CalcRecordMixingGiftChecksum();
@@ -204,7 +197,7 @@ u16 GetRecordMixingGift(void)
     if (!IsRecordMixingGiftValid())
     {
         ClearRecordMixingGift();
-        return 0;
+        return ITEM_NONE;
     }
     else
     {
@@ -227,18 +220,18 @@ bool8 MEScrCmd_end(struct ScriptContext *ctx)
 
 bool8 MEScrCmd_checkcompat(struct ScriptContext *ctx)
 {
-    u16 unk0;
-    u32 unk1;
-    u16 unk2;
+    u16 languageMask16;
+    u32 languageMask32;
+    u16 compatibilityMask;
     u32 version;
 
     ctx->mOffset = ScriptReadWord(ctx);
-    unk0 = ScriptReadHalfword(ctx);
-    unk1 = ScriptReadWord(ctx);
-    unk2 = ScriptReadHalfword(ctx);
+    languageMask16 = ScriptReadHalfword(ctx);
+    languageMask32 = ScriptReadWord(ctx);
+    compatibilityMask = ScriptReadHalfword(ctx);
     version = ScriptReadWord(ctx);
 
-    if (CheckCompatibility(unk0, unk1, unk2, version) == TRUE)
+    if (CheckCompatibility(languageMask16, languageMask32, compatibilityMask, version) == TRUE)
         ctx->mValid = TRUE;
     else
         SetIncompatible();
@@ -305,7 +298,7 @@ bool8 MEScrCmd_setenigmaberry(struct ScriptContext *ctx)
     ctx->mStatus = MEVENT_STATUS_SUCCESS;
 
     if (IsEnigmaBerryValid() == TRUE)
-        VarSet(VAR_ENIGMA_BERRY_AVAILABLE, 1);
+        VarSet(VAR_ENIGMA_BERRY_AVAILABLE, TRUE);
     else
         ctx->mStatus = MEVENT_STATUS_LOAD_ERROR;
 
@@ -351,16 +344,16 @@ bool8 MEScrCmd_addrareword(struct ScriptContext *ctx)
 
 bool8 MEScrCmd_setrecordmixinggift(struct ScriptContext *ctx)
 {
-    u8 unk = ScriptReadByte(ctx);
+    u8 giftMarker = ScriptReadByte(ctx);
     u8 quantity = ScriptReadByte(ctx);
     u16 itemId = ScriptReadHalfword(ctx);
-    SetRecordMixingGift(unk, quantity, itemId);
+    SetRecordMixingGift(giftMarker, quantity, itemId);
     return FALSE;
 }
 
 bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
 {
-    struct MailStruct mail;
+    struct Mail mail;
     struct Pokemon pokemon;
     u16 species;
     u16 heldItem;
@@ -369,7 +362,7 @@ bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
     void *mailPtr = (void *)(data + sizeof(struct Pokemon));
 
     pokemon = *(struct Pokemon *)pokemonPtr;
-    species = GetMonData(&pokemon, MON_DATA_SPECIES2);
+    species = GetMonData(&pokemon, MON_DATA_SPECIES_OR_EGG);
 
     if (species == SPECIES_EGG)
         StringCopyN(gStringVar1, gText_EggNickname, POKEMON_NAME_LENGTH + 1);
@@ -384,7 +377,7 @@ bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
     else
     {
         memcpy(&gPlayerParty[PARTY_SIZE - 1], pokemonPtr, sizeof(struct Pokemon));
-        memcpy(&mail, mailPtr, sizeof(struct MailStruct));
+        memcpy(&mail, mailPtr, sizeof(struct Mail));
 
         if (species != SPECIES_EGG)
         {
@@ -395,7 +388,7 @@ bool8 MEScrCmd_givepokemon(struct ScriptContext *ctx)
 
         heldItem = GetMonData(&gPlayerParty[PARTY_SIZE - 1], MON_DATA_HELD_ITEM);
         if (ItemIsMail(heldItem))
-            GiveMailToMon2(&gPlayerParty[PARTY_SIZE - 1], &mail);
+            GiveMailToMon(&gPlayerParty[PARTY_SIZE - 1], &mail);
         CompactPartySlots();
         CalculatePlayerPartyCount();
         StringExpandPlaceholders(gStringVar4, gText_MysteryEventSentOver);
@@ -428,7 +421,7 @@ bool8 MEScrCmd_checksum(struct ScriptContext *ctx)
     int checksum = ScriptReadWord(ctx);
     u8 *data = (u8 *)(ScriptReadWord(ctx) - ctx->mOffset + ctx->mScriptBase);
     u8 *dataEnd = (u8 *)(ScriptReadWord(ctx) - ctx->mOffset + ctx->mScriptBase);
-    if (checksum != CalcChecksum(data, dataEnd - data))
+    if (checksum != CalcByteArraySum(data, dataEnd - data))
     {
         ctx->mValid = FALSE;
         ctx->mStatus = MEVENT_STATUS_LOAD_ERROR;

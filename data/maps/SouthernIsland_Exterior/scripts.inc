@@ -1,54 +1,51 @@
-SouthernIsland_Exterior_MapScripts:: @ 8160AD6
-	map_script MAP_SCRIPT_ON_TRANSITION, SouthernIsland_Exterior_MapScript1_160ADC
+SouthernIsland_Exterior_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, SouthernIsland_Exterior_OnTransition
 	.byte 0
 
-SouthernIsland_Exterior_MapScript1_160ADC:: @ 8160ADC
+SouthernIsland_Exterior_OnTransition:
 	setflag FLAG_LANDMARK_SOUTHERN_ISLAND
 	end
 
-SouthernIsland_Exterior_EventScript_160AE0:: @ 8160AE0
+SouthernIsland_Exterior_EventScript_Sailor::
 	lock
 	faceplayer
-	msgbox SouthernIsland_Exterior_Text_1C5215, MSGBOX_YESNO
-	compare VAR_RESULT, NO
-	goto_if_eq SouthernIsland_Exterior_EventScript_160B25
-	msgbox SouthernIsland_Exterior_Text_1C5281, MSGBOX_DEFAULT
+	msgbox EventTicket_Text_SouthernIslandSailBack, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, SouthernIsland_Exterior_EventScript_AsYouLike
+	msgbox EventTicket_Text_SailHome, MSGBOX_DEFAULT
 	closemessage
-	applymovement VAR_LAST_TALKED, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+	applywaitmovement VAR_LAST_TALKED, Common_Movement_WalkInPlaceFasterDown
 	delay 30
-	hideobjectat 1, MAP_SOUTHERN_ISLAND_EXTERIOR
-	setvar VAR_0x8004, 2
+	hideobjectat LOCALID_SOUTHERN_ISLAND_SAILOR, MAP_SOUTHERN_ISLAND_EXTERIOR
+	setvar VAR_0x8004, LOCALID_SOUTHERN_ISLAND_SS_TIDAL
 	call Common_EventScript_FerryDepartIsland
-	warp MAP_LILYCOVE_CITY_HARBOR, 255, 8, 11
+	warp MAP_LILYCOVE_CITY_HARBOR, WARP_ID_NONE, 8, 11
 	waitstate
 	release
 	end
 
-SouthernIsland_Exterior_EventScript_160B25:: @ 8160B25
-	msgbox SouthernIsland_Exterior_Text_1C52A6, MSGBOX_DEFAULT
+SouthernIsland_Exterior_EventScript_AsYouLike::
+	msgbox EventTicket_Text_AsYouLike, MSGBOX_DEFAULT
 	release
 	end
 
-Ferry_EventScript_DepartIslandSouth:: @ 8160B2F
-	applymovement LOCALID_PLAYER, BattleTower_Outside_Movement_160B45
-	waitmovement 0
+Ferry_EventScript_DepartIslandSouth::
+	applywaitmovement LOCALID_PLAYER, Ferry_Movement_DepartIslandBoardSouth
 	return
 
-Ferry_EventScript_DepartIslandWest:: @ 8160B3A
-	applymovement LOCALID_PLAYER, BattleTower_Outside_Movement_160B47
-	waitmovement 0
+Ferry_EventScript_DepartIslandWest::
+	applywaitmovement LOCALID_PLAYER, Ferry_Movement_DepartIslandBoardWest
 	return
 
-BattleTower_Outside_Movement_160B45:: @ 8160B45
+Ferry_Movement_DepartIslandBoardSouth::
 	walk_down
 	step_end
 
-BattleTower_Outside_Movement_160B47:: @ 8160B47
+Ferry_Movement_DepartIslandBoardWest::
 	walk_left
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-SouthernIsland_Exterior_EventScript_160B4A:: @ 8160B4A
-	msgbox SouthernIsland_Exterior_Text_1C52FB, MSGBOX_SIGN
+SouthernIsland_Exterior_EventScript_Sign::
+	msgbox SouthernIsland_Exterior_Text_Sign, MSGBOX_SIGN
 	end
+

@@ -1,31 +1,45 @@
 #include "global.h"
-#include "ewram.h"
-#include "random.h"
-#include "task.h"
 #include "contest.h"
-#include "text.h"
-#include "string_util.h"
+#include "decompress.h"
+#include "ewram.h"
 #include "link.h"
+#include "random.h"
+#include "string_util.h"
+#include "task.h"
+#include "text.h"
+#include "contest_link.h"
 
-static void Task_LinkContest_WaitStart(u8 taskId);
-static void Task_LinkContest_Start(u8 taskId);
+static void Task_LinkContest_StartInitFlags(u8);
+static void Task_LinkContest_InitFlags(u8);
 
-static void SendBlockToAllOpponents(const void *data, u16 size)
+#define tState         data[0]
+#define tDelayTimer    data[1]
+#define tCategories(i) data[(i) + 1]
+#define tLeaderIds(i)  data[(i) + 5]
+#define tCategory      data[9]
+
+static void LinkContest_SendBlock(const void *src, u16 size)
 {
-    memcpy(gDecompressionBuffer, data, size);
-    SendBlock(bitmask_all_link_players_but_self(), gDecompressionBuffer, size);
+    memcpy(gDecompressionBuffer, src, size);
+    SendBlock(BitmaskAllOtherLinkPlayers(), gDecompressionBuffer, size);
 }
 
-static bool8 HasPlayerReceivedBlock(u8 who)
+static bool8 LinkContest_GetBlockReceived(u8 flag)
 {
-    u8 flag = 1 << who;
-    if (!(GetBlockReceivedStatus() & flag))
+    u8 mask = (1 << flag);
+    if (!(GetBlockReceivedStatus() & mask))
+    {
         return FALSE;
-    ResetBlockReceivedFlag(flag);
-    return TRUE;
+    }
+    else
+    {
+        // BUG: ResetBlockReceivedFlag expects a player ID, not a bit mask.
+        ResetBlockReceivedFlag(mask);
+        return TRUE;
+    }
 }
 
-static bool8 HaveAllPlayersReceivedBlock(void)
+static bool8 LinkContest_GetBlockReceivedFromAllPlayers(void)
 {
     int i;
 
@@ -42,432 +56,434 @@ void Task_LinkContest_Init(u8 taskId)
 {
     u8 i;
 
-    for (i = 0; i < 4; i++)
-        gBlockRecvBuffer[i][0] = 0xff;
-    gTasks[taskId].data[0] = 0;
-    gTasks[taskId].func = Task_LinkContest_WaitStart;
+    for (i = 0; i < CONTESTANT_COUNT; i++)
+        gBlockRecvBuffer[i][0] = 0xFF;
+
+    gTasks[taskId].tState = 0;
+    gTasks[taskId].func = Task_LinkContest_StartInitFlags;
 }
 
-static void Task_LinkContest_WaitStart(u8 taskId)
+static void Task_LinkContest_StartInitFlags(u8 taskId)
 {
-    gTasks[taskId].func = Task_LinkContest_Start;
+    gTasks[taskId].func = Task_LinkContest_InitFlags;
 }
 
-static void Task_LinkContest_Start(u8 taskId)
+static void Task_LinkContest_InitFlags(u8 taskId)
 {
     if (gReceivedRemoteLinkPlayers)
     {
         gContestPlayerMonIndex = GetMultiplayerId();
         if (GetLinkPlayerCount() == MAX_LINK_PLAYERS)
         {
-            gIsLinkContest = TRUE;
+            gLinkContestFlags = TRUE;
             SwitchTaskToFollowupFunc(taskId);
         }
     }
 }
 
-
-void Task_LinkContest_ExchangeMons(u8 taskId)
+void Task_LinkContest_CommunicateMonsRS(u8 taskId)
 {
-    int i;
+    s32 i;
 
-    switch (gTasks[taskId].data[0]) {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (GetMultiplayerId() == 0) {
-                if (IsLinkTaskFinished()) {
-                    memcpy(gBlockSendBuffer, gContestMons + gContestPlayerMonIndex, sizeof(struct ContestPokemon));
-                    Link_RequestBlock(2);
-                    gTasks[taskId].data[0]++;
-                }
-            }
-            else
+    switch (gTasks[taskId].tState)
+    {
+    case 0:
+        // Send players mon
+        if (GetMultiplayerId() == 0)
+        {
+            if (IsLinkTaskFinished())
             {
-                memcpy(gBlockSendBuffer, gContestMons + gContestPlayerMonIndex, sizeof(struct ContestPokemon));
-                gTasks[taskId].data[0]++;
+                memcpy(gBlockSendBuffer, &gContestMons[gContestPlayerMonIndex], sizeof(struct ContestPokemon));
+                SendBlockRequest(BLOCK_REQ_SIZE_100);
+                gTasks[taskId].tState++;
             }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
+        }
+        else
+        {
+            memcpy(gBlockSendBuffer, &gContestMons[gContestPlayerMonIndex], sizeof(struct ContestPokemon));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        // Wait for other players data
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            for (i = 0; i < MAX_LINK_PLAYERS; i++)
             {
-                for (i = 0; i < MAX_LINK_PLAYERS; i++)
-                {
-                    memcpy(gContestMons + i, gBlockRecvBuffer[i], sizeof(struct ContestPokemon));
-                }
-                gTasks[taskId].data[0]++;
+                memcpy(&gContestMons[i], gBlockRecvBuffer[i], sizeof(struct ContestPokemon));
             }
-            break;
+
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
-void Task_LinkContest_CommunicateRng(u8 taskId)
+void Task_LinkContest_CommunicateRngRS(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (GetMultiplayerId() == 0)
+    case 0:
+        if (GetMultiplayerId() == 0)
+        {
+            if (IsLinkTaskFinished())
             {
-                if (IsLinkTaskFinished())
-                {
-                    SendBlockToAllOpponents(&gRngValue, sizeof(u32));
-                    gTasks[taskId].data[0]++;
-                }
+                LinkContest_SendBlock(&gRngValue, sizeof(gRngValue));
+                gTasks[taskId].tState++;
             }
-            else
-            {
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HasPlayerReceivedBlock(0))
-            {
-                memcpy(&gRngValue, gBlockRecvBuffer[0], sizeof(u32));
-                memcpy(&gContestRngValue, gBlockRecvBuffer[0], sizeof(u32));
-                gTasks[taskId].data[0]++;
-            }
-            break;
+        }
+        else
+        {
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceived(0))
+        {
+            memcpy(&gRngValue, gBlockRecvBuffer[0], sizeof(gRngValue));
+            memcpy(&gContestRngValue, gBlockRecvBuffer[0], sizeof(gContestRngValue));
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
-void Task_LinkContest_CommunicateCategory(u8 taskId)
+void Task_LinkContest_CommunicateCategoryRS(u8 taskId)
 {
     int i;
 
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            gBlockSendBuffer[0] = gTasks[taskId].data[9];
-            if (GetMultiplayerId() == 0)
+    case 0:
+        gBlockSendBuffer[0] = gTasks[taskId].tCategory;
+        if (GetMultiplayerId() == 0)
+        {
+            if (IsLinkTaskFinished())
             {
-                if (IsLinkTaskFinished())
-                {
-                    Link_RequestBlock(2);
-                    gTasks[taskId].data[0]++;
-                }
+                SendBlockRequest(BLOCK_REQ_SIZE_100);
+                gTasks[taskId].tState++;
             }
-            else
-            {
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                for (i = 0; i < MAX_LINK_PLAYERS; i++)
-                {
-                    gTasks[taskId].data[i + 1] = gBlockRecvBuffer[i][0];
-                }
-                gTasks[taskId].data[0]++;
-            }
-            break;
+        }
+        else
+        {
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            for (i = 0; i < MAX_LINK_PLAYERS; i++)
+                gTasks[taskId].tCategories(i) = gBlockRecvBuffer[i][0];
+
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
 void Task_LinkContest_CommunicateMonIdxs(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(&gContestPlayerMonIndex, sizeof(u8));
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                gTasks[taskId].data[0]++;
-            }
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(&gContestPlayerMonIndex, sizeof(gContestPlayerMonIndex));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+            gTasks[taskId].tState++;
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
-void Task_LinkContest_CommunicateMons(u8 taskId)
+void Task_LinkContest_CommunicateMoveSelections(u8 taskId)
 {
     int i;
 
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(&sContestantStatus[gContestPlayerMonIndex].currMove, sizeof(u16));
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                for (i = 0; i < MAX_LINK_PLAYERS; i++)
-                {
-                    *&sContestantStatus[i].currMove = gBlockRecvBuffer[i][0];
-                }
-                gTasks[taskId].data[0]++;
-            }
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            // Send player's move selection
+            LinkContest_SendBlock(&eContestantStatus[gContestPlayerMonIndex].currMove, sizeof(eContestantStatus[gContestPlayerMonIndex].currMove));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            // Receive partners' move selections
+            for (i = 0; i < MAX_LINK_PLAYERS; i++)
+                *&eContestantStatus[i].currMove = gBlockRecvBuffer[i][0];
+
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
 void Task_LinkContest_CommunicateFinalStandings(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestMonTotalPoints, sizeof gContestMonTotalPoints);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestMonTotalPoints, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestMonTotalPoints);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 2:
-        case 5:
-        case 8:
-        case 11:
-            if (gTasks[taskId].data[1]++ > 10)
-            {
-                gTasks[taskId].data[1] = 0;
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 3:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(
-                    gContestMonAppealPointTotals, sizeof gContestMonAppealPointTotals);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 4:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestMonAppealPointTotals, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestMonAppealPointTotals);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 6:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestMonRound2Points, sizeof gContestMonRound2Points);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 7:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestMonRound2Points, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestMonRound2Points);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 9:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestFinalStandings, sizeof gContestFinalStandings);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 10:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestFinalStandings, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestFinalStandings);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestMonTotalPoints, sizeof(gContestMonTotalPoints));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestMonTotalPoints, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestMonTotalPoints));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 2:
+    case 5:
+    case 8:
+    case 11:
+        if (gTasks[taskId].tDelayTimer++ > 10)
+        {
+            gTasks[taskId].tDelayTimer = 0;
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 3:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(
+                gContestMonAppealPointTotals, sizeof(gContestMonAppealPointTotals));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 4:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestMonAppealPointTotals, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestMonAppealPointTotals));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 6:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestMonRound2Points, sizeof(gContestMonRound2Points));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 7:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestMonRound2Points, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestMonRound2Points));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 9:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestFinalStandings, sizeof(gContestFinalStandings));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 10:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestFinalStandings, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestFinalStandings));
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
 void Task_LinkContest_CommunicateAppealsState(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(sContestantStatus, 4 * sizeof(struct ContestantStatus));
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(sContestantStatus, gBlockRecvBuffer[gContestLinkLeaderIndex], 4 * sizeof(struct ContestantStatus));
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 2:
-        case 5:
-        case 8:
-        case 11:
-            if (gTasks[taskId].data[1]++ > 10)
-            {
-                gTasks[taskId].data[1] = 0;
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 3:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(&eContestAppealResults, sizeof eContestAppealResults);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 4:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(&eContestAppealResults, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof eContestAppealResults);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 6:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(&eContestExcitement, sizeof eContestExcitement);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 7:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(&eContestExcitement, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof eContestExcitement);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 9:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestantTurnOrder, sizeof gContestantTurnOrder);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 10:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestantTurnOrder, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestantTurnOrder);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(eContestantStatus, CONTESTANT_COUNT * sizeof(struct ContestantStatus));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(eContestantStatus, gBlockRecvBuffer[gContestLinkLeaderIndex], CONTESTANT_COUNT * sizeof(struct ContestantStatus));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 2:
+    case 5:
+    case 8:
+    case 11:
+        if (gTasks[taskId].tDelayTimer++ > 10)
+        {
+            gTasks[taskId].tDelayTimer = 0;
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 3:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(&eContestAppealResults, sizeof(eContestAppealResults));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 4:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(&eContestAppealResults, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(eContestAppealResults));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 6:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(&eContestExcitement, sizeof(eContestExcitement));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 7:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(&eContestExcitement, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(eContestExcitement));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 9:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestantTurnOrder, sizeof(gContestantTurnOrder));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 10:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestantTurnOrder, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestantTurnOrder));
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
-void Task_LinkContest_CommunicateLeaderIds(u8 taskId)
+void Task_LinkContest_CommunicateLeaderIdsRS(u8 taskId)
 {
     int i;
 
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            gBlockSendBuffer[0] = 0x64;
-            if (GetMultiplayerId() == 0)
+    case 0:
+        gBlockSendBuffer[0] = 0x64;
+        if (GetMultiplayerId() == 0)
+        {
+            if (IsLinkTaskFinished())
             {
-                if (IsLinkTaskFinished())
-                {
-                    Link_RequestBlock(2);
-                    gTasks[taskId].data[0]++;
-                }
+                SendBlockRequest(BLOCK_REQ_SIZE_100);
+                gTasks[taskId].tState++;
             }
-            else
-            {
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                for (i = 0; i < MAX_LINK_PLAYERS; i++)
-                {
-                    gTasks[taskId].data[5 + i] = gBlockRecvBuffer[i][0];
-                }
-                gTasks[taskId].data[0]++;
-            }
-            break;
+        }
+        else
+        {
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            for (i = 0; i < MAX_LINK_PLAYERS; i++)
+                gTasks[taskId].tLeaderIds(i) = gBlockRecvBuffer[i][0];
+
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
 void Task_LinkContest_CommunicateRound1Points(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestMonRound1Points, sizeof gContestMonRound1Points);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestMonRound1Points, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestMonRound1Points);
-                gTasks[taskId].data[0]++;
-            }
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestMonRound1Points, sizeof(gContestMonRound1Points));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestMonRound1Points, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestMonRound1Points));
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
 
 void Task_LinkContest_CommunicateTurnOrder(u8 taskId)
 {
-    switch (gTasks[taskId].data[0])
+    switch (gTasks[taskId].tState)
     {
-        default:
-            gTasks[taskId].data[0] = 0;
-            SwitchTaskToFollowupFunc(taskId);
-            break;
-        case 0:
-            if (IsLinkTaskFinished())
-            {
-                SendBlockToAllOpponents(gContestantTurnOrder, sizeof gContestantTurnOrder);
-                gTasks[taskId].data[0]++;
-            }
-            break;
-        case 1:
-            if (HaveAllPlayersReceivedBlock())
-            {
-                memcpy(gContestantTurnOrder, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof gContestantTurnOrder);
-                gTasks[taskId].data[0]++;
-            }
-            break;
+    case 0:
+        if (IsLinkTaskFinished())
+        {
+            LinkContest_SendBlock(gContestantTurnOrder, sizeof(gContestantTurnOrder));
+            gTasks[taskId].tState++;
+        }
+        break;
+    case 1:
+        if (LinkContest_GetBlockReceivedFromAllPlayers())
+        {
+            memcpy(gContestantTurnOrder, gBlockRecvBuffer[gContestLinkLeaderIndex], sizeof(gContestantTurnOrder));
+            gTasks[taskId].tState++;
+        }
+        break;
+    default:
+        gTasks[taskId].tState = 0;
+        SwitchTaskToFollowupFunc(taskId);
+        break;
     }
 }
-

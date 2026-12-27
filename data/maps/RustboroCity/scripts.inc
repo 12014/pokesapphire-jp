@@ -1,14 +1,14 @@
-RustboroCity_MapScripts:: @ 814C372
+RustboroCity_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, RustboroCity_OnTransition
 	.byte 0
 
-RustboroCity_OnTransition:: @ 814C378
+RustboroCity_OnTransition:
 	setflag FLAG_VISITED_RUSTBORO_CITY
 	call Common_EventScript_SetupEvilTeamGfxIds
 	call Common_EventScript_SetupRivalGfxId
 	end
 
-RustboroCity_EventScript_FatMan:: @ 814C386
+RustboroCity_EventScript_FatMan::
 	lock
 	faceplayer
 	goto_if_set FLAG_DEVON_GOODS_STOLEN, RustboroCity_EventScript_FatManSawGrunt
@@ -16,23 +16,23 @@ RustboroCity_EventScript_FatMan:: @ 814C386
 	release
 	end
 
-RustboroCity_EventScript_FatManSawGrunt:: @ 814C39B
+RustboroCity_EventScript_FatManSawGrunt::
 	msgbox RustboroCity_Text_SneakyLookingManWentAroundCorner, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_DevonEmployee2:: @ 814C3A5
+RustboroCity_EventScript_DevonEmployee2::
 	lock
 	faceplayer
 	msgbox RustboroCity_Text_YoureNewAroundHere, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_Woman:: @ 814C3B1
+RustboroCity_EventScript_Woman::
 	msgbox RustboroCity_Text_GymLeaderIsntEasyWithFire, MSGBOX_NPC
 	end
 
-RustboroCity_EventScript_Man1:: @ 814C3BA
+RustboroCity_EventScript_Man1::
 	lock
 	faceplayer
 	goto_if_set FLAG_BADGE01_GET, RustboroCity_EventScript_Man1HaveBadge
@@ -40,12 +40,12 @@ RustboroCity_EventScript_Man1:: @ 814C3BA
 	release
 	end
 
-RustboroCity_EventScript_Man1HaveBadge:: @ 814C3CF
+RustboroCity_EventScript_Man1HaveBadge::
 	msgbox RustboroCity_Text_HeyThatsRustborosGymBadge, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_Boy2:: @ 814C3D9
+RustboroCity_EventScript_Boy2::
 	lock
 	faceplayer
 	goto_if_set FLAG_RECEIVED_POKENAV, RustboroCity_EventScript_Boy2BrineyLeftTunnel
@@ -53,179 +53,177 @@ RustboroCity_EventScript_Boy2:: @ 814C3D9
 	release
 	end
 
-RustboroCity_EventScript_Boy2BrineyLeftTunnel:: @ 814C3EE
+RustboroCity_EventScript_Boy2BrineyLeftTunnel::
 	msgbox RustboroCity_Text_MrBrineyLovesPeeko, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_Twin:: @ 814C3F8
+RustboroCity_EventScript_Twin::
 	msgbox RustboroCity_Text_WowYouHavePokemon, MSGBOX_NPC
 	end
 
-RustboroCity_EventScript_NinjaBoy:: @ 814C401
+RustboroCity_EventScript_NinjaBoy::
 	msgbox RustboroCity_Text_CatchRarePokemonIfIGoToSchool, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_TunnelSign:: @ 814C40A
+RustboroCity_EventScript_TunnelSign::
 	msgbox RustboroCity_Text_TunnelNearingCompletion, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_DevonCorpSign:: @ 814C413
+RustboroCity_EventScript_DevonCorpSign::
 	msgbox RustboroCity_Text_DevonCorpSign, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_GymSign:: @ 814C41C
+RustboroCity_EventScript_GymSign::
 	msgbox RustboroCity_Text_GymSign, MSGBOX_SIGN
 	end
 
-@ 814C425
+@ Unused
+RustboroCity_EventScript_DevonCorpBranchOfficeSign::
 	msgbox RustboroCity_Text_DevonCorpBranchOfficeSign, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_CitySign:: @ 814C42E
+RustboroCity_EventScript_CitySign::
 	msgbox RustboroCity_Text_CitySign, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_TrainersSchoolSign:: @ 814C437
+RustboroCity_EventScript_TrainersSchoolSign::
 	msgbox RustboroCity_Text_TrainersSchoolSign, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_CuttersHouseSign:: @ 814C440
+RustboroCity_EventScript_CuttersHouseSign::
 	msgbox RustboroCity_Text_CuttersHouse, MSGBOX_SIGN
 	end
 
-RustboroCity_EventScript_LittleBoy:: @ 814C449
+RustboroCity_EventScript_LittleBoy::
 	lock
 	faceplayer
 	msgbox RustboroCity_Text_PokemonCanChangeLookFromExp, MSGBOX_DEFAULT
-	applymovement 7, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_LITTLE_BOY, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-RustboroCity_EventScript_LittleGirl:: @ 814C45F
+RustboroCity_EventScript_LittleGirl::
 	lock
 	faceplayer
 	msgbox RustboroCity_Text_PokemonChangeShape, MSGBOX_DEFAULT
-	applymovement 8, Common_Movement_FaceOriginalDirection
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_LITTLE_GIRL, Common_Movement_FaceOriginalDirection
 	release
 	end
 
-RustboroCity_EventScript_Man2:: @ 814C475
+RustboroCity_EventScript_Man2::
 	lock
 	faceplayer
 	msgbox RustboroCity_Text_TradePokemonGrowFast, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_StolenGoodsTrigger0:: @ 814C481
+RustboroCity_EventScript_StolenGoodsTrigger0::
 	lockall
-	setobjectxyperm 9, 14, 21
-	setobjectmovementtype 9, 10
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 14, 21
+	setobjectmovementtype LOCALID_RUSTBORO_DEVON_EMPLOYEE, MOVEMENT_TYPE_FACE_RIGHT
 	setvar VAR_0x8004, 0
 	goto RustboroCity_EventScript_StolenGoodsScene
 	end
 
-RustboroCity_EventScript_StolenGoodsTrigger1:: @ 814C498
+RustboroCity_EventScript_StolenGoodsTrigger1::
 	lockall
-	setobjectxyperm 9, 14, 21
-	setobjectmovementtype 9, 10
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 14, 21
+	setobjectmovementtype LOCALID_RUSTBORO_DEVON_EMPLOYEE, MOVEMENT_TYPE_FACE_RIGHT
 	setvar VAR_0x8004, 1
 	goto RustboroCity_EventScript_StolenGoodsScene
 	end
 
-RustboroCity_EventScript_StolenGoodsTrigger2:: @ 814C4AF
+RustboroCity_EventScript_StolenGoodsTrigger2::
 	lockall
-	setobjectxyperm 9, 14, 21
-	setobjectmovementtype 9, 10
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 14, 21
+	setobjectmovementtype LOCALID_RUSTBORO_DEVON_EMPLOYEE, MOVEMENT_TYPE_FACE_RIGHT
 	setvar VAR_0x8004, 2
 	goto RustboroCity_EventScript_StolenGoodsScene
 	end
 
-RustboroCity_EventScript_StolenGoodsTrigger3:: @ 814C4C6
+RustboroCity_EventScript_StolenGoodsTrigger3::
 	lockall
-	setobjectxyperm 9, 14, 21
-	setobjectmovementtype 9, 10
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 14, 21
+	setobjectmovementtype LOCALID_RUSTBORO_DEVON_EMPLOYEE, MOVEMENT_TYPE_FACE_RIGHT
 	setvar VAR_0x8004, 3
 	goto RustboroCity_EventScript_StolenGoodsScene
 	end
 
-RustboroCity_EventScript_StolenGoodsTrigger4:: @ 814C4DD
+RustboroCity_EventScript_StolenGoodsTrigger4::
 	lockall
-	setobjectxyperm 9, 14, 21
-	setobjectmovementtype 9, 10
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 14, 21
+	setobjectmovementtype LOCALID_RUSTBORO_DEVON_EMPLOYEE, MOVEMENT_TYPE_FACE_RIGHT
 	setvar VAR_0x8004, 4
 	goto RustboroCity_EventScript_StolenGoodsScene
 	end
 
-RustboroCity_EventScript_StolenGoodsScene:: @ 814C4F4
+RustboroCity_EventScript_StolenGoodsScene::
 	msgbox RustboroCity_Text_OutOfTheWay, MSGBOX_DEFAULT
 	closemessage
-	addobject 10
-	addobject 9
-	applymovement 10, RustboroCity_Movement_GruntEscape
-	waitmovement 0
-	removeobject 10
-	applymovement 9, RustboroCity_Movement_EmployeeChaseGrunt1
-	waitmovement 0
+	addobject LOCALID_RUSTBORO_GRUNT
+	addobject LOCALID_RUSTBORO_DEVON_EMPLOYEE
+	applywaitmovement LOCALID_RUSTBORO_GRUNT, RustboroCity_Movement_GruntEscape
+	removeobject LOCALID_RUSTBORO_GRUNT
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeChaseGrunt1
 	msgbox RustboroCity_Text_WaitDontTakeMyGoods, MSGBOX_DEFAULT
 	closemessage
-	applymovement 9, RustboroCity_Movement_EmployeeChaseGrunt2
-	waitmovement 0
-	removeobject 9
-	setobjectxyperm 9, 30, 10
-	clearflag FLAG_HIDE_DEVON_RUSTBORO
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeChaseGrunt2
+	removeobject LOCALID_RUSTBORO_DEVON_EMPLOYEE
+	setobjectxyperm LOCALID_RUSTBORO_DEVON_EMPLOYEE, 30, 10
+	clearflag FLAG_HIDE_RUSTBORO_CITY_DEVON_EMPLOYEE_1
 	setflag FLAG_DEVON_GOODS_STOLEN
-	setvar VAR_RUSTBORO_STATE, 2
+	setvar VAR_RUSTBORO_CITY_STATE, 2
 	setvar VAR_RUSTURF_TUNNEL_STATE, 2
 	setvar VAR_ROUTE116_STATE, 1
-	clearflag FLAG_HIDE_BRINEY_ROUTE116
-	clearflag FLAG_HIDE_PEEKO_RUSTURF_TUNNEL
-	clearflag FLAG_HIDE_GRUNT_RUSTURF_TUNNEL
-	setflag FLAG_HIDE_MR_BRINEY_ROUTE104_HOUSE
-	setflag FLAG_HIDE_PEEKO_BRINEY_HOUSE
+	clearflag FLAG_HIDE_ROUTE_116_MR_BRINEY
+	clearflag FLAG_HIDE_RUSTURF_TUNNEL_PEEKO
+	clearflag FLAG_HIDE_RUSTURF_TUNNEL_GRUNT
+	setflag FLAG_HIDE_BRINEYS_HOUSE_MR_BRINEY
+	setflag FLAG_HIDE_BRINEYS_HOUSE_PEEKO
 	releaseall
 	end
 
-@ 814C55D
+@ Unused
+RustboroCity_EventScript_ShadyCharacterTookOff::
 	msgbox RustboroCity_Text_ShadyCharacterTookOffTowardsTunnel, MSGBOX_DEFAULT
 	return
 
-@ 814C566
+@ Unused
+RustboroCity_EventScript_YouGotItThankYou::
 	msgbox RustboroCity_Text_YouGotItThankYou, MSGBOX_DEFAULT
 	return
 
-@ 814C56F
-	applymovement 9, RustboroCity_Movement_EmployeeApproachUp
-	waitmovement 0
+@ Unknown, unused employee movements. Based on the differences in movement theyre for approaching an object (probably the player) in different positions
+RustboroCity_EventScript_EmployeeApproachUp::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachUp
 	return
 
-@ 814C57A
-	applymovement 9, RustboroCity_Movement_EmployeeApproachLeft
-	waitmovement 0
+@ Unused, see above
+RustboroCity_EventScript_EmployeeApproachLeft::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachLeft
 	return
 
-@ 814C585
-	applymovement 9, RustboroCity_Movement_EmployeeApproachRight
-	waitmovement 0
+@ Unused, see above
+RustboroCity_EventScript_EmployeeApproachRight::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachRight
 	return
 
-@ 814C590
-	applymovement 9, RustboroCity_Movement_EmployeeApproachDown
-	waitmovement 0
+@ Unused, see above
+RustboroCity_EventScript_EmployeeApproachDown::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachDown
 	return
 
-@ 814C59B
-	applymovement 9, RustboroCity_Movement_EmployeeApproachPlayerFar
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+@ Unused, similar movement to the above scripts
+RustboroCity_EventScript_EmployeeApproachPlayerFar::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachPlayerFar
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-@ 814C5B0
-	walk_fastest_right
-	walk_fastest_right
+@ Unused
+RustboroCity_Movement_GruntEscapeExtended:
+	walk_faster_right
+	walk_faster_right
 	walk_fast_right
 	walk_fast_right
 	walk_fast_right
@@ -243,9 +241,9 @@ RustboroCity_EventScript_StolenGoodsScene:: @ 814C4F4
 	walk_fast_up
 	step_end
 
-RustboroCity_Movement_GruntEscape:: @ 814C5C2
-	walk_fastest_right
-	walk_fastest_right
+RustboroCity_Movement_GruntEscape:
+	walk_faster_right
+	walk_faster_right
 	walk_fast_right
 	walk_fast_right
 	walk_fast_right
@@ -262,17 +260,17 @@ RustboroCity_Movement_GruntEscape:: @ 814C5C2
 	walk_fast_up
 	step_end
 
-RustboroCity_Movement_EmployeeChaseGrunt1:: @ 814C5D3
+RustboroCity_Movement_EmployeeChaseGrunt1:
 	walk_right
 	walk_right
 	walk_right
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_up
+	walk_in_place_faster_up
 	step_end
 
-RustboroCity_Movement_EmployeeChaseGrunt2:: @ 814C5DB
+RustboroCity_Movement_EmployeeChaseGrunt2:
 	walk_up
 	walk_up
 	walk_up
@@ -282,27 +280,31 @@ RustboroCity_Movement_EmployeeChaseGrunt2:: @ 814C5DB
 	walk_up
 	step_end
 
-RustboroCity_Movement_EmployeeApproachUp:: @ 814C5E3
+@ Functionally unused
+RustboroCity_Movement_EmployeeApproachUp:
 	walk_down
 	walk_right
 	walk_right
 	step_end
 
-RustboroCity_Movement_EmployeeApproachLeft:: @ 814C5E7
-	walk_down
-	walk_down
-	walk_right
-	walk_right
-	step_end
-
-RustboroCity_Movement_EmployeeApproachRight:: @ 814C5EC
+@ Functionally unused
+RustboroCity_Movement_EmployeeApproachLeft:
 	walk_down
 	walk_down
 	walk_right
 	walk_right
 	step_end
 
-RustboroCity_Movement_EmployeeApproachDown:: @ 814C5F1
+@ Functionally unused
+RustboroCity_Movement_EmployeeApproachRight:
+	walk_down
+	walk_down
+	walk_right
+	walk_right
+	step_end
+
+@ Functionally unused
+RustboroCity_Movement_EmployeeApproachDown:
 	walk_down
 	walk_down
 	walk_down
@@ -310,17 +312,18 @@ RustboroCity_Movement_EmployeeApproachDown:: @ 814C5F1
 	walk_right
 	step_end
 
-RustboroCity_Movement_EmployeeApproachPlayerFar:: @ 814C5F7
+@ Functionally unused
+RustboroCity_Movement_EmployeeApproachPlayerFar:
 	walk_down
 	walk_down
 	walk_down
 	walk_right
 	walk_right
 	walk_right
-	walk_in_place_fastest_down
+	walk_in_place_faster_down
 	step_end
 
-RustboroCity_EventScript_DevonEmployee1:: @ 814C5FF
+RustboroCity_EventScript_DevonEmployee1::
 	lock
 	faceplayer
 	goto_if_set FLAG_RECOVERED_DEVON_GOODS, RustboroCity_EventScript_ReturnGoodsSpokeToEmployee
@@ -328,257 +331,207 @@ RustboroCity_EventScript_DevonEmployee1:: @ 814C5FF
 	release
 	end
 
-RustboroCity_EventScript_ReturnGoodsSpokeToEmployee:: @ 814C614
+RustboroCity_EventScript_ReturnGoodsSpokeToEmployee::
 	waitse
 	setvar VAR_TEMP_1, 4
 	goto RustboroCity_EventScript_ReturnGoods
 	end
 
-RustboroCity_EventScript_HelpGetGoodsTrigger0:: @ 814C620
+RustboroCity_EventScript_HelpGetGoodsTrigger0::
 	lockall
 	setvar VAR_TEMP_1, 0
 	goto RustboroCity_EventScript_EmployeeAskToGetGoods
 	end
 
-RustboroCity_EventScript_HelpGetGoodsTrigger1:: @ 814C62C
+RustboroCity_EventScript_HelpGetGoodsTrigger1::
 	lockall
 	setvar VAR_TEMP_1, 1
 	goto RustboroCity_EventScript_EmployeeAskToGetGoods
 	end
 
-RustboroCity_EventScript_HelpGetGoodsTrigger2:: @ 814C638
+RustboroCity_EventScript_HelpGetGoodsTrigger2::
 	lockall
 	setvar VAR_TEMP_1, 2
 	goto RustboroCity_EventScript_EmployeeAskToGetGoods
 	end
 
-RustboroCity_EventScript_HelpGetGoodsTrigger3:: @ 814C644
+RustboroCity_EventScript_HelpGetGoodsTrigger3::
 	lockall
 	setvar VAR_TEMP_1, 3
 	goto RustboroCity_EventScript_EmployeeAskToGetGoods
 	end
 
-RustboroCity_EventScript_EmployeeAskToGetGoods:: @ 814C650
-	compare VAR_TEMP_1, 0
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerUp1
-	compare VAR_TEMP_1, 1
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerLeft1
-	compare VAR_TEMP_1, 2
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerDown1
-	compare VAR_TEMP_1, 3
-	call_if_eq RustboroCity_EventScript_EmployeeApproachPlayerDown1
-	setflag FLAG_UNKNOWN_9F
-	setvar VAR_RUSTBORO_STATE, 3
-	moveobjectoffscreen 9
+RustboroCity_EventScript_EmployeeAskToGetGoods::
+	call_if_eq VAR_TEMP_1, 0, RustboroCity_EventScript_EmployeeFacePlayerUp1
+	call_if_eq VAR_TEMP_1, 1, RustboroCity_EventScript_EmployeeFacePlayerLeft1
+	call_if_eq VAR_TEMP_1, 2, RustboroCity_EventScript_EmployeeFacePlayerDown1
+	call_if_eq VAR_TEMP_1, 3, RustboroCity_EventScript_EmployeeApproachPlayerDown1
+	setflag FLAG_INTERACTED_WITH_DEVON_EMPLOYEE_GOODS_STOLEN
+	setvar VAR_RUSTBORO_CITY_STATE, 3
+	copyobjectxytoperm LOCALID_RUSTBORO_DEVON_EMPLOYEE
 	msgbox RustboroCity_Text_HelpMeIWasRobbed, MSGBOX_DEFAULT
 	releaseall
 	end
 
-RustboroCity_EventScript_EmployeeFacePlayerUp1:: @ 814C691
-	applymovement 9, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+@ The below movement scripts are either partially or fully duplicated by the movement scripts when the player returns the goods
+RustboroCity_EventScript_EmployeeFacePlayerUp1::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterUp
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerLeft1:: @ 814C6BD
-	applymovement 9, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerLeft1::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterLeft
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerDown1:: @ 814C6E9
-	applymovement 9, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerDown1::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterDown
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-RustboroCity_EventScript_EmployeeApproachPlayerDown1:: @ 814C715
-	applymovement 9, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RustboroCity_EventScript_EmployeeApproachPlayerDown1::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterDown
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement 9, RustboroCity_Movement_EmployeeApproachPlayerDown
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachPlayerDown
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-RustboroCity_Movement_EmployeeApproachPlayerDown:: @ 814C74B
+RustboroCity_Movement_EmployeeApproachPlayerDown:
 	walk_down
 	step_end
 
-RustboroCity_EventScript_ReturnGoodsTrigger0:: @ 814C74D
+RustboroCity_EventScript_ReturnGoodsTrigger0::
 	lockall
 	setvar VAR_TEMP_1, 0
 	goto RustboroCity_EventScript_ReturnGoods
 	end
 
-RustboroCity_EventScript_ReturnGoodsTrigger1:: @ 814C759
+RustboroCity_EventScript_ReturnGoodsTrigger1::
 	lockall
 	setvar VAR_TEMP_1, 1
 	goto RustboroCity_EventScript_ReturnGoods
 	end
 
-RustboroCity_EventScript_ReturnGoodsTrigger2:: @ 814C765
+RustboroCity_EventScript_ReturnGoodsTrigger2::
 	lockall
 	setvar VAR_TEMP_1, 2
 	goto RustboroCity_EventScript_ReturnGoods
 	end
 
-RustboroCity_EventScript_ReturnGoodsTrigger3:: @ 814C771
+RustboroCity_EventScript_ReturnGoodsTrigger3::
 	lockall
 	setvar VAR_TEMP_1, 3
 	goto RustboroCity_EventScript_ReturnGoods
 	end
 
-RustboroCity_EventScript_ReturnGoods:: @ 814C77D
-	compare VAR_TEMP_1, 0
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerUp2
-	compare VAR_TEMP_1, 1
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerLeft2
-	compare VAR_TEMP_1, 2
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerDown2
-	compare VAR_TEMP_1, 3
-	call_if_eq RustboroCity_EventScript_EmployeeApproachPlayerDown2
-	compare VAR_TEMP_1, 4
-	call_if_eq RustboroCity_EventScript_EmployeeFacePlayerRight
+RustboroCity_EventScript_ReturnGoods::
+	call_if_eq VAR_TEMP_1, 0, RustboroCity_EventScript_EmployeeFacePlayerUp2
+	call_if_eq VAR_TEMP_1, 1, RustboroCity_EventScript_EmployeeFacePlayerLeft2
+	call_if_eq VAR_TEMP_1, 2, RustboroCity_EventScript_EmployeeFacePlayerDown2
+	call_if_eq VAR_TEMP_1, 3, RustboroCity_EventScript_EmployeeApproachPlayerDown2
+	call_if_eq VAR_TEMP_1, 4, RustboroCity_EventScript_EmployeeFacePlayerRight
 	msgbox RustboroCity_Text_YouGotItThankYou, MSGBOX_DEFAULT
 	giveitem ITEM_GREAT_BALL
-	compare VAR_RESULT, 0
-	call_if_eq RustboroCity_EventScript_BagFull
+	call_if_eq VAR_RESULT, FALSE, RustboroCity_EventScript_BagFull
 	msgbox RustboroCity_Text_PleaseComeWithMe, MSGBOX_DEFAULT
 	closemessage
 	setflag FLAG_RETURNED_DEVON_GOODS
-	setflag FLAG_HIDE_DEVON_RUSTBORO
-	setvar VAR_RUSTBORO_STATE, 5
+	setflag FLAG_HIDE_RUSTBORO_CITY_DEVON_EMPLOYEE_1
+	setvar VAR_RUSTBORO_CITY_STATE, 5
 	delay 30
-	warp MAP_RUSTBORO_CITY_DEVON_CORP_3F, 255, 2, 2
+	warp MAP_RUSTBORO_CITY_DEVON_CORP_3F, WARP_ID_NONE, 2, 2
 	waitstate
 	releaseall
 	end
 
-RustboroCity_EventScript_BagFull:: @ 814C7F5
+RustboroCity_EventScript_BagFull::
 	msgbox RustboroCity_Text_YoureLoadedWithItems, MSGBOX_DEFAULT
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerUp2:: @ 814C7FE
-	applymovement 9, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerUp2::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterUp
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerLeft2:: @ 814C82A
-	applymovement 9, Common_Movement_WalkInPlaceFastestRight
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerLeft2::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterRight
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterLeft
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerDown2:: @ 814C856
-	applymovement 9, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerDown2::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterDown
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-RustboroCity_EventScript_EmployeeApproachPlayerDown2:: @ 814C882
-	applymovement 9, Common_Movement_WalkInPlaceFastestDown
-	waitmovement 0
+RustboroCity_EventScript_EmployeeApproachPlayerDown2::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterDown
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
-	applymovement 9, RustboroCity_Movement_EmployeeApproachPlayerDown
-	waitmovement 0
-	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFastestUp
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, RustboroCity_Movement_EmployeeApproachPlayerDown
+	applywaitmovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
 	return
 
-RustboroCity_EventScript_EmployeeFacePlayerRight:: @ 814C8B8
-	applymovement 9, Common_Movement_WalkInPlaceFastestLeft
-	waitmovement 0
+RustboroCity_EventScript_EmployeeFacePlayerRight::
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_WalkInPlaceFasterLeft
 	playse SE_PIN
-	applymovement 9, Common_Movement_ExclamationMark
-	waitmovement 0
-	applymovement 9, Common_Movement_Delay48
-	waitmovement 0
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_ExclamationMark
+	applywaitmovement LOCALID_RUSTBORO_DEVON_EMPLOYEE, Common_Movement_Delay48
 	return
 
-RustboroCity_EventScript_RivalEncounter:: @ 814C8DA
+RustboroCity_EventScript_RivalEncounter::
 	lock
 	faceplayer
 	goto_if_set FLAG_MET_RIVAL_RUSTBORO, RustboroCity_EventScript_BrineyHint
 	checkplayergender
-	compare VAR_RESULT, 0
-	goto_if_eq RustboroCity_EventScript_MayHiHowsPokedexComing
-	compare VAR_RESULT, 1
-	goto_if_eq RustboroCity_EventScript_BrendanHiHowsPokedexComing
+	goto_if_eq VAR_RESULT, MALE, RustboroCity_EventScript_MayHiHowsPokedexComing
+	goto_if_eq VAR_RESULT, FEMALE, RustboroCity_EventScript_BrendanHiHowsPokedexComing
 	end
 
-RustboroCity_EventScript_MayHiHowsPokedexComing:: @ 814C8FD
+RustboroCity_EventScript_MayHiHowsPokedexComing::
 	setflag FLAG_MET_RIVAL_RUSTBORO
 	msgbox RustboroCity_Text_MayHiHowsPokedexComing, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_BrendanHiHowsPokedexComing:: @ 814C90A
+RustboroCity_EventScript_BrendanHiHowsPokedexComing::
 	setflag FLAG_MET_RIVAL_RUSTBORO
 	msgbox RustboroCity_Text_BrendanHiHowsPokedexComing, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_BrineyHint:: @ 814C917
+RustboroCity_EventScript_BrineyHint::
 	checkplayergender
-	compare VAR_RESULT, 0
-	goto_if_eq RustboroCity_EventScript_MayBrineyHint
-	compare VAR_RESULT, 1
-	goto_if_eq RustboroCity_EventScript_BrendanBrineyHint
+	goto_if_eq VAR_RESULT, MALE, RustboroCity_EventScript_MayBrineyHint
+	goto_if_eq VAR_RESULT, FEMALE, RustboroCity_EventScript_BrendanBrineyHint
 	end
 
-RustboroCity_EventScript_MayBrineyHint:: @ 814C92F
+RustboroCity_EventScript_MayBrineyHint::
 	msgbox RustboroCity_Text_MayMrBrineyHint, MSGBOX_DEFAULT
 	release
 	end
 
-RustboroCity_EventScript_BrendanBrineyHint:: @ 814C939
+RustboroCity_EventScript_BrendanBrineyHint::
 	msgbox RustboroCity_Text_BrendanMrBrineyHint, MSGBOX_DEFAULT
 	release
 	end

@@ -1,310 +1,360 @@
 #include "global.h"
 #include "dewford_trend.h"
 #include "easy_chat.h"
-#include "constants/easy_chat.h"
 #include "event_data.h"
 #include "link.h"
+#include "ewram.h"
 #include "random.h"
 #include "text.h"
-#include "ewram.h"
+#include "string_util.h"
+#include "constants/easy_chat.h"
 
-extern u16 gSpecialVar_Result;
-extern u16 gSpecialVar_0x8004;
+/*
+    ## Overview ##
+    This file handles the "Dewford Trend", a pair of Easy Chat words
+    repeated by NPCs around Dewford Hall.
 
-static void HandleStateSpecialVar(struct EasyChatPair *s, u16 b, u8 c);
-static bool8 CompareTrends(struct EasyChatPair *a, struct EasyChatPair *b, u8 c);
-static void SeedTrendRng(struct EasyChatPair *s);
-static bool8 SB1ContainsWords(u16 *a);
+    The NPC outside Dewford Hall will ask what the player thinks of the
+    current trendy phrase, and the player may submit a new pair of words.
+    The first new phrase is accepted automatically if the player hasn't
+    mixed records. Otherwise it must outrank the current phrase to replace it
+    (see TrySetTrendyPhrase).
+
+    ## struct DewfordTrend ##
+    Information about a Dewford trend is stored in a struct DewfordTrend.
+    In addition to the two easy chat words that make up the trend's phrase,
+    each trend has a few randomly generated values associated with it.
+    - rand:
+        SeedTrendRng assigns this 16-bit value when it initializes a trend.
+        It's used in calculations for Feebas tiles and Slot Machines.
+    - trendiness / maxTrendiness:
+        maxTrendiness starts between 30 and 127 inclusive. The initial
+        trendiness ranges from 30 to maxTrendiness.
+    - gainingTrendiness:
+        This is a flag that determines whether a phrase should be gaining or losing
+        trendiness. The direction reverses at 0 and maxTrendiness.
+
+    ## Saving trends ##
+    Each new phrase is saved in gSaveBlock1.dewfordTrends[].
+    Up to SAVED_TRENDS_COUNT (5) trends may be saved at one time. The trends in this array are kept
+    in sorted order from most trendy to least trendy. The current trendy phrase is always at
+    gSaveBlock1.dewfordTrends[0]. Mixing records pools the players' trends and keeps the
+    trendier copy of each duplicate phrase (see ReceiveDewfordTrendData).
+*/
+
+enum {
+    SORT_MODE_NORMAL,
+    SORT_MODE_MAX_FIRST,
+    SORT_MODE_FULL,
+};
+
+static void SortTrends(struct DewfordTrend *trends, u16 numTrends, u8 mode);
+static bool8 CompareTrends(struct DewfordTrend *a, struct DewfordTrend *b, u8 mode);
+static void SeedTrendRng(struct DewfordTrend *trend);
+static bool8 IsPhraseInSavedTrends(u16 *phrase);
 static bool8 IsEasyChatPairEqual(u16 *words1, u16 *words2);
-static s16 GetEqualEasyChatPairIndex(struct EasyChatPair *a, u16 b);
+static s16 GetSavedTrendIndex(struct DewfordTrend *trend, u16 numSaved);
 
 void InitDewfordTrend(void)
 {
     u16 i;
 
-    for (i = 0; i < 5; i++)
+    for (i = 0; i < SAVED_TRENDS_COUNT; i++)
     {
-        gSaveBlock1.easyChatPairs[i].words[0] = GetRandomEasyChatWordFromGroup(EC_GROUP_CONDITIONS);
+        gSaveBlock1.dewfordTrends[i].words[0] = GetRandomEasyChatWordFromGroup(EC_GROUP_CONDITIONS);
 
         if (Random() & 1)
-            gSaveBlock1.easyChatPairs[i].words[1] = GetRandomEasyChatWordFromGroup(EC_GROUP_LIFESTYLE);
+            gSaveBlock1.dewfordTrends[i].words[1] = GetRandomEasyChatWordFromGroup(EC_GROUP_LIFESTYLE);
         else
-            gSaveBlock1.easyChatPairs[i].words[1] = GetRandomEasyChatWordFromGroup(EC_GROUP_HOBBIES);
+            gSaveBlock1.dewfordTrends[i].words[1] = GetRandomEasyChatWordFromGroup(EC_GROUP_HOBBIES);
 
-        gSaveBlock1.easyChatPairs[i].unk1_6 = Random() & 1;
-        SeedTrendRng(&gSaveBlock1.easyChatPairs[i]);
+        gSaveBlock1.dewfordTrends[i].gainingTrendiness = Random() & 1;
+        SeedTrendRng(&gSaveBlock1.dewfordTrends[i]);
     }
-    HandleStateSpecialVar(gSaveBlock1.easyChatPairs, 5, 0);
+    SortTrends(gSaveBlock1.dewfordTrends, SAVED_TRENDS_COUNT, SORT_MODE_NORMAL);
 }
 
-void UpdateDewfordTrendPerDay(u16 a)
+void UpdateDewfordTrendPerDay(u16 days)
 {
     u16 i;
 
-    if (a != 0)
+    if (days != 0)
     {
-        u32 sp0 = a * 5;
+        u32 clockRand = days * 5;
 
-        for (i = 0; i < 5; i++)
+        for (i = 0; i < SAVED_TRENDS_COUNT; i++)
         {
-            //_080FA24A
-            u32 r4;
-            u32 r2 = sp0;
-            struct EasyChatPair *r5 = &gSaveBlock1.easyChatPairs[i];
+            u32 trendiness;
+            u32 rand = clockRand;
+            struct DewfordTrend *trend = &gSaveBlock1.dewfordTrends[i];
 
-            if (r5->unk1_6 == 0)
+            if (!trend->gainingTrendiness)
             {
-                if (r5->unk0_0 >= (u16)r2)
+                // Lose trendiness until it becomes 0
+                if (trend->trendiness >= (u16)rand)
                 {
-                    r5->unk0_0 -= r2;
-                    if (r5->unk0_0 == 0)
-                        r5->unk1_6 = 1;
+                    trend->trendiness -= rand;
+                    if (trend->trendiness == 0)
+                        trend->gainingTrendiness = TRUE;
                     continue;
                 }
-                //_080FA290
-                r2 -= r5->unk0_0;
-                r5->unk0_0 = 0;
-                r5->unk1_6 = 1;
+                rand -= trend->trendiness;
+                trend->trendiness = 0;
+                trend->gainingTrendiness = TRUE;
             }
-            //_080FA2A0
-            r4 = r5->unk0_0 + r2;
-            if ((u16)r4 > r5->unk0_7)
-            {
-                u32 sp4 = r4 % r5->unk0_7;
-                r4 = r4 / r5->unk0_7;
 
-                r5->unk1_6 = r4 ^ 1;
-                if (r5->unk1_6)
-                    r5->unk0_0 = sp4;
+            trendiness = trend->trendiness + rand;
+            if ((u16)trendiness > trend->maxTrendiness)
+            {
+                // Reached limit, reset trendiness
+                u32 newTrendiness = trendiness % trend->maxTrendiness;
+                trendiness = trendiness / trend->maxTrendiness;
+
+                trend->gainingTrendiness = trendiness ^ 1;
+                if (trend->gainingTrendiness)
+                    trend->trendiness = newTrendiness;
                 else
-                //_080FA2FA
-                    r5->unk0_0 = r5->unk0_7 - sp4;
+                    trend->trendiness = trend->maxTrendiness - newTrendiness;
             }
             else
             {
-                //_080FA310
-                r5->unk0_0 = r4;
+                // Increase trendiness
+                trend->trendiness = trendiness;
 
-                if (r5->unk0_0 == r5->unk0_7)
-                    r5->unk1_6 = 0;
+                // Start losing trendiness when the trend reaches its max
+                if (trend->trendiness == trend->maxTrendiness)
+                    trend->gainingTrendiness = FALSE;
             }
         }
-        HandleStateSpecialVar(gSaveBlock1.easyChatPairs, 5, 0);
+        SortTrends(gSaveBlock1.dewfordTrends, SAVED_TRENDS_COUNT, SORT_MODE_NORMAL);
     }
-    //_080FA34E
 }
 
-bool8 TrySetTrendyPhrase(u16 *a)
+// Returns TRUE if the current trendy phrase was successfully changed to the given phrase
+// Returns FALSE otherwise
+// Regardless of whether or not the current trendy phrase was changed, the submitted
+// phrase is in gSaveBlock1.dewfordTrends when this function returns.
+bool8 TrySetTrendyPhrase(u16 *phrase)
 {
-    struct EasyChatPair s = {0};
+    struct DewfordTrend trend = {0};
     u16 i;
 
-    if (!SB1ContainsWords(a))
+    if (!IsPhraseInSavedTrends(phrase))
     {
-        if (!FlagGet(FLAG_SYS_POPWORD_INPUT))
+        if (!FlagGet(FLAG_SYS_CHANGED_DEWFORD_TREND))
         {
-            FlagSet(FLAG_SYS_POPWORD_INPUT);
+            FlagSet(FLAG_SYS_CHANGED_DEWFORD_TREND);
+
+            // Check whether the player has mixed records
             if (!FlagGet(FLAG_SYS_MIX_RECORD))
             {
-                gSaveBlock1.easyChatPairs[0].words[0] = a[0];
-                gSaveBlock1.easyChatPairs[0].words[1] = a[1];
+                // This is the first new phrase submitted before mixing records
+                // Keep the current trend values and just set the new words
+                gSaveBlock1.dewfordTrends[0].words[0] = phrase[0];
+                gSaveBlock1.dewfordTrends[0].words[1] = phrase[1];
                 return TRUE;
             }
         }
 
-        //_080FA3C8
-        s.words[0] = a[0];
-        s.words[1] = a[1];
-        s.unk1_6 = 1;
-        SeedTrendRng(&s);
+        // Initialize DewfordTrend using given phrase
+        trend.words[0] = phrase[0];
+        trend.words[1] = phrase[1];
+        trend.gainingTrendiness = TRUE;
+        SeedTrendRng(&trend);
 
-        for (i = 0; i < 5; i++)
+        for (i = 0; i < SAVED_TRENDS_COUNT; i++)
         {
-            if (CompareTrends(&s, &gSaveBlock1.easyChatPairs[i], 0))
+            if (CompareTrends(&trend, &gSaveBlock1.dewfordTrends[i], SORT_MODE_NORMAL))
             {
-                u16 r3;
-
-                for (r3 = 4; r3 > i; r3--)
+                // The new trend won the comparison with dewfordTrends[i]
+                // Shift other trends back to insert new trend
+                u16 j = SAVED_TRENDS_COUNT - 1;
+                while (j > i)
                 {
-                    gSaveBlock1.easyChatPairs[r3] = gSaveBlock1.easyChatPairs[r3 - 1];
+                    gSaveBlock1.dewfordTrends[j] = gSaveBlock1.dewfordTrends[j - 1];
+                    j--;
                 }
-                gSaveBlock1.easyChatPairs[i] = s;
-                // i == 4 in emerald
+                gSaveBlock1.dewfordTrends[i] = trend;
+
+                // If i is 0, the given phrase is the new current phrase
                 return (i == 0);
             }
-            //_080FA450
         }
-        gSaveBlock1.easyChatPairs[4] = s;
+
+        // The new trend won no comparisons, put it in last
+        gSaveBlock1.dewfordTrends[SAVED_TRENDS_COUNT - 1] = trend;
     }
     return FALSE;
 }
 
-static void HandleStateSpecialVar(struct EasyChatPair *s, u16 b, u8 c)
+
+static void SortTrends(struct DewfordTrend *trends, u16 numTrends, u8 mode)
 {
-    u16 h;
-
-    for (h = 0; h < b; h++)
+    u16 i;
+    for (i = 0; i < numTrends; i++)
     {
-        u16 i;
-
-        for (i = h + 1; i < b; i++)
+        u16 j;
+        for (j = i + 1; j < numTrends; j++)
         {
-            if (CompareTrends(&s[i], &s[h], c))
+            if (CompareTrends(&trends[j], &trends[i], mode))
             {
-                struct EasyChatPair temp;
-
-                temp = s[i];
-                s[i] = s[h];
-                s[h] = temp;
+                struct DewfordTrend temp;
+                SWAP(trends[j], trends[i], temp);
             }
         }
     }
 }
 
-void ReceiveDewfordTrendData(void * a, u32 b, u8 unused)
+#define SAVED_TRENDS_SIZE (sizeof(struct DewfordTrend) * SAVED_TRENDS_COUNT)
+
+void ReceiveDewfordTrendData(struct DewfordTrend *linkedTrends, size_t size, u8 unused)
 {
     u16 i;
     u16 j;
-    u16 r7;
-    struct EasyChatPair *src;
-    struct EasyChatPair *dst;
+    u16 numTrends;
+    struct DewfordTrend *src;
+    struct DewfordTrend *dst;
     u16 players = GetLinkPlayerCount();
 
+    // Buffer the new trends being received via Record Mixing
     for (i = 0; i < players; i++)
-        memcpy(&eLinkedDewfordTrendsBuffer[i * 5], (u8 *)a + i * b, 40);
+        memcpy(&eLinkedDewfordTrendsBuffer[i * SAVED_TRENDS_COUNT], (u8 *)linkedTrends + i * size, SAVED_TRENDS_SIZE);
+
+    // Determine which of the received trends should be saved.
     src = eLinkedDewfordTrendsBuffer;
     dst = eSavedDewfordTrendsBuffer;
-    r7 = 0;
+    numTrends = 0;
     for (i = 0; i < players; i++)
     {
-        for (j = 0; j < 5; j++)
+        for (j = 0; j < SAVED_TRENDS_COUNT; j++)
         {
-            s16 foo = GetEqualEasyChatPairIndex(src, r7);
-            if (foo < 0)
+            s16 idx = GetSavedTrendIndex(src, numTrends);
+            if (idx < 0)
             {
+                // This phrase is not a currently saved trend, save it
                 *(dst++) = *src;
-                r7++;
+                numTrends++;
             }
             else
             {
-                if (eSavedDewfordTrendsBuffer[foo].unk0_0 < src->unk0_0)
-                {
-                    eSavedDewfordTrendsBuffer[foo] = *src;
-                }
+                // This phrase already exists as a saved phrase
+                // Only overwrite it if it's "trendier"
+                if (eSavedDewfordTrendsBuffer[idx].trendiness < src->trendiness)
+                    eSavedDewfordTrendsBuffer[idx] = *src;
             }
             src++;
         }
     }
-    HandleStateSpecialVar(eSavedDewfordTrendsBuffer, r7, 2);
+    SortTrends(eSavedDewfordTrendsBuffer, numTrends, SORT_MODE_FULL);
+
+    // Overwrite current saved trends with new saved trends
     src = eSavedDewfordTrendsBuffer;
-    dst = gSaveBlock1.easyChatPairs;
-    for (i = 0; i < 5; i++)
+    dst = gSaveBlock1.dewfordTrends;
+    for (i = 0; i < SAVED_TRENDS_COUNT; i++)
         *(dst++) = *(src++);
 }
 
 void BufferTrendyPhraseString(void)
 {
-    struct EasyChatPair *s = &gSaveBlock1.easyChatPairs[gSpecialVar_0x8004];
-
-    ConvertEasyChatWordsToString(gStringVar1, s->words, 2, 1);
+    struct DewfordTrend *trend = &gSaveBlock1.dewfordTrends[gSpecialVar_0x8004];
+    ConvertEasyChatWordsToString(gStringVar1, trend->words, 2, 1);
 }
 
+// Set VAR_RESULT to TRUE if the current trendy phrase is "boring", FALSE otherwise
+// This only influences the comment of an NPC inside the Dewford Town Hall
 void IsTrendyPhraseBoring(void)
 {
-    u16 result = 0;
+    bool16 result = FALSE;
 
     do
     {
-        if (gSaveBlock1.easyChatPairs[0].unk0_0 - gSaveBlock1.easyChatPairs[1].unk0_0 > 1)
+        if (gSaveBlock1.dewfordTrends[0].trendiness - gSaveBlock1.dewfordTrends[1].trendiness > 1)
             break;
-        if (gSaveBlock1.easyChatPairs[0].unk1_6)
+        if (gSaveBlock1.dewfordTrends[0].gainingTrendiness)
             break;
-        if (!gSaveBlock1.easyChatPairs[1].unk1_6)
+        if (!gSaveBlock1.dewfordTrends[1].gainingTrendiness)
             break;
-        result = 1;
+        result = TRUE;
     } while (0);
 
     gSpecialVar_Result = result;
 }
 
+// A painting hangs on the wall of the Dewford Hall
+// The eight indices select four painting titles and five debate scripts.
+// See DewfordTown_Hall_EventScript_Painting and DewfordTown_Hall_EventScript_DoTrendDebate
 void GetDewfordHallPaintingNameIndex(void)
 {
-    gSpecialVar_Result = (gSaveBlock1.easyChatPairs[0].words[0] + gSaveBlock1.easyChatPairs[0].words[1]) & 7;
+    gSpecialVar_Result = (gSaveBlock1.dewfordTrends[0].words[0] + gSaveBlock1.dewfordTrends[0].words[1]) & 7;
 }
 
-static bool8 CompareTrends(struct EasyChatPair *a, struct EasyChatPair *b, u8 c)
+// Returns TRUE if a > b (a is "trendier" than b), FALSE if a < b (b is "trendier" than a)
+// How one trend is compared to the other depends on the mode
+// Ties return TRUE in SORT_MODE_FULL and are broken randomly in the other modes.
+static bool8 CompareTrends(struct DewfordTrend *a, struct DewfordTrend *b, u8 mode)
 {
-    switch (c)
+    switch (mode)
     {
-    case 0:
-        if (a->unk0_0 > b->unk0_0)
-            return TRUE;
-        if (a->unk0_0 < b->unk0_0)
-            return FALSE;
-        if (a->unk0_7 > b->unk0_7)
-            return TRUE;
-        if (a->unk0_7 < b->unk0_7)
-            return FALSE;
+    case SORT_MODE_NORMAL:
+        if (a->trendiness > b->trendiness) return TRUE;
+        if (a->trendiness < b->trendiness) return FALSE;
+
+        if (a->maxTrendiness > b->maxTrendiness) return TRUE;
+        if (a->maxTrendiness < b->maxTrendiness) return FALSE;
         break;
-    case 1:
-        if (a->unk0_7 > b->unk0_7)
-            return TRUE;
-        if (a->unk0_7 < b->unk0_7)
-            return FALSE;
-        if (a->unk0_0 > b->unk0_0)
-            return TRUE;
-        if (a->unk0_0 < b->unk0_0)
-            return FALSE;
+    case SORT_MODE_MAX_FIRST: // Unused
+        if (a->maxTrendiness > b->maxTrendiness) return TRUE;
+        if (a->maxTrendiness < b->maxTrendiness) return FALSE;
+
+        if (a->trendiness > b->trendiness) return TRUE;
+        if (a->trendiness < b->trendiness) return FALSE;
         break;
-    case 2:
-        if (a->unk0_0 > b->unk0_0)
-            return TRUE;
-        if (a->unk0_0 < b->unk0_0)
-            return FALSE;
-        if (a->unk0_7 > b->unk0_7)
-            return TRUE;
-        if (a->unk0_7 < b->unk0_7)
-            return FALSE;
-        if (a->unk2 > b->unk2)
-            return TRUE;
-        if (a->unk2 < b->unk2)
-            return FALSE;
-        if (a->words[0] > b->words[0])
-            return TRUE;
-        if (a->words[0] < b->words[0])
-            return FALSE;
-        if (a->words[1] > b->words[1])
-            return TRUE;
-        if (a->words[1] < b->words[1])
-            return FALSE;
+    case SORT_MODE_FULL:
+        if (a->trendiness > b->trendiness) return TRUE;
+        if (a->trendiness < b->trendiness) return FALSE;
+
+        if (a->maxTrendiness > b->maxTrendiness) return TRUE;
+        if (a->maxTrendiness < b->maxTrendiness) return FALSE;
+
+        if (a->rand > b->rand) return TRUE;
+        if (a->rand < b->rand) return FALSE;
+
+        if (a->words[0] > b->words[0]) return TRUE;
+        if (a->words[0] < b->words[0]) return FALSE;
+
+        if (a->words[1] > b->words[1]) return TRUE;
+        if (a->words[1] < b->words[1]) return FALSE;
         return TRUE;
     }
+
+    // Invalid mode given, or trends are equal in SORT_MODE_NORMAL or SORT_MODE_MAX_FIRST
+    // Randomly pick one of the phrases
     return Random() & 1;
 }
 
-static void SeedTrendRng(struct EasyChatPair *s)
+static void SeedTrendRng(struct DewfordTrend *trend)
 {
-    u16 r4;
+    u16 rand;
 
-    r4 = Random() % 98;
-    if (r4 > 50)
+    rand = Random() % 98;
+    if (rand > 50)
     {
-        r4 = Random() % 98;
-        if (r4 > 80)
-            r4 = Random() % 98;
+        rand = Random() % 98;
+        if (rand > 80)
+            rand = Random() % 98;
     }
-    s->unk0_7 = r4 + 30;
-    s->unk0_0 = (Random() % (r4 + 1)) + 30;
-    s->unk2 = Random();
+    trend->maxTrendiness = rand + 30;
+    trend->trendiness = (Random() % (rand + 1)) + 30;
+    trend->rand = Random();
 }
 
-static bool8 SB1ContainsWords(u16 *a)
+static bool8 IsPhraseInSavedTrends(u16 *phrase)
 {
     u16 i;
 
-    for (i = 0; i < 5; i++)
+    for (i = 0; i < SAVED_TRENDS_COUNT; i++)
     {
-        if (IsEasyChatPairEqual(a, gSaveBlock1.easyChatPairs[i].words) != 0)
+        if (IsEasyChatPairEqual(phrase, gSaveBlock1.dewfordTrends[i].words))
             return TRUE;
     }
     return FALSE;
@@ -322,16 +372,16 @@ static bool8 IsEasyChatPairEqual(u16 *words1, u16 *words2)
     return TRUE;
 }
 
-static s16 GetEqualEasyChatPairIndex(struct EasyChatPair *a, u16 b)
+static s16 GetSavedTrendIndex(struct DewfordTrend *trend, u16 numSaved)
 {
     s16 i;
-    struct EasyChatPair *s = eSavedDewfordTrendsBuffer;
+    struct DewfordTrend *savedTrends = eSavedDewfordTrendsBuffer;
 
-    for (i = 0; i < b; i++)
+    for (i = 0; i < numSaved; i++)
     {
-        if (IsEasyChatPairEqual(a->words, s->words))
+        if (IsEasyChatPairEqual(trend->words, savedTrends->words))
             return i;
-        s++;
+        savedTrends++;
     }
     return -1;
 }

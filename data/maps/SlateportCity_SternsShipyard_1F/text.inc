@@ -1,10 +1,10 @@
-SlateportCity_SternsShipyard_1F_Text_CantMakeHeadsOrTails::
+SlateportCity_SternsShipyard_1F_Text_CantMakeHeadsOrTails:
 	.string "えーと‥‥　これが　こーなって\n"
 	.string "そいでもって　あれが　あーなって\l"
 	.string "と　いうことは　それと　これは　どれ？\p"
 	.string "ああ　もう　わけが　わからん！$"
 
-SlateportCity_SternsShipyard_1F_Text_MeetDockDeliverToStern::
+SlateportCity_SternsShipyard_1F_Text_MeetDockDeliverToStern:
 	.string "‥‥ん？\p"
 	.string "ぼくは　クスノキかんちょう　から\n"
 	.string "れんらくせんの　せっけいを　まかされた\l"
@@ -19,27 +19,27 @@ SlateportCity_SternsShipyard_1F_Text_MeetDockDeliverToStern::
 	.string "わるいけど　きみ　クスノキかんちょう\n"
 	.string "さがして　にもつを　わたしてあげてよ！$"
 
-SlateportCity_SternsShipyard_1F_Text_CouldYouFindStern::
+SlateportCity_SternsShipyard_1F_Text_CouldYouFindStern:
 	.string "ツガ『クスノキかんちょう\n"
 	.string "どこに　いっちゃったのかな？\p"
 	.string "わるいけど　きみ　クスノキかんちょう\n"
 	.string "さがして　にもつを　わたしてあげてよ！$"
 
-SlateportCity_SternsShipyard_1F_Text_CouldUseAdviceFromVeteran::
+SlateportCity_SternsShipyard_1F_Text_CouldUseAdviceFromVeteran:
 	.string "ツガ『ふねをつくる　っていうのは\n"
 	.string "つくえの　うえでの　けいさん　だけでは\l"
 	.string "わからないことも　おおくてね\p"
 	.string "やっぱり　うみのことを　しりつくした\n"
 	.string "ベテランの　ちえが　ほしいところだよ‥‥$"
 
-SlateportCity_SternsShipyard_1F_Text_BrineyJoinedUs::
+SlateportCity_SternsShipyard_1F_Text_BrineyJoinedUs:
 	.string "ツガ『やあ！　ハギろうじんが　ここで\n"
 	.string "てつだって　くれるように　なったよ！\p"
 	.string "でんせつの　ふなのりに　てつだってもらえて\n"
 	.string "れんらくせんは　ちゃくちゃくと\l"
 	.string "かんせいに　むかっているよ！$"
 
-SlateportCity_SternsShipyard_1F_Text_FerryIsReady::
+SlateportCity_SternsShipyard_1F_Text_FerryIsReady:
 	.string "ツガ『ついに　ふねは　かんせいしたよ！\p"
 	.string "できた　れんらくせん　タイドリップごうは\n"
 	.string "まさに　さいこう　けっさく！\p"
@@ -48,7 +48,7 @@ SlateportCity_SternsShipyard_1F_Text_FerryIsReady::
 	.string "そう‥‥\n"
 	.string "ものづくりに　おわりは　ないのさ！$"
 
-SlateportCity_SternsShipyard_1F_Text_DecidedToHelpDock::
+SlateportCity_SternsShipyard_1F_Text_DecidedToHelpDock:
 	.string "ハギ『おお！　{PLAYER}{KUN}！\n"
 	.string "ひさしぶり　じゃのう！\p"
 	.string "いやあ　きみと　であってから\n"
@@ -63,17 +63,17 @@ SlateportCity_SternsShipyard_1F_Text_DecidedToHelpDock::
 	.string "がったい　させれば　かならずや\l"
 	.string "すごい　ふねが　できるに　ちがいない！$"
 
-sTextData035::
+SlateportCity_SternsShipyard_1F_Text_Peeko:
 	.string "ピーコちゃん『ピー　ピひょろー！$"
 
-SlateportCity_SternsShipyard_1F_Text_SeaIsLikeLivingThing::
+SlateportCity_SternsShipyard_1F_Text_SeaIsLikeLivingThing:
 	.string "きせつや　てんきや　つきのいち　など\n"
 	.string "さまざまな　じょうけん　によって\l"
 	.string "うみは　つねに　すがたを　かえていきます\p"
 	.string "そう！　うみ　というのは\n"
 	.string "いきもの　のような　もの　なんですよ！$"
 
-SlateportCity_SternsShipyard_1F_Text_GetSeasickEasily::
+SlateportCity_SternsShipyard_1F_Text_GetSeasickEasily:
 	.string "ぼくは　すぐに　ふなよい　するのよね\n"
 	.string "だから　ここで　おてつだい　してるのよね$"
 

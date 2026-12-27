@@ -1,79 +1,116 @@
-//
+const struct SpritePalette gSpritePalette_GeneralFieldEffect0 = {gFieldEffectObjectPalette0, FLDEFF_PAL_TAG_GENERAL_0};
+const struct SpritePalette gSpritePalette_GeneralFieldEffect1 = {gFieldEffectObjectPalette1, FLDEFF_PAL_TAG_GENERAL_1};
 
-//
-
-#ifndef POKERUBY_FIELD_EFFECT_OBJECTS_H
-#define POKERUBY_FIELD_EFFECT_OBJECTS_H
-
-const struct SpritePalette gFieldEffectObjectPaletteInfo0 = {gFieldEffectObjectPalette0, 0x1004};
-
-const struct SpritePalette gFieldEffectObjectPaletteInfo1 = {gFieldEffectObjectPalette1, 0x1005};
-
-const union AnimCmd sAnim_Shadow[] = {
+static const union AnimCmd sAnim_Shadow[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Shadow[] = {
-    sAnim_Shadow
+static const union AnimCmd *const sAnimTable_Shadow[] =
+{
+    sAnim_Shadow,
 };
 
-const struct SpriteFrameImage gFieldEffectPicTable_ShadowSmall[] = {
-    overworld_frame(gFieldEffectPic_ShadowSmall, 1, 1, 0)
+static const struct SpriteFrameImage sPicTable_ShadowSmall[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_ShadowSmall),
 };
 
-const struct SpriteFrameImage gFieldEffectPicTable_ShadowMedium[] = {
-    overworld_frame(gFieldEffectPic_ShadowMedium, 2, 1, 0)
+static const struct SpriteFrameImage sPicTable_ShadowMedium[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_ShadowMedium),
 };
 
-const struct SpriteFrameImage gFieldEffectPicTable_ShadowLarge[] = {
-    overworld_frame(gFieldEffectPic_ShadowLarge, 4, 1, 0)
+static const struct SpriteFrameImage sPicTable_ShadowLarge[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_ShadowLarge),
 };
 
-const struct SpriteFrameImage gFieldEffectPicTable_ShadowExtraLarge[] = {
-    overworld_frame(gFieldEffectPic_ShadowExtraLarge, 8, 4, 0)
+static const struct SpriteFrameImage sPicTable_ShadowExtraLarge[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_ShadowExtraLarge),
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_ShadowSmall = {0xFFFF, 0xFFFF, &gFieldOamData_8x8, gFieldEffectAnimTable_Shadow, gFieldEffectPicTable_ShadowSmall, gDummySpriteAffineAnimTable, UpdateShadowFieldEffect};
-
-const struct SpriteTemplate gFieldEffectSpriteTemplate_ShadowMedium = {0xFFFF, 0xFFFF, &gFieldOamData_16x8, gFieldEffectAnimTable_Shadow, gFieldEffectPicTable_ShadowMedium, gDummySpriteAffineAnimTable, UpdateShadowFieldEffect};
-
-const struct SpriteTemplate gFieldEffectSpriteTemplate_ShadowLarge = {0xFFFF, 0xFFFF, &gFieldOamData_32x8, gFieldEffectAnimTable_Shadow, gFieldEffectPicTable_ShadowLarge, gDummySpriteAffineAnimTable, UpdateShadowFieldEffect};
-
-const struct SpriteTemplate gFieldEffectSpriteTemplate_ShadowExtraLarge = {0xFFFF, 0xFFFF, &gFieldOamData_64x32, gFieldEffectAnimTable_Shadow, gFieldEffectPicTable_ShadowExtraLarge, gDummySpriteAffineAnimTable, UpdateShadowFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_TallGrass[] = {
-    overworld_frame(gFieldEffectPic_TallGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_TallGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_TallGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_TallGrass, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_TallGrass, 2, 2, 4)
+const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowSmall = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_8x8,
+    .anims = sAnimTable_Shadow,
+    .images = sPicTable_ShadowSmall,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateShadowFieldEffect,
 };
 
-const union AnimCmd sAnim_TallGrass[] = {
+const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowMedium = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_Shadow,
+    .images = sPicTable_ShadowMedium,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateShadowFieldEffect,
+};
+
+const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowLarge = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_32x8,
+    .anims = sAnimTable_Shadow,
+    .images = sPicTable_ShadowLarge,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateShadowFieldEffect,
+};
+
+const struct SpriteTemplate gFieldEffectObjectTemplate_ShadowExtraLarge = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_64x32,
+    .anims = sAnimTable_Shadow,
+    .images = sPicTable_ShadowExtraLarge,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateShadowFieldEffect,
+};
+
+static const struct SpriteFrameImage sPicTable_TallGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_TallGrass, 2, 2, 4),
+};
+
+static const union AnimCmd sAnim_TallGrass[] =
+{
     ANIMCMD_FRAME(1, 10),
     ANIMCMD_FRAME(2, 10),
     ANIMCMD_FRAME(3, 10),
     ANIMCMD_FRAME(4, 10),
     ANIMCMD_FRAME(0, 10),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_TallGrass[] = {
-    sAnim_TallGrass
+static const union AnimCmd *const sAnimTable_TallGrass[] =
+{
+    sAnim_TallGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_TallGrass = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_TallGrass, gFieldEffectPicTable_TallGrass, gDummySpriteAffineAnimTable, UpdateTallGrassFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Ripple[] = {
-    overworld_frame(gFieldEffectPic_Ripple, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_Ripple, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_Ripple, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_Ripple, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_Ripple, 2, 2, 4)
+const struct SpriteTemplate gFieldEffectObjectTemplate_TallGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_TallGrass,
+    .images = sPicTable_TallGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateTallGrassFieldEffect,
 };
 
-const union AnimCmd sAnim_Ripple[] = {
+static const struct SpriteFrameImage sPicTable_Ripple[] = {
+    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_Ripple, 2, 2, 4),
+};
+
+static const union AnimCmd sAnim_Ripple[] =
+{
     ANIMCMD_FRAME(0, 12),
     ANIMCMD_FRAME(1, 9),
     ANIMCMD_FRAME(2, 9),
@@ -82,275 +119,375 @@ const union AnimCmd sAnim_Ripple[] = {
     ANIMCMD_FRAME(1, 9),
     ANIMCMD_FRAME(2, 11),
     ANIMCMD_FRAME(4, 11),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Ripple[] = {
-    sAnim_Ripple
+static const union AnimCmd *const sAnimTable_Ripple[] =
+{
+    sAnim_Ripple,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Ripple = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_Ripple, gFieldEffectPicTable_Ripple, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Ash[] = {
-    overworld_frame(gFieldEffectPic_Ash, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_Ash, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_Ash, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_Ash, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_Ash, 2, 2, 4)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Ripple = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_Ripple,
+    .images = sPicTable_Ripple,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
-const union AnimCmd sAnim_Ash[] = {
+static const struct SpriteFrameImage sPicTable_Ash[] = {
+    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_Ash, 2, 2, 4),
+};
+
+static const union AnimCmd sAnim_Ash[] =
+{
     ANIMCMD_FRAME(0, 12),
     ANIMCMD_FRAME(1, 12),
     ANIMCMD_FRAME(2, 8),
     ANIMCMD_FRAME(3, 12),
     ANIMCMD_FRAME(4, 12),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Ash[] = {
-    sAnim_Ash
+static const union AnimCmd *const sAnimTable_Ash[] =
+{
+    sAnim_Ash,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Ash = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_Ash, gFieldEffectPicTable_Ash, gDummySpriteAffineAnimTable, UpdateAshFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_SurfBlob[] = {
-    overworld_frame(gFieldEffectPic_SurfBlob, 4, 4, 0),
-    overworld_frame(gFieldEffectPic_SurfBlob, 4, 4, 1),
-    overworld_frame(gFieldEffectPic_SurfBlob, 4, 4, 2)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Ash = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_Ash,
+    .images = sPicTable_Ash,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateAshFieldEffect,
 };
 
-const union AnimCmd sSurfBlobAnim_FaceSouth[] = {
+static const struct SpriteFrameImage sPicTable_SurfBlob[] = {
+    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 0),
+    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 1),
+    overworld_frame(gFieldEffectObjectPic_SurfBlob, 4, 4, 2),
+};
+
+static const union AnimCmd sSurfBlobAnim_FaceSouth[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sSurfBlobAnim_FaceNorth[] = {
+static const union AnimCmd sSurfBlobAnim_FaceNorth[] =
+{
     ANIMCMD_FRAME(1, 1),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sSurfBlobAnim_FaceWest[] = {
+static const union AnimCmd sSurfBlobAnim_FaceWest[] =
+{
     ANIMCMD_FRAME(2, 1),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sSurfBlobAnim_FaceEast[] = {
+static const union AnimCmd sSurfBlobAnim_FaceEast[] =
+{
     ANIMCMD_FRAME(2, 1, .hFlip = TRUE),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_SurfBlob[] = {
+static const union AnimCmd *const sAnimTable_SurfBlob[] =
+{
     sSurfBlobAnim_FaceSouth,
     sSurfBlobAnim_FaceNorth,
     sSurfBlobAnim_FaceWest,
-    sSurfBlobAnim_FaceEast
+    sSurfBlobAnim_FaceEast,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_SurfBlob = {0xFFFF, 0xFFFF, &gFieldOamData_32x32, gFieldEffectAnimTable_SurfBlob, gFieldEffectPicTable_SurfBlob, gDummySpriteAffineAnimTable, UpdateSurfBlobFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Arrow[] = {
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 4),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 5),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 6),
-    overworld_frame(gFieldEffectPic_Arrow, 2, 2, 7)
+const struct SpriteTemplate gFieldEffectObjectTemplate_SurfBlob = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_32x32,
+    .anims = sAnimTable_SurfBlob,
+    .images = sPicTable_SurfBlob,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateSurfBlobFieldEffect,
 };
 
-const union AnimCmd sArrowAnim_South[] = {
+static const struct SpriteFrameImage sPicTable_Arrow[] = {
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 4),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 5),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 6),
+    overworld_frame(gFieldEffectObjectPic_Arrow, 2, 2, 7),
+};
+
+static const union AnimCmd sArrowAnim_South[] =
+{
     ANIMCMD_FRAME(3, 32),
     ANIMCMD_FRAME(7, 32),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sArrowAnim_North[] = {
+static const union AnimCmd sArrowAnim_North[] =
+{
     ANIMCMD_FRAME(0, 32),
     ANIMCMD_FRAME(4, 32),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sArrowAnim_West[] = {
+static const union AnimCmd sArrowAnim_West[] =
+{
     ANIMCMD_FRAME(1, 32),
     ANIMCMD_FRAME(5, 32),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sArrowAnim_East[] = {
+static const union AnimCmd sArrowAnim_East[] =
+{
     ANIMCMD_FRAME(2, 32),
     ANIMCMD_FRAME(6, 32),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Arrow[] = {
+static const union AnimCmd *const sAnimTable_Arrow[] =
+{
     sArrowAnim_South,
     sArrowAnim_North,
     sArrowAnim_West,
-    sArrowAnim_East
+    sArrowAnim_East,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Arrow = {0xFFFF, 0xFFFF, &gFieldOamData_16x16, gFieldEffectAnimTable_Arrow, gFieldEffectPicTable_Arrow, gDummySpriteAffineAnimTable, SpriteCallbackDummy};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Dust[] = {
-    overworld_frame(gFieldEffectPic_Dust, 2, 1, 0),
-    overworld_frame(gFieldEffectPic_Dust, 2, 1, 1),
-    overworld_frame(gFieldEffectPic_Dust, 2, 1, 2)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Arrow = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_Arrow,
+    .images = sPicTable_Arrow,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
 };
 
-const union AnimCmd sAnim_GroundImpactDust[] = {
+static const struct SpriteFrameImage sPicTable_GroundImpactDust[] = {
+    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 0),
+    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 1),
+    overworld_frame(gFieldEffectObjectPic_GroundImpactDust, 2, 1, 2),
+};
+
+static const union AnimCmd sAnim_GroundImpactDust[] =
+{
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(1, 8),
     ANIMCMD_FRAME(2, 8),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Dust[] = {
-    sAnim_GroundImpactDust
+static const union AnimCmd *const sAnimTable_GroundImpactDust[] =
+{
+    sAnim_GroundImpactDust,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Dust = {0xFFFF, 0x1004, &gFieldOamData_16x8, gFieldEffectAnimTable_Dust, gFieldEffectPicTable_Dust, gDummySpriteAffineAnimTable, UpdateJumpLandingFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_JumpTallGrass[] = {
-    overworld_frame(gFieldEffectPic_JumpTallGrass, 2, 1, 0),
-    overworld_frame(gFieldEffectPic_JumpTallGrass, 2, 1, 1),
-    overworld_frame(gFieldEffectPic_JumpTallGrass, 2, 1, 2),
-    overworld_frame(gFieldEffectPic_JumpTallGrass, 2, 1, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_GroundImpactDust = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_GroundImpactDust,
+    .images = sPicTable_GroundImpactDust,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateJumpImpactEffect,
 };
 
-const union AnimCmd sAnim_JumpTallGrass[] = {
+static const struct SpriteFrameImage sPicTable_JumpTallGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 0),
+    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 1),
+    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 2),
+    overworld_frame(gFieldEffectObjectPic_JumpTallGrass, 2, 1, 3),
+};
+
+static const union AnimCmd sAnim_JumpTallGrass[] =
+{
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(1, 8),
     ANIMCMD_FRAME(2, 8),
     ANIMCMD_FRAME(3, 8),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_JumpTallGrass[] = {
-    sAnim_JumpTallGrass
+static const union AnimCmd *const sAnimTable_JumpTallGrass[] =
+{
+    sAnim_JumpTallGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_JumpTallGrass = {0xFFFF, 0x1005, &gFieldOamData_16x8, gFieldEffectAnimTable_JumpTallGrass, gFieldEffectPicTable_JumpTallGrass, gDummySpriteAffineAnimTable, UpdateJumpLandingFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_SandFootprints[] = {
-    overworld_frame(gFieldEffectPic_SandFootprints, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_SandFootprints, 2, 2, 1)
+const struct SpriteTemplate gFieldEffectObjectTemplate_JumpTallGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_JumpTallGrass,
+    .images = sPicTable_JumpTallGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateJumpImpactEffect,
 };
 
-const union AnimCmd sSandFootprintsAnim_South[] = {
+static const struct SpriteFrameImage sPicTable_SandFootprints[] = {
+    overworld_frame(gFieldEffectObjectPic_SandFootprints, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_SandFootprints, 2, 2, 1),
+};
+
+static const union AnimCmd sSandFootprintsAnim_South[] =
+{
     ANIMCMD_FRAME(0, 1, .vFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sSandFootprintsAnim_North[] = {
+static const union AnimCmd sSandFootprintsAnim_North[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sSandFootprintsAnim_West[] = {
+static const union AnimCmd sSandFootprintsAnim_West[] =
+{
     ANIMCMD_FRAME(1, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sSandFootprintsAnim_East[] = {
+static const union AnimCmd sSandFootprintsAnim_East[] =
+{
     ANIMCMD_FRAME(1, 1, .hFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_SandFootprints[] = {
+static const union AnimCmd *const sAnimTable_SandFootprints[] =
+{
     sSandFootprintsAnim_South,
     sSandFootprintsAnim_South,
     sSandFootprintsAnim_North,
     sSandFootprintsAnim_West,
-    sSandFootprintsAnim_East
+    sSandFootprintsAnim_East,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_SandFootprints = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_SandFootprints, gFieldEffectPicTable_SandFootprints, gDummySpriteAffineAnimTable, UpdateFootprintsTireTracksFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_DeepSandFootprints[] = {
-    overworld_frame(gFieldEffectPic_DeepSandFootprints, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_DeepSandFootprints, 2, 2, 1)
+const struct SpriteTemplate gFieldEffectObjectTemplate_SandFootprints = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_SandFootprints,
+    .images = sPicTable_SandFootprints,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-const union AnimCmd sDeepSandFootprintsAnim_South[] = {
+static const struct SpriteFrameImage sPicTable_DeepSandFootprints[] = {
+    overworld_frame(gFieldEffectObjectPic_DeepSandFootprints, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_DeepSandFootprints, 2, 2, 1),
+};
+
+static const union AnimCmd sDeepSandFootprintsAnim_South[] =
+{
     ANIMCMD_FRAME(0, 1, .vFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sDeepSandFootprintsAnim_North[] = {
+static const union AnimCmd sDeepSandFootprintsAnim_North[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sDeepSandFootprintsAnim_West[] = {
+static const union AnimCmd sDeepSandFootprintsAnim_West[] =
+{
     ANIMCMD_FRAME(1, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sDeepSandFootprintsAnim_East[] = {
+static const union AnimCmd sDeepSandFootprintsAnim_East[] =
+{
     ANIMCMD_FRAME(1, 1, .hFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_DeepSandFootprints[] = {
+static const union AnimCmd *const sAnimTable_DeepSandFootprints[] =
+{
     sDeepSandFootprintsAnim_South,
     sDeepSandFootprintsAnim_South,
     sDeepSandFootprintsAnim_North,
     sDeepSandFootprintsAnim_West,
-    sDeepSandFootprintsAnim_East
+    sDeepSandFootprintsAnim_East,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_DeepSandFootprints = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_DeepSandFootprints, gFieldEffectPicTable_DeepSandFootprints, gDummySpriteAffineAnimTable, UpdateFootprintsTireTracksFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_BikeTireTracks[] = {
-    overworld_frame(gFieldEffectPic_BikeTireTracks, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_BikeTireTracks, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_BikeTireTracks, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_BikeTireTracks, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_DeepSandFootprints = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_DeepSandFootprints,
+    .images = sPicTable_DeepSandFootprints,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-const union AnimCmd sBikeTireTracksAnim_South[] = {
+static const struct SpriteFrameImage sPicTable_BikeTireTracks[] = {
+    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_BikeTireTracks, 2, 2, 3),
+};
+
+static const union AnimCmd sBikeTireTracksAnim_South[] =
+{
     ANIMCMD_FRAME(2, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_North[] = {
+static const union AnimCmd sBikeTireTracksAnim_North[] =
+{
     ANIMCMD_FRAME(2, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_West[] = {
+static const union AnimCmd sBikeTireTracksAnim_West[] =
+{
     ANIMCMD_FRAME(1, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_East[] = {
+static const union AnimCmd sBikeTireTracksAnim_East[] =
+{
     ANIMCMD_FRAME(1, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_SECornerTurn[] = {
+static const union AnimCmd sBikeTireTracksAnim_SECornerTurn[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_SWCornerTurn[] = {
+static const union AnimCmd sBikeTireTracksAnim_SWCornerTurn[] =
+{
     ANIMCMD_FRAME(0, 1, .hFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_NWCornerTurn[] = {
+static const union AnimCmd sBikeTireTracksAnim_NWCornerTurn[] =
+{
     ANIMCMD_FRAME(3, 1, .hFlip = TRUE),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sBikeTireTracksAnim_NECornerTurn[] = {
+static const union AnimCmd sBikeTireTracksAnim_NECornerTurn[] =
+{
     ANIMCMD_FRAME(3, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_BikeTireTracks[] = {
+static const union AnimCmd *const sAnimTable_BikeTireTracks[] =
+{
     sBikeTireTracksAnim_South,
     sBikeTireTracksAnim_South,
     sBikeTireTracksAnim_North,
@@ -359,44 +496,64 @@ const union AnimCmd *const gFieldEffectAnimTable_BikeTireTracks[] = {
     sBikeTireTracksAnim_SECornerTurn,
     sBikeTireTracksAnim_SWCornerTurn,
     sBikeTireTracksAnim_NWCornerTurn,
-    sBikeTireTracksAnim_NECornerTurn
+    sBikeTireTracksAnim_NECornerTurn,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_BikeTireTracks = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_BikeTireTracks, gFieldEffectPicTable_BikeTireTracks, gDummySpriteAffineAnimTable, UpdateFootprintsTireTracksFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_JumpBigSplash[] = {
-    overworld_frame(gFieldEffectPic_JumpBigSplash, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_JumpBigSplash, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_JumpBigSplash, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_JumpBigSplash, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_BikeTireTracks = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_BikeTireTracks,
+    .images = sPicTable_BikeTireTracks,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateFootprintsTireTracksFieldEffect,
 };
 
-const union AnimCmd sAnim_JumpBigSplash[] = {
+static const struct SpriteFrameImage sPicTable_JumpBigSplash[] = {
+    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_JumpBigSplash, 2, 2, 3),
+};
+
+static const union AnimCmd sAnim_JumpBigSplash[] =
+{
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(1, 8),
     ANIMCMD_FRAME(2, 8),
     ANIMCMD_FRAME(3, 8),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_JumpBigSplash[] = {
-    sAnim_JumpBigSplash
+static const union AnimCmd *const sAnimTable_JumpBigSplash[] =
+{
+    sAnim_JumpBigSplash,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_JumpBigSplash = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_JumpBigSplash, gFieldEffectPicTable_JumpBigSplash, gDummySpriteAffineAnimTable, UpdateJumpLandingFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Splash[] = {
-    overworld_frame(gFieldEffectPic_Splash, 2, 1, 0),
-    overworld_frame(gFieldEffectPic_Splash, 2, 1, 1)
+const struct SpriteTemplate gFieldEffectObjectTemplate_JumpBigSplash = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_JumpBigSplash,
+    .images = sPicTable_JumpBigSplash,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateJumpImpactEffect,
 };
 
-const union AnimCmd sAnim_Splash_0[] = {
+static const struct SpriteFrameImage sPicTable_Splash[] = {
+    overworld_frame(gFieldEffectObjectPic_Splash, 2, 1, 0),
+    overworld_frame(gFieldEffectObjectPic_Splash, 2, 1, 1),
+};
+
+static const union AnimCmd sAnim_Splash_0[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sAnim_Splash_1[] = {
+static const union AnimCmd sAnim_Splash_1[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(0, 6),
@@ -405,43 +562,63 @@ const union AnimCmd sAnim_Splash_1[] = {
     ANIMCMD_FRAME(1, 8),
     ANIMCMD_FRAME(0, 6),
     ANIMCMD_FRAME(1, 6),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Splash[] = {
+static const union AnimCmd *const sAnimTable_Splash[] =
+{
     sAnim_Splash_0,
-    sAnim_Splash_1
+    sAnim_Splash_1,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Splash = {0xFFFF, 0x1004, &gFieldOamData_16x8, gFieldEffectAnimTable_Splash, gFieldEffectPicTable_Splash, gDummySpriteAffineAnimTable, UpdateSplashFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_JumpSmallSplash[] = {
-    overworld_frame(gFieldEffectPic_JumpSmallSplash, 2, 1, 0),
-    overworld_frame(gFieldEffectPic_JumpSmallSplash, 2, 1, 1),
-    overworld_frame(gFieldEffectPic_JumpSmallSplash, 2, 1, 2)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Splash = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_Splash,
+    .images = sPicTable_Splash,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateSplashFieldEffect,
 };
 
-const union AnimCmd sAnim_JumpSmallSplash[] = {
+static const struct SpriteFrameImage sPicTable_JumpSmallSplash[] = {
+    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 0),
+    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 1),
+    overworld_frame(gFieldEffectObjectPic_JumpSmallSplash, 2, 1, 2),
+};
+
+static const union AnimCmd sAnim_JumpSmallSplash[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_JumpSmallSplash[] = {
-    sAnim_JumpSmallSplash
+static const union AnimCmd *const sAnimTable_JumpSmallSplash[] =
+{
+    sAnim_JumpSmallSplash,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_JumpSmallSplash = {0xFFFF, 0x1004, &gFieldOamData_16x8, gFieldEffectAnimTable_JumpSmallSplash, gFieldEffectPicTable_JumpSmallSplash, gDummySpriteAffineAnimTable, UpdateJumpLandingFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_LongGrass[] = {
-    overworld_frame(gFieldEffectPic_LongGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_LongGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_LongGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_LongGrass, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_JumpSmallSplash = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_JumpSmallSplash,
+    .images = sPicTable_JumpSmallSplash,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateJumpImpactEffect,
 };
 
-const union AnimCmd sAnim_LongGrass[] = {
+static const struct SpriteFrameImage sPicTable_LongGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_LongGrass, 2, 2, 3),
+};
+
+static const union AnimCmd sAnim_LongGrass[] =
+{
     ANIMCMD_FRAME(1, 3),
     ANIMCMD_FRAME(2, 3),
     ANIMCMD_FRAME(0, 4),
@@ -449,53 +626,73 @@ const union AnimCmd sAnim_LongGrass[] = {
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(3, 4),
     ANIMCMD_FRAME(0, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_LongGrass[] = {
-    sAnim_LongGrass
+static const union AnimCmd *const sAnimTable_LongGrass[] =
+{
+    sAnim_LongGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_LongGrass = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_LongGrass, gFieldEffectPicTable_LongGrass, gDummySpriteAffineAnimTable, UpdateLongGrassFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_JumpLongGrass[] = {
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 4),
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 6)
+const struct SpriteTemplate gFieldEffectObjectTemplate_LongGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_LongGrass,
+    .images = sPicTable_LongGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateLongGrassFieldEffect,
 };
 
-const union AnimCmd sAnim_JumpLongGrass[] = {
+static const struct SpriteFrameImage sPicTable_JumpLongGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 4),
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 6),
+};
+
+static const union AnimCmd sAnim_JumpLongGrass[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 8),
     ANIMCMD_FRAME(3, 8),
     ANIMCMD_FRAME(4, 8),
     ANIMCMD_FRAME(5, 8),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_JumpLongGrass[] = {
-    sAnim_JumpLongGrass
+static const union AnimCmd *const sAnimTable_JumpLongGrass[] =
+{
+    sAnim_JumpLongGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_JumpLongGrass = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_JumpLongGrass, gFieldEffectPicTable_JumpLongGrass, gDummySpriteAffineAnimTable, UpdateJumpLandingFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_UnusedGrassAlt[] = {
-    overworld_frame(gFieldEffectPic_JumpLongGrass, 2, 2, 6),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 4),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 5),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 6),
-    overworld_frame(gFieldEffectPic_UnusedGrassAlt, 2, 2, 7)
+const struct SpriteTemplate gFieldEffectObjectTemplate_JumpLongGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_JumpLongGrass,
+    .images = sPicTable_JumpLongGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateJumpImpactEffect,
 };
 
-const union AnimCmd sAnim_UnusedGrass[] = {
+static const struct SpriteFrameImage sPicTable_UnusedGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_JumpLongGrass, 2, 2, 6),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 4),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 5),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 6),
+    overworld_frame(gFieldEffectObjectPic_Unknown17, 2, 2, 7),
+};
+
+static const union AnimCmd sAnim_UnusedGrass[] =
+{
     ANIMCMD_FRAME(0, 10),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
@@ -505,144 +702,205 @@ const union AnimCmd sAnim_UnusedGrass[] = {
     ANIMCMD_FRAME(6, 4),
     ANIMCMD_FRAME(7, 4),
     ANIMCMD_FRAME(8, 4),
-    ANIMCMD_JUMP(7)
+    ANIMCMD_JUMP(7),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_UnusedGrassAlt[] = {
-    sAnim_UnusedGrass
+static const union AnimCmd *const sAnimTable_UnusedGrass[] =
+{
+    sAnim_UnusedGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_UnusedGrassAlt = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_UnusedGrassAlt, gFieldEffectPicTable_UnusedGrassAlt, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
-
-const struct SpriteFrameImage gFieldEffectPicTable_UnusedGrass2[] = {
-    overworld_frame(gFieldEffectPic_UnusedGrass2, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_UnusedGrass2, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_UnusedGrass2, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_UnusedGrass2, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_UnusedGrass,
+    .images = sPicTable_UnusedGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
-const union AnimCmd sAnim_UnusedGrass2[] = {
+static const struct SpriteFrameImage sPicTable_UnusedGrass2[] = {
+    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_UnusedGrass2, 2, 2, 3),
+};
+
+static const union AnimCmd sAnim_UnusedGrass2[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(3, 4),
     ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(1, 4),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_UnusedGrass2[] = {
-    sAnim_UnusedGrass2
+static const union AnimCmd *const sAnimTable_UnusedGrass2[] =
+{
+    sAnim_UnusedGrass2,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_UnusedGrass2 = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_UnusedGrass2, gFieldEffectPicTable_UnusedGrass2, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
-
-const struct SpriteFrameImage gFieldEffectPicTable_UnusedSand[] = {
-    overworld_frame(gFieldEffectPic_UnusedSand, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_UnusedSand, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_UnusedSand, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_UnusedSand, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedGrass2 = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_UnusedGrass2,
+    .images = sPicTable_UnusedGrass2,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
-const union AnimCmd sAnim_UnusedSand[] = {
+static const struct SpriteFrameImage sPicTable_UnusedSand[] = {
+    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_UnusedSand, 2, 2, 3),
+};
+
+static const union AnimCmd sAnim_UnusedSand[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(3, 4),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_UnusedSand[] = {
-    sAnim_UnusedSand
+static const union AnimCmd *const sAnimTable_UnusedSand[] =
+{
+    sAnim_UnusedSand,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_UnusedSand = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_UnusedSand, gFieldEffectPicTable_UnusedSand, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
-
-const struct SpriteFrameImage gFieldEffectPicTable_SandPile[] = {
-    overworld_frame(gFieldEffectPic_SandPile, 2, 1, 0),
-    overworld_frame(gFieldEffectPic_SandPile, 2, 1, 1),
-    overworld_frame(gFieldEffectPic_SandPile, 2, 1, 2)
+const struct SpriteTemplate gFieldEffectObjectTemplate_UnusedSand = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_UnusedSand,
+    .images = sPicTable_UnusedSand,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
-const union AnimCmd sAnim_SandPile[] = {
+static const struct SpriteFrameImage sPicTable_SandPile[] = {
+    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 0),
+    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 1),
+    overworld_frame(gFieldEffectObjectPic_SandPile, 2, 1, 2),
+};
+
+static const union AnimCmd sAnim_SandPile[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_SandPile[] = {
-    sAnim_SandPile
+static const union AnimCmd *const sAnimTable_SandPile[] =
+{
+    sAnim_SandPile,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_SandPile = {0xFFFF, 0x1004, &gFieldOamData_16x8, gFieldEffectAnimTable_SandPile, gFieldEffectPicTable_SandPile, gDummySpriteAffineAnimTable, UpdateSandPileFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_WaterSurfacing[] = {
-    overworld_frame(gFieldEffectPic_WaterSurfacing, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_WaterSurfacing, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_WaterSurfacing, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_WaterSurfacing, 2, 2, 3)
+const struct SpriteTemplate gFieldEffectObjectTemplate_SandPile = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x8,
+    .anims = sAnimTable_SandPile,
+    .images = sPicTable_SandPile,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateSandPileFieldEffect,
 };
 
-const union AnimCmd sAnim_WaterSurfacing[] = {
+static const struct SpriteFrameImage sPicTable_WaterSurfacing[] = {
+    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_WaterSurfacing, 2, 2, 3),
+};
+
+static const union AnimCmd sAnim_WaterSurfacing[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(3, 4),
     ANIMCMD_FRAME(2, 4),
     ANIMCMD_FRAME(1, 4),
-    ANIMCMD_JUMP(0)
+    ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_WaterSurfacing[] = {
-    sAnim_WaterSurfacing
+static const union AnimCmd *const sAnimTable_WaterSurfacing[] =
+{
+    sAnim_WaterSurfacing,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_WaterSurfacing = {0xFFFF, 0x1004, &gFieldOamData_16x16, gFieldEffectAnimTable_WaterSurfacing, gFieldEffectPicTable_WaterSurfacing, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
+const struct SpriteTemplate gFieldEffectObjectTemplate_WaterSurfacing = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_WaterSurfacing,
+    .images = sPicTable_WaterSurfacing,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
+};
 
-const union AffineAnimCmd gFieldEffectAffineAnim_WavyReflection[] = {
+static const union AffineAnimCmd sAffineAnim_ReflectionDistortion_0[] =
+{
     AFFINEANIMCMD_FRAME(0xFF00, 0x100, -128, 0),
-    AFFINEANIMCMD_FRAME( 1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(1, 0, 0, 4),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
     AFFINEANIMCMD_FRAME(-1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
     AFFINEANIMCMD_FRAME(-1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
-    AFFINEANIMCMD_FRAME( 1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
-    AFFINEANIMCMD_JUMP(1)
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(1, 0, 0, 4),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
+    AFFINEANIMCMD_JUMP(1),
 };
 
-const union AffineAnimCmd gFieldEffectAffineAnim_WavyReflectionFlipped[] = {
+static const union AffineAnimCmd sAffineAnim_ReflectionDistortion_1[] =
+{
     AFFINEANIMCMD_FRAME(0x100, 0x100, -128, 0),
     AFFINEANIMCMD_FRAME(-1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
-    AFFINEANIMCMD_FRAME( 1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
-    AFFINEANIMCMD_FRAME( 1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(1, 0, 0, 4),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
+    AFFINEANIMCMD_FRAME(1, 0, 0, 4),
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
     AFFINEANIMCMD_FRAME(-1, 0, 0, 4),
-    AFFINEANIMCMD_FRAME( 0, 0, 0, 8),
-    AFFINEANIMCMD_JUMP(1)
+    AFFINEANIMCMD_FRAME(0, 0, 0, 8),
+    AFFINEANIMCMD_JUMP(1),
 };
 
-const union AffineAnimCmd *const gFieldEffectAffineAnimTable_Reflection[] = {
-    gFieldEffectAffineAnim_WavyReflection,
-    gFieldEffectAffineAnim_WavyReflectionFlipped
+static const union AffineAnimCmd *const sAffineAnims_ReflectionDistortion[] =
+{
+    sAffineAnim_ReflectionDistortion_0,
+    sAffineAnim_ReflectionDistortion_1,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Reflection = {0x0, 0xFFFF, &gDummyOamData, gDummySpriteAnimTable, NULL, gFieldEffectAffineAnimTable_Reflection, SpriteCallbackDummy};
-
-const struct SpriteFrameImage gFieldEffectPicTable_BerryTreeGrowthSparkle[] = {
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 4),
-    overworld_frame(gFieldEffectPic_BerryTreeGrowthSparkle, 2, 2, 5)
+const struct SpriteTemplate gFieldEffectObjectTemplate_ReflectionDistortion = {
+    .tileTag = 0x0,
+    .paletteTag = TAG_NONE,
+    .oam = &gDummyOamData,
+    .anims = gDummySpriteAnimTable,
+    .images = NULL,
+    .affineAnims = sAffineAnims_ReflectionDistortion,
+    .callback = SpriteCallbackDummy,
 };
 
-const union AnimCmd sAnim_Sparkle[] = {
+static const struct SpriteFrameImage sPicTable_Sparkle[] = {
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 4),
+    overworld_frame(gFieldEffectObjectPic_Sparkle, 2, 2, 5),
+};
+
+static const union AnimCmd sAnim_Sparkle[] =
+{
     ANIMCMD_FRAME(0, 8),
     ANIMCMD_FRAME(1, 8),
     ANIMCMD_FRAME(2, 8),
@@ -663,31 +921,42 @@ const union AnimCmd sAnim_Sparkle[] = {
     ANIMCMD_FRAME(3, 8),
     ANIMCMD_FRAME(4, 8),
     ANIMCMD_FRAME(5, 8),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_BerryTreeGrowthSparkle[] = {
-    sAnim_Sparkle
+static const union AnimCmd *const sAnimTable_Sparkle[] =
+{
+    sAnim_Sparkle,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_BerryTreeGrowthSparkle = {0xFFFF, 0xFFFF, &gFieldOamData_16x16, gFieldEffectAnimTable_BerryTreeGrowthSparkle, gFieldEffectPicTable_BerryTreeGrowthSparkle, gDummySpriteAffineAnimTable, WaitFieldEffectSpriteAnim};
-
-const struct SpriteFrameImage gFieldEffectPicTable_TreeDisguise[] = {
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 0),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 1),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 2),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 3),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 4),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 5),
-    overworld_frame(gFieldEffectPic_TreeDisguise, 2, 4, 6)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Sparkle = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_Sparkle,
+    .images = sPicTable_Sparkle,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = WaitFieldEffectSpriteAnim,
 };
 
-const union AnimCmd sAnim_TreeDisguise[] = {
+static const struct SpriteFrameImage sPicTable_TreeDisguise[] = {
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 0),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 1),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 2),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 3),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 4),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 5),
+    overworld_frame(gFieldEffectObjectPic_TreeDisguise, 2, 4, 6),
+};
+
+static const union AnimCmd sAnim_TreeDisguise[] =
+{
     ANIMCMD_FRAME(0, 16),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sAnim_TreeDisguiseReveal[] = {
+static const union AnimCmd sAnim_TreeDisguiseReveal[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
@@ -695,32 +964,43 @@ const union AnimCmd sAnim_TreeDisguiseReveal[] = {
     ANIMCMD_FRAME(4, 4),
     ANIMCMD_FRAME(5, 4),
     ANIMCMD_FRAME(6, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_TreeDisguise[] = {
+static const union AnimCmd *const sAnimTable_TreeDisguise[] =
+{
     sAnim_TreeDisguise,
-    sAnim_TreeDisguiseReveal
+    sAnim_TreeDisguiseReveal,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_TreeDisguise = {0xFFFF, 0xFFFF, &gFieldOamData_16x32, gFieldEffectAnimTable_TreeDisguise, gFieldEffectPicTable_TreeDisguise, gDummySpriteAffineAnimTable, UpdateDisguiseFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_MountainDisguise[] = {
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 0),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 1),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 2),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 3),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 4),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 5),
-    overworld_frame(gFieldEffectPic_MountainDisguise, 2, 4, 6)
+const struct SpriteTemplate gFieldEffectObjectTemplate_TreeDisguise = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x32,
+    .anims = sAnimTable_TreeDisguise,
+    .images = sPicTable_TreeDisguise,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateDisguiseFieldEffect,
 };
 
-const union AnimCmd sAnim_MountainDisguise[] = {
+static const struct SpriteFrameImage sPicTable_MountainDisguise[] = {
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 0),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 1),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 2),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 3),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 4),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 5),
+    overworld_frame(gFieldEffectObjectPic_MountainDisguise, 2, 4, 6),
+};
+
+static const union AnimCmd sAnim_MountainDisguise[] =
+{
     ANIMCMD_FRAME(0, 16),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd sAnim_MountainDisguiseReveal[] = {
+static const union AnimCmd sAnim_MountainDisguiseReveal[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
@@ -728,135 +1008,205 @@ const union AnimCmd sAnim_MountainDisguiseReveal[] = {
     ANIMCMD_FRAME(4, 4),
     ANIMCMD_FRAME(5, 4),
     ANIMCMD_FRAME(6, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_MountainDisguise[] = {
+static const union AnimCmd *const sAnimTable_MountainDisguise[] =
+{
     sAnim_MountainDisguise,
-    sAnim_MountainDisguiseReveal
+    sAnim_MountainDisguiseReveal,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_MountainDisguise = {0xFFFF, 0xFFFF, &gFieldOamData_16x32, gFieldEffectAnimTable_MountainDisguise, gFieldEffectPicTable_MountainDisguise, gDummySpriteAffineAnimTable, UpdateDisguiseFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_SandDisguise[] = {
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 0),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 1),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 2),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 3),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 4),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 5),
-    overworld_frame(gFieldEffectPic_SandDisguise, 2, 4, 6)
+const struct SpriteTemplate gFieldEffectObjectTemplate_MountainDisguise = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x32,
+    .anims = sAnimTable_MountainDisguise,
+    .images = sPicTable_MountainDisguise,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateDisguiseFieldEffect,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_SandDisguise = {0xFFFF, 0xFFFF, &gFieldOamData_16x32, gFieldEffectAnimTable_TreeDisguise, gFieldEffectPicTable_SandDisguise, gDummySpriteAffineAnimTable, UpdateDisguiseFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Bird[] = {
-    overworld_frame(gFieldEffectPic_Bird, 4, 4, 0)
+static const struct SpriteFrameImage sPicTable_SandDisguisePlaceholder[] = {
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 0),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 1),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 2),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 3),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 4),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 5),
+    overworld_frame(gFieldEffectObjectPic_SandDisguisePlaceholder, 2, 4, 6),
 };
 
-const union AnimCmd sAnim_Bird[] = {
+const struct SpriteTemplate gFieldEffectObjectTemplate_SandDisguisePlaceholder = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_16x32,
+    .anims = sAnimTable_TreeDisguise,
+    .images = sPicTable_SandDisguisePlaceholder,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateDisguiseFieldEffect,
+};
+
+static const struct SpriteFrameImage sPicTable_Bird[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_Bird),
+};
+
+static const union AnimCmd sAnim_Bird[] =
+{
     ANIMCMD_FRAME(0, 1),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Bird[] = {
-    sAnim_Bird
+static const union AnimCmd *const sAnimTable_Bird[] =
+{
+    sAnim_Bird,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Bird = {0xFFFF, 0xFFFF, &gFieldOamData_32x32, gFieldEffectAnimTable_Bird, gFieldEffectPicTable_Bird, gDummySpriteAffineAnimTable, SpriteCallbackDummy};
-
-const struct SpriteFrameImage gFieldEffectPicTable_ShortGrass[] = {
-    overworld_frame(gFieldEffectPic_ShortGrass, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_ShortGrass, 2, 2, 1)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Bird = {
+    .tileTag = TAG_NONE,
+    .paletteTag = TAG_NONE,
+    .oam = &gObjectEventBaseOam_32x32,
+    .anims = sAnimTable_Bird,
+    .images = sPicTable_Bird,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy,
 };
 
-const union AnimCmd sAnim_ShortGrass[] = {
+static const struct SpriteFrameImage sPicTable_ShortGrass[] = {
+    overworld_frame(gFieldEffectObjectPic_ShortGrass, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_ShortGrass, 2, 2, 1),
+};
+
+static const union AnimCmd sAnim_ShortGrass[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_ShortGrass[] = {
-    sAnim_ShortGrass
+static const union AnimCmd *const sAnimTable_ShortGrass[] =
+{
+    sAnim_ShortGrass,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_ShortGrass = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_ShortGrass, gFieldEffectPicTable_ShortGrass, gDummySpriteAffineAnimTable, UpdateShortGrassFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_HotSpringsWater[] = {
-    overworld_frame(gFieldEffectPic_HotSpringsWater, 2, 2, 0)
+const struct SpriteTemplate gFieldEffectObjectTemplate_ShortGrass = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_ShortGrass,
+    .images = sPicTable_ShortGrass,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateShortGrassFieldEffect,
 };
 
-const union AnimCmd sAnim_HotSpringsWater[] = {
+static const struct SpriteFrameImage sPicTable_HotSpringsWater[] = {
+    obj_frame_tiles(gFieldEffectObjectPic_HotSpringsWater),
+};
+
+static const union AnimCmd sAnim_HotSpringsWater[] =
+{
     ANIMCMD_FRAME(0, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_HotSpringsWater[] = {
-    sAnim_HotSpringsWater
+static const union AnimCmd *const sAnimTable_HotSpringsWater[] =
+{
+    sAnim_HotSpringsWater,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_HotSpringsWater = {0xFFFF, 0x1005, &gFieldOamData_16x16, gFieldEffectAnimTable_HotSpringsWater, gFieldEffectPicTable_HotSpringsWater, gDummySpriteAffineAnimTable, UpdateHotSpringsWaterFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_PopOutOfAsh[] = {
-    overworld_frame(gFieldEffectPic_PopOutOfAsh, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_PopOutOfAsh, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_PopOutOfAsh, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_PopOutOfAsh, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_PopOutOfAsh, 2, 2, 4)
+const struct SpriteTemplate gFieldEffectObjectTemplate_HotSpringsWater = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_1,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_HotSpringsWater,
+    .images = sPicTable_HotSpringsWater,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateHotSpringsWaterFieldEffect,
 };
 
-const union AnimCmd sAnim_AshPuff[] = {
+static const struct SpriteFrameImage sPicTable_AshPuff[] = {
+    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_AshPuff, 2, 2, 4),
+};
+
+static const union AnimCmd sAnim_AshPuff[] =
+{
     ANIMCMD_FRAME(0, 6),
     ANIMCMD_FRAME(1, 6),
     ANIMCMD_FRAME(2, 6),
     ANIMCMD_FRAME(3, 6),
     ANIMCMD_FRAME(4, 6),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_PopOutOfAsh[] = {
-    sAnim_AshPuff
+static const union AnimCmd *const sAnimTable_AshPuff[] =
+{
+    sAnim_AshPuff,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_PopOutOfAsh = {0xFFFF, 0x100D, &gFieldOamData_16x16, gFieldEffectAnimTable_PopOutOfAsh, gFieldEffectPicTable_PopOutOfAsh, gDummySpriteAffineAnimTable, SpriteCB_AshPuff};
-
-const struct SpritePalette gFieldEffectObjectPaletteInfo2 = {gFieldEffectObjectPalette2, 0x100D};
-
-const struct SpriteFrameImage gFieldEffectPicTable_LavaridgeGymWarp[] = {
-    overworld_frame(gFieldEffectPic_LavaridgeGymWarp, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_LavaridgeGymWarp, 2, 2, 1),
-    overworld_frame(gFieldEffectPic_LavaridgeGymWarp, 2, 2, 2),
-    overworld_frame(gFieldEffectPic_LavaridgeGymWarp, 2, 2, 3),
-    overworld_frame(gFieldEffectPic_LavaridgeGymWarp, 2, 2, 4)
+const struct SpriteTemplate gFieldEffectObjectTemplate_AshPuff =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_ASH,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_AshPuff,
+    .images = sPicTable_AshPuff,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_AshPuff
 };
 
-const union AnimCmd sAnim_AshLaunch[] = {
+const struct SpritePalette gSpritePalette_Ash = {gFieldEffectPal_Ash, FLDEFF_PAL_TAG_ASH};
+
+static const struct SpriteFrameImage sPicTable_AshLaunch[] = {
+    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 1),
+    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 2),
+    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 3),
+    overworld_frame(gFieldEffectObjectPic_AshLaunch, 2, 2, 4),
+};
+
+static const union AnimCmd sAnim_AshLaunch[] =
+{
     ANIMCMD_FRAME(0, 6),
     ANIMCMD_FRAME(1, 6),
     ANIMCMD_FRAME(2, 6),
     ANIMCMD_FRAME(3, 6),
     ANIMCMD_FRAME(4, 6),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_LavaridgeGymWarp[] = {
-    sAnim_AshLaunch
+static const union AnimCmd *const sAnimTable_AshLaunch[] =
+{
+    sAnim_AshLaunch,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_LavaridgeGymWarp = {0xFFFF, 0x100D, &gFieldOamData_16x16, gFieldEffectAnimTable_LavaridgeGymWarp, gFieldEffectPicTable_LavaridgeGymWarp, gDummySpriteAffineAnimTable, SpriteCB_AshLaunch};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Bubbles[] = {
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 0),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 1),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 2),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 3),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 4),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 5),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 6),
-    overworld_frame(gFieldEffectPic_Bubbles, 2, 4, 7)
+const struct SpriteTemplate gFieldEffectObjectTemplate_AshLaunch =
+{
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_ASH,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_AshLaunch,
+    .images = sPicTable_AshLaunch,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_AshLaunch
 };
 
-const union AnimCmd sAnim_Bubbles[] = {
+static const struct SpriteFrameImage sPicTable_Bubbles[] = {
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 0),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 1),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 2),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 3),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 4),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 5),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 6),
+    overworld_frame(gFieldEffectObjectPic_Bubbles, 2, 4, 7),
+};
+
+static const union AnimCmd sAnim_Bubbles[] =
+{
     ANIMCMD_FRAME(0, 4),
     ANIMCMD_FRAME(1, 4),
     ANIMCMD_FRAME(2, 4),
@@ -865,33 +1215,50 @@ const union AnimCmd sAnim_Bubbles[] = {
     ANIMCMD_FRAME(5, 4),
     ANIMCMD_FRAME(6, 4),
     ANIMCMD_FRAME(7, 4),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Bubbles[] = {
-    sAnim_Bubbles
+static const union AnimCmd *const sAnimTable_Bubbles[] =
+{
+    sAnim_Bubbles,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Bubbles = {0xFFFF, 0x1004, &gFieldOamData_16x32, gFieldEffectAnimTable_Bubbles, gFieldEffectPicTable_Bubbles, gDummySpriteAffineAnimTable, UpdateBubblesFieldEffect};
-
-const struct SpriteFrameImage gFieldEffectPicTable_Sparkle[] = {
-    overworld_frame(gFieldEffectPic_Sparkle, 2, 2, 0),
-    overworld_frame(gFieldEffectPic_Sparkle, 2, 2, 1)
+const struct SpriteTemplate gFieldEffectObjectTemplate_Bubbles = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_GENERAL_0,
+    .oam = &gObjectEventBaseOam_16x32,
+    .anims = sAnimTable_Bubbles,
+    .images = sPicTable_Bubbles,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateBubblesFieldEffect,
 };
 
-const union AnimCmd sAnim_SmallSparkle[] = {
+static const struct SpriteFrameImage sPicTable_SmallSparkle[] = {
+    overworld_frame(gFieldEffectObjectPic_SmallSparkle, 2, 2, 0),
+    overworld_frame(gFieldEffectObjectPic_SmallSparkle, 2, 2, 1),
+};
+
+static const union AnimCmd sAnim_SmallSparkle[] =
+{
     ANIMCMD_FRAME(0, 3),
     ANIMCMD_FRAME(1, 5),
     ANIMCMD_FRAME(0, 5),
-    ANIMCMD_END
+    ANIMCMD_END,
 };
 
-const union AnimCmd *const gFieldEffectAnimTable_Sparkle[] = {
-    sAnim_SmallSparkle
+static const union AnimCmd *const sAnimTable_SmallSparkle[] =
+{
+    sAnim_SmallSparkle,
 };
 
-const struct SpriteTemplate gFieldEffectSpriteTemplate_Sparkle = {0xFFFF, 0x100F, &gFieldOamData_16x16, gFieldEffectAnimTable_Sparkle, gFieldEffectPicTable_Sparkle, gDummySpriteAffineAnimTable, UpdateSparkleFieldEffect};
+const struct SpriteTemplate gFieldEffectObjectTemplate_SmallSparkle = {
+    .tileTag = TAG_NONE,
+    .paletteTag = FLDEFF_PAL_TAG_SMALL_SPARKLE,
+    .oam = &gObjectEventBaseOam_16x16,
+    .anims = sAnimTable_SmallSparkle,
+    .images = sPicTable_SmallSparkle,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = UpdateSparkleFieldEffect,
+};
 
-const struct SpritePalette gFieldEffectObjectPaletteInfo3 = {gFieldEffectObjectPalette3, 0x100F};
-
-#endif //POKERUBY_FIELD_EFFECT_OBJECTS_H
+const struct SpritePalette gSpritePalette_SmallSparkle = {gFieldEffectPal_SmallSparkle, FLDEFF_PAL_TAG_SMALL_SPARKLE};

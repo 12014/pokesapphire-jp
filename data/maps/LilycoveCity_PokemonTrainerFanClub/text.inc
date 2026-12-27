@@ -1,8 +1,8 @@
-LilycoveCity_PokemonTrainerFanClub_Text_OhWowItsPlayer::
+LilycoveCity_PokemonTrainerFanClub_Text_OhWowItsPlayer:
 	.string "あ！\n"
 	.string "{PLAYER}だ！！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_HeardAboutYouImYourFan::
+LilycoveCity_PokemonTrainerFanClub_Text_HeardAboutYouImYourFan:
 	.string "きいたよ！\n"
 	.string "きみ　つよいんだってな\p"
 	.string "ここでは　みんな\n"
@@ -19,42 +19,42 @@ LilycoveCity_PokemonTrainerFanClub_Text_HeardAboutYouImYourFan::
 	.string "じゃあ　きたい　してるよ！\n"
 	.string "{PLAYER}！！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YoureOneWeWantToWin::
+LilycoveCity_PokemonTrainerFanClub_Text_YoureOneWeWantToWin:
 	.string "おう　{PLAYER}！！\n"
 	.string "おうえん　してるぞ！！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_OthersDontKnowYoureTheBest::
+LilycoveCity_PokemonTrainerFanClub_Text_OthersDontKnowYoureTheBest:
 	.string "あいつらは　しらないんだ\n"
 	.string "きみが　いちばん　すごいって　ことをさ！\p"
 	.string "そうだろ　{PLAYER}！\n"
 	.string "こんじょう　みせてくれ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_TrainersPowerIsOutOfTheOrdinary::
+LilycoveCity_PokemonTrainerFanClub_Text_TrainersPowerIsOutOfTheOrdinary:
 	.string "きみには　わるいけど　いま　いちばん\n"
 	.string "ちゅうもくの　トレーナーは\l"
 	.string "まちがいなく　{STR_VAR_1}　だね！\p"
 	.string "あの　つよさは\n"
 	.string "だたものじゃ　ないよ$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsBestNoOneWantsToListen::
+LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsBestNoOneWantsToListen:
 	.string "くそー　いまは　{STR_VAR_1}が\n"
 	.string "いちばん　つよいって　いってるのに\p"
 	.string "だれも　きいて　くれない‥‥$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_HearingAboutToughNewTrainer::
+LilycoveCity_PokemonTrainerFanClub_Text_HearingAboutToughNewTrainer:
 	.string "さいきん　つぎつぎと　ジムリーダーを\n"
 	.string "たおしている　っていう\p"
 	.string "つよい　トレーナーが\n"
 	.string "あらわれた　らしいんだ\p"
 	.string "きみ　しらないかい？$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_ImPullingForYou::
+LilycoveCity_PokemonTrainerFanClub_Text_ImPullingForYou:
 	.string "あ！\n"
 	.string "{PLAYER}！！\p"
 	.string "がんばってね\n"
 	.string "おうえん　してるから！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_BrawlyNoImYourFan::
+LilycoveCity_PokemonTrainerFanClub_Text_BrawlyNoImYourFan:
 	.string "トウキさま‥‥\p"
 	.string "あ！\n"
 	.string "ちがう　ちがう！\p"
@@ -63,30 +63,30 @@ LilycoveCity_PokemonTrainerFanClub_Text_BrawlyNoImYourFan::
 	.string "だから　あたしの　ために\n"
 	.string "がんばってよ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_ICantHelpLikingBrawly::
+LilycoveCity_PokemonTrainerFanClub_Text_ICantHelpLikingBrawly:
 	.string "やっぱり　わたしは　トウキさま　しか\n"
 	.string "すきに　なれない　のよねー$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_NobodyUnderstandsBrawly::
+LilycoveCity_PokemonTrainerFanClub_Text_NobodyUnderstandsBrawly:
 	.string "だれも　トウキさまの\n"
 	.string "みりょくを　わかって　くれないの‥‥\p"
 	.string "いいわ！\p"
 	.string "わたし　ひとりでも　トウキさまの　ことを\n"
 	.string "おうえん　しつづけるから！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_MyFavoriteTrainerIsBrawly::
+LilycoveCity_PokemonTrainerFanClub_Text_MyFavoriteTrainerIsBrawly:
 	.string "わたしの　いちばん　すきな\n"
 	.string "トレーナーは　なんと　いっても\p"
 	.string "ムロの　ジムリーダー\n"
 	.string "トウキさまよ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YouveSurpassedYourFather::
+LilycoveCity_PokemonTrainerFanClub_Text_YouveSurpassedYourFather:
 	.string "きみは　ついに　あらゆる　めんで\n"
 	.string "きみの　おとうさんを　こえたな！\p"
 	.string "この　わしが　いって　いるんだから\n"
 	.string "まちがいない！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YourFatherNeverGaveUpSoKeepOnBattling::
+LilycoveCity_PokemonTrainerFanClub_Text_YourFatherNeverGaveUpSoKeepOnBattling:
 	.string "きみの　おとうさんは　ピンチに　なっても\n"
 	.string "あきらめずに　たたかって　いたよ‥‥\p"
 	.string "わしは　しっているよ\p"
@@ -94,7 +94,7 @@ LilycoveCity_PokemonTrainerFanClub_Text_YourFatherNeverGaveUpSoKeepOnBattling::
 	.string "あきらめない　という　ことを！\l"
 	.string "だから　がんばってくれ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_LongWayToGoComparedToNorman::
+LilycoveCity_PokemonTrainerFanClub_Text_LongWayToGoComparedToNorman:
 	.string "きみより　センリさんの　ほうが\n"
 	.string "もっと　つよくて　かっこよく\l"
 	.string "みごたえの　ある　たたかいを　していたぞ！\p"
@@ -103,7 +103,7 @@ LilycoveCity_PokemonTrainerFanClub_Text_LongWayToGoComparedToNorman::
 	.string "きみの　おとうさんに　くらべたら\n"
 	.string "まだまだ　だな　$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YouAndNormanAreDifferent::
+LilycoveCity_PokemonTrainerFanClub_Text_YouAndNormanAreDifferent:
 	.string "きみも　センリさんと　おなじ　ふんいき\n"
 	.string "というか　はくりょくが　でてきたね\p"
 	.string "しかし　センリさん　とは　けっていてきに\n"
@@ -111,7 +111,7 @@ LilycoveCity_PokemonTrainerFanClub_Text_YouAndNormanAreDifferent::
 	.string "‥‥それは　わたしからは　いえない\n"
 	.string "じぶんで　さがして　みるんだな$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_WeDiscussStrongestTrainers::
+LilycoveCity_PokemonTrainerFanClub_Text_WeDiscussStrongestTrainers:
 	.string "ここにいる　みんなは\n"
 	.string "ポケモンしょうぶが　だいすきでね\p"
 	.string "だれが　いちばん　つよい　トレーナーか\n"
@@ -119,13 +119,13 @@ LilycoveCity_PokemonTrainerFanClub_Text_WeDiscussStrongestTrainers::
 	.string "きみも　ゆうめいに　なれば\n"
 	.string "みんな　ファンに　なるかもな！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_OhWoweeItsPlayer::
+LilycoveCity_PokemonTrainerFanClub_Text_OhWoweeItsPlayer:
 	.string "うわー！　{PLAYER}だー\n"
 	.string "ほんもの　だー\p"
 	.string "あくしゅ　してー\n"
 	.string "あくしゅ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_AlwaysCheerForYou::
+LilycoveCity_PokemonTrainerFanClub_Text_AlwaysCheerForYou:
 	.string "‥‥わたし　いつまでも　{PLAYER}の　こと\n"
 	.string "おうえん　する　からね！\p"
 	.string "わたし　もう　{PLAYER}の　まける\n"
@@ -133,18 +133,18 @@ LilycoveCity_PokemonTrainerFanClub_Text_AlwaysCheerForYou::
 	.string "{PLAYER}　ほんとは\n"
 	.string "つよいんだ　もんね！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_EveryoneThinksTrainerIsCool::
+LilycoveCity_PokemonTrainerFanClub_Text_EveryoneThinksTrainerIsCool:
 	.string "{STR_VAR_1}さん　って　かっこいい‥‥\p"
 	.string "ねえ　みんなも\n"
 	.string "そう　おもうでしょー？$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsReallyCoolItsJustMe::
+LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsReallyCoolItsJustMe:
 	.string "{STR_VAR_1}さん　って　ほんとうに\n"
 	.string "かっこいい　よねぇ‥‥\p"
 	.string "わたし　ひとりに　なっても\n"
 	.string "ずうっと　おうえん　するんだー！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_WishThereWasTrainerLikeThat::
+LilycoveCity_PokemonTrainerFanClub_Text_WishThereWasTrainerLikeThat:
 	.string "わたしのね\n"
 	.string "すきな　トレーナーは\p"
 	.string "かっこよくて\p"
@@ -152,13 +152,13 @@ LilycoveCity_PokemonTrainerFanClub_Text_WishThereWasTrainerLikeThat::
 	.string "それでいて　やさしい\p"
 	.string "そんな　トレーナーが　いいなぁ‥‥$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_WantToBeStrongLikeYou::
+LilycoveCity_PokemonTrainerFanClub_Text_WantToBeStrongLikeYou:
 	.string "あ！　{PLAYER}だー！\n"
 	.string "すげー！\p"
 	.string "ぼくも　おおきく　なったら\n"
 	.string "{PLAYER}　みたいに　つよく　なりたいよ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_OnlyOneWhoCheersForYou::
+LilycoveCity_PokemonTrainerFanClub_Text_OnlyOneWhoCheersForYou:
 	.string "‥‥\n"
 	.string "ぼく　ひとりに　なったって\p"
 	.string "ずっと　{PLAYER}の　ことを\n"
@@ -166,11 +166,11 @@ LilycoveCity_PokemonTrainerFanClub_Text_OnlyOneWhoCheersForYou::
 	.string "だって　{PLAYER}の　こと\n"
 	.string "しんじてるもん！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsWickedlyCool::
+LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsWickedlyCool:
 	.string "{STR_VAR_1}って　かっこいいよねー\n"
 	.string "ぼく　あくしゅ　してほしいなー$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_NeverGoingToStopBeingTrainersFan::
+LilycoveCity_PokemonTrainerFanClub_Text_NeverGoingToStopBeingTrainersFan:
 	.string "‥‥\n"
 	.string "ぼく　ひとりに　なったって\p"
 	.string "ぜったい　{STR_VAR_1}の　ファンを\n"
@@ -178,21 +178,21 @@ LilycoveCity_PokemonTrainerFanClub_Text_NeverGoingToStopBeingTrainersFan::
 	.string "だって　ぼく　きいたんだもん\n"
 	.string "{STR_VAR_1}は　ぜったいに　まけないって$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YoureAmazingAfterAll::
+LilycoveCity_PokemonTrainerFanClub_Text_YoureAmazingAfterAll:
 	.string "{PLAYER}！\n"
 	.string "やっぱり　すごいよ　きみは！\p"
 	.string "ぼくは　きみを　はじめて　みたときから\n"
 	.string "すごい　やつだって　おもってたよ！\l"
 	.string "やはり　ぼくのめは　たしかな　ようだね！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_ImInYourCorner::
+LilycoveCity_PokemonTrainerFanClub_Text_ImInYourCorner:
 	.string "まあ　ほかの　やつの\n"
 	.string "ことなんて　きにするなよ\l"
 	.string "ぼくが　ついて　いるんだ！\p"
 	.string "きみは　しんぱい　しないで　いつもどおり\n"
 	.string "たたかって　いれば　いいんだよ$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_ThinkTrainerIsNumberOne::
+LilycoveCity_PokemonTrainerFanClub_Text_ThinkTrainerIsNumberOne:
 	.string "きみも　なかなか\n"
 	.string "いい　トレーナーだと　おもうけど\p"
 	.string "いまは　やっぱり　{STR_VAR_1}が\n"
@@ -200,7 +200,7 @@ LilycoveCity_PokemonTrainerFanClub_Text_ThinkTrainerIsNumberOne::
 	.string "まあ　ぼくが　おもっている　だけだから\n"
 	.string "あまり　きにしなくて　いいよ$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YoureMaybeStrongerThanTrainer::
+LilycoveCity_PokemonTrainerFanClub_Text_YoureMaybeStrongerThanTrainer:
 	.string "きみは　ほんとうに　つよいな‥‥\n"
 	.string "{STR_VAR_1}　より　つよいかも　しれない\p"
 	.string "でも　{STR_VAR_1}　には\n"
@@ -209,25 +209,25 @@ LilycoveCity_PokemonTrainerFanClub_Text_YoureMaybeStrongerThanTrainer::
 	.string "おうえん　しなきゃ\l"
 	.string "だれが　おうえん　するんだ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YouChangedMyMind::
+LilycoveCity_PokemonTrainerFanClub_Text_YouChangedMyMind:
 	.string "みなおしたわ！\n"
 	.string "あなたって　ほんとうに　つよいのね！\p"
 	.string "どうしたら　そんなに　つよく　なれるのか\n"
 	.string "おしえて　もらいたいわ$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YouBattleAttractivelyInToughSituation::
+LilycoveCity_PokemonTrainerFanClub_Text_YouBattleAttractivelyInToughSituation:
 	.string "あなたって　ピンチに　なれば　なるほど\n"
 	.string "みりょくてきな　たたかいを　するのよね\l"
 	.string "つぎの　たいせんが　たのしみだわ！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsStandout::
+LilycoveCity_PokemonTrainerFanClub_Text_TrainerIsStandout:
 	.string "さいきんの　トレーナーは\n"
 	.string "やっぱり　{STR_VAR_1}よね！\l"
 	.string "あの　つよさは　ただもの　じゃないわ\p"
 	.string "あなたも　いいせん　いってるけど\n"
 	.string "{STR_VAR_1}に　くらべたら　まだまだねー$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_NoOneCanKnockYouButTrainerStronger::
+LilycoveCity_PokemonTrainerFanClub_Text_NoOneCanKnockYouButTrainerStronger:
 	.string "あなたって　ほんとうに\n"
 	.string "にんき　ものよね‥‥\p"
 	.string "つよいし　ポケモンにも　やさしいし\n"
@@ -237,24 +237,24 @@ LilycoveCity_PokemonTrainerFanClub_Text_NoOneCanKnockYouButTrainerStronger::
 	.string "{STR_VAR_1}の　ほうが　ぜったいに\n"
 	.string "つよいに　きまってるん　だから！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YouImpressive::
+LilycoveCity_PokemonTrainerFanClub_Text_YouImpressive:
 	.string "おぬし‥‥\p"
 	.string "やるな！$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_OnlyIRecognizeYourTrueWorth::
+LilycoveCity_PokemonTrainerFanClub_Text_OnlyIRecognizeYourTrueWorth:
 	.string "おぬしの　しんの　ちからは\n"
 	.string "この　わしだけが　しっていれば　よいのじゃ\p"
 	.string "みなには　その　ひめられた　ちから\n"
 	.string "わかるまい‥‥$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_HaventRealizedPotential::
+LilycoveCity_PokemonTrainerFanClub_Text_HaventRealizedPotential:
 	.string "うむ　おぬし　なかなかの\n"
 	.string "めを　しておるな\p"
 	.string "じゃが！\p"
 	.string "‥‥うーむ\n"
 	.string "まだまだの　ようじゃな$"
 
-LilycoveCity_PokemonTrainerFanClub_Text_YourePowerfulButNotTrueStrength::
+LilycoveCity_PokemonTrainerFanClub_Text_YourePowerfulButNotTrueStrength:
 	.string "たしかに　おぬしは\n"
 	.string "とてつもなく　つよいかも　しれない\p"
 	.string "じゃが！\n"
@@ -265,4 +265,3 @@ LilycoveCity_PokemonTrainerFanClub_Text_YourePowerfulButNotTrueStrength::
 	.string "‥‥\p"
 	.string "じつは　わしも\n"
 	.string "よく　わからんのじゃ$"
-

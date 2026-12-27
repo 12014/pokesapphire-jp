@@ -1,129 +1,106 @@
-SealedChamber_OuterRoom_MapScripts:: @ 815F0C6
-	map_script MAP_SCRIPT_ON_RESUME, SealedChamber_OuterRoom_MapScript1_15F0D6
-	map_script MAP_SCRIPT_ON_TRANSITION, SealedChamber_OuterRoom_MapScript1_15F0E7
-	map_script MAP_SCRIPT_ON_LOAD, SealedChamber_OuterRoom_MapScript1_15F0EB
+SealedChamber_OuterRoom_MapScripts::
+	map_script MAP_SCRIPT_ON_RESUME, SealedChamber_OuterRoom_OnResume
+	map_script MAP_SCRIPT_ON_TRANSITION, SealedChamber_OuterRoom_OnTransition
+	map_script MAP_SCRIPT_ON_LOAD, SealedChamber_OuterRoom_OnLoad
 	.byte 0
 
-SealedChamber_OuterRoom_MapScript1_15F0D6:: @ 815F0D6
-	setdivewarp MAP_UNDERWATER_SEALED_CHAMBER, 255, 12, 44
-	setescapewarp MAP_UNDERWATER_SEALED_CHAMBER, 255, 12, 44
+SealedChamber_OuterRoom_OnResume:
+	setdivewarp MAP_UNDERWATER_SEALED_CHAMBER, WARP_ID_NONE, 12, 44
+	setescapewarp MAP_UNDERWATER_SEALED_CHAMBER, WARP_ID_NONE, 12, 44
 	end
 
-SealedChamber_OuterRoom_MapScript1_15F0E7:: @ 815F0E7
+SealedChamber_OuterRoom_OnTransition:
 	setflag FLAG_LANDMARK_SEALED_CHAMBER
 	end
 
-SealedChamber_OuterRoom_MapScript1_15F0EB:: @ 815F0EB
-	call_if_unset FLAG_SYS_BRAILLE_DIG, SealedChamber_OuterRoom_EventScript_15F0F5
+SealedChamber_OuterRoom_OnLoad:
+	call_if_unset FLAG_SYS_BRAILLE_DIG, SealedChamber_OuterRoom_EventScript_CloseInnerRoomEntrance
 	end
 
-SealedChamber_OuterRoom_EventScript_15F0F5:: @ 815F0F5
-	setmetatile 9, 1, METATILE_Cave_EntranceCover, 1
-	setmetatile 10, 1, METATILE_Cave_EntranceCover, 1
-	setmetatile 11, 1, METATILE_Cave_EntranceCover, 1
-	setmetatile 9, 2, METATILE_Cave_SealedChamberBraille_Mid, 1
-	setmetatile 10, 2, METATILE_Cave_SealedChamberBraille_Mid, 1
-	setmetatile 11, 2, METATILE_Cave_SealedChamberBraille_Mid, 1
+SealedChamber_OuterRoom_EventScript_CloseInnerRoomEntrance::
+	setmetatile 9, 1, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 10, 1, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 11, 1, METATILE_Cave_EntranceCover, TRUE
+	setmetatile 9, 2, METATILE_Cave_SealedChamberBraille_Mid, TRUE
+	setmetatile 10, 2, METATILE_Cave_SealedChamberBraille_Mid, TRUE
+	setmetatile 11, 2, METATILE_Cave_SealedChamberBraille_Mid, TRUE
 	return
 
-SealedChamber_OuterRoom_EventScript_15F12C:: @ 815F12C
+SealedChamber_OuterRoom_EventScript_BrailleABC::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_ABC
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_ABC
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F13A:: @ 815F13A
+SealedChamber_OuterRoom_EventScript_BrailleGHI::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_GHI
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_GHI
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F148:: @ 815F148
+SealedChamber_OuterRoom_EventScript_BrailleMNO::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_MNO
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_MNO
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F156:: @ 815F156
+SealedChamber_OuterRoom_EventScript_BrailleTUV::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_TUV
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_TUV
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F164:: @ 815F164
+SealedChamber_OuterRoom_EventScript_BrailleDEF::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_DEF
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_DEF
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F172:: @ 815F172
+SealedChamber_OuterRoom_EventScript_BrailleJKL::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_JKL
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_JKL
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F180:: @ 815F180
+SealedChamber_OuterRoom_EventScript_BraillePQRS::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_PQRS
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_PQRS
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F18E:: @ 815F18E
+SealedChamber_OuterRoom_EventScript_BraillePeriod::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_Period
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_Period
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F19C:: @ 815F19C
+SealedChamber_OuterRoom_EventScript_BrailleWXYZ::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_WXYZ
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_WXYZ
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F1AA:: @ 815F1AA
+SealedChamber_OuterRoom_EventScript_BrailleComma::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_Comma
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_Comma
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F1B8:: @ 815F1B8
+SealedChamber_OuterRoom_EventScript_InnerRoomEntranceWall::
 	lockall
-	goto_if_set FLAG_SYS_BRAILLE_DIG, SealedChamber_OuterRoom_EventScript_15F1CF
-	braillemessage SealedChamber_OuterRoom_Braille_DigHere
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	goto_if_set FLAG_SYS_BRAILLE_DIG, SealedChamber_OuterRoom_EventScript_HoleInWall
+	braillemsgbox SealedChamber_OuterRoom_Braille_DigHere
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F1CF:: @ 815F1CF
-	msgbox SealedChamber_OuterRoom_Text_1A13BE, MSGBOX_DEFAULT
+SealedChamber_OuterRoom_EventScript_HoleInWall::
+	msgbox gText_BigHoleInTheWall, MSGBOX_DEFAULT
 	releaseall
 	end
 
-SealedChamber_OuterRoom_EventScript_15F1D9:: @ 815F1D9
+SealedChamber_OuterRoom_EventScript_BrailleDigHere::
 	lockall
-	braillemessage SealedChamber_OuterRoom_Braille_DigHere
-	waitbuttonpress
-	erasebox 0, 0, 29, 19
+	braillemsgbox SealedChamber_OuterRoom_Braille_DigHere
 	releaseall
 	end
+

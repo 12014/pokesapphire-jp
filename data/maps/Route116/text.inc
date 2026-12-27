@@ -1,4 +1,4 @@
-Route116_Text_17032A::
+Route116_Text_ScoundrelMadeOffWithPeeko:
 	.string "あああ　なんという　ことだ！\p"
 	.string "ピーコちゃんと　さんぽを　していたら\n"
 	.string "いきなり　おかしな　やつが　やってきて\p"
@@ -6,11 +6,11 @@ Route116_Text_17032A::
 	.string "うばわれて　しまったのじゃ！\p"
 	.string "うおー！　ピーコちゃーん！$"
 
-Route116_Text_1703CF::
+Route116_Text_WantToDigTunnel:
 	.string "ぬぉー！！\p"
 	.string "トンネル　ほりてー！！$"
 
-Route116_Text_1703F7::
+Route116_Text_DiggingTunnelWhenGoonOrderedMeOut:
 	.string "ぬぉー！！\n"
 	.string "なんて　ことだ！？\p"
 	.string "どうぐも　なにも　つかわずに\n"
@@ -24,12 +24,12 @@ Route116_Text_1703F7::
 	.string "へんに　さわぎを　おこされると\n"
 	.string "ポケモンが　おびえないか　しんぱいだ！$"
 
-Route116_Text_170556::
+Route116_Text_GoonHightailedItOutOfTunnel:
 	.string "ぬぉー！！\p"
 	.string "へんな　おとこが　とびだしていった！\n"
 	.string "これで　トンネルを　ほれるよ！$"
 
-Route116_Text_1705AE::
+Route116_Text_ThankYouTokenOfAppreciation:
 	.string "ああっ！\n"
 	.string "きみは！！\p"
 	.string "トウカのもりで　たすけてくれた　だけでなく\n"
@@ -49,67 +49,67 @@ Route116_Text_1705AE::
 	.string "かんしゃの　きもちとして\n"
 	.string "トレーナーさんにも　プレゼント　なのよね！$"
 
-Route116_Text_1707B8::
+Route116_Text_NewBallAvailableAtMart:
 	.string "あたらしい　モンスターボールは\n"
 	.string "カナズミの　フレンドリィ　ショップで\l"
 	.string "うってますからね！\p"
 	.string "ぜひ　つかって　みてください！\n"
 	.string "ではでは‥‥$"
 
-Route116_Text_17082A::
+Route116_Text_BagIsJamPacked:
 	.string "どうぐ　いっぱいで\n"
 	.string "リピートボール　あげられないね$"
 
-Route116_Text_170865::
+Route116_Text_TokenOfAppreciation:
 	.string "にもつを　とどけてくれた　ことへの\n"
 	.string "かんしゃの　きもちとして\l"
 	.string "トレーナーさん　にも　あたらしい\l"
 	.string "モンスターボールを　プレゼント　なのよね！$"
 
-Route116_Text_1708EE::
+Route116_Text_CanYouHelpMeFindGlasses:
 	.string "メガネを　おとしたんだ‥‥\n"
 	.string "きみも　さがすの　てつだってよ$"
 
-Route116_Text_170921::
+Route116_Text_MayISeeThoseGlasses:
 	.string "その　メガネ‥‥？\n"
 	.string "ちょっと　みせてよ！$"
 
-Route116_Text_17094D::
+Route116_Text_NotWhatImLookingForMaybeTheyArentHere:
 	.string "うーむ‥‥\n"
 	.string "これは　くろいメガネ　だね\l"
 	.string "ぼくが　さがしているのと　ちがうなあ‥‥\p"
 	.string "ここには　ぼくの　メガネ　ないのかなあ$"
 
-Route116_Text_1709B7::
+Route116_Text_CantFindGlassesNotHere:
 	.string "うーむ‥‥\n"
 	.string "どうにも　メガネが　みつからないんだ\l"
 	.string "ここには　ぼくの　メガネ　ないのかなあ$"
 
-Route116_Text_170A03::
+Route116_Text_NotWhatImLookingFor:
 	.string "うーむ‥‥\n"
 	.string "これは　くろいメガネ　だね\l"
 	.string "ぼくが　さがしているのと　ちがうなあ‥‥$"
 
-Route116_Text_170A46::
+Route116_Text_RouteSignRustboro:
 	.string "ここは　116ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F9}　カナズミシティ$"
+	.string "{LEFT_ARROW}　カナズミシティ$"
 
-Route116_Text_170A60::
+Route116_Text_RusturfTunnelSign:
 	.string "カナズミと　シダケを　むすぶ\n"
 	.string "「カナシダ　トンネル」\p"
 	.string "かいつう　こうじは　ちゅうしに　なりました$"
 
-Route116_Text_170AB8::
+Route116_Text_TunnelersRestHouse:
 	.string "トンネルこうじ　さぎょういん　つめしょ$"
 
-Route116_Text_170ACE::
+Route116_Text_TrainerTipsBToStopEvolution:
 	.string "おとくな　けいじばん！\p"
 	.string "ポケモンが　しんか　しそうなとき\n"
 	.string "ビーボタンを　おすと\l"
 	.string "びっくりして　しんかを　やめます！\p"
 	.string "これを　しんかキャンセルと　いいます$"
 
-Route116_Text_170B7D::
+Route116_Text_TrainerTipsBagHasPockets:
 	.string "おとくな　けいじばん！！\p"
 	.string "バッグには　いくつかの　ポケットが　あり\n"
 	.string "いれる　どうぐの　しゅるい　によって\l"

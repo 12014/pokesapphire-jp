@@ -1,25 +1,25 @@
-OldaleTown_PokemonCenter_2F_Text_1A4510:: @ 81A4510
+CableClub_Text_WelcomeColosseum::
 	.string "ポケモン　つうしん　クラブ\n"
 	.string "コロシアム　に　ようこそ\p"
 	.string "こちらでは　ともだちと\n"
 	.string "ポケモンの　たいせんが　たのしめます\p"
 	.string "たいせんを　しますか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A457E:: @ 81A457E
+CableClub_Text_WelcomeTradeCenter::
 	.string "ポケモン　つうしん　クラブ\n"
 	.string "トレードセンター　に　ようこそ\p"
 	.string "こちらでは　ともだちと\n"
 	.string "ポケモンの　こうかんが　たのしめます\p"
 	.string "こうかんを　しますか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A45FE:: @ 81A45FE
+CableClub_Text_WelcomeRecordCorner::
 	.string "ポケモン　つうしん　クラブ\n"
 	.string "レコード　コーナー　へ　ようこそ\p"
 	.string "こちらでは　トレーナーとしての　レコードを\n"
 	.string "ともだちと　まぜる　ことが　できます\p"
 	.string "ともだちと　レコードを　まぜますか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4696:: @ 81A4696
+CableClub_Text_ExplainBattleModes:
 	.string "つうしん　たいせんには　\n"
 	.string "たいせんの　モードが　3つあります\p"
 	.string "シングルバトルは　せんとうに　ポケモンが\n"
@@ -29,135 +29,129 @@ OldaleTown_PokemonCenter_2F_Text_1A4696:: @ 81A4696
 	.string "マルチバトルは　せんとうに　ポケモンが\n"
 	.string "2ひきずつでて　4にんで　たいせんします$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4826:: @ 81A4826
+CableClub_Text_WouldYouLikeToBattle::
 	.string "たいせんを　しますか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4840:: @ 81A4840
+CableClub_Text_PlayWhichBattleMode:
 	.string "どちらの　たいせんをしますか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A486A:: @ 81A486A
+CableClub_Text_NeedTwoMonsForDoubleBattle:
 	.string "ダブルバトルでは　2ひき　いじょうの\n"
 	.string "ポケモンが　ひつようです$"
 
-OldaleTown_PokemonCenter_2F_Text_1A48A3:: @ 81A48A3
+CableClub_Text_NeedTwoMonsToTrade:
 	.string "こうかんでは　2ひき　いじょうの\n"
 	.string "てもちが　ひつようです$"
 
-OldaleTown_PokemonCenter_2F_Text_1A48DD:: @ 81A48DD
+CableClub_Text_CantTradeEnigmaBerry:
 	.string "{STR_VAR_1}のみをもっている　ポケモンは\n"
 	.string "こうかんは　できません！$"
 
-gCableClubData005:: @ 81A490C
-OldaleTown_PokemonCenter_2F_Text_1A490C:: @ 81A490C
+gText_PleaseWaitForLink::
 	.string "しょうしょう　おまち　ください\n"
 	.string "‥‥Bボタンで　キャンセル$"
 
-gCableClubData006:: @ 81A4932
-sCableClubData001: @ 81A4932
+gText_ConfirmLinkWhenPlayersReady::
 	.string "にんずうが　そろったら　Aボタンで　すすむ\n"
 	.string "‥‥Bボタンで　キャンセル$"
 
-gCableClubData007:: @ 81A4975
-sCableClubData002: @ 81A4975
+gText_ConfirmStartLinkWithXPlayers::
 	.string "{STR_VAR_1}にんで　つうしんを　はじめます\n"
 	.string "Aボタンで　けってい　Bボタンで　もどる$"
 
-gCableClubData008:: @ 81A49B6
-sCableClubData003: @ 81A49B6
+gText_AwaitingLinkup::
 	.string "つうしんかいしを　まっています\n"
 	.string "‥‥Bボタンで　キャンセル$"
 
-sCableClubData004: @ 81A49E2
+@ Unused
+CableClub_Text_OkayToSaveProgress::
 	.string "つうしんを　はじめるまえに\n"
 	.string "レポートを　かきますが　よろしいですか？$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4A22:: @ 81A4A22
+CableClub_Text_PleaseEnter:
 	.string "それでは　へやへ　どうぞ$"
 
-FallarborTown_ContestLobby_Text_1A4A30:: @ 81A4A30
-OldaleTown_PokemonCenter_2F_Text_1A4A30:: @ 81A4A30
+Text_SomeoneIsNotReadyToLink:
 	.string "おともだちの　じゅんびが\n"
 	.string "できて　いない　ようです\p"
 	.string "じゅんびが　できましたら\n"
 	.string "また　おこしください$"
 
-FallarborTown_ContestLobby_Text_1A4A85:: @ 81A4A85
-OldaleTown_PokemonCenter_2F_Text_1A4A85:: @ 81A4A85
+Text_LinkErrorPleaseReset:
 	.string "つうしんエラー　です\n"
 	.string "リセットして　やりなおして　ください$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4AC8:: @ 81A4AC8
+Text_PlayersMadeDifferentSelections:
 	.string "おたがいの　せんたくが　ちがっているようです$"
 
-FallarborTown_ContestLobby_Text_1A4B1D:: @ 81A4B1D
-OldaleTown_PokemonCenter_2F_Text_1A4B1D:: @ 81A4B1D
+CableClub_Text_PleaseVisitAgain:
 	.string "それでは　また　おこしください$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4B59:: @ 81A4B59
+CableClub_Text_IncorrectNumberOfParticipants:
 	.string "さんかしている　にんずうが\n"
 	.string "ただしく　ありません$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4B95:: @ 81A4B95
+CableClub_Text_CantSingleBattleWithXPlayers:
 	.string "シングルバトルは　{STR_VAR_1}にんで\n"
 	.string "あそぶことは　できません！$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4BCC:: @ 81A4BCC
+CableClub_Text_CantDoubleBattleWithXPlayers:
 	.string "ダブルバトルは　{STR_VAR_1}にんでは\n"
 	.string "あそぶことは　できません！$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4C03:: @ 81A4C03
+CableClub_Text_NeedFourPlayers:
 	.string "さんか　にんずうが　4にん　いないと\n"
 	.string "たいせん　することが　できません！$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4C38:: @ 81A4C38
+CableClub_Text_PleaseConfirmNumberAndRestart:
 	.string "もういちど　にんずうを　たしかめて\n"
 	.string "さいしょから　やりなおして　ください$"
 
-TradeRoom_WillLinkBeTerminated: @ 81A4C6E
+Text_TerminateLinkConfirmation:
 	.string "へやからでると　つうしんを　しゅうりょう\n"
 	.string "しますが　よろしいですか？$"
 
-TradeRoom_TerminatingLink: @ 81A4CAF
+Text_TerminateLinkPleaseWait:
 	.string "つうしんを　しゅうりょうして　へやの　そとへ\n"
 	.string "ごあんないします！　しばらく　おまちください$"
 
-CableClub_TooBusyToNotice: @ 81A4CF6
+CableClub_Text_TooBusyToNotice:
 	.string "とりこみちゅうの　ようだ‥$"
 
-CableClub_LookAtTrainerCard1: @ 81A4D1C
+CableClub_Text_GotToLookAtTrainerCard:
 	.string "{STR_VAR_1}の　トレーナーカードを\n"
 	.string "みせてもらった！$"
 
-CableClub_LookAtTrainerCard2: @ 81A4D45
+CableClub_Text_GotToLookAtColoredTrainerCard:
 	.string "{STR_VAR_1}の　トレーナーカードを\n"
 	.string "みせてもらった！　‥{STR_VAR_2}カードだ！$"
 
-SingleBattleColosseum_Text_1A4D7E:: @ 81A4D7E
+BattleColosseum_2P_Text_TakePlaceStartBattle:
 	.string "しょていの　いちに　ついて\n"
 	.string "たいせんを　はじめて　ください$"
 
-TradeCenter_Text_1A4DAB:: @ 81A4DAB
+TradeCenter_Text_TakeSeatStartTrade:
 	.string "しょていの　いちに　ついて\n"
 	.string "こうかんを　はじめて　ください$"
 
-RecordCorner_Text_1A4DD7:: @ 81A4DD7
+RecordCorner_Text_TakeSeatAndWait:
 	.string "しょていの　いちに　ついて\n"
 	.string "おまち　ください$"
 
-RecordCorner_Text_1A4DF7:: @ 81A4DF7
+RecordCorner_Text_ThanksForComing:
 	.string "ごりよう　ありがとう　ございました$"
 
-sCableClubData005: @ 81A4E0A
+CableClub_Text_ChoosePokemonForMultiBattle:
 	.string "では　マルチバトルに　だす　\n"
 	.string "ポケモンを　えらんでください$"
 
-RecordCorner_Text_1A4E3B:: @ 81A4E3B
+RecordCorner_Text_PlayerSentOverOneX:
 	.string "{STR_VAR_1}さんから\n"
 	.string "{STR_VAR_2}が　おくられてきた！$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4E50:: @ 81A4E50
+CableClub_Text_TrainerCardDataOverwritten:
 	.string "トレーナーカードの\n"
 	.string "きろくを　かきかえます！$"
 
-OldaleTown_PokemonCenter_2F_Text_1A4E79:: @ 81A4E79
+CableClub_Text_HopeToSeeYouAgain:
 	.string "では　また　どうぞ！$"

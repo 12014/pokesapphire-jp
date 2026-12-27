@@ -1,8 +1,8 @@
-Route103_Text_16D57A::
+Route103_Text_MayRoute103Pokemon:
 	.string "ハルカ『えーと　103ばん　どうろに　いる\n"
 	.string "ポケモンは　あれと　あれね‥‥$"
 
-Route103_Text_16D5B6::
+Route103_Text_MayLetsBattle:
 	.string "あら　{PLAYER}{KUN}！\p"
 	.string "‥‥そうか！　おとうさん　から\n"
 	.string "ポケモンを　プレゼントして　もらったのね！\p"
@@ -11,11 +11,11 @@ Route103_Text_16D5B6::
 	.string "トレーナーって　どんな　ものか\n"
 	.string "あたしが　おしえて　あげるから！$"
 
-Route103_Text_16D65B::
+Route103_Text_MayDefeated:
 	.string "うわっ！　すごい　すごい！\n"
 	.string "{PLAYER}{KUN}　つよい　じゃない！$"
 
-Route103_Text_16D688::
+Route103_Text_MayTimeToHeadBack:
 	.string "ハルカ『あたし　おとうさんが\n"
 	.string "あなたの　ことを　ちゅうもく　するのも\l"
 	.string "わかるような　きが　する！\p"
@@ -26,11 +26,11 @@ Route103_Text_16D688::
 	.string "じゃあ\n"
 	.string "けんきゅうじょに　かえろっか！$"
 
-Route103_Text_16D762::
+Route103_Text_BrendanRoute103Pokemon:
 	.string "ユウキ『そうか　あいつと　あいつが\n"
 	.string "103ばん　どうろに　いる　ポケモンか‥‥$"
 
-Route103_Text_16D7A9::
+Route103_Text_BrendanLetsBattle:
 	.string "おや？　{PLAYER}！\p"
 	.string "‥‥そうか　とうさん　から\n"
 	.string "ポケモンを　もらったのか\p"
@@ -39,11 +39,11 @@ Route103_Text_16D7A9::
 	.string "トレーナーって　どんな　ものか\n"
 	.string "オレが　おしえてやるよ！$"
 
-Route103_Text_16D836::
+Route103_Text_BrendanDefeated:
 	.string "ふうん\n"
 	.string "{PLAYER}って　つよいんだね$"
 
-Route103_Text_16D856::
+Route103_Text_BrendanTimeToHeadBack:
 	.string "ユウキ『とうさんが\n"
 	.string "{PLAYER}の　ことを　ちゅうもく　するのも\l"
 	.string "わかったような　きが　する‥‥\p"
@@ -54,16 +54,16 @@ Route103_Text_16D856::
 	.string "じゃ\n"
 	.string "けんきゅうじょに　もどろうか$"
 
-Route103_Text_16D950::
+Route103_Text_ShouldHaveBroughtPotion:
 	.string "ぼくの　ポケモン　もう　へろへろ‥‥\n"
 	.string "キズぐすり　もってくれば　よかった‥‥$"
 
-Route103_Text_16D996::
+Route103_Text_ShortcutToOldale:
 	.string "ここから　うみを　わたっていけば\n"
 	.string "コトキタウンまで　ちかみちが　できるぞ！\p"
 	.string "ふふふ　おとくな　じょうほう　だろ？　$"
 
-Route103_Text_16D9FB::
+Route103_Text_RouteSign:
 	.string "ここは　103ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F8}　コトキタウン$"
+	.string "{DOWN_ARROW}　コトキタウン$"
 

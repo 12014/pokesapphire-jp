@@ -1,427 +1,432 @@
 #include "global.h"
+#include "gba/m4a_internal.h"
+#include "battle.h"
 #include "battle_anim.h"
+#include "decompress.h"
 #include "graphics.h"
+#include "main.h"
+#include "m4a.h"
+#include "pokeball.h"
+#include "pokemon.h"
+#include "sound.h"
 #include "sprite.h"
+#include "task.h"
+#include "trig.h"
+#include "util.h"
+#include "data.h"
+#include "ewram.h"
+#include "constants/songs.h"
 
-#define GFX_TAG_POKEBALL    55000
-#define GFX_TAG_GREATBALL   55001
-#define GFX_TAG_SAFARIBALL  55002
-#define GFX_TAG_ULTRABALL   55003
-#define GFX_TAG_MASTERBALL  55004
-#define GFX_TAG_NETBALL     55005
-#define GFX_TAG_DIVEBALL    55006
-#define GFX_TAG_NESTBALL    55007
-#define GFX_TAG_REPEATBALL  55008
-#define GFX_TAG_TIMERBALL   55009
-#define GFX_TAG_LUXURYBALL  55010
-#define GFX_TAG_PREMIERBALL 55011
+static void Task_DoPokeballSendOutAnim(u8 taskId);
+static void SpriteCB_PlayerMonSendOut_1(struct Sprite *sprite);
+static void SpriteCB_PlayerMonSendOut_2(struct Sprite *sprite);
+static void SpriteCB_OpponentMonSendOut(struct Sprite *sprite);
+static void SpriteCB_BallThrow(struct Sprite *sprite);
+static void SpriteCB_BallThrow_ReachMon(struct Sprite *sprite);
+static void SpriteCB_BallThrow_StartShrinkMon(struct Sprite *sprite);
+static void SpriteCB_BallThrow_ShrinkMon(struct Sprite *sprite);
+static void SpriteCB_BallThrow_Close(struct Sprite *sprite);
+static void SpriteCB_BallThrow_FallToGround(struct Sprite *sprite);
+static void SpriteCB_BallThrow_StartShakes(struct Sprite *sprite);
+static void SpriteCB_BallThrow_Shake(struct Sprite *sprite);
+static void SpriteCB_BallThrow_StartCaptureMon(struct Sprite *sprite);
+static void SpriteCB_BallThrow_CaptureMon(struct Sprite *sprite);
+static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite);
+static void SpriteCB_ReleaseMon2FromBall(struct Sprite *sprite);
+static void HandleBallAnimEnd(struct Sprite *sprite);
+static void SpriteCB_PokeballReleaseMon(struct Sprite *sprite);
+static void SpriteCB_ReleasedMonFlyOut(struct Sprite *sprite);
+static void SpriteCB_TradePokeball(struct Sprite *sprite);
+static void SpriteCB_TradePokeballSendOff(struct Sprite *sprite);
+static void SpriteCB_TradePokeballEnd(struct Sprite *sprite);
+static void SpriteCB_HealthboxSlideInDelayed(struct Sprite *sprite);
+static void SpriteCB_HealthboxSlideIn(struct Sprite *sprite);
+static void SpriteCB_HitAnimHealthoxEffect(struct Sprite *sprite);
+static u16 GetBattlerPokeballItemId(u8 battler);
 
-const struct CompressedSpriteSheet sBallSpriteSheets[] =
+// rom const data
+
+#define GFX_TAG_POKE_BALL    55000
+#define GFX_TAG_GREAT_BALL   55001
+#define GFX_TAG_SAFARI_BALL  55002
+#define GFX_TAG_ULTRA_BALL   55003
+#define GFX_TAG_MASTER_BALL  55004
+#define GFX_TAG_NET_BALL     55005
+#define GFX_TAG_DIVE_BALL    55006
+#define GFX_TAG_NEST_BALL    55007
+#define GFX_TAG_REPEAT_BALL  55008
+#define GFX_TAG_TIMER_BALL   55009
+#define GFX_TAG_LUXURY_BALL  55010
+#define GFX_TAG_PREMIER_BALL 55011
+
+const struct CompressedSpriteSheet gBallSpriteSheets[POKEBALL_COUNT] =
 {
-    {gInterfaceGfx_PokeBall,    384, GFX_TAG_POKEBALL},
-    {gInterfaceGfx_GreatBall,   384, GFX_TAG_GREATBALL},
-    {gInterfaceGfx_SafariBall,  384, GFX_TAG_SAFARIBALL},
-    {gInterfaceGfx_UltraBall,   384, GFX_TAG_ULTRABALL},
-    {gInterfaceGfx_MasterBall,  384, GFX_TAG_MASTERBALL},
-    {gInterfaceGfx_NetBall,     384, GFX_TAG_NETBALL},
-    {gInterfaceGfx_DiveBall,    384, GFX_TAG_DIVEBALL},
-    {gInterfaceGfx_NestBall,    384, GFX_TAG_NESTBALL},
-    {gInterfaceGfx_RepeatBall,  384, GFX_TAG_REPEATBALL},
-    {gInterfaceGfx_TimerBall,   384, GFX_TAG_TIMERBALL},
-    {gInterfaceGfx_LuxuryBall,  384, GFX_TAG_LUXURYBALL},
-    {gInterfaceGfx_PremierBall, 384, GFX_TAG_PREMIERBALL},
+    [BALL_POKE]    = {gBallGfx_Poke,    384, GFX_TAG_POKE_BALL},
+    [BALL_GREAT]   = {gBallGfx_Great,   384, GFX_TAG_GREAT_BALL},
+    [BALL_SAFARI]  = {gBallGfx_Safari,  384, GFX_TAG_SAFARI_BALL},
+    [BALL_ULTRA]   = {gBallGfx_Ultra,   384, GFX_TAG_ULTRA_BALL},
+    [BALL_MASTER]  = {gBallGfx_Master,  384, GFX_TAG_MASTER_BALL},
+    [BALL_NET]     = {gBallGfx_Net,     384, GFX_TAG_NET_BALL},
+    [BALL_DIVE]    = {gBallGfx_Dive,    384, GFX_TAG_DIVE_BALL},
+    [BALL_NEST]    = {gBallGfx_Nest,    384, GFX_TAG_NEST_BALL},
+    [BALL_REPEAT]  = {gBallGfx_Repeat,  384, GFX_TAG_REPEAT_BALL},
+    [BALL_TIMER]   = {gBallGfx_Timer,   384, GFX_TAG_TIMER_BALL},
+    [BALL_LUXURY]  = {gBallGfx_Luxury,  384, GFX_TAG_LUXURY_BALL},
+    [BALL_PREMIER] = {gBallGfx_Premier, 384, GFX_TAG_PREMIER_BALL},
 };
 
-const struct CompressedSpritePalette sBallSpritePalettes[] =
+const struct CompressedSpritePalette gBallSpritePalettes[POKEBALL_COUNT] =
 {
-    {gInterfacePal_PokeBall,    GFX_TAG_POKEBALL},
-    {gInterfacePal_GreatBall,   GFX_TAG_GREATBALL},
-    {gInterfacePal_SafariBall,  GFX_TAG_SAFARIBALL},
-    {gInterfacePal_UltraBall,   GFX_TAG_ULTRABALL},
-    {gInterfacePal_MasterBall,  GFX_TAG_MASTERBALL},
-    {gInterfacePal_NetBall,     GFX_TAG_NETBALL},
-    {gInterfacePal_DiveBall,    GFX_TAG_DIVEBALL},
-    {gInterfacePal_NestBall,    GFX_TAG_NESTBALL},
-    {gInterfacePal_RepeatBall,  GFX_TAG_REPEATBALL},
-    {gInterfacePal_TimerBall,   GFX_TAG_TIMERBALL},
-    {gInterfacePal_LuxuryBall,  GFX_TAG_LUXURYBALL},
-    {gInterfacePal_PremierBall, GFX_TAG_PREMIERBALL},
+    [BALL_POKE]    = {gBallPal_Poke,    GFX_TAG_POKE_BALL},
+    [BALL_GREAT]   = {gBallPal_Great,   GFX_TAG_GREAT_BALL},
+    [BALL_SAFARI]  = {gBallPal_Safari,  GFX_TAG_SAFARI_BALL},
+    [BALL_ULTRA]   = {gBallPal_Ultra,   GFX_TAG_ULTRA_BALL},
+    [BALL_MASTER]  = {gBallPal_Master,  GFX_TAG_MASTER_BALL},
+    [BALL_NET]     = {gBallPal_Net,     GFX_TAG_NET_BALL},
+    [BALL_DIVE]    = {gBallPal_Dive,    GFX_TAG_DIVE_BALL},
+    [BALL_NEST]    = {gBallPal_Nest,    GFX_TAG_NEST_BALL},
+    [BALL_REPEAT]  = {gBallPal_Repeat,  GFX_TAG_REPEAT_BALL},
+    [BALL_TIMER]   = {gBallPal_Timer,   GFX_TAG_TIMER_BALL},
+    [BALL_LUXURY]  = {gBallPal_Luxury,  GFX_TAG_LUXURY_BALL},
+    [BALL_PREMIER] = {gBallPal_Premier, GFX_TAG_PREMIER_BALL},
 };
 
-const struct OamData sBallOamData =
+static const struct OamData sBallOamData =
 {
-    .affineMode = 3,
-    .size = 1,
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_DOUBLE,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(16x16),
+    .tileNum = 0,
     .priority = 2,
+    .paletteNum = 0,
+    .affineParam = 0,
 };
 
-const union AnimCmd sBallAnimSeq3[] =
+static const union AnimCmd sBallAnimSeq3[] =
 {
     ANIMCMD_FRAME(0, 5),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sBallAnimSeq5[] =
+static const union AnimCmd sBallAnimSeq5[] =
 {
     ANIMCMD_FRAME(4, 1),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sBallAnimSeq4[] =
+static const union AnimCmd sBallAnimSeq4[] =
 {
     ANIMCMD_FRAME(8, 5),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sBallAnimSeq6[] =
+static const union AnimCmd sBallAnimSeq6[] =
 {
     ANIMCMD_FRAME(12, 1),
     ANIMCMD_JUMP(0),
 };
 
-const union AnimCmd sBallAnimSeq0[] =
+static const union AnimCmd sBallAnimSeq0[] =
 {
     ANIMCMD_FRAME(0, 1),
     ANIMCMD_END,
 };
 
-const union AnimCmd sBallAnimSeq1[] =
+static const union AnimCmd sBallAnimSeq1[] =
 {
     ANIMCMD_FRAME(4, 5),
     ANIMCMD_FRAME(8, 5),
     ANIMCMD_END,
 };
 
-const union AnimCmd sBallAnimSeq2[] =
+static const union AnimCmd sBallAnimSeq2[] =
 {
     ANIMCMD_FRAME(4, 5),
     ANIMCMD_FRAME(0, 5),
     ANIMCMD_END,
 };
 
-const union AnimCmd *const sBallAnimSequences[] =
+static const union AnimCmd *const sBallAnimSequences[] =
 {
     sBallAnimSeq0,
     sBallAnimSeq1,
     sBallAnimSeq2,
+
+    // unused?
     sBallAnimSeq3,
     sBallAnimSeq4,
     sBallAnimSeq5,
     sBallAnimSeq6,
 };
 
-const union AffineAnimCmd sBallAffineAnimSeq0[] =
+static const union AffineAnimCmd sAffineAnim_BallRotate_0[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, 0, 1),
     AFFINEANIMCMD_JUMP(0),
 };
 
-const union AffineAnimCmd sBallAffineAnimSeq1[] =
+static const union AffineAnimCmd sAffineAnim_BallRotate_Right[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, -3, 1),
     AFFINEANIMCMD_JUMP(0),
 };
 
-const union AffineAnimCmd sBallAffineAnimSeq2[] =
+static const union AffineAnimCmd sAffineAnim_BallRotate_Left[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, 3, 1),
     AFFINEANIMCMD_JUMP(0),
 };
 
-const union AffineAnimCmd sBallAffineAnimSeq3[] =
+static const union AffineAnimCmd sAffineAnim_BallRotate_3[] =
 {
-    AFFINEANIMCMD_FRAME(256, 256, 0, 0),
+    AFFINEANIMCMD_FRAME(Q_8_8(1), Q_8_8(1), 0, 0),
     AFFINEANIMCMD_END,
 };
 
-const union AffineAnimCmd sBallAffineAnimSeq4[] =
+static const union AffineAnimCmd sAffineAnim_BallRotate_4[] =
 {
     AFFINEANIMCMD_FRAME(0, 0, 25, 1),
     AFFINEANIMCMD_JUMP(0),
 };
 
-#include "gba/m4a_internal.h"
-#include "battle.h"
-#include "decompress.h"
-#include "m4a.h"
-#include "main.h"
-#include "pokeball.h"
-#include "pokemon.h"
-#include "battle_anim_internal.h"
-#include "constants/songs.h"
-#include "sound.h"
-#include "task.h"
-#include "trig.h"
-#include "util.h"
-#include "ewram.h"
-
-extern struct MusicPlayerInfo gMPlayInfo_BGM;
-extern u16 gBattleTypeFlags;
-extern u8 gBattlerTarget;
-extern u8 gActiveBattler;
-extern u16 gBattlerPartyIndexes[];
-extern u8 gBattlerSpriteIds[];
-extern u8 gDoingBattleAnim;
-extern u8 gHealthboxSpriteIds[];
-
-#define GFX_TAG_POKEBALL    55000
-#define GFX_TAG_GREATBALL   55001
-#define GFX_TAG_SAFARIBALL  55002
-#define GFX_TAG_ULTRABALL   55003
-#define GFX_TAG_MASTERBALL  55004
-#define GFX_TAG_NETBALL     55005
-#define GFX_TAG_DIVEBALL    55006
-#define GFX_TAG_NESTBALL    55007
-#define GFX_TAG_REPEATBALL  55008
-#define GFX_TAG_TIMERBALL   55009
-#define GFX_TAG_LUXURYBALL  55010
-#define GFX_TAG_PREMIERBALL 55011
-
-
-const union AffineAnimCmd *const sBallAffineAnimSequences[] =
+static const union AffineAnimCmd *const sAffineAnim_BallRotate[] =
 {
-    sBallAffineAnimSeq0,
-    sBallAffineAnimSeq1,
-    sBallAffineAnimSeq2,
+    [BALL_AFFINE_ANIM_0] = sAffineAnim_BallRotate_0,
+    [BALL_ROTATE_RIGHT]  = sAffineAnim_BallRotate_Right,
+    [BALL_ROTATE_LEFT]   = sAffineAnim_BallRotate_Left,
+    [BALL_AFFINE_ANIM_3] = sAffineAnim_BallRotate_3,
+    [BALL_AFFINE_ANIM_4] = sAffineAnim_BallRotate_4,
 };
 
-const union AffineAnimCmd *const sBallAdditionalAffineAnimSequences[] =
+const struct SpriteTemplate gBallSpriteTemplates[POKEBALL_COUNT] =
 {
-    sBallAffineAnimSeq3,
-    sBallAffineAnimSeq4,
-};
-
-static void SpriteCB_BallThrow_Arc(struct Sprite *sprite);
-const struct SpriteTemplate gBallSpriteTemplates[] =
-{
+    [BALL_POKE] =
     {
-        .tileTag = GFX_TAG_POKEBALL,
-        .paletteTag = GFX_TAG_POKEBALL,
+        .tileTag = GFX_TAG_POKE_BALL,
+        .paletteTag = GFX_TAG_POKE_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_GREAT] =
     {
-        .tileTag = GFX_TAG_GREATBALL,
-        .paletteTag = GFX_TAG_GREATBALL,
+        .tileTag = GFX_TAG_GREAT_BALL,
+        .paletteTag = GFX_TAG_GREAT_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_SAFARI] =
     {
-        .tileTag = GFX_TAG_SAFARIBALL,
-        .paletteTag = GFX_TAG_SAFARIBALL,
+        .tileTag = GFX_TAG_SAFARI_BALL,
+        .paletteTag = GFX_TAG_SAFARI_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_ULTRA] =
     {
-        .tileTag = GFX_TAG_ULTRABALL,
-        .paletteTag = GFX_TAG_ULTRABALL,
+        .tileTag = GFX_TAG_ULTRA_BALL,
+        .paletteTag = GFX_TAG_ULTRA_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_MASTER] =
     {
-        .tileTag = GFX_TAG_MASTERBALL,
-        .paletteTag = GFX_TAG_MASTERBALL,
+        .tileTag = GFX_TAG_MASTER_BALL,
+        .paletteTag = GFX_TAG_MASTER_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_NET] =
     {
-        .tileTag = GFX_TAG_NETBALL,
-        .paletteTag = GFX_TAG_NETBALL,
+        .tileTag = GFX_TAG_NET_BALL,
+        .paletteTag = GFX_TAG_NET_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_DIVE] =
     {
-        .tileTag = GFX_TAG_DIVEBALL,
-        .paletteTag = GFX_TAG_DIVEBALL,
+        .tileTag = GFX_TAG_DIVE_BALL,
+        .paletteTag = GFX_TAG_DIVE_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_NEST] =
     {
-        .tileTag = GFX_TAG_NESTBALL,
-        .paletteTag = GFX_TAG_NESTBALL,
+        .tileTag = GFX_TAG_NEST_BALL,
+        .paletteTag = GFX_TAG_NEST_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_REPEAT] =
     {
-        .tileTag = GFX_TAG_REPEATBALL,
-        .paletteTag = GFX_TAG_REPEATBALL,
+        .tileTag = GFX_TAG_REPEAT_BALL,
+        .paletteTag = GFX_TAG_REPEAT_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_TIMER] =
     {
-        .tileTag = GFX_TAG_TIMERBALL,
-        .paletteTag = GFX_TAG_TIMERBALL,
+        .tileTag = GFX_TAG_TIMER_BALL,
+        .paletteTag = GFX_TAG_TIMER_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_LUXURY] =
     {
-        .tileTag = GFX_TAG_LUXURYBALL,
-        .paletteTag = GFX_TAG_LUXURYBALL,
+        .tileTag = GFX_TAG_LUXURY_BALL,
+        .paletteTag = GFX_TAG_LUXURY_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
+    [BALL_PREMIER] =
     {
-        .tileTag = GFX_TAG_PREMIERBALL,
-        .paletteTag = GFX_TAG_PREMIERBALL,
+        .tileTag = GFX_TAG_PREMIER_BALL,
+        .paletteTag = GFX_TAG_PREMIER_BALL,
         .oam = &sBallOamData,
         .anims = sBallAnimSequences,
         .images = NULL,
-        .affineAnims = sBallAffineAnimSequences,
-        .callback = SpriteCB_BallThrow_Arc,
+        .affineAnims = sAffineAnim_BallRotate,
+        .callback = SpriteCB_BallThrow,
     },
 };
 
-extern void InitAnimArcTranslation();
-extern bool8 TranslateAnimArc(struct Sprite *);
+#define tFrames          data[0]
+#define tPan             data[1]
+#define tThrowId         data[2]
+#define tBattler         data[3]
+#define tOpponentBattler data[4]
 
-static void SendOutMonAnimation(u8);
-static void SpriteCB_BallThrow_ReachMon(struct Sprite *);
-static void SpriteCB_BallThrow_StartShrinkMon(struct Sprite *);
-static void SpriteCB_BallThrow_ShrinkMon(struct Sprite *);
-static void SpriteCB_BallThrow_Close(struct Sprite *);
-static void SpriteCB_BallThrow_FallToGround(struct Sprite *);
-static void SpriteCB_BallThrow_StartShakes(struct Sprite *);
-static void SpriteCB_BallThrow_Shake(struct Sprite *);
-static void SpriteCB_ReleaseMonFromBall(struct Sprite *);
-static void SpriteCB_BallThrow_StartCaptureMon(struct Sprite *);
-static void HandleBallAnimEnd(struct Sprite *);
-static void SpriteCB_BallThrow_CaptureMon(struct Sprite *);
-static void SendOutPlayerMonAnimation_Step0(struct Sprite *);
-static void SendOutPlayerMonAnimation_Step1(struct Sprite *);
-static void SendOutMonAnimation_Delay(struct Sprite *);
-static void SendOutOpponentMonAnimation_Step0(struct Sprite *);
-static void SpriteCB_PokeballReleaseMon(struct Sprite *);
-static void SpriteCB_ReleasedMonFlyOut(struct Sprite *);
-static void SpriteCB_TradePokeball(struct Sprite *);
-static void SpriteCB_TradePokeballSendOff(struct Sprite *);
-static void SpriteCB_TradePokeballEnd(struct Sprite *);
-static void SetSpriteCallbackPokeball(struct Sprite *);
-static void SetSpriteCallbackDummyLastMoves(struct Sprite *);
-static void SpriteCB_HealthboxHit(struct Sprite *);
-static u16 GetBattlerBall(u8);
-
-u8 DoPokeballSendOutAnimation(u16 a, u8 side)
+u8 DoPokeballSendOutAnimation(s16 pan, u8 kindOfThrow)
 {
     u8 taskId;
 
     gDoingBattleAnim = TRUE;
-    gBattleHealthBoxInfo[gActiveBattler].ballAnimActive = 1;
-    taskId = CreateTask(SendOutMonAnimation, 5);
-    gTasks[taskId].data[1] = a;
-    gTasks[taskId].data[2] = side;
-    gTasks[taskId].data[3] = gActiveBattler;
+    gBattleHealthBoxInfo[gActiveBattler].ballAnimActive = TRUE;
+    taskId = CreateTask(Task_DoPokeballSendOutAnim, 5);
+    gTasks[taskId].tPan = pan;
+    gTasks[taskId].tThrowId = kindOfThrow;
+    gTasks[taskId].tBattler = gActiveBattler;
+
     return 0;
 }
 
-static void SendOutMonAnimation(u8 taskId)
-{
-    bool8 debug = FALSE;
-    u16 side;
-    u8 battler;
-    u16 ball;
-    u8 ballIndex;
-    u8 spriteId;
+#define sBattler         data[6]
 
-    if (gTasks[taskId].data[0] == 0)
+static void Task_DoPokeballSendOutAnim(u8 taskId)
+{
+    u16 throwCaseId;
+    u8 battler;
+    u16 itemId;
+    u8 ballId;
+    u8 ballSpriteId;
+    bool8 notSendOut = FALSE;
+
+    if (gTasks[taskId].tFrames == 0)
     {
-        gTasks[taskId].data[0]++;
+        gTasks[taskId].tFrames++;
         return;
     }
 
-    side = gTasks[taskId].data[2];
-    battler = gTasks[taskId].data[3];
+    throwCaseId = gTasks[taskId].tThrowId;
+    battler = gTasks[taskId].tBattler;
+
     if (GetBattlerSide(battler) != B_SIDE_PLAYER)
-        ball = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_POKEBALL);
+        itemId = GetMonData(&gEnemyParty[gBattlerPartyIndexes[battler]], MON_DATA_POKEBALL);
     else
-        ball = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_POKEBALL);
+        itemId = GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_POKEBALL);
 
-    ballIndex = ball_number_to_ball_processing_index(ball);
-    LoadBallGraphics(ballIndex);
-    spriteId = CreateSprite(&gBallSpriteTemplates[ballIndex], 32, 80, 29);
-    gSprites[spriteId].data[0] = 0x80;
-    gSprites[spriteId].data[1] = 0;
-    gSprites[spriteId].data[7] = side;
+    ballId = ItemIdToBallId(itemId);
+    LoadBallGfx(ballId);
+    ballSpriteId = CreateSprite(&gBallSpriteTemplates[ballId], 32, 80, 29);
+    gSprites[ballSpriteId].data[0] = 0x80;
+    gSprites[ballSpriteId].data[1] = 0;
+    gSprites[ballSpriteId].data[7] = throwCaseId;
 
-    switch (side)
+    switch (throwCaseId)
     {
-    case 0xFF: // Player's side
+    case POKEBALL_PLAYER_SENDOUT: // Player's side
         gBattlerTarget = battler;
-        gSprites[spriteId].x = 24;
-        gSprites[spriteId].y = 68;
-        gSprites[spriteId].callback = SendOutPlayerMonAnimation_Step0;
+        gSprites[ballSpriteId].x = 24;
+        gSprites[ballSpriteId].y = 68;
+        gSprites[ballSpriteId].callback = SpriteCB_PlayerMonSendOut_1;
         break;
-    case 0xFE: // Opponent's side
-        gSprites[spriteId].x = GetBattlerSpriteCoord(battler, 0);
-        gSprites[spriteId].y = GetBattlerSpriteCoord(battler, 1) + 24;
+    case POKEBALL_OPPONENT_SENDOUT: // Opponent's side
+        gSprites[ballSpriteId].x = GetBattlerSpriteCoord(battler, BATTLER_COORD_X);
+        gSprites[ballSpriteId].y = GetBattlerSpriteCoord(battler, BATTLER_COORD_Y) + 24;
         gBattlerTarget = battler;
-        gSprites[spriteId].data[0] = 0;
-        gSprites[spriteId].callback = SendOutOpponentMonAnimation_Step0;
+        gSprites[ballSpriteId].data[0] = 0;
+        gSprites[ballSpriteId].callback = SpriteCB_OpponentMonSendOut;
         break;
     default:
-        gBattlerTarget = GetBattlerAtPosition(1);
-        debug = TRUE;
+        gBattlerTarget = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+        notSendOut = TRUE;
         break;
     }
 
-    gSprites[spriteId].data[6] = gBattlerTarget;
-    if (!debug)
+    gSprites[ballSpriteId].sBattler = gBattlerTarget;
+    if (!notSendOut)
     {
         DestroyTask(taskId);
         return;
     }
 
-    gSprites[spriteId].data[0] = 0x22;
-    gSprites[spriteId].data[2] = GetBattlerSpriteCoord(gBattlerTarget, 0);
-    gSprites[spriteId].data[4] = GetBattlerSpriteCoord(gBattlerTarget, 1) - 16;
-    gSprites[spriteId].data[5] = -40;
-    InitAnimArcTranslation(&gSprites[spriteId]);
-    gSprites[spriteId].oam.affineParam = taskId;
-    gTasks[taskId].data[4] = gBattlerTarget;
+    gSprites[ballSpriteId].data[0] = 34;
+    gSprites[ballSpriteId].data[2] = GetBattlerSpriteCoord(gBattlerTarget, BATTLER_COORD_X);
+    gSprites[ballSpriteId].data[4] = GetBattlerSpriteCoord(gBattlerTarget, BATTLER_COORD_Y) - 16;
+    gSprites[ballSpriteId].data[5] = -40;
+    InitAnimArcTranslation(&gSprites[ballSpriteId]);
+    gSprites[ballSpriteId].oam.affineParam = taskId;
+    gTasks[taskId].tOpponentBattler = gBattlerTarget;
     gTasks[taskId].func = TaskDummy;
     PlaySE(SE_BALL_THROW);
 }
 
-static void SpriteCB_BallThrow_Arc(struct Sprite *sprite)
+static void SpriteCB_BallThrow(struct Sprite *sprite)
 {
-    if (TranslateAnimArc(sprite))
+    if (TranslateAnimHorizontalArc(sprite))
     {
+        u16 ballId; // Original type uncertain: both u16 and u32 match.
         u8 taskId = sprite->oam.affineParam;
-        u8 r5 = gTasks[taskId].data[4];
-        u8 r8 = gTasks[taskId].data[2];
-        u32 r4;  // not sure of this type
+        u8 opponentBattler = gTasks[taskId].tOpponentBattler;
+        u8 noOfShakes = gTasks[taskId].tThrowId;
 
         StartSpriteAnim(sprite, 1);
         sprite->affineAnimPaused = TRUE;
@@ -430,15 +435,21 @@ static void SpriteCB_BallThrow_Arc(struct Sprite *sprite)
         sprite->x2 = 0;
         sprite->y2 = 0;
         sprite->data[5] = 0;
-        r4 = ball_number_to_ball_processing_index(GetBattlerBall(r5));
-        AnimateBallOpenParticles(sprite->x, sprite->y - 5, 1, 0x1C, r4);
-        sprite->data[0] = Anim_BattleAnimSpecial_Step18(0, r5, 14, r4);
-        sprite->data[6] = r5;
-        sprite->data[7] = r8;
+        ballId = ItemIdToBallId(GetBattlerPokeballItemId(opponentBattler));
+        AnimateBallOpenParticles(sprite->x, sprite->y - 5, 1, 28, ballId);
+        sprite->data[0] = LaunchBallFadeMonTask(FALSE, opponentBattler, 14, ballId);
+        sprite->sBattler = opponentBattler;
+        sprite->data[7] = noOfShakes;
         DestroyTask(taskId);
         sprite->callback = SpriteCB_BallThrow_ReachMon;
     }
 }
+
+#undef tFrames
+#undef tPan
+#undef tThrowId
+#undef tBattler
+#undef tOpponentBattler
 
 static void SpriteCB_BallThrow_ReachMon(struct Sprite *sprite)
 {
@@ -447,14 +458,13 @@ static void SpriteCB_BallThrow_ReachMon(struct Sprite *sprite)
 
 static void SpriteCB_BallThrow_StartShrinkMon(struct Sprite *sprite)
 {
-    sprite->data[5]++;
-    if (sprite->data[5] == 10)
+    if (++sprite->data[5] == 10)
     {
         sprite->data[5] = 0;
         sprite->callback = SpriteCB_BallThrow_ShrinkMon;
-        StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[sprite->data[6]]], 2);
-        AnimateSprite(&gSprites[gBattlerSpriteIds[sprite->data[6]]]);
-        gSprites[gBattlerSpriteIds[sprite->data[6]]].data[1] = 0;
+        StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[sprite->sBattler]], BATTLER_AFFINE_RETURN);
+        AnimateSprite(&gSprites[gBattlerSpriteIds[sprite->sBattler]]);
+        gSprites[gBattlerSpriteIds[sprite->sBattler]].data[1] = 0;
     }
 }
 
@@ -463,17 +473,18 @@ static void SpriteCB_BallThrow_ShrinkMon(struct Sprite *sprite)
     sprite->data[5]++;
     if (sprite->data[5] == 11)
         PlaySE(SE_BALL_TRADE);
-    if (gSprites[gBattlerSpriteIds[sprite->data[6]]].affineAnimEnded)
+
+    if (gSprites[gBattlerSpriteIds[sprite->sBattler]].affineAnimEnded)
     {
         StartSpriteAnim(sprite, 2);
-        gSprites[gBattlerSpriteIds[sprite->data[6]]].invisible = TRUE;
+        gSprites[gBattlerSpriteIds[sprite->sBattler]].invisible = TRUE;
         sprite->data[5] = 0;
         sprite->callback = SpriteCB_BallThrow_Close;
     }
     else
     {
-        gSprites[gBattlerSpriteIds[sprite->data[6]]].data[1] += 0x60;
-        gSprites[gBattlerSpriteIds[sprite->data[6]]].y2 = -gSprites[gBattlerSpriteIds[sprite->data[6]]].data[1] >> 8;
+        gSprites[gBattlerSpriteIds[sprite->sBattler]].data[1] += Q_8_8(0.375);
+        gSprites[gBattlerSpriteIds[sprite->sBattler]].y2 = Q_8_8_TO_INT(-gSprites[gBattlerSpriteIds[sprite->sBattler]].data[1]);
     }
 }
 
@@ -496,7 +507,7 @@ static void SpriteCB_BallThrow_Close(struct Sprite *sprite)
 
 static void SpriteCB_BallThrow_FallToGround(struct Sprite *sprite)
 {
-    bool8 r5 = FALSE;
+    bool8 finishedBouncing = FALSE;
 
     switch (sprite->data[3] & 0xFF)
     {
@@ -508,7 +519,7 @@ static void SpriteCB_BallThrow_FallToGround(struct Sprite *sprite)
             sprite->data[4] -= 10;
             sprite->data[3] += 0x101;
             if (sprite->data[3] >> 8 == 4)
-                r5 = TRUE;
+                finishedBouncing = TRUE;
             switch (sprite->data[3] >> 8)
             {
             case 1:
@@ -536,7 +547,7 @@ static void SpriteCB_BallThrow_FallToGround(struct Sprite *sprite)
         }
         break;
     }
-    if (r5)
+    if (finishedBouncing)
     {
         sprite->data[3] = 0;
         sprite->y += Cos(64, 32);
@@ -561,7 +572,7 @@ static void SpriteCB_BallThrow_StartShakes(struct Sprite *sprite)
     {
         sprite->data[3] = 0;
         sprite->affineAnimPaused = TRUE;
-        StartSpriteAffineAnim(sprite, 1);
+        StartSpriteAffineAnim(sprite, BALL_ROTATE_RIGHT);
         sprite->callback = SpriteCB_BallThrow_Shake;
         PlaySE(SE_BALL);
     }
@@ -591,9 +602,9 @@ static void SpriteCB_BallThrow_Shake(struct Sprite *sprite)
             sprite->data[3]++;
             sprite->affineAnimPaused = FALSE;
             if (sprite->data[4] < 0)
-                ChangeSpriteAffineAnim(sprite, 2);
+                ChangeSpriteAffineAnim(sprite, BALL_ROTATE_LEFT);
             else
-                ChangeSpriteAffineAnim(sprite, 1);
+                ChangeSpriteAffineAnim(sprite, BALL_ROTATE_RIGHT);
         }
         else
         {
@@ -627,77 +638,84 @@ static void SpriteCB_BallThrow_Shake(struct Sprite *sprite)
         {
             sprite->data[5] = 0;
             sprite->data[3] &= 0xFF00;
-            StartSpriteAffineAnim(sprite, 3);
+            StartSpriteAffineAnim(sprite, BALL_AFFINE_ANIM_3);
             if (sprite->data[4] < 0)
-                StartSpriteAffineAnim(sprite, 2);
+                StartSpriteAffineAnim(sprite, BALL_ROTATE_LEFT);
             else
-                StartSpriteAffineAnim(sprite, 1);
+                StartSpriteAffineAnim(sprite, BALL_ROTATE_RIGHT);
             PlaySE(SE_BALL);
         }
         break;
     }
 }
 
+#define tCryTaskSpecies         data[0]
+#define tCryTaskPan             data[1]
+#define tCryTaskWantedCry       data[2]
+#define tCryTaskStartDelay      data[8]
+#define tCryTaskFrames          data[10]
+#define tCryTaskState           data[15]
+
 static void Task_PlayCryWhenReleasedFromBall(u8 taskId)
 {
-    u8 r6 = gTasks[taskId].data[2];
-    u8 r3 = gTasks[taskId].data[1];
-    u16 species = gTasks[taskId].data[0];
+    u8 wantedCry = gTasks[taskId].tCryTaskWantedCry;
+    u8 pan = gTasks[taskId].tCryTaskPan;
+    u16 species = gTasks[taskId].tCryTaskSpecies;
 
-    switch (gTasks[taskId].data[15])
+    switch (gTasks[taskId].tCryTaskState)
     {
     case 0:
     default:
-        if (gTasks[taskId].data[8] < 3)
-            gTasks[taskId].data[8]++;
+        if (gTasks[taskId].tCryTaskStartDelay < 3)
+            gTasks[taskId].tCryTaskStartDelay++;
         else
-            gTasks[taskId].data[15] = r6 + 1;
+            gTasks[taskId].tCryTaskState = wantedCry + 1;
         break;
     case 1:
-        PlayCry_Normal(species, r3);
+        PlayCry_Normal(species, pan);
         DestroyTask(taskId);
         break;
     case 2:
         StopCryAndClearCrySongs();
-        gTasks[taskId].data[10] = 3;
-        gTasks[taskId].data[15] = 20;
+        gTasks[taskId].tCryTaskFrames = 3;
+        gTasks[taskId].tCryTaskState = 20;
         break;
     case 20:
-        if (gTasks[taskId].data[10] != 0)
+        if (gTasks[taskId].tCryTaskFrames != 0)
         {
-            gTasks[taskId].data[10]--;
+            gTasks[taskId].tCryTaskFrames--;
             break;
         }
-        PlayCry4(species, r3, 1);
+        PlayCry_ReleaseDouble(species, pan, CRY_MODE_DOUBLES);
         DestroyTask(taskId);
         break;
     case 3:
-        gTasks[taskId].data[10] = 6;
-        gTasks[taskId].data[15] = 30;
+        gTasks[taskId].tCryTaskFrames = 6;
+        gTasks[taskId].tCryTaskState = 30;
         break;
     case 30:
-        if (gTasks[taskId].data[10] != 0)
+        if (gTasks[taskId].tCryTaskFrames != 0)
         {
-            gTasks[taskId].data[10]--;
+            gTasks[taskId].tCryTaskFrames--;
             break;
         }
-        gTasks[taskId].data[15]++;
+        gTasks[taskId].tCryTaskState++;
         // fall through
     case 31:
         if (!IsCryPlayingOrClearCrySongs())
         {
             StopCryAndClearCrySongs();
-            gTasks[taskId].data[10] = 3;
-            gTasks[taskId].data[15]++;
+            gTasks[taskId].tCryTaskFrames = 3;
+            gTasks[taskId].tCryTaskState++;
         }
         break;
     case 32:
-        if (gTasks[taskId].data[10] != 0)
+        if (gTasks[taskId].tCryTaskFrames != 0)
         {
-            gTasks[taskId].data[10]--;
+            gTasks[taskId].tCryTaskFrames--;
             break;
         }
-        PlayCry4(species, r3, 0);
+        PlayCry_ReleaseDouble(species, pan, CRY_MODE_NORMAL);
         DestroyTask(taskId);
         break;
     }
@@ -705,23 +723,24 @@ static void Task_PlayCryWhenReleasedFromBall(u8 taskId)
 
 static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite)
 {
-    int ballIndex;
-    u8 battler = sprite->data[6];
+    int ballId;
+    u8 battler = sprite->sBattler;
 
     StartSpriteAnim(sprite, 1);
-    ballIndex = ball_number_to_ball_processing_index(GetBattlerBall(battler));
-    AnimateBallOpenParticles(sprite->x, sprite->y - 5, 1, 28, ballIndex);
-    sprite->data[0] = Anim_BattleAnimSpecial_Step18(1, sprite->data[6], 14, ballIndex);
+    ballId = ItemIdToBallId(GetBattlerPokeballItemId(battler));
+    AnimateBallOpenParticles(sprite->x, sprite->y - 5, 1, 28, ballId);
+    sprite->data[0] = LaunchBallFadeMonTask(TRUE, sprite->sBattler, 14, ballId);
     sprite->callback = HandleBallAnimEnd;
+
     if (gMain.inBattle)
     {
         struct Pokemon *mon;
         u16 species;
         s8 cryPanning;
-        u16 cryBehavior;
+        u16 wantedCryCase;
         u8 taskId;
 
-        if (GetBattlerSide(battler) != 0)
+        if (GetBattlerSide(battler) != B_SIDE_PLAYER)
         {
             mon = &gEnemyParty[gBattlerPartyIndexes[battler]];
             cryPanning = 25;
@@ -733,8 +752,8 @@ static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite)
         }
 
         species = GetMonData(mon, MON_DATA_SPECIES);
-        if ((battler == GetBattlerAtPosition(0) || battler == GetBattlerAtPosition(1))
-         && IsDoubleBattle() && gBattleAnimationInfo->unk9_0)
+        if ((battler == GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) || battler == GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
+         && IsDoubleBattle() && gBattleAnimationInfo->introAnimActive)
         {
             if (gBattleTypeFlags & BATTLE_TYPE_MULTI)
             {
@@ -743,28 +762,35 @@ static void SpriteCB_ReleaseMonFromBall(struct Sprite *sprite)
             }
             else
             {
-                m4aMPlayVolumeControl(&gMPlayInfo_BGM, 0xFFFF, 128);
+                m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, 128);
             }
         }
 
-        if (!IsDoubleBattle() || !gBattleAnimationInfo->unk9_0)
-            cryBehavior = 0;
-        else if (battler == GetBattlerAtPosition(0) || battler == GetBattlerAtPosition(1))
-            cryBehavior = 1;
+        if (!IsDoubleBattle() || !gBattleAnimationInfo->introAnimActive)
+            wantedCryCase = 0;
+        else if (battler == GetBattlerAtPosition(B_POSITION_PLAYER_LEFT) || battler == GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
+            wantedCryCase = 1;
         else
-            cryBehavior = 2;
+            wantedCryCase = 2;
 
         taskId = CreateTask(Task_PlayCryWhenReleasedFromBall, 3);
-        gTasks[taskId].data[0] = species;
-        gTasks[taskId].data[1] = cryPanning;
-        gTasks[taskId].data[2] = cryBehavior;
-        gTasks[taskId].data[15] = 0;
+        gTasks[taskId].tCryTaskSpecies = species;
+        gTasks[taskId].tCryTaskPan = cryPanning;
+        gTasks[taskId].tCryTaskWantedCry = wantedCryCase;
+        gTasks[taskId].tCryTaskState = 0;
     }
 
-    StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[sprite->data[6]]], 1);
-    AnimateSprite(&gSprites[gBattlerSpriteIds[sprite->data[6]]]);
-    gSprites[gBattlerSpriteIds[sprite->data[6]]].data[1] = 0x1000;
+    StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[sprite->sBattler]], BATTLER_AFFINE_EMERGE);
+    AnimateSprite(&gSprites[gBattlerSpriteIds[sprite->sBattler]]);
+    gSprites[gBattlerSpriteIds[sprite->sBattler]].data[1] = Q_8_8(16);
 }
+
+#undef tCryTaskSpecies
+#undef tCryTaskPan
+#undef tCryTaskWantedCry
+#undef tCryTaskStartDelay
+#undef tCryTaskFrames
+#undef tCryTaskState
 
 static void SpriteCB_BallThrow_StartCaptureMon(struct Sprite *sprite)
 {
@@ -777,48 +803,49 @@ static void SpriteCB_BallThrow_StartCaptureMon(struct Sprite *sprite)
 
 static void HandleBallAnimEnd(struct Sprite *sprite)
 {
-    bool8 r7 = FALSE;
-    u8 r4 = sprite->data[6];
+    bool8 affineAnimEnded = FALSE;
+    u8 battler = sprite->sBattler;
 
-    gSprites[gBattlerSpriteIds[r4]].invisible = FALSE;
+    gSprites[gBattlerSpriteIds[battler]].invisible = FALSE;
     if (sprite->animEnded)
         sprite->invisible = TRUE;
-    if (gSprites[gBattlerSpriteIds[r4]].affineAnimEnded)
+    if (gSprites[gBattlerSpriteIds[battler]].affineAnimEnded)
     {
-        StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[r4]], 0);
-        r7 = TRUE;
+        StartSpriteAffineAnim(&gSprites[gBattlerSpriteIds[battler]], BATTLER_AFFINE_NORMAL);
+        affineAnimEnded = TRUE;
     }
     else
     {
-        gSprites[gBattlerSpriteIds[r4]].data[1] -= 288;
-        gSprites[gBattlerSpriteIds[r4]].y2 = gSprites[gBattlerSpriteIds[r4]].data[1] >> 8;
+        gSprites[gBattlerSpriteIds[battler]].data[1] -= Q_8_8(1.125);
+        gSprites[gBattlerSpriteIds[battler]].y2 = Q_8_8_TO_INT(gSprites[gBattlerSpriteIds[battler]].data[1]);
     }
-    if (sprite->animEnded && r7)
+    if (sprite->animEnded && affineAnimEnded)
     {
         s32 i;
-        u32 r3;
+        u32 doneBattlers;
 
-        gSprites[gBattlerSpriteIds[r4]].y2 = 0;
+        gSprites[gBattlerSpriteIds[battler]].y2 = 0;
         gDoingBattleAnim = FALSE;
-        gBattleHealthBoxInfo[r4].ballAnimActive = 0;
+        gBattleHealthBoxInfo[battler].ballAnimActive = FALSE;
         FreeSpriteOamMatrix(sprite);
         DestroySprite(sprite);
-        for (r3 = 0, i = 0; i < 4; i++)
+
+        for (doneBattlers = 0, i = 0; i < MAX_BATTLERS_COUNT; i++)
         {
-            if (gBattleHealthBoxInfo[i].ballAnimActive == 0)
-                r3++;
+            if (gBattleHealthBoxInfo[i].ballAnimActive == FALSE)
+                doneBattlers++;
         }
-        if (r3 == 4)
+        if (doneBattlers == MAX_BATTLERS_COUNT)
         {
-            for (i = 0; i < 12; i++)
-                FreeBallGraphics(i);
+            for (i = 0; i < POKEBALL_COUNT; i++)
+                FreeBallGfx(i);
         }
     }
 }
 
 static void SpriteCB_BallThrow_CaptureMon(struct Sprite *sprite)
 {
-    u8 r7 = sprite->data[6];
+    u8 battler = sprite->sBattler;
 
     sprite->data[4]++;
     if (sprite->data[4] == 40)
@@ -833,84 +860,84 @@ static void SpriteCB_BallThrow_CaptureMon(struct Sprite *sprite)
     }
     else if (sprite->data[4] == 315)
     {
-        FreeOamMatrix(gSprites[gBattlerSpriteIds[sprite->data[6]]].oam.matrixNum);
-        DestroySprite(&gSprites[gBattlerSpriteIds[sprite->data[6]]]);
+        FreeOamMatrix(gSprites[gBattlerSpriteIds[sprite->sBattler]].oam.matrixNum);
+        DestroySprite(&gSprites[gBattlerSpriteIds[sprite->sBattler]]);
         DestroySpriteAndFreeResources(sprite);
         if (gMain.inBattle)
-            gBattleHealthBoxInfo[r7].ballAnimActive = 0;
+            gBattleHealthBoxInfo[battler].ballAnimActive = FALSE;
     }
 }
 
-static void SendOutPlayerMonAnimation_Step0(struct Sprite *sprite)
+static void SpriteCB_PlayerMonSendOut_1(struct Sprite *sprite)
 {
     sprite->data[0] = 25;
-    sprite->data[2] = GetBattlerSpriteCoord(sprite->data[6], 2);
-    sprite->data[4] = GetBattlerSpriteCoord(sprite->data[6], 3) + 24;
+    sprite->data[2] = GetBattlerSpriteCoord(sprite->sBattler, BATTLER_COORD_X_2);
+    sprite->data[4] = GetBattlerSpriteCoord(sprite->sBattler, BATTLER_COORD_Y_PIC_OFFSET) + 24;
     sprite->data[5] = -30;
-    sprite->oam.affineParam = sprite->data[6];
+    sprite->oam.affineParam = sprite->sBattler;
     InitAnimArcTranslation(sprite);
-    sprite->callback = SendOutPlayerMonAnimation_Step1;
+    sprite->callback = SpriteCB_PlayerMonSendOut_2;
 }
 
 #define HIBYTE(x) (((x) >> 8) & 0xFF)
 
-static void SendOutPlayerMonAnimation_Step1(struct Sprite *sprite)
+static void SpriteCB_PlayerMonSendOut_2(struct Sprite *sprite)
 {
-    u32 r6;
-    u32 r7;
+    u32 movingLeft;
+    u32 movingUp;
 
     if (HIBYTE(sprite->data[7]) >= 35 && HIBYTE(sprite->data[7]) < 80)
     {
-        s16 r4;
+        s16 remainingFrames;
 
         if ((sprite->oam.affineParam & 0xFF00) == 0)
         {
-            r6 = sprite->data[1] & 1;
-            r7 = sprite->data[2] & 1;
-            sprite->data[1] = ((sprite->data[1] / 3) & ~1) | r6;
-            sprite->data[2] = ((sprite->data[2] / 3) & ~1) | r7;
-            StartSpriteAffineAnim(sprite, 4);
+            movingLeft = sprite->data[1] & 1;
+            movingUp = sprite->data[2] & 1;
+            sprite->data[1] = ((sprite->data[1] / 3) & ~1) | movingLeft;
+            sprite->data[2] = ((sprite->data[2] / 3) & ~1) | movingUp;
+            StartSpriteAffineAnim(sprite, BALL_AFFINE_ANIM_4);
         }
 
-        r4 = sprite->data[0];
-        TranslateAnimLinear(sprite);
+        remainingFrames = sprite->data[0];
+        AnimTranslateLinear(sprite);
         sprite->data[7] += sprite->data[6] / 3;
         sprite->y2 += Sin(HIBYTE(sprite->data[7]), sprite->data[5]);
         sprite->oam.affineParam += 0x100;
         if ((sprite->oam.affineParam >> 8) % 3 != 0)
-            sprite->data[0] = r4;
+            sprite->data[0] = remainingFrames;
         else
-            sprite->data[0] = r4 - 1;
+            sprite->data[0] = remainingFrames - 1;
 
         if (HIBYTE(sprite->data[7]) >= 80)
         {
-            r6 = sprite->data[1] & 1;
-            r7 = sprite->data[2] & 1;
-            sprite->data[1] = ((sprite->data[1] * 3) & ~1) | r6;
-            sprite->data[2] = ((sprite->data[2] * 3) & ~1) | r7;
+            movingLeft = sprite->data[1] & 1;
+            movingUp = sprite->data[2] & 1;
+            sprite->data[1] = ((sprite->data[1] * 3) & ~1) | movingLeft;
+            sprite->data[2] = ((sprite->data[2] * 3) & ~1) | movingUp;
         }
     }
     else
     {
-        if (TranslateAnimArc(sprite))
+        if (TranslateAnimHorizontalArc(sprite))
         {
             sprite->x += sprite->x2;
             sprite->y += sprite->y2;
             sprite->y2 = 0;
             sprite->x2 = 0;
-            sprite->data[6] = sprite->oam.affineParam & 0xFF;
+            sprite->sBattler = sprite->oam.affineParam & 0xFF;
             sprite->data[0] = 0;
-            if (IsDoubleBattle() && gBattleAnimationInfo->unk9_0 && sprite->data[6] == GetBattlerAtPosition(2))
-                sprite->callback = SendOutMonAnimation_Delay;
+            if (IsDoubleBattle() && gBattleAnimationInfo->introAnimActive && sprite->sBattler == GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT))
+                sprite->callback = SpriteCB_ReleaseMon2FromBall;
             else
                 sprite->callback = SpriteCB_ReleaseMonFromBall;
 
-            StartSpriteAffineAnim(sprite, 0);
+            StartSpriteAffineAnim(sprite, BALL_AFFINE_ANIM_0);
         }
     }
 }
 
-static void SendOutMonAnimation_Delay(struct Sprite *sprite)
+static void SpriteCB_ReleaseMon2FromBall(struct Sprite *sprite)
 {
     if (sprite->data[0]++ > 24)
     {
@@ -919,181 +946,210 @@ static void SendOutMonAnimation_Delay(struct Sprite *sprite)
     }
 }
 
-static void SendOutOpponentMonAnimation_Step0(struct Sprite *sprite)
+static void SpriteCB_OpponentMonSendOut(struct Sprite *sprite)
 {
     sprite->data[0]++;
     if (sprite->data[0] > 15)
     {
         sprite->data[0] = 0;
-        if (IsDoubleBattle() && gBattleAnimationInfo->unk9_0 && sprite->data[6] == GetBattlerAtPosition(3))
-            sprite->callback = SendOutMonAnimation_Delay;
+        if (IsDoubleBattle() && gBattleAnimationInfo->introAnimActive && sprite->sBattler == GetBattlerAtPosition(B_POSITION_OPPONENT_RIGHT))
+            sprite->callback = SpriteCB_ReleaseMon2FromBall;
         else
             sprite->callback = SpriteCB_ReleaseMonFromBall;
     }
 }
 
-static u8 AnimateBallOpenParticlesForPokeball(u8 a, u8 b, u8 c, u8 d)
+#undef sBattler
+
+static u8 AnimateBallOpenParticlesForPokeball(u8 x, u8 y, u8 priority, u8 subpriority)
 {
-    return AnimateBallOpenParticles(a, b, c, d, 0);
+    return AnimateBallOpenParticles(x, y, priority, subpriority, BALL_POKE);
 }
 
-static u8 GetAnimBattleAnimSpecial(u8 a, u8 b, u32 c)
+static u8 LaunchBallFadeMonTaskForPokeball(bool8 unFadeLater, u8 spritePalNum, u32 selectedPalettes)
 {
-    return Anim_BattleAnimSpecial_Step18(a, b, c, 0);
+    return LaunchBallFadeMonTask(unFadeLater, spritePalNum, selectedPalettes, BALL_POKE);
 }
 
-void CreatePokeballSprite(u8 a, u8 b, u8 x, u8 y, u8 e, u8 f, u8 g, u32 h)
+// Sprite data for the Poké Ball
+#define sMonSpriteId data[0]
+#define sDelay       data[1]
+#define sMonPalNum   data[2]
+#define sFadePalsLo  data[3]
+#define sFadePalsHi  data[4]
+#define sFinalMonX   data[5]
+#define sFinalMonY   data[6]
+#define sTrigIdx     data[7]
+
+// Poké Ball in Birch intro, and when receiving via trade
+void CreatePokeballSpriteToReleaseMon(u8 monSpriteId, u8 monPalNum, u8 x, u8 y, u8 oamPriority, u8 subpriority, u8 delay, u32 fadePalettes)
 {
     u8 spriteId;
 
-    LoadCompressedObjectPic(&sBallSpriteSheets[0]);
-    LoadCompressedObjectPalette(&sBallSpritePalettes[0]);
-    spriteId = CreateSprite(&gBallSpriteTemplates[0], x, y, f);
-    gSprites[spriteId].data[0] = a;
-    gSprites[spriteId].data[5] = gSprites[a].x;
-    gSprites[spriteId].data[6] = gSprites[a].y;
-    gSprites[a].x = x;
-    gSprites[a].y = y;
-    gSprites[spriteId].data[1] = g;
-    gSprites[spriteId].data[2] = b;
-    gSprites[spriteId].data[3] = h;
-    gSprites[spriteId].data[4] = h >> 16;
-    gSprites[spriteId].oam.priority = e;
+    LoadCompressedSpriteSheet(&gBallSpriteSheets[BALL_POKE]);
+    LoadCompressedSpritePalette(&gBallSpritePalettes[BALL_POKE]);
+    spriteId = CreateSprite(&gBallSpriteTemplates[BALL_POKE], x, y, subpriority);
+
+    gSprites[spriteId].sMonSpriteId = monSpriteId;
+    gSprites[spriteId].sFinalMonX = gSprites[monSpriteId].x;
+    gSprites[spriteId].sFinalMonY = gSprites[monSpriteId].y;
+
+    gSprites[monSpriteId].x = x;
+    gSprites[monSpriteId].y = y;
+    gSprites[spriteId].sDelay = delay;
+    gSprites[spriteId].sMonPalNum = monPalNum;
+    gSprites[spriteId].sFadePalsLo = fadePalettes;
+    gSprites[spriteId].sFadePalsHi = fadePalettes >> 16;
+    gSprites[spriteId].oam.priority = oamPriority;
     gSprites[spriteId].callback = SpriteCB_PokeballReleaseMon;
-    gSprites[a].invisible = TRUE;
+
+    gSprites[monSpriteId].invisible = TRUE;
 }
 
 static void SpriteCB_PokeballReleaseMon(struct Sprite *sprite)
 {
-    if (sprite->data[1] == 0)
+    if (sprite->sDelay == 0)
     {
-        u8 r5;
-        u8 r7 = sprite->data[0];
-        u8 r8 = sprite->data[2];
-        u32 r4 = (u16)sprite->data[3] | ((u16)sprite->data[4] << 16);
+        u8 subpriority;
+        u8 spriteId = sprite->sMonSpriteId;
+        u8 monPalNum = sprite->sMonPalNum;
+        u32 selectedPalettes = (u16)sprite->sFadePalsLo | ((u16)sprite->sFadePalsHi << 16);
 
         if (sprite->subpriority != 0)
-            r5 = sprite->subpriority - 1;
+            subpriority = sprite->subpriority - 1;
         else
-            r5 = 0;
+            subpriority = 0;
+
         StartSpriteAnim(sprite, 1);
-        AnimateBallOpenParticlesForPokeball(sprite->x, sprite->y - 5, sprite->oam.priority, r5);
-        sprite->data[1] = GetAnimBattleAnimSpecial(1, r8, r4);
+        AnimateBallOpenParticlesForPokeball(sprite->x, sprite->y - 5, sprite->oam.priority, subpriority);
+        // sDelay re-used to store task id but never read
+        sprite->sDelay = LaunchBallFadeMonTaskForPokeball(TRUE, monPalNum, selectedPalettes);
         sprite->callback = SpriteCB_ReleasedMonFlyOut;
-        gSprites[r7].invisible = FALSE;
-        StartSpriteAffineAnim(&gSprites[r7], 1);
-        AnimateSprite(&gSprites[r7]);
-        gSprites[r7].data[1] = 0x1000;
-        sprite->data[7] = 0;
+        gSprites[spriteId].invisible = FALSE;
+        StartSpriteAffineAnim(&gSprites[spriteId], BATTLER_AFFINE_EMERGE);
+        AnimateSprite(&gSprites[spriteId]);
+        gSprites[spriteId].data[1] = Q_8_8(16);
+        sprite->sTrigIdx = 0;
     }
     else
     {
-        sprite->data[1]--;
+        sprite->sDelay--;
     }
 }
 
 static void SpriteCB_ReleasedMonFlyOut(struct Sprite *sprite)
 {
-    bool8 r12 = FALSE;
-    bool8 r6 = FALSE;
-    u8 r3 = sprite->data[0];
-    u16 var1;
-    u16 var2;
+    bool8 emergeAnimFinished = FALSE;
+    bool8 atFinalPosition = FALSE;
+    u8 monSpriteId = sprite->sMonSpriteId;
+    u16 x, y;
 
     if (sprite->animEnded)
         sprite->invisible = TRUE;
-    if (gSprites[r3].affineAnimEnded)
-    {
-        StartSpriteAffineAnim(&gSprites[r3], 0);
-        r12 = TRUE;
-    }
-    var1 = (sprite->data[5] - sprite->x) * sprite->data[7] / 128 + sprite->x;
-    var2 = (sprite->data[6] - sprite->y) * sprite->data[7] / 128 + sprite->y;
-    gSprites[r3].x = var1;
-    gSprites[r3].y = var2;
-    if (sprite->data[7] < 128)
-    {
-        s16 sine = -(gSineTable[(u8)sprite->data[7]] / 8);
 
-        sprite->data[7] += 4;
-        gSprites[r3].x2 = sine;
-        gSprites[r3].y2 = sine;
+    if (gSprites[monSpriteId].affineAnimEnded)
+    {
+        StartSpriteAffineAnim(&gSprites[monSpriteId], BATTLER_AFFINE_NORMAL);
+        emergeAnimFinished = TRUE;
+    }
+
+    x = (sprite->sFinalMonX - sprite->x) * sprite->sTrigIdx / 128 + sprite->x;
+    y = (sprite->sFinalMonY - sprite->y) * sprite->sTrigIdx / 128 + sprite->y;
+    gSprites[monSpriteId].x = x;
+    gSprites[monSpriteId].y = y;
+
+    if (sprite->sTrigIdx < 128)
+    {
+        s16 sine = -(gSineTable[(u8)sprite->sTrigIdx] / 8);
+
+        sprite->sTrigIdx += 4;
+        gSprites[monSpriteId].x2 = sine;
+        gSprites[monSpriteId].y2 = sine;
     }
     else
     {
-        gSprites[r3].x = sprite->data[5];
-        gSprites[r3].y = sprite->data[6];
-        gSprites[r3].x2 = 0;
-        gSprites[r3].y2 = 0;
-        r6 = TRUE;
+        gSprites[monSpriteId].x = sprite->sFinalMonX;
+        gSprites[monSpriteId].y = sprite->sFinalMonY;
+        gSprites[monSpriteId].x2 = 0;
+        gSprites[monSpriteId].y2 = 0;
+        atFinalPosition = TRUE;
     }
-    if (sprite->animEnded && r12 && r6)
+    if (sprite->animEnded && emergeAnimFinished && atFinalPosition)
         DestroySpriteAndFreeResources(sprite);
 }
 
-u8 CreateTradePokeballSprite(u8 a, u8 b, u8 x, u8 y, u8 e, u8 f, u8 g, u32 h)
+#undef sFinalMonX
+#undef sFinalMonY
+#undef sTrigIdx
+
+#define sTimer       data[5]
+
+u8 CreateTradePokeballSprite(u8 monSpriteId, u8 monPalNum, u8 x, u8 y, u8 oamPriority, u8 subPriority, u8 delay, u32 fadePalettes)
 {
     u8 spriteId;
 
-    LoadCompressedObjectPic(&sBallSpriteSheets[0]);
-    LoadCompressedObjectPalette(&sBallSpritePalettes[0]);
-    spriteId = CreateSprite(&gBallSpriteTemplates[0], x, y, f);
-    gSprites[spriteId].data[0] = a;
-    gSprites[spriteId].data[1] = g;
-    gSprites[spriteId].data[2] = b;
-    gSprites[spriteId].data[3] = h;
-    gSprites[spriteId].data[4] = h >> 16;
-    gSprites[spriteId].oam.priority = e;
+    LoadCompressedSpriteSheet(&gBallSpriteSheets[BALL_POKE]);
+    LoadCompressedSpritePalette(&gBallSpritePalettes[BALL_POKE]);
+    spriteId = CreateSprite(&gBallSpriteTemplates[BALL_POKE], x, y, subPriority);
+    gSprites[spriteId].sMonSpriteId = monSpriteId;
+    gSprites[spriteId].sDelay = delay;
+    gSprites[spriteId].sMonPalNum = monPalNum;
+    gSprites[spriteId].sFadePalsLo = fadePalettes;
+    gSprites[spriteId].sFadePalsHi = fadePalettes >> 16;
+    gSprites[spriteId].oam.priority = oamPriority;
     gSprites[spriteId].callback = SpriteCB_TradePokeball;
     return spriteId;
 }
 
 static void SpriteCB_TradePokeball(struct Sprite *sprite)
 {
-    if (sprite->data[1] == 0)
+    if (sprite->sDelay == 0)
     {
-        u8 r6;
-        u8 r7 = sprite->data[0];
-        u8 r8 = sprite->data[2];
-        u32 r5 = (u16)sprite->data[3] | ((u16)sprite->data[4] << 16);
+        u8 subpriority;
+        u8 monSpriteId = sprite->sMonSpriteId;
+        u8 monPalNum = sprite->sMonPalNum;
+        u32 selectedPalettes = (u16)sprite->sFadePalsLo | ((u16)sprite->sFadePalsHi << 16);
 
         if (sprite->subpriority != 0)
-            r6 = sprite->subpriority - 1;
+            subpriority = sprite->subpriority - 1;
         else
-            r6 = 0;
+            subpriority = 0;
+
         StartSpriteAnim(sprite, 1);
-        AnimateBallOpenParticlesForPokeball(sprite->x, sprite->y - 5, sprite->oam.priority, r6);
-        sprite->data[1] = GetAnimBattleAnimSpecial(1, r8, r5);
+        AnimateBallOpenParticlesForPokeball(sprite->x, sprite->y - 5, sprite->oam.priority, subpriority);
+        // sDelay re-used to store task id but never read
+        sprite->sDelay = LaunchBallFadeMonTaskForPokeball(TRUE, monPalNum, selectedPalettes);
         sprite->callback = SpriteCB_TradePokeballSendOff;
-        StartSpriteAffineAnim(&gSprites[r7], 2);
-        AnimateSprite(&gSprites[r7]);
-        gSprites[r7].data[1] = 0;
+        StartSpriteAffineAnim(&gSprites[monSpriteId], BATTLER_AFFINE_RETURN);
+        AnimateSprite(&gSprites[monSpriteId]);
+        gSprites[monSpriteId].data[1] = 0;
     }
     else
     {
-        sprite->data[1]--;
+        sprite->sDelay--;
     }
 }
 
 static void SpriteCB_TradePokeballSendOff(struct Sprite *sprite)
 {
-    u8 r1;
+    u8 monSpriteId;
 
-    sprite->data[5]++;
-    if (sprite->data[5] == 11)
+    sprite->sTimer++;
+    if (sprite->sTimer == 11)
         PlaySE(SE_BALL_TRADE);
-    r1 = sprite->data[0];
-    if (gSprites[r1].affineAnimEnded)
+
+    monSpriteId = sprite->sMonSpriteId;
+    if (gSprites[monSpriteId].affineAnimEnded)
     {
         StartSpriteAnim(sprite, 2);
-        gSprites[r1].invisible = TRUE;
-        sprite->data[5] = 0;
+        gSprites[monSpriteId].invisible = TRUE;
+        sprite->sTimer = 0;
         sprite->callback = SpriteCB_TradePokeballEnd;
     }
     else
     {
-        gSprites[r1].data[1] += 96;
-        gSprites[r1].y2 = -gSprites[r1].data[1] >> 8;
+        gSprites[monSpriteId].data[1] += Q_8_8(0.375);
+        gSprites[monSpriteId].y2 = Q_8_8_TO_INT(-gSprites[monSpriteId].data[1]);
     }
 }
 
@@ -1103,105 +1159,122 @@ static void SpriteCB_TradePokeballEnd(struct Sprite *sprite)
         sprite->callback = SpriteCallbackDummy;
 }
 
-void obj_delete_and_free_associated_resources_(struct Sprite *sprite)
+#undef sMonSpriteId
+#undef sDelay
+#undef sMonPalNum
+#undef sFadePalsLo
+#undef sFadePalsHi
+#undef sTimer
+
+static void UNUSED DestroySpriteAndFreeResources_Ball(struct Sprite *sprite)
 {
     DestroySpriteAndFreeResources(sprite);
 }
 
-void StartHealthboxSlideIn(u8 a)
-{
-    struct Sprite *sprite = &gSprites[gHealthboxSpriteIds[a]];
+#define sSpeedX data[0]
+#define sSpeedY data[1]
 
-    sprite->data[0] = 5;
-    sprite->data[1] = 0;
-    sprite->x2 = 0x73;
-    sprite->y2 = 0;
-    sprite->callback = SetSpriteCallbackDummyLastMoves;
-    if (GetBattlerSide(a) != 0)
+#define sDelayTimer data[1]
+
+void StartHealthboxSlideIn(u8 battler)
+{
+    struct Sprite *healthboxSprite = &gSprites[gHealthboxSpriteIds[battler]];
+
+    healthboxSprite->sSpeedX = 5;
+    healthboxSprite->sSpeedY = 0;
+    healthboxSprite->x2 = 0x73;
+    healthboxSprite->y2 = 0;
+    healthboxSprite->callback = SpriteCB_HealthboxSlideIn;
+    if (GetBattlerSide(battler) != B_SIDE_PLAYER)
     {
-        sprite->data[0] = -sprite->data[0];
-        sprite->data[1] = -sprite->data[1];
-        sprite->x2 = -sprite->x2;
-        sprite->y2 = -sprite->y2;
+        healthboxSprite->sSpeedX = -healthboxSprite->sSpeedX;
+        healthboxSprite->sSpeedY = -healthboxSprite->sSpeedY;
+        healthboxSprite->x2 = -healthboxSprite->x2;
+        healthboxSprite->y2 = -healthboxSprite->y2;
     }
-    gSprites[sprite->data[5]].callback(&gSprites[sprite->data[5]]);
-    if (GetBattlerPosition(a) == 2)
-        sprite->callback = SetSpriteCallbackPokeball;
+    gSprites[healthboxSprite->data[5]].callback(&gSprites[healthboxSprite->data[5]]);
+    if (GetBattlerPosition(battler) == B_POSITION_PLAYER_RIGHT)
+        healthboxSprite->callback = SpriteCB_HealthboxSlideInDelayed;
 }
 
-static void SetSpriteCallbackPokeball(struct Sprite *sprite)
+static void SpriteCB_HealthboxSlideInDelayed(struct Sprite *sprite)
 {
-    sprite->data[1]++;
-    if (sprite->data[1] == 20)
+    sprite->sDelayTimer++;
+    if (sprite->sDelayTimer == 20)
     {
-        sprite->data[1] = 0;
-        sprite->callback = SetSpriteCallbackDummyLastMoves;
+        sprite->sDelayTimer = 0;
+        sprite->callback = SpriteCB_HealthboxSlideIn;
     }
 }
 
-static void SetSpriteCallbackDummyLastMoves(struct Sprite *sprite)
+static void SpriteCB_HealthboxSlideIn(struct Sprite *sprite)
 {
-    sprite->x2 -= sprite->data[0];
-    sprite->y2 -= sprite->data[1];
+    sprite->x2 -= sprite->sSpeedX;
+    sprite->y2 -= sprite->sSpeedY;
     if (sprite->x2 == 0 && sprite->y2 == 0)
         sprite->callback = SpriteCallbackDummy;
 }
 
-void DoHitAnimHealthboxEffect(u8 a)
+#undef sSpeedX
+#undef sSpeedY
+#undef sDelayTimer
+
+void DoHitAnimHealthboxEffect(u8 battler)
 {
     u8 spriteId;
 
-    spriteId = CreateInvisibleSpriteWithCallback(SpriteCB_HealthboxHit);
+    spriteId = CreateInvisibleSpriteWithCallback(SpriteCB_HitAnimHealthoxEffect);
     gSprites[spriteId].data[0] = 1;
-    gSprites[spriteId].data[1] = gHealthboxSpriteIds[a];
-    gSprites[spriteId].callback = SpriteCB_HealthboxHit;
+    gSprites[spriteId].data[1] = gHealthboxSpriteIds[battler];
+    gSprites[spriteId].callback = SpriteCB_HitAnimHealthoxEffect;
 }
 
-static void SpriteCB_HealthboxHit(struct Sprite *sprite)
+static void SpriteCB_HitAnimHealthoxEffect(struct Sprite *sprite)
 {
-    u8 r1 = sprite->data[1];
+    u8 healthboxSpriteId = sprite->data[1];
 
-    gSprites[r1].y2 = sprite->data[0];
+    gSprites[healthboxSpriteId].y2 = sprite->data[0];
     sprite->data[0] = -sprite->data[0];
     sprite->data[2]++;
     if (sprite->data[2] == 21)
     {
-        gSprites[r1].x2 = 0;
-        gSprites[r1].y2 = 0;
+        gSprites[healthboxSpriteId].x2 = 0;
+        gSprites[healthboxSpriteId].y2 = 0;
         DestroySprite(sprite);
     }
 }
 
-void LoadBallGraphics(u8 ballIndex)
+void LoadBallGfx(u8 ballId)
 {
     u16 tileStart;
 
-    if (GetSpriteTileStartByTag(sBallSpriteSheets[ballIndex].tag) == 0xFFFF)
+    if (GetSpriteTileStartByTag(gBallSpriteSheets[ballId].tag) == 0xFFFF)
     {
-        LoadCompressedObjectPic(&sBallSpriteSheets[ballIndex]);
-        LoadCompressedObjectPalette(&sBallSpritePalettes[ballIndex]);
+        LoadCompressedSpriteSheet(&gBallSpriteSheets[ballId]);
+        LoadCompressedSpritePalette(&gBallSpritePalettes[ballId]);
     }
 
-    switch (ballIndex)
+    switch (ballId)
     {
-    case 6:
-    case 10:
-    case 11:
+    case BALL_DIVE:
+    // BUG: BALL_TIMER also has a unique open sprite, but the default case overwrites it.
+    case BALL_LUXURY:
+    case BALL_PREMIER:
         break;
     default:
-        tileStart = GetSpriteTileStartByTag(sBallSpriteSheets[ballIndex].tag);
-        LZDecompressVram(gBallOpenGfx, (void *)(VRAM + 0x10100 + tileStart * 32));
+        tileStart = GetSpriteTileStartByTag(gBallSpriteSheets[ballId].tag);
+        LZDecompressVram(gOpenPokeballGfx, (void *)(OBJ_VRAM0 + 0x100 + tileStart * TILE_SIZE_4BPP));
         break;
     }
 }
 
-void FreeBallGraphics(u8 ballIndex)
+void FreeBallGfx(u8 ballId)
 {
-    FreeSpriteTilesByTag(sBallSpriteSheets[ballIndex].tag);
-    FreeSpritePaletteByTag(sBallSpritePalettes[ballIndex].tag);
+    FreeSpriteTilesByTag(gBallSpriteSheets[ballId].tag);
+    FreeSpritePaletteByTag(gBallSpritePalettes[ballId].tag);
 }
 
-static u16 GetBattlerBall(u8 battler)
+static u16 GetBattlerPokeballItemId(u8 battler)
 {
     if (GetBattlerSide(battler) == B_SIDE_PLAYER)
         return GetMonData(&gPlayerParty[gBattlerPartyIndexes[battler]], MON_DATA_POKEBALL);

@@ -1,4 +1,4 @@
-RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse::
+RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse:
 	.string "その　めつき\n"
 	.string "しなやかな　みの　こなし‥‥\l"
 	.string "そして　きたえられた　ポケモン‥‥\p"
@@ -9,7 +9,7 @@ RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse::
 	.string "うまく　つかえるだろう\l"
 	.string "さあ　えんりょ　せずに　もっていきたまえ！$"
 
-RustboroCity_CuttersHouse_Text_ExplainCut::
+RustboroCity_CuttersHouse_Text_ExplainCut:
 	.string "その　ひでんマシンは　いあいぎり！\p"
 	.string "ひでんは　たたかっていない　ときでも\n"
 	.string "ポケモンが　つかえる　わざ！\p"
@@ -19,7 +19,7 @@ RustboroCity_CuttersHouse_Text_ExplainCut::
 	.string "しかも　ひでんマシンは　わざマシンと　ちがい\n"
 	.string "つかっても　なくならないぞ！$"
 
-RustboroCity_CuttersHouse_Text_DadHelpedClearLandOfTrees::
+RustboroCity_CuttersHouse_Text_DadHelpedClearLandOfTrees:
 	.string "この　カナズミが　おおきくなるとき\n"
 	.string "おとうさん　みんなの　ために\l"
 	.string "いあいぎりを　つかって\l"

@@ -1,113 +1,272 @@
 #include "global.h"
-#include "data.h"
-#include "daycare.h"
-#include "decompress.h"
-#include "event_data.h"
-#include "ewram.h"
-#include "constants/items.h"
-#include "main.h"
-#include "menu.h"
-#include "international_string_util.h"
-#include "naming_screen.h"
-#include "overworld.h"
-#include "palette.h"
 #include "pokemon.h"
-#include "random.h"
+#include "egg_hatch.h"
+#include "pokedex.h"
+#include "constants/items.h"
 #include "script.h"
-#include "constants/songs.h"
-#include "sound.h"
-#include "string_util.h"
-#include "strings.h"
+#include "decompress.h"
 #include "task.h"
+#include "palette.h"
+#include "main.h"
+#include "event_data.h"
+#include "sound.h"
+#include "constants/songs.h"
 #include "text.h"
 #include "text_window.h"
+#include "string_util.h"
+#include "menu.h"
 #include "trig.h"
+#include "random.h"
+#include "graphics.h"
+#include "daycare.h"
+#include "overworld.h"
+#include "naming_screen.h"
+#include "field_screen_effect.h"
 #include "trade.h"
+#include "data.h"
+#include "ewram.h"
+#include "constants/rgb.h"
 
+#define GFXTAG_EGG       12345
+#define GFXTAG_EGG_SHARD 23456
 
-extern struct SpriteTemplate gCreatingSpriteTemplate;
+#define PALTAG_EGG       54321
 
-struct EggHatchWindowStorage
-{
-    /* Japanese text window layout is 0x24 bytes. */
-    u32 reserved[9];
-};
+#define EGG_X (DISPLAY_WIDTH / 2)
+#define EGG_Y (DISPLAY_HEIGHT / 2 - 5)
 
 struct EggHatchData
 {
-    u8 eggSpriteID;
-    u8 pokeSpriteID;
-    u8 CB2_state;
-    u8 CB2_PalCounter;
-    u8 eggPartyID;
-    struct EggHatchWindowStorage window;
+    u8 eggSpriteId;
+    u8 monSpriteId;
+    u8 state;
+    u8 delayTimer;
+    u8 eggPartyId;
+    struct Window window;
     u8 tileDataStartOffset;
     u8 unused_2D;
-    u8 eggShardVelocityID;
+    u8 eggShardVelocityId;
 };
 
-struct EggHatchData* gEggHatchData;
+extern const u8 gText_HatchedFromEgg[];
+extern const u8 gText_NicknameHatchPrompt[];
 
-#define EGG_HATCH_WINDOW ((struct Window *)&gEggHatchData->window)
-#define EGG_HATCH_WINDOW_TEMPLATE 23
-
-extern const u32 gBattleTextboxTiles[];
-extern const u32 gBattleTextboxTilemap[];
-extern const u16 gBattleTextboxPalette[]; //palette
-
-bool8 GetSetPokedexFlag(u16 nationalNum, u8 caseID);
-u8 sav1_map_get_name(void);
-const struct CompressedSpritePalette* GetMonSpritePalStruct(struct Pokemon* mon); //gets pokemon palette address
-void HandleOverworldPlaySpecialMap(void);
-
-static void Task_EggHatch(u8 taskID);
-static void CB2_EggHatch_0(void);
-static void CB2_EggHatch_1(void);
-static void SpriteCB_Egg_0(struct Sprite* sprite);
-static void SpriteCB_Egg_1(struct Sprite* sprite);
-static void SpriteCB_Egg_2(struct Sprite* sprite);
-static void SpriteCB_Egg_3(struct Sprite* sprite);
-static void SpriteCB_Egg_4(struct Sprite* sprite);
-static void SpriteCB_Egg_5(struct Sprite* sprite);
-void SpriteCB_EggShard(struct Sprite* sprite);
-static void EggHatchPrintMessage2(u8* src);
-static void EggHatchPrintMessage1(u8* src);
+static void Task_EggHatch(u8 taskId);
+static void CB2_LoadEggHatch(void);
+static void CB2_EggHatch(void);
+static void SpriteCB_Egg_Shake1(struct Sprite *sprite);
+static void SpriteCB_Egg_Shake2(struct Sprite *sprite);
+static void SpriteCB_Egg_Shake3(struct Sprite *sprite);
+static void SpriteCB_Egg_WaitHatch(struct Sprite *sprite);
+static void SpriteCB_Egg_Hatch(struct Sprite *sprite);
+static void SpriteCB_Egg_Reveal(struct Sprite *sprite);
+static void SpriteCB_EggShard(struct Sprite *sprite);
+static void EggHatchPrintMessageToEnd(u8 *string);
+static void EggHatchStartTextPrinter(u8 *string);
 static bool8 EggHatchUpdateWindowText(void);
 static void CreateRandomEggShardSprite(void);
-static void CreateEggShardSprite(u8 x, u8 y, s16 data1, s16 data2, s16 data3, u8 spriteAnimIndex);
+static void CreateEggShardSprite(u8 x, u8 y, s16 velocityX, s16 velocityY, s16 acceleration, u8 spriteAnimIndex);
 
-// graphics
+COMMON_DATA struct EggHatchData *gEggHatchData = NULL;
 
-extern const struct SpriteSheet sEggHatchSpriteSheet0;
-extern const struct SpriteSheet sEggHatchSpriteSheet1;
-extern const struct SpritePalette sEggHatchSpritePalette;
-extern const struct SpriteTemplate sEggHatchSpriteTemplate001;
+static const u16 sEggPalette[] __attribute__((section(".rodata.eggHatchAssets"))) = INCGFX_U16("graphics/pokemon/egg/normal.pal", ".gbapal");
+static const u8 sEggHatchTiles[] __attribute__((section(".rodata.eggHatchAssets"))) = INCGFX_U8("graphics/pokemon/egg/hatch.png", ".4bpp");
+static const u8 sEggShardTiles[] __attribute__((section(".rodata.eggHatchAssets"))) = INCGFX_U8("graphics/pokemon/egg/shard.png", ".4bpp");
 
-extern const s16 gEggShardVelocities[][2];
-extern const struct SpriteTemplate gEggShardSpriteTemplate;
+static const struct OamData sOamData_Egg =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(32x32),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(32x32),
+    .tileNum = 0,
+    .priority = 1,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sSpriteAnim_Egg_Normal[] =
+{
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_Egg_Cracked1[] =
+{
+    ANIMCMD_FRAME(16, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_Egg_Cracked2[] =
+{
+    ANIMCMD_FRAME(32, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_Egg_Cracked3[] =
+{
+    ANIMCMD_FRAME(48, 5),
+    ANIMCMD_END
+};
+
+enum {
+    EGG_ANIM_NORMAL,
+    EGG_ANIM_CRACKED_1,
+    EGG_ANIM_CRACKED_2,
+    EGG_ANIM_CRACKED_3,
+};
+
+static const union AnimCmd *const sSpriteAnimTable_Egg[] =
+{
+    [EGG_ANIM_NORMAL]    = sSpriteAnim_Egg_Normal,
+    [EGG_ANIM_CRACKED_1] = sSpriteAnim_Egg_Cracked1,
+    [EGG_ANIM_CRACKED_2] = sSpriteAnim_Egg_Cracked2,
+    [EGG_ANIM_CRACKED_3] = sSpriteAnim_Egg_Cracked3,
+};
+
+static const struct SpriteSheet sEggHatch_Sheet =
+{
+    .data = sEggHatchTiles,
+    .size = sizeof(sEggHatchTiles),
+    .tag = GFXTAG_EGG,
+};
+
+static const struct SpriteSheet sEggShards_Sheet =
+{
+    .data = sEggShardTiles,
+    .size = sizeof(sEggShardTiles),
+    .tag = GFXTAG_EGG_SHARD,
+};
+
+static const struct SpritePalette sEgg_SpritePalette =
+{
+    .data = sEggPalette,
+    .tag = PALTAG_EGG
+};
+
+static const struct SpriteTemplate sSpriteTemplate_Egg =
+{
+    .tileTag = GFXTAG_EGG,
+    .paletteTag = PALTAG_EGG,
+    .oam = &sOamData_Egg,
+    .anims = sSpriteAnimTable_Egg,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+
+static const struct OamData sOamData_EggShard =
+{
+    .y = 0,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(8x8),
+    .x = 0,
+    .matrixNum = 0,
+    .size = SPRITE_SIZE(8x8),
+    .tileNum = 0,
+    .priority = 2,
+    .paletteNum = 0,
+    .affineParam = 0,
+};
+
+static const union AnimCmd sSpriteAnim_EggShard0[] =
+{
+    ANIMCMD_FRAME(0, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_EggShard1[] =
+{
+    ANIMCMD_FRAME(1, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_EggShard2[] =
+{
+    ANIMCMD_FRAME(2, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd sSpriteAnim_EggShard3[] =
+{
+    ANIMCMD_FRAME(3, 5),
+    ANIMCMD_END
+};
+
+static const union AnimCmd *const sSpriteAnimTable_EggShard[] =
+{
+    sSpriteAnim_EggShard0,
+    sSpriteAnim_EggShard1,
+    sSpriteAnim_EggShard2,
+    sSpriteAnim_EggShard3,
+};
+
+static const struct SpriteTemplate sSpriteTemplate_EggShard =
+{
+    .tileTag = GFXTAG_EGG_SHARD,
+    .paletteTag = PALTAG_EGG,
+    .oam = &sOamData_EggShard,
+    .anims = sSpriteAnimTable_EggShard,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_EggShard
+};
+
+static const s16 sEggShardVelocities[][2] =
+{
+    // First shake
+    {Q_8_8(-1.5),       Q_8_8(-3.75)},
+
+    // Third shake
+    {Q_8_8(-5),         Q_8_8(-3)},
+    {Q_8_8(3.5),        Q_8_8(-3)},
+
+    // Hatching
+    {Q_8_8(-4),         Q_8_8(-3.75)},
+    {Q_8_8(2),          Q_8_8(-1.5)},
+    {Q_8_8(-0.5),       Q_8_8(-6.75)},
+    {Q_8_8(5),          Q_8_8(-2.25)},
+    {Q_8_8(-1.5),       Q_8_8(-3.75)},
+    {Q_8_8(4.5),        Q_8_8(-1.5)},
+    {Q_8_8(-1),         Q_8_8(-6.75)},
+    {Q_8_8(4),          Q_8_8(-2.25)},
+    {Q_8_8(-3.5),       Q_8_8(-3.75)},
+    {Q_8_8(1),          Q_8_8(-1.5)},
+    {Q_8_8(-3.515625),  Q_8_8(-6.75)},
+    {Q_8_8(4.5),        Q_8_8(-2.25)},
+    {Q_8_8(-0.5),       Q_8_8(-7.5)},
+    {Q_8_8(1),          Q_8_8(-4.5)},
+    {Q_8_8(-2.5),       Q_8_8(-2.25)},
+    {Q_8_8(2.5),        Q_8_8(-7.5)},
+};
+
 // actual code
 
-static void CreatedHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
+static void CreateHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
 {
     u16 species;
     u32 personality, pokerus;
     u8 i, friendship, language, gameMet, markings;
-    u16 moves[4];
-    u32 ivs[6];
+    u16 moves[MAX_MON_MOVES];
+    u32 ivs[NUM_STATS];
 
     species = GetMonData(egg, MON_DATA_SPECIES);
 
-    for (i = 0; i < 4; i++)
-    {
+    for (i = 0; i < MAX_MON_MOVES; i++)
         moves[i] = GetMonData(egg, MON_DATA_MOVE1 + i);
-    }
 
     personality = GetMonData(egg, MON_DATA_PERSONALITY);
 
-    for (i = 0; i < 6; i++)
-    {
+    for (i = 0; i < NUM_STATS; i++)
         ivs[i] = GetMonData(egg, MON_DATA_HP_IV + i);
-    }
 
     language = GetMonData(egg, MON_DATA_LANGUAGE);
     gameMet = GetMonData(egg, MON_DATA_MET_GAME);
@@ -115,17 +274,13 @@ static void CreatedHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
     pokerus = GetMonData(egg, MON_DATA_POKERUS);
     //FRLGE also copy the eventLegal field to the hatched Pokemon. PCNY Wish Eggs traded to RS and hatched will not have their eventLegal bit set and will not be Fateful Encounters in future games.
 
-    CreateMon(temp, species, EGG_HATCH_LEVEL, 32, TRUE, personality, 0, 0);
+    CreateMon(temp, species, EGG_HATCH_LEVEL, USE_RANDOM_IVS, TRUE, personality, OT_ID_PLAYER_ID, 0);
 
-    for (i = 0; i < 4; i++)
-    {
-        SetMonData(temp, MON_DATA_MOVE1 + i, (const u8 *) &moves[i]);
-    }
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        SetMonData(temp, MON_DATA_MOVE1 + i,  &moves[i]);
 
-    for (i = 0; i < 6; i++)
-    {
-        SetMonData(temp, MON_DATA_HP_IV + i, (const u8 *) &ivs[i]);
-    }
+    for (i = 0; i < NUM_STATS; i++)
+        SetMonData(temp, MON_DATA_HP_IV + i,  &ivs[i]);
 
     SetMonData(temp, MON_DATA_LANGUAGE, &language);
     SetMonData(temp, MON_DATA_MET_GAME, &gameMet);
@@ -133,7 +288,7 @@ static void CreatedHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
 
     friendship = 120;
     SetMonData(temp, MON_DATA_FRIENDSHIP, &friendship);
-    SetMonData(temp, MON_DATA_POKERUS, (const u8 *) &pokerus);
+    SetMonData(temp, MON_DATA_POKERUS, &pokerus);
 
     *egg = *temp;
 }
@@ -141,37 +296,38 @@ static void CreatedHatchedMon(struct Pokemon *egg, struct Pokemon *temp)
 static void AddHatchedMonToParty(u8 id)
 {
     u8 isEgg;
-    u16 pokeNum;
-    u8 name[11];
+    u16 species;
+    u8 name[POKEMON_NAME_LENGTH + 1];
     u16 ball;
-    u16 caughtLvl;
-    u8 mapNameID;
-    struct Pokemon* mon;
+    u16 metLevel;
+    metloc_u8_t metLocation;
+    struct Pokemon *mon;
 
     // An even value clears the one-bit egg field.
     isEgg = 70;
     mon = &gPlayerParty[id];
-    CreatedHatchedMon(mon, &gEnemyParty[0]);
+    CreateHatchedMon(mon, &gEnemyParty[0]);
     SetMonData(mon, MON_DATA_IS_EGG, &isEgg);
 
-    pokeNum = GetMonData(mon, MON_DATA_SPECIES);
-    GetSpeciesName(name, pokeNum);
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    GetSpeciesName(name, species);
     SetMonData(mon, MON_DATA_NICKNAME, name);
 
-    pokeNum = SpeciesToNationalPokedexNum(pokeNum);
-    GetSetPokedexFlag(pokeNum, 2);
-    GetSetPokedexFlag(pokeNum, 3);
+    species = SpeciesToNationalPokedexNum(species);
+    GetSetPokedexFlag(species, FLAG_SET_SEEN);
+    GetSetPokedexFlag(species, FLAG_SET_CAUGHT);
 
-    GetMonNick(mon, gStringVar1);
+    GetMonNickname2(mon, gStringVar1);
 
     ball = ITEM_POKE_BALL;
-    SetMonData(mon, MON_DATA_POKEBALL, (const u8*) &ball);
+    SetMonData(mon, MON_DATA_POKEBALL, &ball);
 
-    caughtLvl = 0;
-    SetMonData(mon, MON_DATA_MET_LEVEL, (const u8*)  &caughtLvl);
+    // A met level of 0 is interpreted on the summary screen as "hatched at"
+    metLevel = 0;
+    SetMonData(mon, MON_DATA_MET_LEVEL, &metLevel);
 
-    mapNameID = sav1_map_get_name();
-    SetMonData(mon, MON_DATA_MET_LOCATION, &mapNameID);
+    metLocation = GetCurrentRegionMapSectionId();
+    SetMonData(mon, MON_DATA_MET_LOCATION, &metLocation);
 
     MonRestorePP(mon);
     CalculateMonStats(mon);
@@ -182,64 +338,63 @@ void ScriptHatchMon(void)
     AddHatchedMonToParty(gSpecialVar_0x8004);
 }
 
-static bool8 DaycareMonReceivedMail_(struct DayCare *daycare, u8 slot)
+static bool8 _CheckDaycareMonReceivedMail(struct DayCare *daycare, u8 daycareId)
 {
-    u8 monNickname[32];
-    GetBoxMonNick(&daycare->mons[slot], monNickname);
-    if (daycare->misc.mail[slot].message.itemId != ITEM_NONE)
+    u8 monNickname[max(32, POKEMON_NAME_BUFFER_SIZE)];
+    GetBoxMonNickname(&daycare->mons[daycareId], monNickname);
+    if (daycare->misc.mail[daycareId].message.itemId != ITEM_NONE)
     {
-        if (StringCompare(monNickname, daycare->misc.mail[slot].names + 8)
-         || StringCompare(gSaveBlock2.playerName, daycare->misc.mail[slot].names))
+        if (StringCompare(monNickname, daycare->misc.mail[daycareId].monName) != 0
+         || StringCompare(gSaveBlock2.playerName, daycare->misc.mail[daycareId].otName) != 0)
         {
             StringCopy(gStringVar1, monNickname);
-            StringCopy(gStringVar2, daycare->misc.mail[slot].names);
-            StringCopy(gStringVar3, daycare->misc.mail[slot].names + 8);
+            StringCopy(gStringVar2, daycare->misc.mail[daycareId].otName);
+            StringCopy(gStringVar3, daycare->misc.mail[daycareId].monName);
             return TRUE;
         }
     }
-
     return FALSE;
 }
 
-bool8 DaycareMonReceivedMail(void)
+bool8 CheckDaycareMonReceivedMail(void)
 {
-    return DaycareMonReceivedMail_(&gSaveBlock1.daycare, gSpecialVar_0x8004);
+    return _CheckDaycareMonReceivedMail(&gSaveBlock1.daycare, gSpecialVar_0x8004);
 }
 
-static u8 EggHatchCreateMonSprite(u8 a0, u8 switchID, u8 pokeID)
+static u8 EggHatchCreateMonSprite(u8 useAlt, u8 state, u8 partyId)
 {
-    u8 r5 = 0;
-    u8 spriteID = 0;
-    struct Pokemon* mon = NULL;
+    u8 position = 0;
+    u8 spriteId = 0;
+    struct Pokemon *mon = NULL;
 
-    if (a0 == 0)
+    if (useAlt == FALSE)
     {
-        mon = &gPlayerParty[pokeID];
-        r5 = 1;
+        mon = &gPlayerParty[partyId];
+        position = B_POSITION_OPPONENT_LEFT;
     }
-    if (a0 == 1)
+    if (useAlt == TRUE)
     {
-        mon = &gPlayerParty[pokeID];
-        r5 = 3;
+        mon = &gPlayerParty[partyId];
+        position = B_POSITION_OPPONENT_RIGHT;
     }
-    switch (switchID)
+    switch (state)
     {
     case 0:
         {
             u16 species = GetMonData(mon, MON_DATA_SPECIES);
             u32 pid = GetMonData(mon, MON_DATA_PERSONALITY);
-            HandleLoadSpecialPokePic(&gMonFrontPicTable[species], gMonFrontPicCoords[species].coords, gMonFrontPicCoords[species].y_offset, gSharedMem, gMonSpriteGfx_Sprite_ptr[2 * a0 + 1], species, pid);
-            LoadCompressedObjectPalette(GetMonSpritePalStruct(mon));
+            HandleLoadSpecialPokePic(&gMonFrontPicTable[species], gMonFrontPicCoords[species].size, gMonFrontPicCoords[species].y_offset, gSharedMem, gMonSpriteGfxPtrs[2 * useAlt + B_POSITION_OPPONENT_LEFT], species, pid);
+            LoadCompressedSpritePalette(GetMonSpritePalStruct(mon));
         }
         break;
     case 1:
-        SetMultiuseSpriteTemplateToPokemon(GetMonSpritePalStruct(mon)->tag, r5);
-        spriteID = CreateSprite(&gCreatingSpriteTemplate, 120, 70, 6);
-        gSprites[spriteID].invisible = TRUE;
-        gSprites[spriteID].callback = SpriteCallbackDummy;
+        SetMultiuseSpriteTemplateToPokemon(GetMonSpritePalStruct(mon)->tag, position);
+        spriteId = CreateSprite(&gMultiuseSpriteTemplate, EGG_X, EGG_Y - 5, 6);
+        gSprites[spriteId].invisible = TRUE;
+        gSprites[spriteId].callback = SpriteCallbackDummy;
         break;
     }
-    return spriteID;
+    return spriteId;
 }
 
 static void VBlankCB_EggHatch(void)
@@ -253,28 +408,28 @@ void EggHatch(void)
 {
     LockPlayerFieldControls();
     CreateTask(Task_EggHatch, 10);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
 }
 
-static void Task_EggHatch(u8 taskID)
+static void Task_EggHatch(u8 taskId)
 {
     if (!gPaletteFade.active)
     {
-        SetMainCallback2(CB2_EggHatch_0);
-        gFieldCallback = HandleOverworldPlaySpecialMap;
-        DestroyTask(taskID);
+        SetMainCallback2(CB2_LoadEggHatch);
+        gFieldCallback = FieldCB_ContinueScriptHandleMusic;
+        DestroyTask(taskId);
     }
 }
 
-static void CB2_EggHatch_0(void)
+static void CB2_LoadEggHatch(void)
 {
     switch (gMain.state)
     {
     case 0:
         REG_DISPCNT = 0;
         gEggHatchData = eEggHatchData;
-        gEggHatchData->eggPartyID = gSpecialVar_0x8004;
-        gEggHatchData->eggShardVelocityID = 0;
+        gEggHatchData->eggPartyId = gSpecialVar_0x8004;
+        gEggHatchData->eggShardVelocityId = 0;
         ResetTasks();
         ResetSpriteData();
         FreeAllSpritePalettes();
@@ -283,47 +438,47 @@ static void CB2_EggHatch_0(void)
         gSpecialVar_0x8005 = GetCurrentMapMusic();
         break;
     case 1:
-        Text_LoadWindowTemplate(EGG_HATCH_WINDOW_TEMPLATE);
-        Text_InitWindowWithTemplate(EGG_HATCH_WINDOW, EGG_HATCH_WINDOW_TEMPLATE);
+        Text_LoadWindowTemplate(WINDOW_TEMPLATE_TRADE_AND_HATCH);
+        Text_InitWindowWithTemplate(&gEggHatchData->window, WINDOW_TEMPLATE_TRADE_AND_HATCH);
         gEggHatchData->tileDataStartOffset = TextWindow_SetBaseTileNum(20);
-        TextWindow_LoadStdFrameGraphics((struct TextPrinterWindow *)EGG_HATCH_WINDOW);
+        TextWindow_LoadStdFrameGraphics(&gEggHatchData->window);
         gMain.state++;
         break;
     case 2:
-        LZDecompressVram(&gBattleTextboxTiles, (void*)(VRAM));
-        LZDecompressWram(&gBattleTextboxTilemap, gSharedMem);
-        DmaCopy16(3, gSharedMem, (void*)(VRAM + 0x2800), 0x500);
-        LoadCompressedPalette(&gBattleTextboxPalette, 0, 0x20);
+        LZDecompressVram(gBattleTextboxTiles, (void*)(VRAM));
+        LZDecompressWram(gBattleTextboxTilemap, gSharedMem);
+        DmaCopy16(3, (u16 *)gSharedMem, BG_SCREEN_ADDR(5), 0x500);
+        LoadCompressedPalette(&gBattleTextboxPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
         gMain.state++;
         break;
     case 3:
-        LoadSpriteSheet(&sEggHatchSpriteSheet0);
-        LoadSpriteSheet(&sEggHatchSpriteSheet1);
-        LoadSpritePalette(&sEggHatchSpritePalette);
+        LoadSpriteSheet(&sEggHatch_Sheet);
+        LoadSpriteSheet(&sEggShards_Sheet);
+        LoadSpritePalette(&sEgg_SpritePalette);
         gMain.state++;
         break;
     case 4:
-        gEggHatchData->eggSpriteID = CreateSprite(&sEggHatchSpriteTemplate001, 0x78, 0x4B, 5);
-        AddHatchedMonToParty(gEggHatchData->eggPartyID);
+        gEggHatchData->eggSpriteId = CreateSprite(&sSpriteTemplate_Egg, EGG_X, EGG_Y, 5);
+        AddHatchedMonToParty(gEggHatchData->eggPartyId);
         gMain.state++;
         break;
     case 5:
-        EggHatchCreateMonSprite(0, 0, gEggHatchData->eggPartyID);
+        EggHatchCreateMonSprite(FALSE, 0, gEggHatchData->eggPartyId);
         gMain.state++;
         break;
     case 6:
-        gEggHatchData->pokeSpriteID = EggHatchCreateMonSprite(0, 1, gEggHatchData->eggPartyID);
+        gEggHatchData->monSpriteId = EggHatchCreateMonSprite(FALSE, 1, gEggHatchData->eggPartyId);
         gMain.state++;
         break;
     case 7:
-        REG_BG2CNT = 0x4C06;
-        LoadPalette(gTradeBackgroundPalette, 0x10, 0xA0);
-        DmaCopyLarge16(3, gTradeBackgroundCharacterGfx, (void *)(VRAM + 0x4000), 0x1300, 0x1000);
-        DmaCopy16Defvars(3, gTradeBackgroundTilemap, (void *)(VRAM + 0x6000), 0x1000);
+        REG_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_16COLOR | BGCNT_SCREENBASE(12) | BGCNT_TXT512x256;
+        LoadPalette(gTradeGba2_Pal, BG_PLTT_ID(1), 5 * PLTT_SIZE_4BPP);
+        DmaCopyLarge16(3, gTradeGba_Gfx, BG_CHAR_ADDR(1), 0x1300, 0x1000);
+        DmaCopy16Defvars(3, gTradePlatform_Tilemap, BG_SCREEN_ADDR(12), 0x1000);
         gMain.state++;
         break;
     case 8:
-        REG_BG1CNT = 0x501;
+        REG_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_16COLOR | BGCNT_SCREENBASE(5) | BGCNT_TXT256x256;
 
         REG_BG0HOFS = 0;
         REG_BG0VOFS = 0;
@@ -334,8 +489,8 @@ static void CB2_EggHatch_0(void)
         REG_BG2HOFS = 0;
         REG_BG2VOFS = 0;
 
-        SetMainCallback2(CB2_EggHatch_1);
-        gEggHatchData->CB2_state = 0;
+        SetMainCallback2(CB2_EggHatch);
+        gEggHatchData->state = 0;
         break;
     }
 }
@@ -346,245 +501,280 @@ static void EggHatchSetMonNickname(void)
     SetMainCallback2(CB2_ReturnToField);
 }
 
-static void Task_EggHatchPlayBGM(u8 taskID)
+#define tTimer data[0]
+
+static void Task_EggHatchPlayBGM(u8 taskId)
 {
-    if (gTasks[taskID].data[0] == 0)
+    if (gTasks[taskId].tTimer == 0)
         StopMapMusic();
-    if (gTasks[taskID].data[0] == 1)
-        PlayBGM(376);
-    if (gTasks[taskID].data[0] > 60)
+
+    if (gTasks[taskId].tTimer == 1)
+        PlayBGM(MUS_EVOLUTION_INTRO);
+
+    if (gTasks[taskId].tTimer > 60)
     {
-        PlayBGM(377);
-        DestroyTask(taskID);
-        //return; task is destroyed, yet you increment the value?
+        PlayBGM(MUS_EVOLUTION);
+        DestroyTask(taskId);
+        // The final increment writes to an inactive slot. CreateTask clears it before reuse.
     }
-    gTasks[taskID].data[0]++;
+    gTasks[taskId].tTimer++;
 }
 
-static void CB2_EggHatch_1(void)
+static void CB2_EggHatch(void)
 {
-    switch (gEggHatchData->CB2_state)
+    switch (gEggHatchData->state)
     {
     case 0:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
-        REG_DISPCNT = 0x1740;
-        gEggHatchData->CB2_state++;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
+        REG_DISPCNT = DISPCNT_MODE_0 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
+        gEggHatchData->state++;
         CreateTask(Task_EggHatchPlayBGM, 5);
         break;
     case 1:
         if (!gPaletteFade.active)
         {
-            gEggHatchData->CB2_PalCounter = 0;
-            gEggHatchData->CB2_state++;
+            gEggHatchData->delayTimer = 0;
+            gEggHatchData->state++;
         }
         break;
     case 2:
-        if (++gEggHatchData->CB2_PalCounter > 30)
+        if (++gEggHatchData->delayTimer > 30)
         {
-            gEggHatchData->CB2_state++;
-            gSprites[gEggHatchData->eggSpriteID].callback = SpriteCB_Egg_0;
+            gEggHatchData->state++;
+            gSprites[gEggHatchData->eggSpriteId].callback = SpriteCB_Egg_Shake1;
         }
         break;
     case 3:
-        if (gSprites[gEggHatchData->eggSpriteID].callback == SpriteCallbackDummy)
-            gEggHatchData->CB2_state++;
+        if (gSprites[gEggHatchData->eggSpriteId].callback == SpriteCallbackDummy)
+            gEggHatchData->state++;
         break;
     case 4:
-        GetMonNick(&gPlayerParty[gEggHatchData->eggPartyID], gStringVar1);
-        StringExpandPlaceholders(gStringVar4, gOtherText_HatchedFromEgg);
-        EggHatchPrintMessage2(gStringVar4);
-        PlayFanfare(371);
-        gEggHatchData->CB2_state++;
+        GetMonNickname2(&gPlayerParty[gEggHatchData->eggPartyId], gStringVar1);
+        StringExpandPlaceholders(gStringVar4, gText_HatchedFromEgg);
+        EggHatchPrintMessageToEnd(gStringVar4);
+        PlayFanfare(MUS_EVOLVED);
+        gEggHatchData->state++;
         break;
     case 5:
         if (IsFanfareTaskInactive())
-            gEggHatchData->CB2_state++;
+            gEggHatchData->state++;
         break;
     case 6:
         if (IsFanfareTaskInactive())
-            gEggHatchData->CB2_state++;
+            gEggHatchData->state++;
         break;
     case 7:
-        GetMonNick(&gPlayerParty[gEggHatchData->eggPartyID], gStringVar1);
-        StringExpandPlaceholders(gStringVar4, gOtherText_NickHatchPrompt);
-        EggHatchPrintMessage1(gStringVar4);
-        gEggHatchData->CB2_state++;
+        GetMonNickname2(&gPlayerParty[gEggHatchData->eggPartyId], gStringVar1);
+        StringExpandPlaceholders(gStringVar4, gText_NicknameHatchPrompt);
+        EggHatchStartTextPrinter(gStringVar4);
+        gEggHatchData->state++;
         break;
     case 8:
         if (EggHatchUpdateWindowText())
         {
             Menu_DrawStdWindowFrame(22, 8, 27, 13);
             InitYesNoMenu(22, 8);
-            gEggHatchData->CB2_state++;
+            gEggHatchData->state++;
         }
         break;
     case 9:
         {
             s8 menuInput;
-            if ((menuInput = Menu_ProcessInputNoWrap_()) != -2)
+            if ((menuInput = Menu_ProcessYesNoInputNoWrap()) != MENU_NOTHING_CHOSEN)
             {
-                if (menuInput != -1 && menuInput != 1)
+                if (menuInput != MENU_B_PRESSED && menuInput != 1)
                 {
                     u16 species;
                     u8 gender;
                     u32 personality;
 
-                    GetMonNick(&gPlayerParty[gEggHatchData->eggPartyID], gStringVar3);
-                    species = GetMonData(&gPlayerParty[gEggHatchData->eggPartyID], MON_DATA_SPECIES);
-                    gender = GetMonGender(&gPlayerParty[gEggHatchData->eggPartyID]);
-                    personality = GetMonData(&gPlayerParty[gEggHatchData->eggPartyID], MON_DATA_PERSONALITY, 0);
-                    DoNamingScreen(3, gStringVar3, species, gender, personality, EggHatchSetMonNickname);
+                    GetMonNickname2(&gPlayerParty[gEggHatchData->eggPartyId], gStringVar3);
+                    species = GetMonData(&gPlayerParty[gEggHatchData->eggPartyId], MON_DATA_SPECIES);
+                    gender = GetMonGender(&gPlayerParty[gEggHatchData->eggPartyId]);
+                    personality = GetMonData(&gPlayerParty[gEggHatchData->eggPartyId], MON_DATA_PERSONALITY, NULL);
+                    DoNamingScreen(NAMING_SCREEN_NICKNAME, gStringVar3, species, gender, personality, EggHatchSetMonNickname);
                 }
                 else
-                    gEggHatchData->CB2_state++;
+                    gEggHatchData->state++;
             }
         }
         break;
     case 10:
-        BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-        gEggHatchData->CB2_state++;
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gEggHatchData->state++;
         break;
     case 11:
         if (!gPaletteFade.active)
             SetMainCallback2(CB2_ReturnToField);
         break;
     }
+
     RunTasks();
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
 }
 
-static void SpriteCB_Egg_0(struct Sprite* sprite)
+#define sTimer      data[0]
+#define sSinIdx     data[1]
+#define sDelayTimer data[2]
+
+static void SpriteCB_Egg_Shake1(struct Sprite *sprite)
 {
-    if (++sprite->data[0] > 20)
+    if (++sprite->sTimer > 20)
     {
-        sprite->callback = SpriteCB_Egg_1;
-        sprite->data[0] = 0;
+        sprite->callback = SpriteCB_Egg_Shake2;
+        sprite->sTimer = 0;
     }
     else
     {
-        sprite->data[1] = (sprite->data[1] + 20) & 0xFF;
-        sprite->x2 = Sin(sprite->data[1], 1);
-        if (sprite->data[0] == 15)
+        // Shake egg
+        sprite->sSinIdx = (sprite->sSinIdx + 20) & 0xFF;
+        sprite->x2 = Sin(sprite->sSinIdx, 1);
+        if (sprite->sTimer == 15)
         {
+            // First egg crack
             PlaySE(SE_BALL);
-            StartSpriteAnim(sprite, 1);
+            StartSpriteAnim(sprite, EGG_ANIM_CRACKED_1);
             CreateRandomEggShardSprite();
         }
     }
 }
 
-static void SpriteCB_Egg_1(struct Sprite* sprite)
+static void SpriteCB_Egg_Shake2(struct Sprite *sprite)
 {
-    if (++sprite->data[2] > 30)
+    if (++sprite->sDelayTimer > 30)
     {
-        if (++sprite->data[0] > 20)
+        if (++sprite->sTimer > 20)
         {
-            sprite->callback = SpriteCB_Egg_2;
-            sprite->data[0] = 0;
-            sprite->data[2] = 0;
+            sprite->callback = SpriteCB_Egg_Shake3;
+            sprite->sTimer = 0;
+            sprite->sDelayTimer = 0;
         }
         else
         {
-            sprite->data[1] = (sprite->data[1] + 20) & 0xFF;
-            sprite->x2 = Sin(sprite->data[1], 2);
-            if (sprite->data[0] == 15)
+            // Shake egg
+            sprite->sSinIdx = (sprite->sSinIdx + 20) & 0xFF;
+            sprite->x2 = Sin(sprite->sSinIdx, 2);
+            if (sprite->sTimer == 15)
             {
+                // Second egg crack
                 PlaySE(SE_BALL);
-                StartSpriteAnim(sprite, 2);
+                StartSpriteAnim(sprite, EGG_ANIM_CRACKED_2);
             }
         }
     }
 }
 
-static void SpriteCB_Egg_2(struct Sprite* sprite)
+static void SpriteCB_Egg_Shake3(struct Sprite *sprite)
 {
-    if (++sprite->data[2] > 30)
+    if (++sprite->sDelayTimer > 30)
     {
-        if (++sprite->data[0] > 38)
+        if (++sprite->sTimer > 38)
         {
             u16 species;
-
-            sprite->callback = SpriteCB_Egg_3;
-            sprite->data[0] = 0;
-            species = GetMonData(&gPlayerParty[gEggHatchData->eggPartyID], MON_DATA_SPECIES);
-            gSprites[gEggHatchData->pokeSpriteID].x2 = 0;
-            gSprites[gEggHatchData->pokeSpriteID].y2 = gMonFrontPicCoords[species].y_offset;
+            sprite->callback = SpriteCB_Egg_WaitHatch;
+            sprite->sTimer = 0;
+            species = GetMonData(&gPlayerParty[gEggHatchData->eggPartyId], MON_DATA_SPECIES);
+            gSprites[gEggHatchData->monSpriteId].x2 = 0;
+            gSprites[gEggHatchData->monSpriteId].y2 = gMonFrontPicCoords[species].y_offset;
         }
         else
         {
-            sprite->data[1] = (sprite->data[1] + 20) & 0xFF;
-            sprite->x2 = Sin(sprite->data[1], 2);
-            if (sprite->data[0] == 15)
+            // Shake egg
+            sprite->sSinIdx = (sprite->sSinIdx + 20) & 0xFF;
+            sprite->x2 = Sin(sprite->sSinIdx, 2);
+            if (sprite->sTimer == 15)
             {
+                // Third egg crack
+                // This ineffectually sets the animation to the frame it's already using.
+                // They likely meant to use the 3rd and final cracked frame of the egg, which goes unused as a result.
                 PlaySE(SE_BALL);
-                StartSpriteAnim(sprite, 2);
+                StartSpriteAnim(sprite, EGG_ANIM_CRACKED_2);
                 CreateRandomEggShardSprite();
                 CreateRandomEggShardSprite();
             }
-            if (sprite->data[0] == 30)
+            if (sprite->sTimer == 30)
                 PlaySE(SE_BALL);
         }
     }
 }
 
-static void SpriteCB_Egg_3(struct Sprite* sprite)
+static void SpriteCB_Egg_WaitHatch(struct Sprite *sprite)
 {
-    if (++sprite->data[0] > 50)
+    if (++sprite->sTimer > 50)
     {
-        sprite->callback = SpriteCB_Egg_4;
-        sprite->data[0] = 0;
+        sprite->callback = SpriteCB_Egg_Hatch;
+        sprite->sTimer = 0;
     }
 }
 
-static void SpriteCB_Egg_4(struct Sprite* sprite)
+static void SpriteCB_Egg_Hatch(struct Sprite *sprite)
 {
     s16 i;
-    if (sprite->data[0] == 0)
-        BeginNormalPaletteFade(0xFFFFFFFF, -1, 0, 16, FADE_COLOR_WHITE);
-    if (sprite->data[0] < 4u)
+
+    // Fade to white to hide transition from egg to Pokémon
+    if (sprite->sTimer == 0)
+        BeginNormalPaletteFade(PALETTES_ALL, -1, 0, 16, RGB_WHITEALPHA);
+
+    // Create a shower of 16 egg shards in 4 groups of 4
+    if ((u32)sprite->sTimer < 4)
     {
-        for (i = 0; i <= 3; i++)
+        for (i = 0; i < 4; i++)
             CreateRandomEggShardSprite();
     }
-    sprite->data[0]++;
+
+    sprite->sTimer++;
+
     if (!gPaletteFade.active)
     {
+        // Screen is hidden by the fade to white, hide egg
         PlaySE(SE_EGG_HATCH);
         sprite->invisible = TRUE;
-        sprite->callback = SpriteCB_Egg_5;
-        sprite->data[0] = 0;
+        sprite->callback = SpriteCB_Egg_Reveal;
+        sprite->sTimer = 0;
     }
 }
 
-static void SpriteCB_Egg_5(struct Sprite* sprite)
+static void SpriteCB_Egg_Reveal(struct Sprite *sprite)
 {
-    if (sprite->data[0] == 0)
+    if (sprite->sTimer == 0)
     {
-        gSprites[gEggHatchData->pokeSpriteID].invisible = FALSE;
-        StartSpriteAffineAnim(&gSprites[gEggHatchData->pokeSpriteID], 1);
+        // Reveal hatched Pokémon
+        gSprites[gEggHatchData->monSpriteId].invisible = FALSE;
+        StartSpriteAffineAnim(&gSprites[gEggHatchData->monSpriteId], BATTLER_AFFINE_EMERGE);
     }
-    if (sprite->data[0] == 8)
-        BeginNormalPaletteFade(0xFFFFFFFF, -1, 16, 0, FADE_COLOR_WHITE);
-    if (sprite->data[0] <= 9)
-        gSprites[gEggHatchData->pokeSpriteID].y -= 1;
-    if (sprite->data[0] > 40)
-        sprite->callback = SpriteCallbackDummy;
-    sprite->data[0]++;
+
+    // Fade back from white for reveal
+    if (sprite->sTimer == 8)
+        BeginNormalPaletteFade(PALETTES_ALL, -1, 16, 0, RGB_WHITEALPHA);
+
+    if (sprite->sTimer <= 9)
+        gSprites[gEggHatchData->monSpriteId].y -= 1;
+
+    if (sprite->sTimer > 40)
+        sprite->callback = SpriteCallbackDummy; // Finished
+
+    sprite->sTimer++;
 }
 
-void SpriteCB_EggShard(struct Sprite* sprite)
+#define sVelocX data[1]
+#define sVelocY data[2]
+#define sAccelY data[3]
+#define sDeltaX data[4]
+#define sDeltaY data[5]
+
+static void SpriteCB_EggShard(struct Sprite *sprite)
 {
-    sprite->data[4] += sprite->data[1];
-    sprite->data[5] += sprite->data[2];
+    sprite->sDeltaX += sprite->sVelocX;
+    sprite->sDeltaY += sprite->sVelocY;
 
-    sprite->x2 = sprite->data[4] / 256;
-    sprite->y2 = sprite->data[5] / 256;
+    sprite->x2 = sprite->sDeltaX / Q_8_8(1);
+    sprite->y2 = sprite->sDeltaY / Q_8_8(1);
 
-    sprite->data[2] += sprite->data[3];
+    sprite->sVelocY += sprite->sAccelY;
 
-    if (sprite->y + sprite->y2 > sprite->y + 20 && sprite->data[2] > 0)
+    if (sprite->y + sprite->y2 > sprite->y + 20 && sprite->sVelocY > 0)
         DestroySprite(sprite);
 }
 
@@ -592,222 +782,36 @@ static void CreateRandomEggShardSprite(void)
 {
     u16 spriteAnimIndex;
 
-    s16 velocity1 = gEggShardVelocities[gEggHatchData->eggShardVelocityID][0];
-    s16 velocity2 = gEggShardVelocities[gEggHatchData->eggShardVelocityID][1];
-    gEggHatchData->eggShardVelocityID++;
-    spriteAnimIndex = Random() % 4;
-    CreateEggShardSprite(120, 60, velocity1, velocity2, 100, spriteAnimIndex);
+    s16 velocityX = sEggShardVelocities[gEggHatchData->eggShardVelocityId][0];
+    s16 velocityY = sEggShardVelocities[gEggHatchData->eggShardVelocityId][1];
+    gEggHatchData->eggShardVelocityId++;
+
+    // Randomly choose one of the 4 shard images
+    spriteAnimIndex = Random() % ARRAY_COUNT(sSpriteAnimTable_EggShard);
+
+    CreateEggShardSprite(EGG_X, EGG_Y - 15, velocityX, velocityY, Q_8_8(0.390625), spriteAnimIndex);
 }
 
-static void CreateEggShardSprite(u8 x, u8 y, s16 data1, s16 data2, s16 data3, u8 spriteAnimIndex)
+static void CreateEggShardSprite(u8 x, u8 y, s16 velocityX, s16 velocityY, s16 acceleration, u8 spriteAnimIndex)
 {
-    u8 spriteID = CreateSprite(&gEggShardSpriteTemplate, x, y, 4);
-    gSprites[spriteID].data[1] = data1;
-    gSprites[spriteID].data[2] = data2;
-    gSprites[spriteID].data[3] = data3;
-    StartSpriteAnim(&gSprites[spriteID], spriteAnimIndex);
+    u8 spriteId = CreateSprite(&sSpriteTemplate_EggShard, x, y, 4);
+    gSprites[spriteId].sVelocX = velocityX;
+    gSprites[spriteId].sVelocY = velocityY;
+    gSprites[spriteId].sAccelY = acceleration;
+    StartSpriteAnim(&gSprites[spriteId], spriteAnimIndex);
 }
 
-static void EggHatchPrintMessage1(u8* src)
+static void EggHatchStartTextPrinter(u8 *string)
 {
-    Contest_StartTextPrinter(EGG_HATCH_WINDOW, src, gEggHatchData->tileDataStartOffset, 3, 15);
+    Text_StartPrinter(&gEggHatchData->window, string, gEggHatchData->tileDataStartOffset, 3, 15);
 }
 
-static void EggHatchPrintMessage2(u8* src)
+static void EggHatchPrintMessageToEnd(u8 *string)
 {
-    Text_InitWindowAndPrintText(EGG_HATCH_WINDOW, src, gEggHatchData->tileDataStartOffset, 3, 15);
+    Text_InitWindowAndPrintText(&gEggHatchData->window, string, gEggHatchData->tileDataStartOffset, 3, 15);
 }
 
 static bool8 EggHatchUpdateWindowText(void)
 {
-    return Text_UpdateWindow(EGG_HATCH_WINDOW);
+    return Text_UpdateWindow(&gEggHatchData->window);
 }
-
-#define EGG_HATCH_ASSETS_SECTION __attribute__((section(".rodata.eggHatchAssets"), aligned(1)))
-
-const u8 sTextTailAlignment[] EGG_HATCH_ASSETS_SECTION = { 0 };
-
-const u8 sEggHatchPalette[] EGG_HATCH_ASSETS_SECTION =
-    INCBIN_U8("graphics/pokemon/egg/normal.gbapal");
-
-const u8 sEggHatchTiles[] EGG_HATCH_ASSETS_SECTION =
-    INCBIN_U8("graphics/misc/egg_hatch.4bpp");
-
-const u8 sEggShardTiles[] EGG_HATCH_ASSETS_SECTION =
-    INCBIN_U8("graphics/misc/egg_shard.4bpp");
-
-enum
-{
-    TAG_EGG_HATCH_TILE = 12345,
-    TAG_EGG_SHARD_TILE = 23456,
-    TAG_EGG_HATCH_PALETTE = 54321,
-};
-
-static const struct OamData sEggHatchOamData =
-{
-    .y = 0,
-    .affineMode = ST_OAM_AFFINE_OFF,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .mosaic = FALSE,
-    .bpp = ST_OAM_4BPP,
-    .shape = ST_OAM_SQUARE,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 2,
-    .tileNum = 0,
-    .priority = 1,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-
-static const union AnimCmd sEggHatchAnimFrame0[] =
-{
-    ANIMCMD_FRAME(0, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggHatchAnimFrame1[] =
-{
-    ANIMCMD_FRAME(16, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggHatchAnimFrame2[] =
-{
-    ANIMCMD_FRAME(32, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggHatchAnimFrame3[] =
-{
-    ANIMCMD_FRAME(48, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd *const sEggHatchAnimTable[] =
-{
-    sEggHatchAnimFrame0,
-    sEggHatchAnimFrame1,
-    sEggHatchAnimFrame2,
-    sEggHatchAnimFrame3,
-};
-
-const struct SpriteSheet sEggHatchSpriteSheet0 =
-{
-    .data = sEggHatchTiles,
-    .size = 2048,
-    .tag = TAG_EGG_HATCH_TILE,
-};
-
-const struct SpriteSheet sEggHatchSpriteSheet1 =
-{
-    .data = sEggShardTiles,
-    .size = 128,
-    .tag = TAG_EGG_SHARD_TILE,
-};
-
-const struct SpritePalette sEggHatchSpritePalette =
-{
-    .data = (const u16 *)sEggHatchPalette,
-    .tag = TAG_EGG_HATCH_PALETTE,
-};
-
-const struct SpriteTemplate sEggHatchSpriteTemplate001 =
-{
-    .tileTag = TAG_EGG_HATCH_TILE,
-    .paletteTag = TAG_EGG_HATCH_PALETTE,
-    .oam = &sEggHatchOamData,
-    .anims = sEggHatchAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCallbackDummy,
-};
-
-static const struct OamData sEggShardOamData =
-{
-    .y = 0,
-    .affineMode = ST_OAM_AFFINE_OFF,
-    .objMode = ST_OAM_OBJ_NORMAL,
-    .mosaic = FALSE,
-    .bpp = ST_OAM_4BPP,
-    .shape = ST_OAM_SQUARE,
-    .x = 0,
-    .matrixNum = 0,
-    .size = 0,
-    .tileNum = 0,
-    .priority = 2,
-    .paletteNum = 0,
-    .affineParam = 0,
-};
-
-static const union AnimCmd sEggShardAnimFrame0[] =
-{
-    ANIMCMD_FRAME(0, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggShardAnimFrame1[] =
-{
-    ANIMCMD_FRAME(1, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggShardAnimFrame2[] =
-{
-    ANIMCMD_FRAME(2, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd sEggShardAnimFrame3[] =
-{
-    ANIMCMD_FRAME(3, 5),
-    ANIMCMD_END,
-};
-
-static const union AnimCmd *const sEggShardAnimTable[] =
-{
-    sEggShardAnimFrame0,
-    sEggShardAnimFrame1,
-    sEggShardAnimFrame2,
-    sEggShardAnimFrame3,
-};
-
-const struct SpriteTemplate gEggShardSpriteTemplate =
-{
-    .tileTag = TAG_EGG_SHARD_TILE,
-    .paletteTag = TAG_EGG_HATCH_PALETTE,
-    .oam = &sEggShardOamData,
-    .anims = sEggShardAnimTable,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_EggShard,
-};
-
-const u8 gOtherText_HatchedFromEgg[] =
-    _("{COLOR WHITE2}{HIGHLIGHT TRANSPARENT}{SHADOW DARK_GREY}タマゴが かえって\n{STR_VAR_1}が うまれた！");
-
-const u8 gOtherText_NickHatchPrompt[] =
-    _("{COLOR WHITE2}{HIGHLIGHT TRANSPARENT}{SHADOW DARK_GREY}うまれた {STR_VAR_1}に\nニックネームを つけますか？");
-
-const s16 gEggShardVelocities[][2] =
-{
-    { -384,  -960},
-    {-1280,  -768},
-    {  896,  -768},
-    {-1024,  -960},
-    {  512,  -384},
-    { -128, -1728},
-    { 1280,  -576},
-    { -384,  -960},
-    { 1152,  -384},
-    { -256, -1728},
-    { 1024,  -576},
-    { -896,  -960},
-    {  256,  -384},
-    { -900, -1728},
-    { 1152,  -576},
-    { -128, -1920},
-    {  256, -1152},
-    { -640,  -576},
-    {  640, -1920},
-};

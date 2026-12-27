@@ -1,117 +1,52 @@
 #include "global.h"
 #include "berry.h"
+#include "event_data.h"
 #include "event_object_movement.h"
+#include "event_scripts.h"
 #include "field_control_avatar.h"
 #include "fieldmap.h"
+#include "fldeff.h"
 #include "item.h"
 #include "item_menu.h"
+#include "item_menu_icons.h"
 #include "item_use.h"
 #include "main.h"
 #include "menu.h"
+#include "party_menu.h"
 #include "random.h"
+#include "siirtc.h"
+#include "string_util.h"
 #include "task.h"
 #include "text.h"
 #include "constants/berry.h"
 #include "constants/event_object_movement.h"
 #include "constants/items.h"
 
-static const u8 sBerryDescription_CheriBerry[] = _("とても　かわいい　はなが　さく。");
-static const u8 sBerryDescription_CheriBerryFlavor[] = _("まっかな　みは　とても　からい。");
-static const u8 sBerryDescription_ChestoBerry[] = _("そとの　かわの　ぶぶんも　なかみも　すべてが");
-static const u8 sBerryDescription_ChestoBerryFlavor[] = _("かたい。　どこを　たべても　しぶい。");
-static const u8 sBerryDescription_PechaBerry[] = _("とても　あまくて　おいしい。");
-static const u8 sBerryDescription_PechaBerryFlavor[] = _("やわらかいので　はこぶときは　ちゅうい。");
-static const u8 sBerryDescription_RawstBerry[] = _("はっぱの　ぶぶんが　ながく　まるまっていると");
-static const u8 sBerryDescription_RawstBerryFlavor[] = _("みが　とても　にがく　なるらしい。");
-static const u8 sBerryDescription_AspearBerry[] = _("かたい　みの　なかには　すいぶんが　とても");
-static const u8 sBerryDescription_AspearBerryFlavor[] = _("おおく　ふくまれている。　かなり　すっぱい。");
-static const u8 sBerryDescription_LeppaBerry[] = _("クラボなどに　くらべて　すこし　そだつのが");
-static const u8 sBerryDescription_LeppaBerryFlavor[] = _("おそい。　みが　ちいさいほど　おいしい。");
-static const u8 sBerryDescription_OranBerry[] = _("いろいろな　あじが　まざった　ふしぎな　み。");
-static const u8 sBerryDescription_OranBerryFlavor[] = _("みを　つけるのに　はんにち　かかる。");
-static const u8 sBerryDescription_PersimBerry[] = _("たいようが　だいすき。　ひに　あたると");
-static const u8 sBerryDescription_PersimBerryFlavor[] = _("どんどん　いろが　あざやかに　なる。");
-static const u8 sBerryDescription_LumBerry[] = _("そだつのに　じかんが　かかるが　たいせつに");
-static const u8 sBerryDescription_LumBerryFlavor[] = _("そだてると　みが　2つ　つくことも　ある。");
-static const u8 sBerryDescription_SitrusBerry[] = _("オレンとは　きょうだいの　ような　そんざい。");
-static const u8 sBerryDescription_SitrusBerryFlavor[] = _("おおきくて　あじも　ととのっている。");
-static const u8 sBerryDescription_FigyBerry[] = _("たべられた　あとのような　かたちの　なかには");
-static const u8 sBerryDescription_FigyBerryFlavor[] = _("からい　せいぶんが　つまっている。");
-static const u8 sBerryDescription_WikiBerry[] = _("まわりに　ついている　イボイボは　ポケモンが");
-static const u8 sBerryDescription_WikiBerryFlavor[] = _("もちやすいように　できたと　いわれている。");
-static const u8 sBerryDescription_MagoBerry[] = _("おおきく　なれば　なるほど　みが　まがる。");
-static const u8 sBerryDescription_MagoBerryFlavor[] = _("まがるほど　あまくて　おいしい。");
-static const u8 sBerryDescription_AguavBerry[] = _("ちいさい　サイズの　はなで　しかも　ひかりを");
-static const u8 sBerryDescription_AguavBerryFlavor[] = _("ひつようと　しない　めずらしい　きのみ。");
-static const u8 sBerryDescription_IapapaBerry[] = _("とても　おおきな　すっぱい　きのみ。");
-static const u8 sBerryDescription_IapapaBerryFlavor[] = _("そだてるには　みじかくても　1にち　かかる。");
-static const u8 sBerryDescription_RazzBerry[] = _("あかい　みは　たべると　ちょっぴり　からい。");
-static const u8 sBerryDescription_RazzBerryFlavor[] = _("そだつのが　はやく　4じかんで　みを　つける");
-static const u8 sBerryDescription_BlukBerry[] = _("そとがわは　あおいいろだが　たべると");
-static const u8 sBerryDescription_BlukBerryFlavor[] = _("くちの　なかが　まっくろに　なる。");
-static const u8 sBerryDescription_NanabBerry[] = _("せかいで　7ばんめに　はっけん　されたので");
-static const u8 sBerryDescription_NanabBerryFlavor[] = _("ナナという　せつが　ゆうりょく。　あまい。");
-static const u8 sBerryDescription_WepearBerry[] = _("ちいさな　しろい　はなが　さく。　にがさと");
-static const u8 sBerryDescription_WepearBerryFlavor[] = _("すっぱさが　まざりあった　びみょうな　あじ。");
-static const u8 sBerryDescription_PinapBerry[] = _("かぜに　よわく　さむさにも　よわい。");
-static const u8 sBerryDescription_PinapBerryFlavor[] = _("みの　なかが　からく　そとがわが　すっぱい。");
-static const u8 sBerryDescription_PomegBerry[] = _("どんなに　みずを　あげても　えいようが");
-static const u8 sBerryDescription_PomegBerryFlavor[] = _("あっても　6つの　み　しか　つけない。");
-static const u8 sBerryDescription_KelpsyBerry[] = _("ねっこの　ような　かたちの　めずらしい");
-static const u8 sBerryDescription_KelpsyBerryFlavor[] = _("しゅるい。　とても　おおきな　はなが　さく。");
-static const u8 sBerryDescription_QualotBerry[] = _("みずが　だいすき。　ずっと　あめが　ふる");
-static const u8 sBerryDescription_QualotBerryFlavor[] = _("ばしょでも　しっかりと　そだつ。");
-static const u8 sBerryDescription_HondewBerry[] = _("とても　こうかで　なかなか　めに　することが");
-static const u8 sBerryDescription_HondewBerryFlavor[] = _("できない　きのみ。　とても　おいしい。");
-static const u8 sBerryDescription_GrepaBerry[] = _("やわらかさと　まるい　かたちからは");
-static const u8 sBerryDescription_GrepaBerryFlavor[] = _("そうぞうが　できないほど　すっぱい。");
-static const u8 sBerryDescription_TamatoBerry[] = _("くちびるが　まがって　しまうほど　からい。");
-static const u8 sBerryDescription_TamatoBerryFlavor[] = _("そだてるにも　じかんが　かかる。");
-static const u8 sBerryDescription_CornnBerry[] = _("おおむかしから　はえていた。　たくさん");
-static const u8 sBerryDescription_CornnBerryFlavor[] = _("うえないと　みが　つかないときも　ある。");
-static const u8 sBerryDescription_MagostBerry[] = _("とても　あじの　バランスが　よいと");
-static const u8 sBerryDescription_MagostBerryFlavor[] = _("ひょうばんの　きのみ。");
-static const u8 sBerryDescription_RabutaBerry[] = _("たくさんの　けが　はえている　めずらしい");
-static const u8 sBerryDescription_RabutaBerryFlavor[] = _("しゅるい。　かなり　にがい。");
-static const u8 sBerryDescription_NomelBerry[] = _("かなり　すっぱい。　1くち　たべると");
-static const u8 sBerryDescription_NomelBerryFlavor[] = _("3にちかん　ほかの　あじが　しなくなる。");
-static const u8 sBerryDescription_SpelonBerry[] = _("まっかになった　みは　とてつもなく　からい。");
-static const u8 sBerryDescription_SpelonBerryFlavor[] = _("イボからも　からい　せいぶんが　でている。");
-static const u8 sBerryDescription_PamtreBerry[] = _("どこからともなく　うみを　ただよってくる。");
-static const u8 sBerryDescription_PamtreBerryFlavor[] = _("せかいの　どこかで　そだっている　らしい。");
-static const u8 sBerryDescription_WatmelBerry[] = _("とても　おおきく　50センチを　こえるものも");
-static const u8 sBerryDescription_WatmelBerryFlavor[] = _("はっけん　された。　ものすごく　あまい。");
-static const u8 sBerryDescription_DurinBerry[] = _("みただけで　にがい。　あまりにも　にがいので");
-static const u8 sBerryDescription_DurinBerryFlavor[] = _("そのままで　たべたひとは　だれもいない。");
-static const u8 sBerryDescription_BelueBerry[] = _("つるつるとして　おいしそうだが　とてつもなく");
-static const u8 sBerryDescription_BelueBerryFlavor[] = _("すっぱい。　そだてるにも　じかんが　かかる。");
-static const u8 sBerryDescription_LiechiBerry[] = _("なぞのタネ。　チイラのみには　うみの");
-static const u8 sBerryDescription_LiechiBerryFlavor[] = _("ちからが　やどるという　うわさが　ある。");
-static const u8 sBerryDescription_GanlonBerry[] = _("なぞのタネ。　リュガのみには　りくの");
-static const u8 sBerryDescription_GanlonBerryFlavor[] = _("ちからが　やどるという　うわさが　ある。");
-static const u8 sBerryDescription_SalacBerry[] = _("なぞのタネ。　カムラのみには　そらの");
-static const u8 sBerryDescription_SalacBerryFlavor[] = _("ちからが　やどるという　うわさが　ある。");
-static const u8 sBerryDescription_PetayaBerry[] = _("なぞのタネ。　ヤタピのみには　すべての");
-static const u8 sBerryDescription_PetayaBerryFlavor[] = _("いきものの　ちからが　やどると　いわれている");
-static const u8 sBerryDescription_ApicotBerry[] = _("ふしぎな　ふしぎな　きのみ。　なにが");
-static const u8 sBerryDescription_ApicotBerryFlavor[] = _("おこるのか　なにが　できるのか　わからない。");
-static const u8 sBerryDescription_LansatBerry[] = _("でんせつのみ　と　いわれている。　この　みを");
-static const u8 sBerryDescription_LansatBerryFlavor[] = _("もつと　とても　しあわせに　なるらしい。");
-static const u8 sBerryDescription_StarfBerry[] = _("あまりにも　ちからが　つよすぎるため");
-static const u8 sBerryDescription_StarfBerryFlavor[] = _("せかいの　はてに　すてた　まぼろしのみ。");
-static const u8 sBerryDescription_EnigmaBerry[] = _("しょうたい　ふめいの　きのみ。");
-static const u8 sBerryDescription_EnigmaBerryFlavor[] = _("ほしの　ちからを　もっている　らしい。");
+static u32 GetEnigmaBerryChecksum(struct EnigmaBerry *enigmaBerry);
+static bool32 BerryTreeGrow(struct BerryTree *tree);
+static u16 BerryTypeToItemId(u16 berry);
+static u8 BerryTreeGetNumStagesWatered(struct BerryTree *tree);
+static u8 GetNumStagesWateredByBerryTreeId(u8 id);
+static u8 CalcBerryYieldInternal(u16 max, u16 min, u8 water);
+static u8 CalcBerryYield(struct BerryTree *tree);
+static u8 GetBerryCountByBerryTreeId(u8 id);
+static u16 GetStageDurationByBerryType(u8 berry);
+
+//.rodata
+
+#include "data/text/berry_descriptions.h"
 
 const struct Berry gBerries[] =
 {
+    [ITEM_CHERI_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("クラボ$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 20,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_CheriBerry,
-        .description2 = sBerryDescription_CheriBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Cheri,
+        .description2 = sBerryDescriptionPart2_Cheri,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 0,
@@ -120,14 +55,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_CHESTO_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("カゴ$$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 80,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_ChestoBerry,
-        .description2 = sBerryDescription_ChestoBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Chesto,
+        .description2 = sBerryDescriptionPart2_Chesto,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 10,
@@ -136,14 +73,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_PECHA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("モモン$$$$"),
-        .firmness = 1,
+        .firmness = BERRY_FIRMNESS_VERY_SOFT,
         .size = 40,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_PechaBerry,
-        .description2 = sBerryDescription_PechaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Pecha,
+        .description2 = sBerryDescriptionPart2_Pecha,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 0,
@@ -152,14 +91,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_RAWST_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("チーゴ$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 32,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_RawstBerry,
-        .description2 = sBerryDescription_RawstBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Rawst,
+        .description2 = sBerryDescriptionPart2_Rawst,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 0,
@@ -168,14 +109,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_ASPEAR_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ナナシ$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 50,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_AspearBerry,
-        .description2 = sBerryDescription_AspearBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Aspear,
+        .description2 = sBerryDescriptionPart2_Aspear,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 0,
@@ -184,14 +127,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 25,
     },
+
+    [ITEM_LEPPA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ヒメリ$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 28,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_LeppaBerry,
-        .description2 = sBerryDescription_LeppaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Leppa,
+        .description2 = sBerryDescriptionPart2_Leppa,
         .stageDuration = 4,
         .spicy = 10,
         .dry = 0,
@@ -200,14 +145,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_ORAN_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("オレン$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 35,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_OranBerry,
-        .description2 = sBerryDescription_OranBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Oran,
+        .description2 = sBerryDescriptionPart2_Oran,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 10,
@@ -216,14 +163,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_PERSIM_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("キー$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 47,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_PersimBerry,
-        .description2 = sBerryDescription_PersimBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Persim,
+        .description2 = sBerryDescriptionPart2_Persim,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 10,
@@ -232,14 +181,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_LUM_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ラム$$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 34,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_LumBerry,
-        .description2 = sBerryDescription_LumBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Lum,
+        .description2 = sBerryDescriptionPart2_Lum,
         .stageDuration = 12,
         .spicy = 10,
         .dry = 10,
@@ -248,14 +199,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_SITRUS_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("オボン$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 95,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_SitrusBerry,
-        .description2 = sBerryDescription_SitrusBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Sitrus,
+        .description2 = sBerryDescriptionPart2_Sitrus,
         .stageDuration = 6,
         .spicy = 10,
         .dry = 10,
@@ -264,14 +217,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_FIGY_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("フィラ$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 100,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_FigyBerry,
-        .description2 = sBerryDescription_FigyBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Figy,
+        .description2 = sBerryDescriptionPart2_Figy,
         .stageDuration = 6,
         .spicy = 10,
         .dry = 0,
@@ -280,14 +235,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_WIKI_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ウイ$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 115,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_WikiBerry,
-        .description2 = sBerryDescription_WikiBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Wiki,
+        .description2 = sBerryDescriptionPart2_Wiki,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 10,
@@ -296,14 +253,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_MAGO_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("マゴ$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 126,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_MagoBerry,
-        .description2 = sBerryDescription_MagoBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Mago,
+        .description2 = sBerryDescriptionPart2_Mago,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 0,
@@ -312,14 +271,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_AGUAV_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("バンジ$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 64,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_AguavBerry,
-        .description2 = sBerryDescription_AguavBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Aguav,
+        .description2 = sBerryDescriptionPart2_Aguav,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 0,
@@ -328,14 +289,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 25,
     },
+
+    [ITEM_IAPAPA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("イア$$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 223,
         .maxYield = 3,
         .minYield = 2,
-        .description1 = sBerryDescription_IapapaBerry,
-        .description2 = sBerryDescription_IapapaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Iapapa,
+        .description2 = sBerryDescriptionPart2_Iapapa,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 0,
@@ -344,14 +307,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 25,
     },
+
+    [ITEM_RAZZ_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ズリ$$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 120,
         .maxYield = 6,
         .minYield = 3,
-        .description1 = sBerryDescription_RazzBerry,
-        .description2 = sBerryDescription_RazzBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Razz,
+        .description2 = sBerryDescriptionPart2_Razz,
         .stageDuration = 1,
         .spicy = 10,
         .dry = 10,
@@ -360,14 +325,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 20,
     },
+
+    [ITEM_BLUK_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ブリー$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 108,
         .maxYield = 6,
         .minYield = 3,
-        .description1 = sBerryDescription_BlukBerry,
-        .description2 = sBerryDescription_BlukBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Bluk,
+        .description2 = sBerryDescriptionPart2_Bluk,
         .stageDuration = 1,
         .spicy = 0,
         .dry = 10,
@@ -376,14 +343,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 20,
     },
+
+    [ITEM_NANAB_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ナナ$$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 77,
         .maxYield = 6,
         .minYield = 3,
-        .description1 = sBerryDescription_NanabBerry,
-        .description2 = sBerryDescription_NanabBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Nanab,
+        .description2 = sBerryDescriptionPart2_Nanab,
         .stageDuration = 1,
         .spicy = 0,
         .dry = 0,
@@ -392,14 +361,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 20,
     },
+
+    [ITEM_WEPEAR_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("セシナ$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 74,
         .maxYield = 6,
         .minYield = 3,
-        .description1 = sBerryDescription_WepearBerry,
-        .description2 = sBerryDescription_WepearBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Wepear,
+        .description2 = sBerryDescriptionPart2_Wepear,
         .stageDuration = 1,
         .spicy = 0,
         .dry = 0,
@@ -408,14 +379,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_PINAP_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("パイル$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 80,
         .maxYield = 6,
         .minYield = 3,
-        .description1 = sBerryDescription_PinapBerry,
-        .description2 = sBerryDescription_PinapBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Pinap,
+        .description2 = sBerryDescriptionPart2_Pinap,
         .stageDuration = 1,
         .spicy = 10,
         .dry = 0,
@@ -424,14 +397,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_POMEG_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ザロク$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 135,
         .maxYield = 6,
         .minYield = 2,
-        .description1 = sBerryDescription_PomegBerry,
-        .description2 = sBerryDescription_PomegBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Pomeg,
+        .description2 = sBerryDescriptionPart2_Pomeg,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 0,
@@ -440,14 +415,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 20,
     },
+
+    [ITEM_KELPSY_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ネコブ$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 150,
         .maxYield = 6,
         .minYield = 2,
-        .description1 = sBerryDescription_KelpsyBerry,
-        .description2 = sBerryDescription_KelpsyBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Kelpsy,
+        .description2 = sBerryDescriptionPart2_Kelpsy,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 10,
@@ -456,14 +433,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_QUALOT_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("タポル$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 110,
         .maxYield = 6,
         .minYield = 2,
-        .description1 = sBerryDescription_QualotBerry,
-        .description2 = sBerryDescription_QualotBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Qualot,
+        .description2 = sBerryDescriptionPart2_Qualot,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 0,
@@ -472,14 +451,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_HONDEW_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ロメ$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 162,
         .maxYield = 6,
         .minYield = 2,
-        .description1 = sBerryDescription_HondewBerry,
-        .description2 = sBerryDescription_HondewBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Hondew,
+        .description2 = sBerryDescriptionPart2_Hondew,
         .stageDuration = 3,
         .spicy = 10,
         .dry = 10,
@@ -488,14 +469,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 20,
     },
+
+    [ITEM_GREPA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ウブ$$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 149,
         .maxYield = 6,
         .minYield = 2,
-        .description1 = sBerryDescription_GrepaBerry,
-        .description2 = sBerryDescription_GrepaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Grepa,
+        .description2 = sBerryDescriptionPart2_Grepa,
         .stageDuration = 3,
         .spicy = 0,
         .dry = 10,
@@ -504,14 +487,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 20,
     },
+
+    [ITEM_TAMATO_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("マトマ$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 200,
         .maxYield = 4,
         .minYield = 2,
-        .description1 = sBerryDescription_TamatoBerry,
-        .description2 = sBerryDescription_TamatoBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Tamato,
+        .description2 = sBerryDescriptionPart2_Tamato,
         .stageDuration = 6,
         .spicy = 20,
         .dry = 10,
@@ -520,14 +505,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 30,
     },
+
+    [ITEM_CORNN_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("モコシ$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 75,
         .maxYield = 4,
         .minYield = 2,
-        .description1 = sBerryDescription_CornnBerry,
-        .description2 = sBerryDescription_CornnBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Cornn,
+        .description2 = sBerryDescriptionPart2_Cornn,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 20,
@@ -536,14 +523,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 30,
     },
+
+    [ITEM_MAGOST_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ゴス$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 140,
         .maxYield = 4,
         .minYield = 2,
-        .description1 = sBerryDescription_MagostBerry,
-        .description2 = sBerryDescription_MagostBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Magost,
+        .description2 = sBerryDescriptionPart2_Magost,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 0,
@@ -552,14 +541,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 30,
     },
+
+    [ITEM_RABUTA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ラブタ$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 226,
         .maxYield = 4,
         .minYield = 2,
-        .description1 = sBerryDescription_RabutaBerry,
-        .description2 = sBerryDescription_RabutaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Rabuta,
+        .description2 = sBerryDescriptionPart2_Rabuta,
         .stageDuration = 6,
         .spicy = 0,
         .dry = 0,
@@ -568,14 +559,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 30,
     },
+
+    [ITEM_NOMEL_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ノメル$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 285,
         .maxYield = 4,
         .minYield = 2,
-        .description1 = sBerryDescription_NomelBerry,
-        .description2 = sBerryDescription_NomelBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Nomel,
+        .description2 = sBerryDescriptionPart2_Nomel,
         .stageDuration = 6,
         .spicy = 10,
         .dry = 0,
@@ -584,14 +577,16 @@ const struct Berry gBerries[] =
         .sour = 20,
         .smoothness = 30,
     },
+
+    [ITEM_SPELON_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ノワキ$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 133,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_SpelonBerry,
-        .description2 = sBerryDescription_SpelonBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Spelon,
+        .description2 = sBerryDescriptionPart2_Spelon,
         .stageDuration = 18,
         .spicy = 40,
         .dry = 10,
@@ -600,14 +595,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 70,
     },
+
+    [ITEM_PAMTRE_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("シーヤ$$$$"),
-        .firmness = 1,
+        .firmness = BERRY_FIRMNESS_VERY_SOFT,
         .size = 244,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_PamtreBerry,
-        .description2 = sBerryDescription_PamtreBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Pamtre,
+        .description2 = sBerryDescriptionPart2_Pamtre,
         .stageDuration = 18,
         .spicy = 0,
         .dry = 40,
@@ -616,14 +613,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 70,
     },
+
+    [ITEM_WATMEL_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("カイス$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 250,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_WatmelBerry,
-        .description2 = sBerryDescription_WatmelBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Watmel,
+        .description2 = sBerryDescriptionPart2_Watmel,
         .stageDuration = 18,
         .spicy = 0,
         .dry = 0,
@@ -632,14 +631,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 70,
     },
+
+    [ITEM_DURIN_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ドリ$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 280,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_DurinBerry,
-        .description2 = sBerryDescription_DurinBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Durin,
+        .description2 = sBerryDescriptionPart2_Durin,
         .stageDuration = 18,
         .spicy = 0,
         .dry = 0,
@@ -648,14 +649,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 70,
     },
+
+    [ITEM_BELUE_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ベリブ$$$$"),
-        .firmness = 1,
+        .firmness = BERRY_FIRMNESS_VERY_SOFT,
         .size = 300,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_BelueBerry,
-        .description2 = sBerryDescription_BelueBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Belue,
+        .description2 = sBerryDescriptionPart2_Belue,
         .stageDuration = 18,
         .spicy = 10,
         .dry = 0,
@@ -664,14 +667,16 @@ const struct Berry gBerries[] =
         .sour = 40,
         .smoothness = 70,
     },
+
+    [ITEM_LIECHI_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("チイラ$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 111,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_LiechiBerry,
-        .description2 = sBerryDescription_LiechiBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Liechi,
+        .description2 = sBerryDescriptionPart2_Liechi,
         .stageDuration = 24,
         .spicy = 40,
         .dry = 0,
@@ -680,14 +685,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 80,
     },
+
+    [ITEM_GANLON_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("リュガ$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 33,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_GanlonBerry,
-        .description2 = sBerryDescription_GanlonBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Ganlon,
+        .description2 = sBerryDescriptionPart2_Ganlon,
         .stageDuration = 24,
         .spicy = 0,
         .dry = 40,
@@ -696,14 +703,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 80,
     },
+
+    [ITEM_SALAC_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("カムラ$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 95,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_SalacBerry,
-        .description2 = sBerryDescription_SalacBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Salac,
+        .description2 = sBerryDescriptionPart2_Salac,
         .stageDuration = 24,
         .spicy = 0,
         .dry = 0,
@@ -712,14 +721,16 @@ const struct Berry gBerries[] =
         .sour = 40,
         .smoothness = 80,
     },
+
+    [ITEM_PETAYA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ヤタピ$$$$"),
-        .firmness = 4,
+        .firmness = BERRY_FIRMNESS_VERY_HARD,
         .size = 237,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_PetayaBerry,
-        .description2 = sBerryDescription_PetayaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Petaya,
+        .description2 = sBerryDescriptionPart2_Petaya,
         .stageDuration = 24,
         .spicy = 40,
         .dry = 0,
@@ -728,14 +739,16 @@ const struct Berry gBerries[] =
         .sour = 0,
         .smoothness = 80,
     },
+
+    [ITEM_APICOT_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ズア$$$$$"),
-        .firmness = 3,
+        .firmness = BERRY_FIRMNESS_HARD,
         .size = 75,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_ApicotBerry,
-        .description2 = sBerryDescription_ApicotBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Apicot,
+        .description2 = sBerryDescriptionPart2_Apicot,
         .stageDuration = 24,
         .spicy = 0,
         .dry = 40,
@@ -744,14 +757,16 @@ const struct Berry gBerries[] =
         .sour = 40,
         .smoothness = 80,
     },
+
+    [ITEM_LANSAT_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("サン$$$$$"),
-        .firmness = 2,
+        .firmness = BERRY_FIRMNESS_SOFT,
         .size = 97,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_LansatBerry,
-        .description2 = sBerryDescription_LansatBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Lansat,
+        .description2 = sBerryDescriptionPart2_Lansat,
         .stageDuration = 24,
         .spicy = 10,
         .dry = 10,
@@ -760,14 +775,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 30,
     },
+
+    [ITEM_STARF_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("スター$$$$"),
-        .firmness = 5,
+        .firmness = BERRY_FIRMNESS_SUPER_HARD,
         .size = 153,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_StarfBerry,
-        .description2 = sBerryDescription_StarfBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Starf,
+        .description2 = sBerryDescriptionPart2_Starf,
         .stageDuration = 24,
         .spicy = 10,
         .dry = 10,
@@ -776,14 +793,16 @@ const struct Berry gBerries[] =
         .sour = 10,
         .smoothness = 30,
     },
+
+    [ITEM_ENIGMA_BERRY - FIRST_BERRY_INDEX] =
     {
         .name = __("ナゾ$$$$$"),
-        .firmness = 0,
+        .firmness = BERRY_FIRMNESS_UNKNOWN,
         .size = 0,
         .maxYield = 2,
         .minYield = 1,
-        .description1 = sBerryDescription_EnigmaBerry,
-        .description2 = sBerryDescription_EnigmaBerryFlavor,
+        .description1 = sBerryDescriptionPart1_Enigma,
+        .description2 = sBerryDescriptionPart2_Enigma,
         .stageDuration = 24,
         .spicy = 40,
         .dry = 40,
@@ -794,32 +813,8 @@ const struct Berry gBerries[] =
     },
 };
 
-extern const struct Berry gBerries[];
+const struct BerryTree gBlankBerryTree = {0};
 
-static const struct BerryTree gBlankBerryTree = {0};
-
-extern u8 S_BerryTree[];
-extern u16 gSpecialVar_LastTalked;
-extern u16 gSpecialVar_0x8004;
-extern u16 gSpecialVar_0x8005;
-extern u16 gSpecialVar_0x8006;
-
-/*
-    An enigma berry is a type of berry which functions
-    as though it is a custom berry. Because it behaves
-    like its a custom berry, it doesn't hold an identity
-    represented in its icons or descriptions, leaving its
-    information to be decided by the e-reader cards
-    which were intended to deliver these custom
-    berries.
-*/
-
-static u8 CalcBerryYield(struct BerryTree *tree);
-static u16 GetStageDurationByBerryType(u8 berry);
-
-
-// unused
-// this could be static, but making it so causes a compile-time warning.
 void ClearEnigmaBerries(void)
 {
     CpuFill16(0, &gSaveBlock1.enigmaBerry, sizeof(gSaveBlock1.enigmaBerry));
@@ -827,16 +822,13 @@ void ClearEnigmaBerries(void)
 
 void SetEnigmaBerry(u8 *src)
 {
-    // initialize the enigma berry by copying the data from the script.
     u32 i;
-    u8 *dest = (u8*)&gSaveBlock1.enigmaBerry;
+    u8 *dest = (u8 *)&gSaveBlock1.enigmaBerry;
 
     for (i = 0; i < sizeof(gSaveBlock1.enigmaBerry); i++)
         dest[i] = src[i];
 
-    // at this point, the description pointer is not yet initialized. we need to initialize it since
-    // we dont know where in memory this is going to be. set the berry desc pointers to the
-    // EnigmaBerry struct's description arrays since these are where the descriptions are stored.
+    // Point the imported berry at the description strings copied into the save block.
     gSaveBlock1.enigmaBerry.berry.description1 = gSaveBlock1.enigmaBerry.description1;
     gSaveBlock1.enigmaBerry.berry.description2 = gSaveBlock1.enigmaBerry.description2;
 }
@@ -849,34 +841,28 @@ static u32 GetEnigmaBerryChecksum(struct EnigmaBerry *enigmaBerry)
     u32 checksum;
     u8 *dest;
 
-    // the description pointers could be pointing to anywhere in memory. we do not want these
-    // pointers to factor into the checksum as it will produce a different result every time: so
-    // back the pointers up and set them to null so the checksum is safe to calculate.
+    // Exclude the addresses of the two description strings from the checksum.
     description1 = gSaveBlock1.enigmaBerry.berry.description1;
     description2 = gSaveBlock1.enigmaBerry.berry.description2;
     gSaveBlock1.enigmaBerry.berry.description1 = NULL;
     gSaveBlock1.enigmaBerry.berry.description2 = NULL;
 
-    dest = (u8*)enigmaBerry;
+    dest = (u8 *)enigmaBerry;
     checksum = 0;
-    for (i = 0; i < ((u32)&gSaveBlock1.enigmaBerry.checksum - (u32)&gSaveBlock1.enigmaBerry); i++)
+    for (i = 0; i < sizeof(gSaveBlock1.enigmaBerry) - sizeof(gSaveBlock1.enigmaBerry.checksum); i++)
         checksum += dest[i];
 
-    // the checksum is calculated: the descriptions are safe to restore now.
     gSaveBlock1.enigmaBerry.berry.description1 = description1;
     gSaveBlock1.enigmaBerry.berry.description2 = description2;
 
     return checksum;
 }
 
-
-// due to e-reader scans being particularly volatile to failure, it is a requirement to check for
-// their integrity here due to scans possibly failing to produce the correct result.
 bool32 IsEnigmaBerryValid(void)
 {
-    if (gSaveBlock1.enigmaBerry.berry.stageDuration == 0)
+    if (!gSaveBlock1.enigmaBerry.berry.stageDuration)
         return FALSE;
-    if (gSaveBlock1.enigmaBerry.berry.maxYield == 0)
+    if (!gSaveBlock1.enigmaBerry.berry.maxYield)
         return FALSE;
     if (GetEnigmaBerryChecksum(&gSaveBlock1.enigmaBerry) != gSaveBlock1.enigmaBerry.checksum)
         return FALSE;
@@ -885,38 +871,30 @@ bool32 IsEnigmaBerryValid(void)
 
 const struct Berry *GetBerryInfo(u8 berry)
 {
-    // when getting the pointer to the berry info, enigma berries are handled differently. if your
-    // berry is an Enigma Berry and its checksum is valid, fetch the pointer to its information in
-    // the save block.
+    // Use the custom Enigma Berry from the save block only if it passes validation.
     if (berry == ITEM_TO_BERRY(ITEM_ENIGMA_BERRY) && IsEnigmaBerryValid())
+    {
         return &gSaveBlock1.enigmaBerry.berry;
+    }
     else
     {
-        // invalid berries will be flattened into a cheri berry. Interestingly, if your berry was
-        // an enigma berry whos checksum failed, the game will use the Enigma Berry information
-        // for this: meaning if you see the Enigma Berry information, its actually because the
-        // checksum failed.
+        // A missing or invalid custom berry falls back to the built-in Enigma Berry.
+        // Only out-of-range berry IDs fall back to the Cheri Berry.
         if (berry == BERRY_NONE || berry > ITEM_TO_BERRY(LAST_BERRY_INDEX))
             berry = ITEM_TO_BERRY(FIRST_BERRY_INDEX);
         return &gBerries[berry - 1];
     }
 }
 
-// the save file can handle up to a number of 128 berry trees as indicated by its definition
-// in global.h. Interestingly, this function does not check that limit of 128.
-static struct BerryTree *GetBerryTreeInfo(u8 id)
+// The caller must supply an ID below BERRY_TREES_COUNT.
+struct BerryTree *GetBerryTreeInfo(u8 id)
 {
     return &gSaveBlock1.berryTrees[id];
 }
 
-// this was called because the berry script was successful: meaning the player chose to
-// water the tree. We need to check for the current tree stage and set the appropriate
-// water flag to true.
 bool32 ObjectEventInteractionWaterBerryTree(void)
 {
-    // GetBerryTreeInfo does not sanitize the tree retrieved, but there are no known
-    // instances where this can cause problems.
-    struct BerryTree *tree = GetBerryTreeInfo(ObjectEventGetBerryTreeId(gSelectedObjectEvent));
+    struct BerryTree *tree = GetBerryTreeInfo(GetObjectEventBerryTreeId(gSelectedObjectEvent));
 
     switch (tree->stage)
     {
@@ -938,10 +916,10 @@ bool32 ObjectEventInteractionWaterBerryTree(void)
     return TRUE;
 }
 
-bool8 IsPlayerFacingUnplantedSoil(void)
+bool8 IsPlayerFacingEmptyBerryTreePatch(void)
 {
-    if (GetObjectEventScriptPointerPlayerFacing() == S_BerryTree
-     && GetStageByBerryTreeId(ObjectEventGetBerryTreeId(gSelectedObjectEvent)) == BERRY_STAGE_NO_BERRY)
+    if (GetObjectEventScriptPointerPlayerFacing() == BerryTreeScript
+     && GetStageByBerryTreeId(GetObjectEventBerryTreeId(gSelectedObjectEvent)) == BERRY_STAGE_NO_BERRY)
         return TRUE;
     else
         return FALSE;
@@ -949,7 +927,7 @@ bool8 IsPlayerFacingUnplantedSoil(void)
 
 bool8 TryToWaterBerryTree(void)
 {
-    if (GetObjectEventScriptPointerPlayerFacing() != S_BerryTree)
+    if (GetObjectEventScriptPointerPlayerFacing() != BerryTreeScript)
         return FALSE;
     else
         return ObjectEventInteractionWaterBerryTree();
@@ -958,19 +936,16 @@ bool8 TryToWaterBerryTree(void)
 void ClearBerryTrees(void)
 {
     int i;
-    struct SaveBlock1 *saveBlock1 = &gSaveBlock1;
-    struct BerryTree berryTree = gBlankBerryTree;
 
-    for (i = 0; i < MAX_BERRY_TREES; i++)
-        saveBlock1->berryTrees[i] = berryTree;
+    for (i = 0; i < BERRY_TREES_COUNT; i++)
+        gSaveBlock1.berryTrees[i] = gBlankBerryTree;
 }
 
-// when the player does not interact with the tree for a period of time, this is called
-// to advance the grow state.
 static bool32 BerryTreeGrow(struct BerryTree *tree)
 {
-    if (tree->growthSparkle)
+    if (tree->stopGrowth)
         return FALSE;
+
     switch (tree->stage)
     {
     case BERRY_STAGE_NO_BERRY:
@@ -983,10 +958,10 @@ static bool32 BerryTreeGrow(struct BerryTree *tree)
         tree->stage++;
         break;
     case BERRY_STAGE_BERRIES:
-        tree->watered1 = 0;
-        tree->watered2 = 0;
-        tree->watered3 = 0;
-        tree->watered4 = 0;
+        tree->watered1 = FALSE;
+        tree->watered2 = FALSE;
+        tree->watered3 = FALSE;
+        tree->watered4 = FALSE;
         tree->berryYield = 0;
         tree->stage = BERRY_STAGE_SPROUTED;
         if (++tree->regrowthCount == BERRY_REGROW_LIMIT)
@@ -996,46 +971,37 @@ static bool32 BerryTreeGrow(struct BerryTree *tree)
     return TRUE;
 }
 
-void BerryTreeTimeUpdate(s32 minutesPassed)
+void BerryTreeTimeUpdate(s32 minutes)
 {
     int i;
     struct BerryTree *tree;
 
-    for (i = 0; i < MAX_BERRY_TREES; i++)
+    for (i = 0; i < BERRY_TREES_COUNT; i++)
     {
         tree = &gSaveBlock1.berryTrees[i];
 
-        if (tree->berry != BERRY_NONE && tree->stage != BERRY_STAGE_NO_BERRY && tree->growthSparkle == FALSE)
+        if (tree->berry != BERRY_NONE && tree->stage != BERRY_STAGE_NO_BERRY && tree->stopGrowth == FALSE)
         {
-            // the player has waited too long to water the berry. Reset the tree. This is because
-            // if the berry state is not in the unwatered state, the tree will grow anyway despite this
-            // check, which means BerryTreeGrow will handle the regrow process for this, removing the
-            // need for this check. This only handles the unwatered soil state.
-            if (minutesPassed >= GetStageDurationByBerryType(tree->berry) * 71)
+            // A planted tree lasts at most 8 stage durations plus 9 regrowth cycles of 7.
+            if (minutes >= GetStageDurationByBerryType(tree->berry) * 71)
             {
                 *tree = gBlankBerryTree;
             }
             else
             {
-                // because time is altered below, perhaps they thought it was unsafe to change it, even
-                // though that is not how passed arguments behave.
-                s32 time = minutesPassed;
+                // Each tree advances independently over the same elapsed time.
+                s32 time = minutes;
 
                 while (time != 0)
                 {
                     if (tree->minutesUntilNextStage > time)
                     {
-                        // its been X minutes since the last berry update, so update
-                        // minutesUntilNextStage appropriately to match the time offset
-                        // that has passed since the update.
                         tree->minutesUntilNextStage -= time;
                         break;
                     }
-                    // perform the subtraction the other way around to get the number of minutes since
-                    // the inferred stage update that occured, since minutesUntilNextStage is <= time.
-                    // we may need this variable to simulate multiple berry cycles in the while loop.
+                    // Carry leftover time into the next stage.
                     time -= tree->minutesUntilNextStage;
-                    tree->minutesUntilNextStage = GetStageDurationByBerryType(tree->berry); // since the tree was inferred to update, set the new minutesUntilNextStage.
+                    tree->minutesUntilNextStage = GetStageDurationByBerryType(tree->berry);
                     if (BerryTreeGrow(tree) == FALSE)
                         break;
                     if (tree->stage == BERRY_STAGE_BERRIES)
@@ -1046,7 +1012,7 @@ void BerryTreeTimeUpdate(s32 minutesPassed)
     }
 }
 
-void PlantBerryTree(u8 id, u8 berry, u8 stage, bool8 sparkle)
+void PlantBerryTree(u8 id, u8 berry, u8 stage, bool8 allowGrowth)
 {
     struct BerryTree *tree = GetBerryTreeInfo(id);
 
@@ -1059,10 +1025,11 @@ void PlantBerryTree(u8 id, u8 berry, u8 stage, bool8 sparkle)
         tree->berryYield = CalcBerryYield(tree);
         tree->minutesUntilNextStage *= 4;
     }
-    if (!sparkle)
-    {
-        tree->growthSparkle = TRUE;
-    }
+
+    // Stop growth, to keep tree at this stage until the player has seen it
+    // allowGrowth is always true for berry trees the player has planted
+    if (!allowGrowth)
+        tree->stopGrowth = TRUE;
 }
 
 void RemoveBerryTree(u8 id)
@@ -1106,9 +1073,9 @@ void GetBerryNameByBerryType(u8 berry, u8 *string)
     string[BERRY_NAME_LENGTH] = EOS;
 }
 
-void ResetBerryTreeSparkleFlag(u8 id)
+void AllowBerryTreeGrowth(u8 id)
 {
-    GetBerryTreeInfo(id)->growthSparkle = FALSE;
+    GetBerryTreeInfo(id)->stopGrowth = FALSE;
 }
 
 static u8 BerryTreeGetNumStagesWatered(struct BerryTree *tree)
@@ -1131,6 +1098,8 @@ static u8 GetNumStagesWateredByBerryTreeId(u8 id)
     return BerryTreeGetNumStagesWatered(GetBerryTreeInfo(id));
 }
 
+// Watering at more stages shifts the range of possible yields upward.
+// An unwatered tree always gives the minimum yield.
 static u8 CalcBerryYieldInternal(u16 max, u16 min, u8 water)
 {
     u32 randMin;
@@ -1138,20 +1107,21 @@ static u8 CalcBerryYieldInternal(u16 max, u16 min, u8 water)
     u32 rand;
     u32 extraYield;
 
-    // depending on if the player gave the tree plenty of water, berry yield will be affected proportionally.
-
     if (water == 0)
+    {
         return min;
+    }
     else
     {
         randMin = (max - min) * (water - 1);
         randMax = (max - min) * (water);
         rand = randMin + Random() % (randMax - randMin + 1);
 
-        if ((rand % 4) > 1)
-            extraYield = rand / 4 + 1;
+        // Round to the nearest whole berry, rounding halves up.
+        if ((rand % NUM_WATER_STAGES) >= NUM_WATER_STAGES / 2)
+            extraYield = rand / NUM_WATER_STAGES + 1;
         else
-            extraYield = rand / 4;
+            extraYield = rand / NUM_WATER_STAGES;
         return extraYield + min;
     }
 }
@@ -1172,7 +1142,7 @@ static u8 GetBerryCountByBerryTreeId(u8 id)
 
 static u16 GetStageDurationByBerryType(u8 berry)
 {
-    return GetBerryInfo(berry)->stageDuration * 60;
+    return GetBerryInfo(berry)->stageDuration * MINUTES_PER_HOUR;
 }
 
 void ObjectEventInteractionGetBerryTreeData(void)
@@ -1183,19 +1153,15 @@ void ObjectEventInteractionGetBerryTreeData(void)
     u8 group;
     u8 num;
 
-    id = ObjectEventGetBerryTreeId(gSelectedObjectEvent);
+    id = GetObjectEventBerryTreeId(gSelectedObjectEvent);
     berry = GetBerryTypeByBerryTreeId(id);
-    ResetBerryTreeSparkleFlag(id);
+    AllowBerryTreeGrowth(id);
     localId = gSpecialVar_LastTalked;
     num = gSaveBlock1.location.mapNum;
     group = gSaveBlock1.location.mapGroup;
+    // Let BerryTreeScript handle the sparkle animation separately from the growth stage.
     if (IsBerryTreeSparkling(localId, num, group))
-    {
-        // we cannot allow the player to grow/interact with the tree while the tree
-        // is undergoing the sparkling effect, so set the special var to the sparkling
-        // state and let the event script process the flag.
         gSpecialVar_0x8004 = BERRY_STAGE_SPARKLING;
-    }
     else
         gSpecialVar_0x8004 = GetStageByBerryTreeId(id);
     gSpecialVar_0x8005 = GetNumStagesWateredByBerryTreeId(id);
@@ -1203,7 +1169,7 @@ void ObjectEventInteractionGetBerryTreeData(void)
     GetBerryNameByBerryType(berry, gStringVar1);
 }
 
-void Berry_FadeAndGoToBerryBagMenu(void)
+void Bag_ChooseBerry(void)
 {
     SetMainCallback2(CB2_ChooseBerry);
 }
@@ -1212,13 +1178,13 @@ void ObjectEventInteractionPlantBerryTree(void)
 {
     u8 berry = ItemIdToBerryType(gSpecialVar_ItemId);
 
-    PlantBerryTree(ObjectEventGetBerryTreeId(gSelectedObjectEvent), berry, 1, TRUE);
+    PlantBerryTree(GetObjectEventBerryTreeId(gSelectedObjectEvent), berry, BERRY_STAGE_PLANTED, TRUE);
     ObjectEventInteractionGetBerryTreeData();
 }
 
 void ObjectEventInteractionPickBerryTree(void)
 {
-    u8 id = ObjectEventGetBerryTreeId(gSelectedObjectEvent);
+    u8 id = GetObjectEventBerryTreeId(gSelectedObjectEvent);
     u8 berry = GetBerryTypeByBerryTreeId(id);
 
     gSpecialVar_0x8004 = AddBagItem(BerryTypeToItemId(berry), GetBerryCountByBerryTreeId(id));
@@ -1226,19 +1192,18 @@ void ObjectEventInteractionPickBerryTree(void)
 
 void ObjectEventInteractionRemoveBerryTree(void)
 {
-    RemoveBerryTree(ObjectEventGetBerryTreeId(gSelectedObjectEvent));
+    RemoveBerryTree(GetObjectEventBerryTreeId(gSelectedObjectEvent));
     SetBerryTreeJustPicked(gSpecialVar_LastTalked, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup);
 }
 
 bool8 PlayerHasBerries(void)
 {
-    return IsBagPocketNonEmpty(BAG_BERRIES);
+    return IsBagPocketNonEmpty(POCKET_BERRIES);
 }
 
-
-// whenever the player is not within view of the berry tree during its sparkle state, the
-// sparkle state will be reset.
-void ResetBerryTreeSparkleFlags(void)
+// Berry tree growth is frozen at their initial stage (usually, fully grown) until the player has seen the tree
+// For all berry trees on screen, allow normal growth
+void SetBerryTreesSeen(void)
 {
     s16 cam_left;
     s16 cam_top;
@@ -1260,7 +1225,7 @@ void ResetBerryTreeSparkleFlags(void)
             cam_left = gObjectEvents[i].currentCoords.x;
             cam_top = gObjectEvents[i].currentCoords.y;
             if (left <= cam_left && cam_left <= right && top <= cam_top && cam_top <= bottom)
-                ResetBerryTreeSparkleFlag(gObjectEvents[i].trainerRange_berryTreeId);
+                AllowBerryTreeGrowth(gObjectEvents[i].trainerRange_berryTreeId);
         }
     }
 }

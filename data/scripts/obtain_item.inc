@@ -1,157 +1,147 @@
-Std_ObtainItem: @ 819FDF7
-	additem VAR_0x8000, VAR_0x8001
+.set ITEMID, VAR_0x8000
+.set AMOUNT, VAR_0x8001
+
+Std_ObtainItem::
+	additem ITEMID, AMOUNT
 	copyvar VAR_0x8007, VAR_RESULT
 	call EventScript_ObtainItemMessage
 	return
 
-EventScript_ObtainItemMessage: @ 819FE07
-	bufferitemname 1, VAR_0x8000
-	checkitemtype VAR_0x8000
+EventScript_ObtainItemMessage::
+	bufferitemname STR_VAR_2, ITEMID
+	checkitemtype ITEMID
 	call EventScript_BufferPocketNameAndTryFanfare
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_ObtainedItem
-	compare VAR_0x8007, FALSE
-	call_if_eq EventScript_NoRoomForItem
+	call_if_eq VAR_0x8007, TRUE, EventScript_ObtainedItem
+	call_if_eq VAR_0x8007, FALSE, EventScript_NoRoomForItem
 	return
 
-EventScript_BufferPocketNameAndTryFanfare:
+EventScript_BufferPocketNameAndTryFanfare::
 	switch VAR_RESULT
-	case POCKET_ITEMS,	    EventScript_BufferItemsPocket
+	case POCKET_ITEMS,      EventScript_BufferItemsPocket
 	case POCKET_KEY_ITEMS,  EventScript_BufferKeyItemsPocket
 	case POCKET_POKE_BALLS, EventScript_BufferPokeballsPocket
-	case POCKET_TM_HM,	    EventScript_BufferTMHMsPocket
-	case POCKET_BERRIES,	EventScript_BufferBerriesPocket
+	case POCKET_TM_HM,      EventScript_BufferTMHMsPocket
+	case POCKET_BERRIES,    EventScript_BufferBerriesPocket
 	end
 
-EventScript_BufferItemsPocket:
-	bufferstdstring 2, STDSTRING_ITEMS
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PlayFanfareObtainedItem
+EventScript_BufferItemsPocket::
+	bufferstdstring STR_VAR_3, STDSTRING_ITEMS
+	call_if_eq VAR_0x8007, TRUE, EventScript_PlayFanfareObtainedItem
 	return
 
-EventScript_BufferKeyItemsPocket:
-	bufferstdstring 2, STDSTRING_KEYITEMS
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PlayFanfareObtainedItem
+EventScript_BufferKeyItemsPocket::
+	bufferstdstring STR_VAR_3, STDSTRING_KEYITEMS
+	call_if_eq VAR_0x8007, TRUE, EventScript_PlayFanfareObtainedItem
 	return
 
-EventScript_BufferPokeballsPocket:
-	bufferstdstring 2, STDSTRING_POKEBALLS
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PlayFanfareObtainedItem
+EventScript_BufferPokeballsPocket::
+	bufferstdstring STR_VAR_3, STDSTRING_POKEBALLS
+	call_if_eq VAR_0x8007, TRUE, EventScript_PlayFanfareObtainedItem
 	return
 
-EventScript_BufferTMHMsPocket:
-	bufferstdstring 2, STDSTRING_TMHMS
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PlayFanfareObtainedTMHM
+EventScript_BufferTMHMsPocket::
+	bufferstdstring STR_VAR_3, STDSTRING_TMHMS
+	call_if_eq VAR_0x8007, TRUE, EventScript_PlayFanfareObtainedTMHM
 	return
 
-EventScript_BufferBerriesPocket:
-	bufferstdstring 2, STDSTRING_BERRIES
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PlayFanfareObtainedItem
+EventScript_BufferBerriesPocket::
+	bufferstdstring STR_VAR_3, STDSTRING_BERRIES
+	call_if_eq VAR_0x8007, TRUE, EventScript_PlayFanfareObtainedItem
 	return
 
-EventScript_ObtainedItem: @ 819FEB7
-	message Text_ObtainedTheItem
+EventScript_ObtainedItem::
+	message gText_ObtainedTheItem
 	waitfanfare
-	msgbox Text_PutItemInPocket
+	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
 	setvar VAR_RESULT, TRUE
 	return
 
-EventScript_NoRoomForItem: @ 819FECC
+EventScript_NoRoomForItem::
 	setvar VAR_RESULT, FALSE
 	return
 
-EventScript_PlayFanfareObtainedItem:
+EventScript_PlayFanfareObtainedItem::
 	playfanfare MUS_OBTAIN_ITEM
 	return
 
-EventScript_PlayFanfareObtainedTMHM:
+EventScript_PlayFanfareObtainedTMHM::
 	playfanfare MUS_OBTAIN_TMHM
 	return
 
-Std_ObtainDecoration: @ 819FEDA
-	adddecoration VAR_0x8000
+Std_ObtainDecoration::
+	adddecoration ITEMID
 	copyvar VAR_0x8007, VAR_RESULT
 	call EventScript_ObtainDecorationMessage
 	return
 
-EventScript_ObtainDecorationMessage: @ 819FEE8
-	bufferdecorationname 1, VAR_0x8000
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_ObtainedDecor
-	compare VAR_0x8007, FALSE
-	call_if_eq EventScript_NoRoomForDecor
+EventScript_ObtainDecorationMessage::
+	bufferdecorationname STR_VAR_2, ITEMID
+	call_if_eq VAR_0x8007, TRUE, EventScript_ObtainedDecor
+	call_if_eq VAR_0x8007, FALSE, EventScript_NoRoomForDecor
 	return
 
-EventScript_ObtainedDecor: @ 819FF03
+EventScript_ObtainedDecor::
 	playfanfare MUS_OBTAIN_ITEM
-	message Text_ObtainedTheDecor
+	message gText_ObtainedTheDecor
 	waitfanfare
-	msgbox Text_TheDecorWasTransferredToThePC
+	msgbox gText_TheDecorWasTransferredToThePC, MSGBOX_DEFAULT
 	setvar VAR_RESULT, TRUE
 	return
 
-EventScript_NoRoomForDecor: @ 819FF1B
+EventScript_NoRoomForDecor::
 	setvar VAR_RESULT, FALSE
 	return
 
-Std_FindItem: @ 819FF21
+Std_FindItem::
 	lock
 	faceplayer
 	waitse
-	additem VAR_0x8000, VAR_0x8001
+	additem ITEMID, AMOUNT
 	copyvar VAR_0x8007, VAR_RESULT
-	bufferitemname 1, VAR_0x8000
-	checkitemtype VAR_0x8000
+	bufferitemname STR_VAR_2, ITEMID
+	checkitemtype ITEMID
 	call EventScript_BufferPocketNameAndTryFanfare
-	compare VAR_0x8007, TRUE
-	call_if_eq EventScript_PickUpItem
-	compare VAR_0x8007, FALSE
-	call_if_eq EventScript_NoRoomToPickUpItem
+	call_if_eq VAR_0x8007, TRUE, EventScript_PickUpItem
+	call_if_eq VAR_0x8007, FALSE, EventScript_NoRoomToPickUpItem
 	release
 	return
 
-EventScript_PickUpItem: @ 819FF52
+EventScript_PickUpItem::
 	removeobject VAR_LAST_TALKED
-	message Text_FoundOneItem
+	message gText_PlayerFoundOneItem
 	waitfanfare
-	msgbox Text_PutItemInPocket
+	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
 	return
 
-EventScript_NoRoomToPickUpItem: @ 819FF65
-	msgbox Text_ObtainedTheItem
-	msgbox Text_TooBadBagIsFull
+EventScript_NoRoomToPickUpItem::
+	msgbox gText_ObtainedTheItem, MSGBOX_DEFAULT
+	msgbox gText_TooBadBagIsFull, MSGBOX_DEFAULT
 	setvar VAR_RESULT, FALSE
 	return
 
-EventScript_HiddenItem:: @ 819FF7B
+EventScript_HiddenItemScript::
 	lockall
 	waitse
 	additem VAR_0x8005
 	copyvar VAR_0x8007, VAR_RESULT
-	bufferitemname 1, VAR_0x8005
+	bufferitemname STR_VAR_2, VAR_0x8005
 	checkitemtype VAR_0x8005
 	call EventScript_BufferPocketNameAndTryFanfare
-	compare VAR_0x8007, TRUE
-	goto_if_eq EventScript_PickUpHiddenItem
-	compare VAR_0x8007, FALSE
-	goto_if_eq EventScript_NoRoomToPickUpHiddenItem
+	goto_if_eq VAR_0x8007, TRUE, EventScript_PickUpHiddenItem
+	goto_if_eq VAR_0x8007, FALSE, EventScript_NoRoomForHiddenItem
 	end
 
-EventScript_PickUpHiddenItem:
-	message Text_FoundOneItem
+EventScript_PickUpHiddenItem::
+	message gText_PlayerFoundOneItem
 	waitfanfare
-	msgbox Text_PutItemInPocket
+	msgbox gText_PutItemInPocket, MSGBOX_DEFAULT
 	special SetHiddenItemFlag
 	releaseall
 	end
 
-EventScript_NoRoomToPickUpHiddenItem:
-	msgbox Text_FoundOneItem
-	msgbox Text_TooBadBagIsFull
+EventScript_NoRoomForHiddenItem::
+	msgbox gText_PlayerFoundOneItem, MSGBOX_DEFAULT
+	msgbox gText_TooBadBagIsFull, MSGBOX_DEFAULT
 	setvar VAR_RESULT, FALSE
 	releaseall
 	end

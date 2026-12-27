@@ -1,107 +1,100 @@
-DewfordTown_Gym_MapScripts:: @ 8153065
+DewfordTown_Gym_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, DewfordTown_Gym_OnTransition
 	.byte 0
 
-DewfordTown_Gym_OnTransition:: @ 815306B
+DewfordTown_Gym_OnTransition:
 	call DewfordTown_Gym_EventScript_SetFlashLevel
 	end
 
-DewfordTown_Gym_EventScript_SetFlashLevel:: @ 8153071
+DewfordTown_Gym_EventScript_SetFlashLevel::
 	goto_if_defeated TRAINER_BRAWLY, DewfordTown_Gym_EventScript_SetLightsOn
-	call DewfordTown_Gym_EventScript_CheckHideki
+	call DewfordTown_Gym_EventScript_CountTrainersDefeated
 	copyvar VAR_0x8001, VAR_0x8000
-	compare VAR_0x8000, 0
-	goto_if_eq DewfordTown_Gym_EventScript_SetFlashLevel4
-	compare VAR_0x8000, 1
-	goto_if_eq DewfordTown_Gym_EventScript_SetFlashLevel3
-	compare VAR_0x8000, 2
-	goto_if_eq DewfordTown_Gym_EventScript_SetFlashLevel2
+	goto_if_eq VAR_0x8000, 0, DewfordTown_Gym_EventScript_SetFlashLevel4
+	goto_if_eq VAR_0x8000, 1, DewfordTown_Gym_EventScript_SetFlashLevel3
+	goto_if_eq VAR_0x8000, 2, DewfordTown_Gym_EventScript_SetFlashLevel2
 	goto DewfordTown_Gym_EventScript_SetFlashLevel1
 
-DewfordTown_Gym_EventScript_SetLightsOn:: @ 81530AA
-	setflashradius 0
+DewfordTown_Gym_EventScript_SetLightsOn::
+	setflashlevel 0
 	return
 
-DewfordTown_Gym_EventScript_SetFlashLevel1:: @ 81530AE
-	setflashradius 1
+@ Brightest
+DewfordTown_Gym_EventScript_SetFlashLevel1::
+	setflashlevel 1
 	return
 
-DewfordTown_Gym_EventScript_SetFlashLevel2:: @ 81530B2
-	setflashradius 2
+DewfordTown_Gym_EventScript_SetFlashLevel2::
+	setflashlevel 2
 	return
 
-DewfordTown_Gym_EventScript_SetFlashLevel3:: @ 81530B6
-	setflashradius 3
+DewfordTown_Gym_EventScript_SetFlashLevel3::
+	setflashlevel 3
 	return
 
-DewfordTown_Gym_EventScript_SetFlashLevel4:: @ 81530BA
-	setflashradius 4
+@ Darkest
+DewfordTown_Gym_EventScript_SetFlashLevel4::
+	setflashlevel 4
 	return
 
-DewfordTown_Gym_EventScript_BrightenRoom:: @ 81530BE
-	call DewfordTown_Gym_EventScript_CheckHideki
+DewfordTown_Gym_EventScript_BrightenRoom::
+	call DewfordTown_Gym_EventScript_CountTrainersDefeated
 	nop1
-	compare VAR_0x8000, VAR_0x8001
-	goto_if_eq DewfordTown_Gym_EventScript_NoLightChange
+	goto_if_eq VAR_0x8000, VAR_0x8001, DewfordTown_Gym_EventScript_NoLightChange
 	copyvar VAR_0x8001, VAR_0x8000
-	compare VAR_0x8000, 1
-	goto_if_eq DewfordTown_Gym_EventScript_AnimateFlash1Trainers
-	compare VAR_0x8000, 2
-	goto_if_eq DewfordTown_Gym_EventScript_AnimateFlash2Trainers
-	compare VAR_0x8000, 3
-	goto_if_eq DewfordTown_Gym_EventScript_AnimateFlash3Trainers
+	goto_if_eq VAR_0x8000, 1, DewfordTown_Gym_EventScript_AnimateFlash1Trainer
+	goto_if_eq VAR_0x8000, 2, DewfordTown_Gym_EventScript_AnimateFlash2Trainers
+	goto_if_eq VAR_0x8000, 3, DewfordTown_Gym_EventScript_AnimateFlash3Trainers
 
-DewfordTown_Gym_EventScript_NoLightChange:: @ 81530F5
+DewfordTown_Gym_EventScript_NoLightChange::
 	return
 
-DewfordTown_Gym_EventScript_AnimateFlash1Trainers:: @ 81530F6
+@ NOTE: A little confusingly, a larger animateflash param value is a smaller flash radius
+DewfordTown_Gym_EventScript_AnimateFlash1Trainer::
 	playse SE_SWITCH
 	animateflash 3
 	call DewfordTown_Gym_EventScript_SetFlashLevel
 	return
 
-DewfordTown_Gym_EventScript_AnimateFlash2Trainers:: @ 8153101
+DewfordTown_Gym_EventScript_AnimateFlash2Trainers::
 	playse SE_SWITCH
 	animateflash 2
 	call DewfordTown_Gym_EventScript_SetFlashLevel
 	return
 
-DewfordTown_Gym_EventScript_AnimateFlash3Trainers:: @ 815310C
+DewfordTown_Gym_EventScript_AnimateFlash3Trainers::
 	playse SE_SWITCH
 	animateflash 1
 	call DewfordTown_Gym_EventScript_SetFlashLevel
 	return
 
-DewfordTown_Gym_EventScript_AnimateFlashFullBrightness:: @ 8153117
+DewfordTown_Gym_EventScript_AnimateFlashFullBrightness::
 	playse SE_SWITCH
 	animateflash 0
 	call DewfordTown_Gym_EventScript_SetFlashLevel
 	return
 
-DewfordTown_Gym_EventScript_CheckHideki:: @ 8153122
+DewfordTown_Gym_EventScript_CountTrainersDefeated::
 	setvar VAR_0x8000, 0
 	goto_if_not_defeated TRAINER_HIDEKI, DewfordTown_Gym_EventScript_CheckTessa
 	addvar VAR_0x8000, 1
-
-DewfordTown_Gym_EventScript_CheckTessa:: @ 8153135
+DewfordTown_Gym_EventScript_CheckTessa::
 	goto_if_not_defeated TRAINER_TESSA, DewfordTown_Gym_EventScript_CheckLaura
 	addvar VAR_0x8000, 1
-
-DewfordTown_Gym_EventScript_CheckLaura:: @ 8153143
+DewfordTown_Gym_EventScript_CheckLaura::
 	goto_if_not_defeated TRAINER_LAURA, DewfordTown_Gym_EventScript_StopCountingTrainers
 	addvar VAR_0x8000, 1
-
-DewfordTown_Gym_EventScript_StopCountingTrainers:: @ 8153151
+DewfordTown_Gym_EventScript_StopCountingTrainers::
 	return
 
-DewfordTown_Gym_EventScript_Brawly:: @ 8153152
+DewfordTown_Gym_EventScript_Brawly::
 	trainerbattle_single TRAINER_BRAWLY, DewfordTown_Gym_Text_BrawlyIntro, DewfordTown_Gym_Text_BrawlyDefeat, DewfordTown_Gym_EventScript_BrawlyDefeated, NO_MUSIC
-	goto_if_unset FLAG_RECEIVED_TM_BULK_UP, DewfordTown_Gym_EventScript_GiveBulkUp
+	goto_if_unset FLAG_RECEIVED_TM_BULK_UP, DewfordTown_Gym_EventScript_GiveBulkUp2
 	msgbox DewfordTown_Gym_Text_BrawlyPostBattle, MSGBOX_DEFAULT
 	release
 	end
 
-DewfordTown_Gym_EventScript_BrawlyDefeated:: @ 8153177
+DewfordTown_Gym_EventScript_BrawlyDefeated::
 	call DewfordTown_Gym_EventScript_AnimateFlashFullBrightness
 	message DewfordTown_Gym_Text_ReceivedKnuckleBadge
 	waitmessage
@@ -110,53 +103,51 @@ DewfordTown_Gym_EventScript_BrawlyDefeated:: @ 8153177
 	setflag FLAG_DEFEATED_DEWFORD_GYM
 	setflag FLAG_BADGE02_GET
 	addvar VAR_PETALBURG_GYM_STATE, 1
-	compare VAR_PETALBURG_GYM_STATE, 6
-	call_if_eq Common_EventScript_ReadyPetalburgGymForBattle
+	call_if_eq VAR_PETALBURG_GYM_STATE, 6, Common_EventScript_ReadyPetalburgGymForBattle
 	setvar VAR_0x8008, 2
 	call Common_EventScript_SetGymTrainers
-	goto DewfordTown_Gym_EventScript_GiveBulkUp
+	goto DewfordTown_Gym_EventScript_GiveBulkUp2
 	end
 
-DewfordTown_Gym_EventScript_GiveBulkUp:: @ 81531B5
-	giveitem ITEM_TM08_BULK_UP
-	compare VAR_RESULT, 0
-	goto_if_eq Common_EventScript_ShowBagIsFull
+DewfordTown_Gym_EventScript_GiveBulkUp2:
+	giveitem ITEM_TM_BULK_UP
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
 	msgbox DewfordTown_Gym_Text_ExplainBulkUp, MSGBOX_DEFAULT
 	setflag FLAG_RECEIVED_TM_BULK_UP
 	release
 	end
 
-DewfordTown_Gym_EventScript_Hideki:: @ 81531D9
+DewfordTown_Gym_EventScript_Hideki::
 	trainerbattle_single TRAINER_HIDEKI, DewfordTown_Gym_Text_HidekiIntro, DewfordTown_Gym_Text_HidekiDefeat, DewfordTown_Gym_EventScript_HidekiBrightenRoom
 	msgbox DewfordTown_Gym_Text_HidekiPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-DewfordTown_Gym_EventScript_HidekiBrightenRoom:: @ 81531F4
+DewfordTown_Gym_EventScript_HidekiBrightenRoom::
 	call DewfordTown_Gym_EventScript_BrightenRoom
 	release
 	end
 
-DewfordTown_Gym_EventScript_Tessa:: @ 81531FB
+DewfordTown_Gym_EventScript_Tessa::
 	trainerbattle_single TRAINER_TESSA, DewfordTown_Gym_Text_TessaIntro, DewfordTown_Gym_Text_TessaDefeat, DewfordTown_Gym_EventScript_TessaBrightenRoom
 	msgbox DewfordTown_Gym_Text_TessaPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-DewfordTown_Gym_EventScript_TessaBrightenRoom:: @ 8153216
+DewfordTown_Gym_EventScript_TessaBrightenRoom::
 	call DewfordTown_Gym_EventScript_BrightenRoom
 	release
 	end
 
-DewfordTown_Gym_EventScript_Laura:: @ 815321D
+DewfordTown_Gym_EventScript_Laura::
 	trainerbattle_single TRAINER_LAURA, DewfordTown_Gym_Text_LauraIntro, DewfordTown_Gym_Text_LauraDefeat, DewfordTown_Gym_EventScript_LauraBrightenRoom
 	msgbox DewfordTown_Gym_Text_LauraPostBattle, MSGBOX_AUTOCLOSE
 	end
 
-DewfordTown_Gym_EventScript_LauraBrightenRoom:: @ 8153238
+DewfordTown_Gym_EventScript_LauraBrightenRoom::
 	call DewfordTown_Gym_EventScript_BrightenRoom
 	release
 	end
 
-DewfordTown_Gym_EventScript_GymGuide:: @ 815323F
+DewfordTown_Gym_EventScript_GymGuide::
 	lock
 	faceplayer
 	goto_if_set FLAG_DEFEATED_DEWFORD_GYM, DewfordTown_Gym_EventScript_GymGuidePostVictory
@@ -164,29 +155,29 @@ DewfordTown_Gym_EventScript_GymGuide:: @ 815323F
 	release
 	end
 
-DewfordTown_Gym_EventScript_GymGuidePostVictory:: @ 8153254
+DewfordTown_Gym_EventScript_GymGuidePostVictory::
 	msgbox DewfordTown_Gym_Text_GymGuidePostVictory, MSGBOX_DEFAULT
 	release
 	end
 
-DewfordTown_Gym_EventScript_LeftGymStatue:: @ 815325E
+DewfordTown_Gym_EventScript_LeftGymStatue::
 	lockall
 	goto_if_set FLAG_BADGE02_GET, DewfordTown_Gym_EventScript_GymStatueCertified
 	goto DewfordTown_Gym_EventScript_GymStatue
 	end
 
-DewfordTown_Gym_EventScript_RightGymStatue:: @ 815326E
+DewfordTown_Gym_EventScript_RightGymStatue::
 	lockall
 	goto_if_set FLAG_BADGE02_GET, DewfordTown_Gym_EventScript_GymStatueCertified
 	goto DewfordTown_Gym_EventScript_GymStatue
 	end
 
-DewfordTown_Gym_EventScript_GymStatueCertified:: @ 815327E
+DewfordTown_Gym_EventScript_GymStatueCertified::
 	msgbox DewfordTown_Gym_Text_GymStatueCertified, MSGBOX_DEFAULT
 	releaseall
 	end
 
-DewfordTown_Gym_EventScript_GymStatue:: @ 8153288
+DewfordTown_Gym_EventScript_GymStatue::
 	msgbox DewfordTown_Gym_Text_GymStatue, MSGBOX_DEFAULT
 	releaseall
 	end

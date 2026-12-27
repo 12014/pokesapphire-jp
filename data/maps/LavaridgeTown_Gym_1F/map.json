@@ -5,7 +5,7 @@
   "music": "MUS_GYM",
   "region_map_section": "MAPSEC_LAVARIDGE_TOWN",
   "requires_flash": false,
-  "weather": "WEATHER_FOG_1",
+  "weather": "WEATHER_FOG_HORIZONTAL",
   "map_type": "MAP_TYPE_INDOOR",
   "show_map_name": false,
   "battle_scene": "MAP_BATTLE_SCENE_GYM",
@@ -25,7 +25,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "local_id": "LOCALID_COLE",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 10,
       "y": 19,
       "elevation": 3,
@@ -38,7 +39,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_4",
+      "local_id": "LOCALID_ZANE",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_3",
       "x": 4,
       "y": 17,
       "elevation": 3,
@@ -51,7 +53,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "local_id": "LOCALID_AXLE",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 4,
       "y": 12,
       "elevation": 3,
@@ -64,6 +67,7 @@
       "flag": "0"
     },
     {
+      "local_id": "LOCALID_SADIE",
       "graphics_id": "OBJ_EVENT_GFX_GIRL_3",
       "x": 0,
       "y": 2,
@@ -90,7 +94,8 @@
       "flag": "0"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_MAN_6",
+      "local_id": "LOCALID_ANDY",
+      "graphics_id": "OBJ_EVENT_GFX_MAN_5",
       "x": 6,
       "y": 2,
       "elevation": 3,

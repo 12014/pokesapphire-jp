@@ -1,203 +1,253 @@
 #include "global.h"
-#include "secret_base.h"
 #include "decoration.h"
 #include "event_data.h"
+#include "event_object_movement.h"
+#include "event_scripts.h"
 #include "field_camera.h"
 #include "field_effect.h"
-#include "field_screen_effect.h"
 #include "field_player_avatar.h"
+#include "field_screen_effect.h"
 #include "field_specials.h"
 #include "field_weather.h"
 #include "fieldmap.h"
 #include "fldeff_misc.h"
+#include "item_menu.h"
 #include "link.h"
+#include "list_menu.h"
 #include "main.h"
-#include "sound.h"
-#include "constants/songs.h"
-#include "constants/maps.h"
 #include "map_name_popup.h"
 #include "menu.h"
 #include "menu_helpers.h"
 #include "metatile_behavior.h"
 #include "new_game.h"
+#include "overworld.h"
 #include "palette.h"
 #include "pokemon.h"
-#include "overworld.h"
 #include "script.h"
+#include "secret_base.h"
 #include "sound.h"
 #include "string_util.h"
 #include "strings.h"
 #include "task.h"
 #include "text.h"
+#include "constants/characters.h"
 #include "constants/event_bg.h"
-#include "constants/event_objects.h"
 #include "constants/decorations.h"
+#include "constants/event_objects.h"
+#include "constants/field_specials.h"
 #include "constants/items.h"
 #include "constants/map_types.h"
+#include "constants/maps.h"
+#include "constants/metatile_behaviors.h"
+#include "constants/metatile_labels.h"
 #include "constants/moves.h"
+#include "constants/secret_bases.h"
+#include "constants/songs.h"
 #include "constants/species.h"
 #include "constants/vars.h"
 
+// Values for registryStatus
+enum {
+    UNREGISTERED,
+    REGISTERED,
+    NEW, // Protect newly mixed bases unless the incoming base is marked for registration.
+};
 
-static void Task_SecretBasePC_RegistrySetup(u8 taskId);
-static void Task_SecretBasePC_RegistryInput(u8 taskId);
-static u8 SecretBase_GetRegistryDisplayIndex(u8 a);
-static void SecretBase_OpenRegistryMenu(u8 taskId);
-static void Task_SecretBasePC_RegistryConfirm(u8 taskId);
-static void SecretBase_DeleteRegistryEntry(u8);
-static void Task_SecretBasePC_DeleteConfirm(u8 taskId);
-static void Task_SecretBasePC_ShowDeletedMessage(u8);
-static void Task_SecretBasePC_RedrawRegistry(u8);
-static void Task_SecretBasePC_ExitRegistry(u8 taskId);
-static void Task_SecretBasePC_CloseRegistry(u8 taskId);
-static void Task_SecretBasePC_Registry(u8 taskId);
-static u8 GetSecretBaseOwnerType(u8 secretBaseIndex);
-
-extern u8 SecretBase_EventScript_PCCancel[];
-extern u8 SecretBase_EventScript_ShowRegisterMenu[];
-EWRAM_DATA u8 gCurrentSecretBaseId = 0;
-
-const struct
+struct SecretBaseEntranceMetatiles
 {
-    u16 unk_083D1358_0;
-    u16 unk_083D1358_1;
-} sSecretBaseEntranceMetatiles[] = {
-    {0x26,  0x36},
-    {0x27,  0x37},
-    {0x1a0, 0x1a1},
-    {0x1a8, 0x1a9},
-    {0x1b0, 0x1b1},
-    {0x208, 0x210},
-    {0x271, 0x278}
+    u16 closedMetatileId;
+    u16 openMetatileId;
 };
 
+static EWRAM_DATA u8 sCurSecretBaseId = 0;
 
-const u8 sSecretBaseEntrancePositions[] = {
-    MAP_NUM(MAP_SECRET_BASE_RED_CAVE1),     0,  1,  3,
-    MAP_NUM(MAP_SECRET_BASE_RED_CAVE2),     0,  5,  9,
-    MAP_NUM(MAP_SECRET_BASE_RED_CAVE3),     0,  1,  3,
-    MAP_NUM(MAP_SECRET_BASE_RED_CAVE4),     0,  7, 13,
-    MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE1),   0,  2,  3,
-    MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE2),   0,  9,  2,
-    MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE3),   0, 13,  4,
-    MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE4),   0,  1,  2,
-    MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE1),    0,  1,  3,
-    MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE2),    0,  1,  2,
-    MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE3),    0,  3, 15,
-    MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE4),    0,  3, 14,
-    MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE1),  0,  9,  3,
-    MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE2),  0,  8,  7,
-    MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE3),  0,  3,  6,
-    MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE4),  0,  5,  9,
-    MAP_NUM(MAP_SECRET_BASE_TREE1),         0,  2,  3,
-    MAP_NUM(MAP_SECRET_BASE_TREE2),         0,  5,  6,
-    MAP_NUM(MAP_SECRET_BASE_TREE3),         0, 15,  3,
-    MAP_NUM(MAP_SECRET_BASE_TREE4),         0,  4, 10,
-    MAP_NUM(MAP_SECRET_BASE_SHRUB1),        0,  3,  3,
-    MAP_NUM(MAP_SECRET_BASE_SHRUB2),        0,  1,  2,
-    MAP_NUM(MAP_SECRET_BASE_SHRUB3),        0,  7,  8,
-    MAP_NUM(MAP_SECRET_BASE_SHRUB4),        0,  9,  6
+static void ClearSecretBase(struct SecretBase *secretBase);
+static void SetCurSecretBaseId(void);
+static u8 GetSecretBaseTypeInFrontOfPlayer_(void);
+static void FindMetatileIdMapCoords(s16 *x, s16 *y, u16 metatileId);
+static u8 GetNameLength(const u8 *secretBaseOwnerName);
+static void SetSecretBaseWarpDestination(void);
+static void Task_EnterSecretBase(u8 taskId);
+static void EnterNewlyCreatedSecretBase_WaitFadeIn(u8 taskId);
+static void EnterNewlyCreatedSecretBase_StartFadeIn(void);
+static void Task_EnterNewlyCreatedSecretBase(u8 taskId);
+static void Task_WarpOutOfSecretBase(u8 taskId);
+static void WarpOutOfSecretBase(void);
+static bool8 IsSecretBaseRegistered(u8 secretBaseIdx);
+static u8 GetAverageEVs(struct Pokemon *pokemon);
+static void ClosePlayerSecretBaseEntrance(void);
+static u8 GetNumRegisteredSecretBases(void);
+static void Task_ShowSecretBaseRegistryMenu(u8 taskId);
+static void BuildRegistryMenuItems(u8 taskId);
+static void FinalizeRegistryMenu(u8 taskId);
+static void HandleRegistryMenuInput(u8 taskId);
+static u8 GetRegisteredSecretBaseIndex(u8 registryIndex);
+static void ShowRegistryMenuActions(u8 taskId);
+static void HandleRegistryMenuActionsInput(u8 taskId);
+static void ShowRegistryMenuDeleteConfirmation(u8 taskId);
+static void ShowRegistryMenuDeleteYesNo(u8 taskId);
+static void DeleteRegistry_Yes(u8 taskId);
+static void DeleteRegistry_No(u8 taskId);
+static void ReturnToMainRegistryMenu(u8 taskId);
+static void GoToSecretBasePCRegisterMenu(u8 taskId);
+static u8 GetSecretBaseOwnerType(u8 secretBaseIdx);
+static void SaveSecretBase(u8 secretBaseIdx, struct SecretBase *secretBase);
+static bool8 SecretBasesHaveSameTrainerId(struct SecretBase *secretBase1, struct SecretBase *secretBase2);
+static bool8 SecretBasesHaveSameTrainerName(struct SecretBase *sbr1, struct SecretBase *sbr2);
+static bool8 SecretBasesBelongToSamePlayer(struct SecretBase *secretBase1, struct SecretBase *secretBase2);
+static s16 GetSecretBaseIndexFromId(u8 secretBaseId);
+static u8 FindAvailableSecretBaseIndex(void);
+static u8 FindUnregisteredSecretBaseIndex(void);
+static u8 TrySaveFriendsSecretBase(struct SecretBase *secretBase);
+static void SortSecretBasesByRegistryStatus(void);
+static void TrySaveFriendsSecretBases(struct SecretBase *secretBases, u8 registryStatus);
+static bool8 SecretBaseBelongsToPlayer(struct SecretBase *secretBase);
+static void DeleteFirstOldBaseFromPlayerInRecordMixingFriendsRecords(struct SecretBase *basesA, struct SecretBase *basesB, struct SecretBase *basesC);
+static bool8 ClearDuplicateOwnedSecretBase(struct SecretBase *secretBase, struct SecretBase *secretBases, u8 idx);
+static void ClearDuplicateOwnedSecretBases(struct SecretBase *playersBases, struct SecretBase *friendsBasesA, struct SecretBase *friendsBasesB, struct SecretBase *friendsBasesC);
+static void SaveRecordMixBases(struct SecretBase *basesA, struct SecretBase *basesB, struct SecretBase *basesC);
+
+static const struct SecretBaseEntranceMetatiles sSecretBaseEntranceMetatiles[] =
+{
+    {.closedMetatileId = METATILE_General_SecretBase_TreeLeft,  .openMetatileId = METATILE_General_SecretBase_VineLeft},
+    {.closedMetatileId = METATILE_General_SecretBase_TreeRight, .openMetatileId = METATILE_General_SecretBase_VineRight},
+    {.closedMetatileId = METATILE_General_RedCaveIndent,        .openMetatileId = METATILE_General_RedCaveOpen},
+    {.closedMetatileId = METATILE_General_YellowCaveIndent,     .openMetatileId = METATILE_General_YellowCaveOpen},
+    {.closedMetatileId = METATILE_General_BlueCaveIndent,       .openMetatileId = METATILE_General_BlueCaveOpen},
+    {.closedMetatileId = METATILE_Fallarbor_BrownCaveIndent,    .openMetatileId = METATILE_Fallarbor_BrownCaveOpen},
+    {.closedMetatileId = METATILE_Fortree_SecretBase_Shrub,     .openMetatileId = METATILE_Fortree_SecretBase_ShrubOpen},
 };
 
-const struct MenuAction2 sSecretBaseRegistryMenuItems[] = {
-    {SecretBaseText_DelRegist, SecretBase_DeleteRegistryEntry},
-    {gOtherText_Exit, Task_SecretBasePC_ExitRegistry}
+// mapNum, warpId, x, y
+// x, y positions are for when the player warps in for the first time (in front of the computer)
+static const u8 sSecretBaseEntrancePositions[NUM_SECRET_BASE_GROUPS * 4] =
+{
+    [SECRET_BASE_RED_CAVE1]    = MAP_NUM(MAP_SECRET_BASE_RED_CAVE1),    0,  1,  3,
+    [SECRET_BASE_RED_CAVE2]    = MAP_NUM(MAP_SECRET_BASE_RED_CAVE2),    0,  5,  9,
+    [SECRET_BASE_RED_CAVE3]    = MAP_NUM(MAP_SECRET_BASE_RED_CAVE3),    0,  1,  3,
+    [SECRET_BASE_RED_CAVE4]    = MAP_NUM(MAP_SECRET_BASE_RED_CAVE4),    0,  7, 13,
+    [SECRET_BASE_BROWN_CAVE1]  = MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE1),  0,  2,  3,
+    [SECRET_BASE_BROWN_CAVE2]  = MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE2),  0,  9,  2,
+    [SECRET_BASE_BROWN_CAVE3]  = MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE3),  0, 13,  4,
+    [SECRET_BASE_BROWN_CAVE4]  = MAP_NUM(MAP_SECRET_BASE_BROWN_CAVE4),  0,  1,  2,
+    [SECRET_BASE_BLUE_CAVE1]   = MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE1),   0,  1,  3,
+    [SECRET_BASE_BLUE_CAVE2]   = MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE2),   0,  1,  2,
+    [SECRET_BASE_BLUE_CAVE3]   = MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE3),   0,  3, 15,
+    [SECRET_BASE_BLUE_CAVE4]   = MAP_NUM(MAP_SECRET_BASE_BLUE_CAVE4),   0,  3, 14,
+    [SECRET_BASE_YELLOW_CAVE1] = MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE1), 0,  9,  3,
+    [SECRET_BASE_YELLOW_CAVE2] = MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE2), 0,  8,  7,
+    [SECRET_BASE_YELLOW_CAVE3] = MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE3), 0,  3,  6,
+    [SECRET_BASE_YELLOW_CAVE4] = MAP_NUM(MAP_SECRET_BASE_YELLOW_CAVE4), 0,  5,  9,
+    [SECRET_BASE_TREE1]        = MAP_NUM(MAP_SECRET_BASE_TREE1),        0,  2,  3,
+    [SECRET_BASE_TREE2]        = MAP_NUM(MAP_SECRET_BASE_TREE2),        0,  5,  6,
+    [SECRET_BASE_TREE3]        = MAP_NUM(MAP_SECRET_BASE_TREE3),        0, 15,  3,
+    [SECRET_BASE_TREE4]        = MAP_NUM(MAP_SECRET_BASE_TREE4),        0,  4, 10,
+    [SECRET_BASE_SHRUB1]       = MAP_NUM(MAP_SECRET_BASE_SHRUB1),       0,  3,  3,
+    [SECRET_BASE_SHRUB2]       = MAP_NUM(MAP_SECRET_BASE_SHRUB2),       0,  1,  2,
+    [SECRET_BASE_SHRUB3]       = MAP_NUM(MAP_SECRET_BASE_SHRUB3),       0,  7,  8,
+    [SECRET_BASE_SHRUB4]       = MAP_NUM(MAP_SECRET_BASE_SHRUB4),       0,  9,  6,
 };
 
-const struct YesNoFuncTable sDeleteRegistryYesNoFuncs = {
-    Task_SecretBasePC_ShowDeletedMessage,
-    Task_SecretBasePC_RedrawRegistry
+#define GET_BASE_MAP_NUM(group)    (sSecretBaseEntrancePositions[(group) + 0])
+#define GET_BASE_WARP_ID(group)    (sSecretBaseEntrancePositions[(group) + 1])
+#define GET_BASE_COMPUTER_X(group) (sSecretBaseEntrancePositions[(group) + 2])
+#define GET_BASE_COMPUTER_Y(group) (sSecretBaseEntrancePositions[(group) + 3])
+
+static const struct MenuAction sRegistryMenuActions[] =
+{
+    {
+        .text = gText_DelRegist,
+        .func = { .void_u8 = ShowRegistryMenuDeleteConfirmation },
+    },
+    {
+        .text = gText_Exit,
+        .func = { .void_u8 = ReturnToMainRegistryMenu },
+    },
 };
 
-static const u8 sSecretBaseOwnerGfxIds[] = {
+static const struct YesNoFuncTable sDeleteRegistryYesNoFuncs =
+{
+    .yesFunc = DeleteRegistry_Yes,
+    .noFunc = DeleteRegistry_No,
+};
+
+static const u8 sSecretBaseOwnerGfxIds[10] =
+{
     // Male
     OBJ_EVENT_GFX_YOUNGSTER,
     OBJ_EVENT_GFX_BUG_CATCHER,
-    OBJ_EVENT_GFX_BOY_4,
+    OBJ_EVENT_GFX_RICH_BOY,
     OBJ_EVENT_GFX_CAMPER,
-    OBJ_EVENT_GFX_MAN_4,
+    OBJ_EVENT_GFX_MAN_3,
     // Female
     OBJ_EVENT_GFX_LASS,
     OBJ_EVENT_GFX_GIRL_3,
-    OBJ_EVENT_GFX_WOMAN_3,
+    OBJ_EVENT_GFX_WOMAN_2,
     OBJ_EVENT_GFX_PICNICKER,
-    OBJ_EVENT_GFX_WOMAN_7,
+    OBJ_EVENT_GFX_WOMAN_5,
 };
 
-extern u8 gSecretBaseData005[];
-extern u8 sSecretBaseData001[];
-extern u8 sSecretBaseData003[];
-extern u8 sSecretBaseData005[];
-extern u8 sSecretBaseData007[];
-extern u8 sSecretBaseData009[];
-extern u8 sSecretBaseData002[];
-extern u8 sSecretBaseData004[];
-extern u8 sSecretBaseData006[];
-extern u8 sSecretBaseData010[];
-extern u8 sSecretBaseData008[];
-
-
-void ClearSecretBase(struct SecretBaseRecord *record)
+static void ClearSecretBase(struct SecretBase *secretBase)
 {
     u16 i;
     u16 j;
 
-    record->secretBaseId = 0;
-    for (i = 0; i < OT_NAME_LENGTH; i++)
-        record->playerName[i] = 0xff;
-    for (i = 0; i < 4; i++)
-        record->trainerId[i] = 0x00;
-    record->numSecretBasesReceived = 0;
-    record->numTimesEntered = 0;
-    record->unused = 0;
-    record->toRegister = 0;
-    record->gender = 0;
-    record->battledOwnerToday = 0;
-    record->registryStatus = 0;
-    for (i = 0; i < 16; i++)
+    secretBase->secretBaseId = 0;
+    for (i = 0; i < PLAYER_NAME_LENGTH; i++)
+        secretBase->trainerName[i] = EOS;
+    for (i = 0; i < TRAINER_ID_LENGTH; i++)
+        secretBase->trainerId[i] = 0x00;
+    secretBase->numSecretBasesReceived = 0;
+    secretBase->numTimesEntered = 0;
+    secretBase->unused = 0;
+    secretBase->toRegister = FALSE;
+    secretBase->gender = 0;
+    secretBase->battledOwnerToday = FALSE;
+    secretBase->registryStatus = UNREGISTERED;
+    for (i = 0; i < DECOR_MAX_SECRET_BASE; i++)
     {
-        record->decorations[i] = 0;
-        record->decorationPos[i] = 0;
+        secretBase->decorations[i] = DECOR_NONE;
+        secretBase->decorationPositions[i] = 0;
     }
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < PARTY_SIZE; i++)
     {
-        for (j = 0; j < 4; j++)
-            record->party.moves[i * 4 + j] = 0;
-        record->party.personality[i] = 0;
-        record->party.EVs[i] = 0;
-        record->party.species[i] = 0;
-        record->party.heldItems[i] = 0;
-        record->party.levels[i] = 0;
+        for (j = 0; j < MAX_MON_MOVES; j++)
+            secretBase->party.moves[i * MAX_MON_MOVES + j] = MOVE_NONE;
+        secretBase->party.personality[i] = 0;
+        secretBase->party.EVs[i] = 0;
+        secretBase->party.species[i] = SPECIES_NONE;
+        secretBase->party.heldItems[i] = ITEM_NONE;
+        secretBase->party.levels[i] = 0;
     }
 }
 
-void ResetSecretBase(u8 idx)
+void ResetSecretBase(u8 secretBaseIndex)
 {
-    ClearSecretBase(&gSaveBlock1.secretBases[idx]);
+    ClearSecretBase(&gSaveBlock1.secretBases[secretBaseIndex]);
 }
 
-void ResetSecretBases(void)
+void ClearSecretBases(void)
 {
     u16 i;
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
         ResetSecretBase(i);
 }
 
-void SecretBase_SetCurrentIdFromVar(void)
+static void SetCurSecretBaseId(void)
 {
-    gCurrentSecretBaseId = gSpecialVar_0x8004;
+    sCurSecretBaseId = gSpecialVar_0x8004;
 }
 
-void SetCurrentSecretBaseVar(void)
+void TrySetCurSecretBaseIndex(void)
 {
     u16 i;
 
-    gSpecialVar_Result = 0;
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    gSpecialVar_Result = FALSE;
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
-        if (gCurrentSecretBaseId == gSaveBlock1.secretBases[i].secretBaseId)
+        if (sCurSecretBaseId == gSaveBlock1.secretBases[i].secretBaseId)
         {
-            gSpecialVar_Result = 1;
+            gSpecialVar_Result = TRUE;
             VarSet(VAR_CURRENT_SECRET_BASE, i);
             break;
         }
@@ -206,144 +256,160 @@ void SetCurrentSecretBaseVar(void)
 
 void CheckPlayerHasSecretBase(void)
 {
+    // The player's secret base is always the first in the array.
     if (gSaveBlock1.secretBases[0].secretBaseId)
-        gSpecialVar_Result = 1;
+        gSpecialVar_Result = TRUE;
     else
-        gSpecialVar_Result = 0;
+        gSpecialVar_Result = FALSE;
 }
 
-u8 SecretBase_GetEntranceDirection(void)
+static u8 GetSecretBaseTypeInFrontOfPlayer_(void)
 {
     s16 x, y;
-    s16 v0;
+    s16 behavior;
+
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
-    v0 = MapGridGetMetatileBehaviorAt(x, y) & 0xFFF;
-    if (v0 == 0x90 || v0 == 0x91)
-        return 1;
-    else if (v0 == 0x92 || v0 == 0x93)
-        return 2;
-    else if (v0 == 0x9a || v0 == 0x9b)
-        return 3;
-    else if (v0 == 0x94 || v0 == 0x95)
-        return 4;
-    else if (v0 == 0x96 || v0 == 0x97 || v0 == 0x9c || v0 == 0x9d)
-        return 5;
-    else if (v0 == 0x98 || v0 == 0x99)
-        return 6;
+    behavior = MapGridGetMetatileBehaviorAt(x, y) & 0xFFF;
+    if (behavior == MB_SECRET_BASE_SPOT_RED_CAVE || behavior == MB_SECRET_BASE_SPOT_RED_CAVE_OPEN)
+        return SECRET_BASE_RED_CAVE;
+
+    if (behavior == MB_SECRET_BASE_SPOT_BROWN_CAVE || behavior == MB_SECRET_BASE_SPOT_BROWN_CAVE_OPEN)
+        return SECRET_BASE_BROWN_CAVE;
+
+    if (behavior == MB_SECRET_BASE_SPOT_BLUE_CAVE || behavior == MB_SECRET_BASE_SPOT_BLUE_CAVE_OPEN)
+        return SECRET_BASE_BLUE_CAVE;
+
+    if (behavior == MB_SECRET_BASE_SPOT_YELLOW_CAVE || behavior == MB_SECRET_BASE_SPOT_YELLOW_CAVE_OPEN)
+        return SECRET_BASE_YELLOW_CAVE;
+
+    if (behavior == MB_SECRET_BASE_SPOT_TREE_LEFT  || behavior == MB_SECRET_BASE_SPOT_TREE_LEFT_OPEN
+     || behavior == MB_SECRET_BASE_SPOT_TREE_RIGHT || behavior == MB_SECRET_BASE_SPOT_TREE_RIGHT_OPEN)
+        return SECRET_BASE_TREE;
+
+    if (behavior == MB_SECRET_BASE_SPOT_SHRUB || behavior == MB_SECRET_BASE_SPOT_SHRUB_OPEN)
+        return SECRET_BASE_SHRUB;
+
     return 0;
 }
 
-void SecretBase_SetEntranceDirectionVar(void)
+void GetSecretBaseTypeInFrontOfPlayer(void)
 {
-    gSpecialVar_0x8007 = SecretBase_GetEntranceDirection();
+    gSpecialVar_0x8007 = GetSecretBaseTypeInFrontOfPlayer_();
 }
 
-s16 SecretBase_FindMetatileIndex(u16 *a0, u8 a1)
+s16 FindFirstLow12BitMatchIndex(u16 *entries, u8 matchValue)
 {
-    u16 v2;
+    u16 index;
 
-    for (v2 = 0; v2 < 0x200; v2++)
+    for (index = 0; index < 0x200; index++)
     {
-        if ((a0[v2] & 0xFFF) == a1)
-            return v2;
+        if ((entries[index] & 0xFFF) == matchValue)
+            return index;
     }
     return -1;
 }
 
-void SecretBase_FindMetatilePosition(s16 *arg1, s16 *arg2, u16 arg3)
+static void FindMetatileIdMapCoords(s16 *x, s16 *y, u16 metatileId)
 {
-    s16 x, y;
+    s16 i, j;
 
-    for (y=0; y<gMapHeader.mapLayout->height; y++)
+    for (j=0; j<gMapHeader.mapLayout->height; j++)
     {
-        for (x=0; x<gMapHeader.mapLayout->width; x++)
+        for (i=0; i<gMapHeader.mapLayout->width; i++)
         {
-            if ((gMapHeader.mapLayout->map[y * gMapHeader.mapLayout->width + x] & 0x3ff) == arg3)
+            if ((gMapHeader.mapLayout->map[j * gMapHeader.mapLayout->width + i] & MAPGRID_METATILE_ID_MASK) == metatileId)
             {
-                *arg1 = x;
-                *arg2 = y;
+                *x = i;
+                *y = j;
                 return;
             }
         }
     }
 }
 
-void SetOpenedSecretBaseMetatile(void)
+// Opens or closes the secret base entrance metatile in front of the player.
+void ToggleSecretBaseEntranceMetatile(void)
 {
+    u16 i;
     s16 x, y;
-    s16 tile_id;
-    u16 idx;
+    s16 metatileId;
 
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
-    tile_id = MapGridGetMetatileIdAt(x, y);
-    for (idx = 0; idx < 7; idx++)
+    metatileId = MapGridGetMetatileIdAt(x, y);
+
+    // Look for entrance metatiles to open
+    for (i = 0; i < ARRAY_COUNT(sSecretBaseEntranceMetatiles); i++)
     {
-        if (sSecretBaseEntranceMetatiles[idx].unk_083D1358_0 == tile_id)
+        if (sSecretBaseEntranceMetatiles[i].closedMetatileId == metatileId)
         {
-            MapGridSetMetatileIdAt(x, y, sSecretBaseEntranceMetatiles[idx].unk_083D1358_1 | 0xc00);
+            MapGridSetMetatileIdAt(x, y, sSecretBaseEntranceMetatiles[i].openMetatileId | MAPGRID_IMPASSABLE);
             CurrentMapDrawMetatileAt(x, y);
             return;
         }
     }
-    for (idx = 0; idx < 7; idx++)
+
+    // Look for entrance metatiles to close
+    for (i = 0; i < ARRAY_COUNT(sSecretBaseEntranceMetatiles); i++)
     {
-        if (sSecretBaseEntranceMetatiles[idx].unk_083D1358_1 == tile_id)
+        if (sSecretBaseEntranceMetatiles[i].openMetatileId == metatileId)
         {
-            MapGridSetMetatileIdAt(x, y, sSecretBaseEntranceMetatiles[idx].unk_083D1358_0 | 0xc00);
+            MapGridSetMetatileIdAt(x, y, sSecretBaseEntranceMetatiles[i].closedMetatileId | MAPGRID_IMPASSABLE);
             CurrentMapDrawMetatileAt(x, y);
             return;
         }
     }
 }
 
-u8 SecretBase_GetNameLength(u8 *arg1)
+static u8 GetNameLength(const u8 *secretBaseOwnerName)
 {
-    u8 idx;
-
-    for (idx=0; idx<7; idx++)
+    u8 i;
+    for (i = 0; i < PLAYER_NAME_LENGTH; i++)
     {
-        if (arg1[idx] == EOS)
-            return idx;
+        if (secretBaseOwnerName[i] == EOS)
+            return i;
     }
-    return 7;
+
+    return PLAYER_NAME_LENGTH;
 }
 
-void SecretBase_InitRecordFromPlayer(void)
+void SetPlayerSecretBase(void)
 {
     u8 *dest;
     u8 nameLength;
-    u16 idx;
+    u16 i;
 
-    gSaveBlock1.secretBases[0].secretBaseId = gCurrentSecretBaseId;
-    for (idx=0; idx<4; idx++)
-        gSaveBlock1.secretBases[0].trainerId[idx] = gSaveBlock2.playerTrainerId[idx];
+    gSaveBlock1.secretBases[0].secretBaseId = sCurSecretBaseId;
+    for (i = 0; i < TRAINER_ID_LENGTH; i++)
+        gSaveBlock1.secretBases[0].trainerId[i] = gSaveBlock2.playerTrainerId[i];
     VarSet(VAR_CURRENT_SECRET_BASE, 0);
-    dest = gSaveBlock1.secretBases[0].playerName;
-    nameLength = SecretBase_GetNameLength(gSaveBlock2.playerName);
+    dest = gSaveBlock1.secretBases[0].trainerName;
+    nameLength = GetNameLength(gSaveBlock2.playerName);
     StringCopyN(dest, gSaveBlock2.playerName, nameLength);
     gSaveBlock1.secretBases[0].gender = gSaveBlock2.playerGender;
     VarSet(VAR_SECRET_BASE_MAP, gMapHeader.regionMapSectionId);
 }
 
-void SetOccupiedSecretBaseEntranceMetatiles(const struct MapEvents *events)
+// Set the 'open' entrance metatile for any occupied secret base on this map
+void SetOccupiedSecretBaseEntranceMetatiles(struct MapEvents const *events)
 {
-    u16 bgevidx, idx, jdx;
+    u16 bgId;
+    u16 i, j;
     s16 tile_id;
 
-    for (bgevidx = 0; bgevidx < events->bgEventCount; bgevidx++)
+    for (bgId = 0; bgId < events->bgEventCount; bgId++)
     {
-        if (events->bgEvents[bgevidx].kind == BG_EVENT_SECRET_BASE)
+        if (events->bgEvents[bgId].kind == BG_EVENT_SECRET_BASE)
         {
-            for (jdx = 0; jdx < MAX_SECRET_BASES; jdx++)
+            for (j = 0; j < SECRET_BASES_COUNT; j++)
             {
-                if (gSaveBlock1.secretBases[jdx].secretBaseId == events->bgEvents[bgevidx].bgUnion.secretBaseId)
+                if (gSaveBlock1.secretBases[j].secretBaseId == events->bgEvents[bgId].bgUnion.secretBaseId)
                 {
-                    tile_id = MapGridGetMetatileIdAt(events->bgEvents[bgevidx].x + 7, events->bgEvents[bgevidx].y + 7);
-                    for (idx = 0; idx < 7; idx++)
+                    tile_id = MapGridGetMetatileIdAt(events->bgEvents[bgId].x + MAP_OFFSET, events->bgEvents[bgId].y + MAP_OFFSET);
+                    for (i = 0; i < ARRAY_COUNT(sSecretBaseEntranceMetatiles); i++)
                     {
-                        if (sSecretBaseEntranceMetatiles[idx].unk_083D1358_0 == tile_id)
+                        if (sSecretBaseEntranceMetatiles[i].closedMetatileId == tile_id)
                         {
-                            MapGridSetMetatileIdAt(events->bgEvents[bgevidx].x + 7, events->bgEvents[bgevidx].y + 7, sSecretBaseEntranceMetatiles[idx].unk_083D1358_1 | 0xc00);
+                            MapGridSetMetatileIdAt(events->bgEvents[bgId].x + MAP_OFFSET, events->bgEvents[bgId].y + MAP_OFFSET, sSecretBaseEntranceMetatiles[i].openMetatileId | MAPGRID_IMPASSABLE);
                             break;
                         }
                     }
@@ -354,186 +420,199 @@ void SetOccupiedSecretBaseEntranceMetatiles(const struct MapEvents *events)
     }
 }
 
-void SecretBase_SetWarpToOwnerCave(void)
+static void SetSecretBaseWarpDestination(void)
 {
-    s8 idx = 4 * (gCurrentSecretBaseId / 10);
-    warp1_set_2(MAP_GROUP(MAP_SECRET_BASE_RED_CAVE1), sSecretBaseEntrancePositions[idx], sSecretBaseEntrancePositions[idx + 1]);
+    s8 secretBaseGroup = SECRET_BASE_ID_TO_GROUP(sCurSecretBaseId);
+    SetWarpDestinationToMapWarp(MAP_GROUP(MAP_SECRET_BASE_RED_CAVE1), GET_BASE_MAP_NUM(secretBaseGroup), GET_BASE_WARP_ID(secretBaseGroup));
 }
 
-void Task_SecretBase_WarpToOwnerCave(u8 taskid)
+#define tState data[0]
+
+static void Task_EnterSecretBase(u8 taskId)
 {
-    u16 curbaseid;
-    switch (gTasks[taskid].data[0])
+    u16 secretBaseIdx;
+
+    switch (gTasks[taskId].tState)
     {
     case 0:
-        gTasks[taskid].data[0] = 1;
+        gTasks[taskId].tState = 1;
         break;
     case 1:
         if (!gPaletteFade.active)
-            gTasks[taskid].data[0] = 2;
+            gTasks[taskId].tState = 2;
         break;
     case 2:
-        curbaseid = VarGet(VAR_CURRENT_SECRET_BASE);
-        if (gSaveBlock1.secretBases[curbaseid].numTimesEntered < 0xff)
-            gSaveBlock1.secretBases[curbaseid].numTimesEntered++;
-        SecretBase_SetWarpToOwnerCave();
+        secretBaseIdx = VarGet(VAR_CURRENT_SECRET_BASE);
+        if (gSaveBlock1.secretBases[secretBaseIdx].numTimesEntered < 255)
+            gSaveBlock1.secretBases[secretBaseIdx].numTimesEntered++;
+        SetSecretBaseWarpDestination();
         WarpIntoMap();
-        gFieldCallback = HandleOverworldPlaySpecialMap;
+        gFieldCallback = FieldCB_ContinueScriptHandleMusic;
         SetMainCallback2(CB2_LoadMap);
-        DestroyTask(taskid);
+        DestroyTask(taskId);
         break;
     }
 }
 
-void SecretBase_StartWarpToOwnerCave(void)
+#undef tState
+
+void EnterSecretBase(void)
 {
-    CreateTask(Task_SecretBase_WarpToOwnerCave, 0);
-    FadeScreen(1, 0);
-    saved_warp2_set(0, gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum, -1);
+    CreateTask(Task_EnterSecretBase, 0);
+    FadeScreen(FADE_TO_BLACK, 0);
+    SetDynamicWarp(0, gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum, WARP_ID_NONE);
 }
 
-bool8 SecretBase_IsMapReadyForInit(void)
+bool8 SecretBaseMapPopupEnabled(void)
 {
     if (gMapHeader.mapType == MAP_TYPE_SECRET_BASE && VarGet(VAR_INIT_SECRET_BASE) == 0)
         return FALSE;
+
     return TRUE;
 }
 
-void Task_SecretBase_WaitExitFade(u8 taskid)
+static void EnterNewlyCreatedSecretBase_WaitFadeIn(u8 taskId)
 {
-    ObjectEventTurn(&(gObjectEvents[gPlayerAvatar.objectEventId]), 2);
-    if (IsWeatherNotFadingIn() == 1)
+    ObjectEventTurn(&gObjectEvents[gPlayerAvatar.objectEventId], DIR_NORTH);
+    if (IsWeatherNotFadingIn() == TRUE)
     {
         ScriptContext_Enable();
-        DestroyTask(taskid);
+        DestroyTask(taskId);
     }
 }
 
-void SecretBase_FieldCallback_OnExit(void)
+static void EnterNewlyCreatedSecretBase_StartFadeIn(void)
 {
     s16 x, y;
 
     LockPlayerFieldControls();
-    HideMapNamePopup();
-    SecretBase_FindMetatilePosition(&x, &y, 0x220);
-    MapGridSetMetatileIdAt(x + 7, y + 7, 0xe20);
-    CurrentMapDrawMetatileAt(x + 7, y + 7);
-    pal_fill_black();
-    CreateTask(Task_SecretBase_WaitExitFade, 0);
+    HideMapNamePopUpWindow();
+    FindMetatileIdMapCoords(&x, &y, METATILE_SecretBase_PC);
+    MapGridSetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET, METATILE_SecretBase_PC | MAPGRID_IMPASSABLE);
+    CurrentMapDrawMetatileAt(x + MAP_OFFSET, y + MAP_OFFSET);
+    FadeInFromBlack();
+    CreateTask(EnterNewlyCreatedSecretBase_WaitFadeIn, 0);
 }
 
-void Task_SecretBase_ReturnFromBase(u8 taskid)
+static void Task_EnterNewlyCreatedSecretBase(u8 taskId)
 {
-    s8 idx;
-
     if (!gPaletteFade.active)
     {
-        idx = 4 * (gCurrentSecretBaseId / 10);
-        Overworld_SetWarpDestination(gSaveBlock1.location.mapGroup, gSaveBlock1.location.mapNum, -1, sSecretBaseEntrancePositions[idx + 2], sSecretBaseEntrancePositions[idx + 3]);
+        s8 secretBaseGroup = SECRET_BASE_ID_TO_GROUP(sCurSecretBaseId);
+        SetWarpDestination(
+            gSaveBlock1.location.mapGroup,
+            gSaveBlock1.location.mapNum,
+            WARP_ID_NONE,
+            GET_BASE_COMPUTER_X(secretBaseGroup),
+            GET_BASE_COMPUTER_Y(secretBaseGroup));
         WarpIntoMap();
-        gFieldCallback = SecretBase_FieldCallback_OnExit;
+        gFieldCallback = EnterNewlyCreatedSecretBase_StartFadeIn;
         SetMainCallback2(CB2_LoadMap);
-        DestroyTask(taskid);
+        DestroyTask(taskId);
     }
 }
 
-void SecretBase_StartReturnFromBase(void)
+void EnterNewlyCreatedSecretBase(void)
 {
-    u8 taskid = CreateTask(Task_SecretBase_ReturnFromBase, 0);
+    u8 taskid = CreateTask(Task_EnterNewlyCreatedSecretBase, 0);
     gTasks[taskid].data[0] = 0;
-    FadeScreen(1, 0);
+    FadeScreen(FADE_TO_BLACK, 0);
 }
 
-bool8 CurrentMapIsSecretBase(void)
+bool8 CurMapIsSecretBase(void)
 {
     if (gSaveBlock1.location.mapGroup == MAP_GROUP(MAP_SECRET_BASE_SHRUB4) && (u8)(gSaveBlock1.location.mapNum) <= MAP_NUM(MAP_SECRET_BASE_SHRUB4))
         return TRUE;
     return FALSE;
 }
 
-void InitSecretBaseAppearance(u8 flagIn)
+void InitSecretBaseAppearance(bool8 hidePC)
 {
-    u16 curBaseId;
+    u16 secretBaseIdx;
     u16 x, y;
 
-    if (CurrentMapIsSecretBase())
+    if (CurMapIsSecretBase())
     {
-        curBaseId = VarGet(VAR_CURRENT_SECRET_BASE);
-        for (x = 0; x < 16; x++)
+        secretBaseIdx = VarGet(VAR_CURRENT_SECRET_BASE);
+        for (x = 0; x < DECOR_MAX_SECRET_BASE; x++)
         {
-            if (gSaveBlock1.secretBases[curBaseId].decorations[x] > 0
-             && gSaveBlock1.secretBases[curBaseId].decorations[x] <= 0x78
-             && gDecorations[gSaveBlock1.secretBases[curBaseId].decorations[x]].permission != DECORPERM_SOLID_MAT)
+            if (gSaveBlock1.secretBases[secretBaseIdx].decorations[x] > DECOR_NONE
+             && gSaveBlock1.secretBases[secretBaseIdx].decorations[x] <= NUM_DECORATIONS
+             && gDecorations[gSaveBlock1.secretBases[secretBaseIdx].decorations[x]].permission != DECORPERM_SPRITE)
             {
                 ShowDecorationOnMap(
-                    (gSaveBlock1.secretBases[curBaseId].decorationPos[x] >> 4) + 7,
-                    (gSaveBlock1.secretBases[curBaseId].decorationPos[x] & 0xF) + 7,
-                    gSaveBlock1.secretBases[curBaseId].decorations[x]);
+                    (gSaveBlock1.secretBases[secretBaseIdx].decorationPositions[x] >> 4) + MAP_OFFSET,
+                    (gSaveBlock1.secretBases[secretBaseIdx].decorationPositions[x] & 0xF) + MAP_OFFSET,
+                    gSaveBlock1.secretBases[secretBaseIdx].decorations[x]);
             }
         }
-        if (curBaseId != 0)
+
+        if (secretBaseIdx != 0)
         {
-            SecretBase_FindMetatilePosition(&x, &y, 0x220);
-            MapGridSetMetatileIdAt(x + 7, y + 7, 0xe21);
+            // Another player's secret base. Change PC type to the "Register" PC.
+            FindMetatileIdMapCoords(&x, &y, METATILE_SecretBase_PC);
+            MapGridSetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET, METATILE_SecretBase_RegisterPC | MAPGRID_IMPASSABLE);
         }
-        else if (flagIn == 1 && VarGet(VAR_SECRET_BASE_INITIALIZED) == 1)
+        else if (hidePC == TRUE && VarGet(VAR_SECRET_BASE_INITIALIZED) == 1)
         {
-            SecretBase_FindMetatilePosition(&x, &y, 0x220);
-            MapGridSetMetatileIdAt(x + 7, y + 7, 0xe0a);
+            // Change PC to regular ground tile.
+            FindMetatileIdMapCoords(&x, &y, METATILE_SecretBase_PC);
+            MapGridSetMetatileIdAt(x + MAP_OFFSET, y + MAP_OFFSET, METATILE_SecretBase_Ground | MAPGRID_IMPASSABLE);
         }
     }
 }
 
-void SecretBase_SpawnSolidMatObjects(void)
+void InitSecretBaseDecorationSprites(void)
 {
-    u8 *roomdecor;
-    u8 *roomdecorpos;
-    u8 decidx;
-    u8 objid = 0;
-    u8 metatile;
+    u8 *decorations;
+    u8 *decorationPositions;
+    u8 i;
+    u8 objectEventId = 0;
+    u8 metatileBehavior;
     u8 permission;
-    u8 ndecor;
-    u16 curBase = VarGet(VAR_CURRENT_SECRET_BASE);
+    u8 numDecorations;
+    u16 secretBaseIdx = VarGet(VAR_CURRENT_SECRET_BASE);
 
-    if (!CurrentMapIsSecretBase())
+    if (!CurMapIsSecretBase())
     {
-        roomdecor = gSaveBlock1.playerRoomDecor;
-        roomdecorpos = gSaveBlock1.playerRoomDecorPos;
-        ndecor = 12;
+        decorations = gSaveBlock1.playerRoomDecorations;
+        decorationPositions = gSaveBlock1.playerRoomDecorationPositions;
+        numDecorations = DECOR_MAX_PLAYERS_HOUSE;
     }
     else
     {
-        roomdecor = gSaveBlock1.secretBases[curBase].decorations;
-        roomdecorpos = gSaveBlock1.secretBases[curBase].decorationPos;
-        ndecor = 16;
+        decorations = gSaveBlock1.secretBases[secretBaseIdx].decorations;
+        decorationPositions = gSaveBlock1.secretBases[secretBaseIdx].decorationPositions;
+        numDecorations = DECOR_MAX_SECRET_BASE;
     }
-    for (decidx = 0; decidx < ndecor; decidx++)
+
+    for (i = 0; i < numDecorations; i++)
     {
-        if (roomdecor[decidx] != DECOR_NONE)
+        if (decorations[i] != DECOR_NONE)
         {
-            permission = gDecorations[roomdecor[decidx]].permission;
-            if (permission == DECORPERM_SOLID_MAT)
+            permission = gDecorations[decorations[i]].permission;
+            if (permission == DECORPERM_SPRITE)
             {
-                for (objid = 0; objid < gMapHeader.events->objectEventCount; objid++)
+                for (objectEventId = 0; objectEventId < gMapHeader.events->objectEventCount; objectEventId++)
                 {
-                    if (gMapHeader.events->objectEvents[objid].flagId == gSpecialVar_0x8004 + 0xAE)
+                    if (gMapHeader.events->objectEvents[objectEventId].flagId == gSpecialVar_0x8004 + FLAG_DECORATION_1)
                         break;
                 }
-                if (objid != gMapHeader.events->objectEventCount)
+                if (objectEventId != gMapHeader.events->objectEventCount)
                 {
-                    gSpecialVar_0x8006 = roomdecorpos[decidx] >> 4;
-                    gSpecialVar_0x8007 = roomdecorpos[decidx] & 0xF;
-                    metatile = MapGridGetMetatileBehaviorAt(gSpecialVar_0x8006 + 7, gSpecialVar_0x8007 + 7);
-                    if (MetatileBehavior_IsSecretBaseLargeMatEdge(metatile) == TRUE || MetatileBehavior_IsLargeMatCenter(metatile) == TRUE)
+                    gSpecialVar_0x8006 = decorationPositions[i] >> 4;
+                    gSpecialVar_0x8007 = decorationPositions[i] & 0xF;
+                    metatileBehavior = MapGridGetMetatileBehaviorAt(gSpecialVar_0x8006 + MAP_OFFSET, gSpecialVar_0x8007 + MAP_OFFSET);
+                    if (MetatileBehavior_HoldsSmallDecoration(metatileBehavior) == TRUE || MetatileBehavior_HoldsLargeDecoration(metatileBehavior) == TRUE)
                     {
-                        gSpecialVar_Result = VAR_OBJ_GFX_ID_0 + (gMapHeader.events->objectEvents[objid].graphicsId - OBJ_EVENT_GFX_VAR_0);
-                        VarSet(gSpecialVar_Result, gDecorations[roomdecor[decidx]].tiles[0]);
-                        gSpecialVar_Result = gMapHeader.events->objectEvents[objid].localId;
-                        FlagClear(gSpecialVar_0x8004 + 0xAE);
-                        show_sprite(gSpecialVar_Result, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup);
+                        gSpecialVar_Result = VAR_OBJ_GFX_ID_0 + (gMapHeader.events->objectEvents[objectEventId].graphicsId - OBJ_EVENT_GFX_VAR_0);
+                        VarSet(gSpecialVar_Result, gDecorations[decorations[i]].tiles[0]);
+                        gSpecialVar_Result = gMapHeader.events->objectEvents[objectEventId].localId;
+                        FlagClear(gSpecialVar_0x8004 + FLAG_DECORATION_1);
+                        TrySpawnObjectEvent(gSpecialVar_Result, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup);
                         TryMoveObjectEventToMapCoords(gSpecialVar_Result, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup, gSpecialVar_0x8006, gSpecialVar_0x8007);
-                        TryOverrideTemplateCoordsForObjectEvent(gSpecialVar_Result, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup);
-                        gSpecialVar_0x8004 ++;
+                        TryOverrideObjectEventTemplateCoords(gSpecialVar_Result, gSaveBlock1.location.mapNum, gSaveBlock1.location.mapGroup);
+                        gSpecialVar_0x8004++;
                     }
                 }
             }
@@ -547,199 +626,191 @@ void SetSecretBaseOwnerGfxId(void)
     VarSet(VAR_OBJ_GFX_ID_F, sSecretBaseOwnerGfxIds[GetSecretBaseOwnerType(curBase)]);
 }
 
-void SetCurrentSecretBaseFromPosition(struct MapPosition *position, const struct MapEvents *events)
+void SetCurSecretBaseIdFromPosition(const struct MapPosition *position, const struct MapEvents *events)
 {
     s16 i;
-
     for (i = 0; i < events->bgEventCount; i++)
     {
-        if (events->bgEvents[i].kind == BG_EVENT_SECRET_BASE && position->x == events->bgEvents[i].x + 7
-         && position->y == events->bgEvents[i].y + 7)
+        if (events->bgEvents[i].kind == BG_EVENT_SECRET_BASE
+          && position->x == events->bgEvents[i].x + MAP_OFFSET
+          && position->y == events->bgEvents[i].y + MAP_OFFSET)
         {
-            gCurrentSecretBaseId = events->bgEvents[i].bgUnion.secretBaseId;
+            sCurSecretBaseId = events->bgEvents[i].bgUnion.secretBaseId;
             break;
         }
     }
 }
 
-void SecretBase_SetCurrentFromMapPosition(struct MapPosition *position, const struct MapEvents *events)
+void WarpIntoSecretBase(const struct MapPosition *position, const struct MapEvents *events)
 {
-    SetCurrentSecretBaseFromPosition(position, events);
-    SetCurrentSecretBaseVar();
-    ScriptContext_SetupScript(gSecretBaseData005);
+    SetCurSecretBaseIdFromPosition(position, events);
+    TrySetCurSecretBaseIndex();
+    ScriptContext_SetupScript(SecretBase_EventScript_Enter);
 }
 
-bool8 SecretBase_CheckCurrentFromMapPosition(void)
+bool8 TrySetCurSecretBase(void)
 {
-    SecretBase_SetCurrentIdFromVar();
-    SetCurrentSecretBaseVar();
-    if (gSpecialVar_Result == 1)
+    SetCurSecretBaseId();
+    TrySetCurSecretBaseIndex();
+    if (gSpecialVar_Result == TRUE)
         return FALSE;
+
     return TRUE;
 }
 
-void Task_SecretBase_EnterField(u8 taskid)
+static void Task_WarpOutOfSecretBase(u8 taskId)
 {
-    switch (gTasks[taskid].data[0])
+    switch (gTasks[taskId].data[0])
     {
     case 0:
         LockPlayerFieldControls();
-        gTasks[taskid].data[0] = 1;
+        gTasks[taskId].data[0] = 1;
         break;
     case 1:
         if (!gPaletteFade.active)
-            gTasks[taskid].data[0] = 2;
+            gTasks[taskId].data[0] = 2;
         break;
     case 2:
-        copy_saved_warp2_bank_and_enter_x_to_warp1(0x7E);
+        SetWarpDestinationToDynamicWarp(WARP_ID_SECRET_BASE);
         WarpIntoMap();
-        gFieldCallback = mapldr_default;
+        gFieldCallback = FieldCB_DefaultWarpExit;
         SetMainCallback2(CB2_LoadMap);
         UnlockPlayerFieldControls();
-        DestroyTask(taskid);
+        DestroyTask(taskId);
         break;
     }
 }
 
-void SecretBase_StartEnterField(void)
+static void WarpOutOfSecretBase(void)
 {
-    CreateTask(Task_SecretBase_EnterField, 0);
-    FadeScreen(1, 0);
+    CreateTask(Task_WarpOutOfSecretBase, 0);
+    FadeScreen(FADE_TO_BLACK, 0);
 }
 
-void SecretBase_IsDifferentBaseId(void)
+void IsCurSecretBaseOwnedByAnotherPlayer(void)
 {
-    if (gSaveBlock1.secretBases[0].secretBaseId != gCurrentSecretBaseId)
-        gSpecialVar_Result = 1;
+    if (gSaveBlock1.secretBases[0].secretBaseId != sCurSecretBaseId)
+        gSpecialVar_Result = TRUE;
     else
-        gSpecialVar_Result = 0;
+        gSpecialVar_Result = FALSE;
 }
 
-u8 SecretBase_GetIndexById(u8 sbid)
+u8 GetSecretBaseIndexFromIdOrZero(u8 secretBaseId)
 {
-    s16 idx;
+    s16 secretBaseIndex;
 
-    for (idx = 0; idx < MAX_SECRET_BASES; idx++)
+    for (secretBaseIndex = 0; secretBaseIndex < SECRET_BASES_COUNT; secretBaseIndex++)
     {
-        if (gSaveBlock1.secretBases[idx].secretBaseId == sbid)
-            return idx;
+        if (gSaveBlock1.secretBases[secretBaseIndex].secretBaseId == secretBaseId)
+            return secretBaseIndex;
     }
     return 0;
 }
 
-u8 *SecretBase_BufferMapName(u8 *dest, u8 arg1)
+u8 *GetSecretBaseName(u8 *dest, u8 secretBaseIdx)
 {
-    u8 local1;
-    u8 *str;
+    *StringCopyN(dest, gSaveBlock1.secretBases[secretBaseIdx].trainerName, GetNameLength(gSaveBlock1.secretBases[secretBaseIdx].trainerName)) = EOS;
 
-    local1 = SecretBase_GetNameLength(gSaveBlock1.secretBases[arg1].playerName);
-
-    str = StringCopyN(dest, gSaveBlock1.secretBases[arg1].playerName, local1);
-    str[0] = EOS;
-
-    return StringAppend(dest, gOtherText_PlayersBase);
+    return StringAppend(dest, gText_SecretBaseSuffix);
 }
 
 u8 *GetSecretBaseMapName(u8 *dest)
 {
-    return SecretBase_BufferMapName(dest, VarGet(VAR_CURRENT_SECRET_BASE));
+    return GetSecretBaseName(dest, VarGet(VAR_CURRENT_SECRET_BASE));
 }
 
-void BufferSecretBaseOwnerName(void)
+void CopyCurSecretBaseOwnerName_StrVar1(void)
 {
-    u8 *var0 = gSaveBlock1.secretBases[(u8)VarGet(VAR_CURRENT_SECRET_BASE)].playerName;
-    u8 *var1 = gStringVar1;
-    u8 var2 = SecretBase_GetNameLength(var0);
-    u8 *var3 = StringCopyN(var1, var0, var2);
-    *var3 = EOS;
+    u8 *name = gSaveBlock1.secretBases[(u8)VarGet(VAR_CURRENT_SECRET_BASE)].trainerName;
+    *StringCopyN(gStringVar1, name, GetNameLength(name)) = EOS;
 }
 
-bool8 SecretBase_IsRegistered(u8 i)
+static bool8 IsSecretBaseRegistered(u8 secretBaseIdx)
 {
-    if (gSaveBlock1.secretBases[i].registryStatus)
+    if (gSaveBlock1.secretBases[secretBaseIdx].registryStatus)
         return TRUE;
-    else
-        return FALSE;
+
+    return FALSE;
 }
 
-static u8 CalculateMonAverageEVs(struct Pokemon *mon)
+static u8 GetAverageEVs(struct Pokemon *pokemon)
 {
-    u16 evsum = GetMonData(mon, MON_DATA_HP_EV);
-    evsum += GetMonData(mon, MON_DATA_ATK_EV);
-    evsum += GetMonData(mon, MON_DATA_DEF_EV);
-    evsum += GetMonData(mon, MON_DATA_SPEED_EV);
-    evsum += GetMonData(mon, MON_DATA_SPATK_EV);
-    evsum += GetMonData(mon, MON_DATA_SPDEF_EV);
-    return (u8)(evsum / 6);
+    u16 evTotal;
+    evTotal  = GetMonData(pokemon, MON_DATA_HP_EV);
+    evTotal += GetMonData(pokemon, MON_DATA_ATK_EV);
+    evTotal += GetMonData(pokemon, MON_DATA_DEF_EV);
+    evTotal += GetMonData(pokemon, MON_DATA_SPEED_EV);
+    evTotal += GetMonData(pokemon, MON_DATA_SPATK_EV);
+    evTotal += GetMonData(pokemon, MON_DATA_SPDEF_EV);
+    return (u8)(evTotal / NUM_STATS);
 }
 
-void SetPlayerSecretBaseRecordMixingParty(void)
+void SetPlayerSecretBaseParty(void)
 {
     u16 i;
-    u16 secretBasePartyIndex = 0;
-    struct SecretBaseRecord *record = &gSaveBlock1.secretBases[0];
+    u16 partyId = 0;
+    struct SecretBaseParty *party = &gSaveBlock1.secretBases[0].party;
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        u16 j;
-        for (j = 0; j < 4; j++)
-            record->party.moves[i * 4 + j] = MOVE_NONE;
+        u16 moveIndex;
+        for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
+            party->moves[i * MAX_MON_MOVES + moveIndex] = MOVE_NONE;
 
-        record->party.species[i] = SPECIES_NONE;
-        record->party.heldItems[i] = ITEM_NONE;
-        record->party.levels[i] = 0;
-        record->party.personality[i] = 0;
-        record->party.EVs[i] = 0;
+        party->species[i] = SPECIES_NONE;
+        party->heldItems[i] = ITEM_NONE;
+        party->levels[i] = 0;
+        party->personality[i] = 0;
+        party->EVs[i] = 0;
 
         if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG))
         {
-            for (j = 0; j < 4; j++)
-                record->party.moves[secretBasePartyIndex * 4 + j] = GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + j);
+            for (moveIndex = 0; moveIndex < MAX_MON_MOVES; moveIndex++)
+                party->moves[partyId * MAX_MON_MOVES + moveIndex] = GetMonData(&gPlayerParty[i], MON_DATA_MOVE1 + moveIndex);
 
-            record->party.species[secretBasePartyIndex] = GetMonData(&(gPlayerParty[i]), MON_DATA_SPECIES);
-            record->party.heldItems[secretBasePartyIndex] = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM);
-            record->party.levels[secretBasePartyIndex] = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
-            record->party.personality[secretBasePartyIndex] = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY);
-            record->party.EVs[secretBasePartyIndex] = CalculateMonAverageEVs(&gPlayerParty[i]);
-            secretBasePartyIndex++;
+            party->species[partyId] = GetMonData(&(gPlayerParty[i]), MON_DATA_SPECIES);
+            party->heldItems[partyId] = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM);
+            party->levels[partyId] = GetMonData(&gPlayerParty[i], MON_DATA_LEVEL);
+            party->personality[partyId] = GetMonData(&gPlayerParty[i], MON_DATA_PERSONALITY);
+            party->EVs[partyId] = GetAverageEVs(&gPlayerParty[i]);
+            partyId++;
         }
     }
 }
 
-void SecretBase_ClearOwnRecordAndEnter(void)
+void ClearAndLeaveSecretBase(void)
 {
-    u16 backupValue = gSaveBlock1.secretBases[0].numSecretBasesReceived;
+    u16 temp = gSaveBlock1.secretBases[0].numSecretBasesReceived;
     ResetSecretBase(0);
-    gSaveBlock1.secretBases[0].numSecretBasesReceived = backupValue;
-    SecretBase_StartEnterField();
+    gSaveBlock1.secretBases[0].numSecretBasesReceived = temp;
+    WarpOutOfSecretBase();
 }
 
 void MoveOutOfSecretBase(void)
 {
     IncrementGameStat(GAME_STAT_MOVED_SECRET_BASE);
-    SecretBase_ClearOwnRecordAndEnter();
+    ClearAndLeaveSecretBase();
 }
 
-void SecretBase_RestoreEntranceMetatile(void)
+static void ClosePlayerSecretBaseEntrance(void)
 {
-    u16 eventId;
-    const struct MapEvents *mapEvents = gMapHeader.events;
+    u16 i;
+    u16 j;
+    s16 metatileId;
+    const struct MapEvents *events = gMapHeader.events;
 
-    for (eventId = 0; eventId < mapEvents->bgEventCount; eventId++)
+    for (i = 0; i < events->bgEventCount; i++)
     {
-        if (mapEvents->bgEvents[eventId].kind == BG_EVENT_SECRET_BASE
-         && gSaveBlock1.secretBases[0].secretBaseId == mapEvents->bgEvents[eventId].bgUnion.secretBaseId)
+        if (events->bgEvents[i].kind == BG_EVENT_SECRET_BASE
+         && gSaveBlock1.secretBases[0].secretBaseId == events->bgEvents[i].bgUnion.secretBaseId)
         {
-            u16 i;
-            s16 tileId = MapGridGetMetatileIdAt(mapEvents->bgEvents[eventId].x + 7, mapEvents->bgEvents[eventId].y + 7);
-
-            for (i = 0; i < 7; i++)
+            metatileId = MapGridGetMetatileIdAt(events->bgEvents[i].x + MAP_OFFSET, events->bgEvents[i].y + MAP_OFFSET);
+            for (j = 0; j < ARRAY_COUNT(sSecretBaseEntranceMetatiles); j++)
             {
-                if (sSecretBaseEntranceMetatiles[i].unk_083D1358_1 == tileId)
+                if (sSecretBaseEntranceMetatiles[j].openMetatileId == metatileId)
                 {
-                    MapGridSetMetatileIdAt(
-                        mapEvents->bgEvents[eventId].x + 7,
-                        mapEvents->bgEvents[eventId].y + 7,
-                        sSecretBaseEntranceMetatiles[i].unk_083D1358_0 | 0xc00);
+                    MapGridSetMetatileIdAt(events->bgEvents[i].x + MAP_OFFSET,
+                                           events->bgEvents[i].y + MAP_OFFSET,
+                                           sSecretBaseEntranceMetatiles[j].closedMetatileId | MAPGRID_IMPASSABLE);
                     break;
                 }
             }
@@ -750,35 +821,38 @@ void SecretBase_RestoreEntranceMetatile(void)
     }
 }
 
-void MoveSecretBase(void)
+// When the player moves to a new secret base by interacting with a new secret base
+// entrance in the overworld.
+void MoveOutOfSecretBaseFromOutside(void)
 {
-    u16 backupValue;
-    SecretBase_RestoreEntranceMetatile();
+    u16 temp;
+
+    ClosePlayerSecretBaseEntrance();
     IncrementGameStat(GAME_STAT_MOVED_SECRET_BASE);
 
-    backupValue = gSaveBlock1.secretBases[0].numSecretBasesReceived;
+    temp = gSaveBlock1.secretBases[0].numSecretBasesReceived;
     ResetSecretBase(0);
-    gSaveBlock1.secretBases[0].numSecretBasesReceived = backupValue;
+    gSaveBlock1.secretBases[0].numSecretBasesReceived = temp;
 }
 
-u8 SecretBase_GetRegisteredCount(void)
+static u8 GetNumRegisteredSecretBases(void)
 {
-    s16 secretBaseIndex;
-    u8 retVal = 0;
-
-    for (secretBaseIndex = 1; secretBaseIndex < MAX_SECRET_BASES; secretBaseIndex++)
+    s16 i;
+    u8 count = 0;
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
-        if (SecretBase_IsRegistered(secretBaseIndex) == TRUE)
-            retVal++;
+        if (IsSecretBaseRegistered(i) == TRUE)
+            count++;
     }
-    return retVal;
+
+    return count;
 }
 
 void GetCurSecretBaseRegistrationValidity(void)
 {
-    if (SecretBase_IsRegistered(SecretBase_GetIndexById(gCurrentSecretBaseId)) == TRUE)
+    if (IsSecretBaseRegistered(GetSecretBaseIndexFromIdOrZero(sCurSecretBaseId)) == TRUE)
         gSpecialVar_Result = 1;
-    else if (SecretBase_GetRegisteredCount() > 9)
+    else if (GetNumRegisteredSecretBases() > 9)
         gSpecialVar_Result = 2;
     else
         gSpecialVar_Result = 0;
@@ -786,185 +860,188 @@ void GetCurSecretBaseRegistrationValidity(void)
 
 void ToggleCurSecretBaseRegistry(void)
 {
-    gSaveBlock1.secretBases[SecretBase_GetIndexById(gCurrentSecretBaseId)].registryStatus ^= 1;
+    gSaveBlock1.secretBases[GetSecretBaseIndexFromIdOrZero(sCurSecretBaseId)].registryStatus ^= 1;
     FlagSet(FLAG_SECRET_BASE_REGISTRY_ENABLED);
 }
 
-void SecretBasePC_Decoration(void)
+void ShowSecretBaseDecorationMenu(void)
 {
-    CreateTask(Task_SecretBasePC_Decoration, 0);
+    CreateTask(DoSecretBaseDecorationMenu, 0);
 }
 
-void SecretBasePC_Registry(void)
+void ShowSecretBaseRegistryMenu(void)
 {
-    CreateTask(Task_SecretBasePC_Registry, 0);
+    CreateTask(Task_ShowSecretBaseRegistryMenu, 0);
 }
 
-void Task_SecretBasePC_Registry(u8 taskId)
+#define tNumBases       data[0]
+#define tSelectedRow    data[1]
+#define tScrollOffset   data[2]
+#define tMaxVisibleRow  data[3]
+#define tSelectedBaseId data[4]
+
+static void Task_ShowSecretBaseRegistryMenu(u8 taskId)
 {
-    s16 *taskData;
+    s16 *data;
 
     LockPlayerFieldControls();
-    ClearVerticalScrollIndicatorPalettes();
+    ResetScrollIndicatorState();
     LoadScrollIndicatorPalette();
 
-    taskData = gTasks[taskId].data;
-    taskData[0] = SecretBase_GetRegisteredCount();
-    if (taskData[0] != 0)
+    data = gTasks[taskId].data;
+    tNumBases = GetNumRegisteredSecretBases();
+    if (tNumBases != 0)
     {
-        if (taskData[0] > 7)
-            taskData[3] = 7;
+        if (tNumBases > 7)
+            tMaxVisibleRow = 7;
         else
-            taskData[3] = taskData[0];
+            tMaxVisibleRow = tNumBases;
 
-        taskData[1] = 0;
-        taskData[2] = 0;
+        tSelectedRow = 0;
+        tScrollOffset = 0;
 
         Menu_EraseWindowRect(0, 0, 29, 19);
-        Task_SecretBasePC_RegistrySetup(taskId);
-
-        gTasks[taskId].func = Task_SecretBasePC_RegistryInput;
+        FinalizeRegistryMenu(taskId);
+        gTasks[taskId].func = HandleRegistryMenuInput;
     }
     else
     {
-        DisplayItemMessageOnField(taskId, gSecretBaseText_NoRegistry, Task_SecretBasePC_CloseRegistry, 0);
+        DisplayItemMessageOnField(taskId, gText_NoRegistry, GoToSecretBasePCRegisterMenu, 0);
     }
 }
 
-void Task_SecretBasePC_DrawRegistryList(u8 taskId)
+static void BuildRegistryMenuItems(u8 taskId)
 {
     u8 i;
-    s16 *taskData = gTasks[taskId].data;
-    u8 m = 0;
-    u8 n = 0;
+    s16 *data = gTasks[taskId].data;
+    u8 registeredCountOrBaseIndex = 0;
+    u8 displayRow = 0;
 
-    for (i = 1; i < MAX_SECRET_BASES; i++)
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
-        if (m == taskData[2])
+        if (registeredCountOrBaseIndex == tScrollOffset)
         {
-            m = i;
+            registeredCountOrBaseIndex = i;
             break;
         }
 
-        if (SecretBase_IsRegistered(i) == TRUE)
-            m++;
+        if (IsSecretBaseRegistered(i) == TRUE)
+            registeredCountOrBaseIndex++;
     }
 
-    for (i = m; i < MAX_SECRET_BASES; i++)
+    for (i = registeredCountOrBaseIndex; i < SECRET_BASES_COUNT; i++)
     {
-        if (SecretBase_IsRegistered(i) == TRUE)
+        if (IsSecretBaseRegistered(i) == TRUE)
         {
-            SecretBase_BufferMapName(gStringVar1, i);
-            Menu_BlankWindowRect(19, 2 * n + 2, 28, 2 * n + 3);
-            Menu_PrintText(gStringVar1, 19, 2 * n + 2);
-            if (++n == 8)
+            GetSecretBaseName(gStringVar1, i);
+            Menu_BlankWindowRect(19, 2 * displayRow + 2, 28, 2 * displayRow + 3);
+            Menu_PrintText(gStringVar1, 19, 2 * displayRow + 2);
+            if (++displayRow == 8)
                 break;
         }
     }
 
-    if (n < 8)
+    if (displayRow < 8)
     {
-        Menu_BlankWindowRect(19, 2 * n + 2, 28, 2 * n + 3);
-        Menu_PrintText(gOtherText_Exit, 19, 2 * n + 2);
-        DestroyVerticalScrollIndicator(BOTTOM_ARROW);
-        if (n != 7)
+        Menu_BlankWindowRect(19, 2 * displayRow + 2, 28, 2 * displayRow + 3);
+        Menu_PrintText(gText_Exit, 19, 2 * displayRow + 2);
+        DestroyScrollIndicatorArrow(SCROLL_ARROW_DOWN);
+        if (displayRow != 7)
         {
-            n++;
-            n--;
-            Menu_BlankWindowRect(19, n * 2 + 4, 28, 18);
+            Menu_BlankWindowRect(19, (displayRow + 1) * 2 + 2, 28, 18);
         }
     }
     else
     {
-        CreateVerticalScrollIndicators(BOTTOM_ARROW, 0xbc, 0x98);
+        CreateScrollIndicatorArrow(SCROLL_ARROW_DOWN, 0xbc, 0x98);
     }
 
-    if (taskData[2] == 0)
-        DestroyVerticalScrollIndicator(TOP_ARROW);
+    if (tScrollOffset == 0)
+        DestroyScrollIndicatorArrow(SCROLL_ARROW_UP);
     else
-        CreateVerticalScrollIndicators(TOP_ARROW, 0xbc, 0x08);
+        CreateScrollIndicatorArrow(SCROLL_ARROW_UP, 0xbc, 0x08);
 }
 
-void Task_SecretBasePC_RegistrySetup(u8 taskId)
+static void FinalizeRegistryMenu(u8 taskId)
 {
-    u16 *taskData = gTasks[taskId].data;
+    u16 *data = gTasks[taskId].data;
     Menu_DrawStdWindowFrame(17, 0, 29, 19);
-    ((void (*)(u8, u8, u8, u8))InitMenu)(18, 2, taskData[3] + 1, taskData[1]);
+    InitMenu(18, 2, tMaxVisibleRow + 1, tSelectedRow);
 
-    Task_SecretBasePC_DrawRegistryList(taskId);
+    BuildRegistryMenuItems(taskId);
 }
 
-void Task_SecretBasePC_RegistryInput(u8 taskId)
+static void HandleRegistryMenuInput(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
 
-    if (JOY_REPT(DPAD_UP))
+    if (JOY_REPEAT(DPAD_UP))
     {
-        if (taskData[1])
+        if (tSelectedRow)
         {
             PlaySE(SE_SELECT);
-            taskData[1] = Menu_MoveCursor(-1);
+            tSelectedRow = Menu_MoveCursor(MENU_CURSOR_DELTA_UP);
         }
-        else if (taskData[2])
+        else if (tScrollOffset)
         {
             PlaySE(SE_SELECT);
-            taskData[2]--;
-            Task_SecretBasePC_DrawRegistryList(taskId);
+            tScrollOffset--;
+            BuildRegistryMenuItems(taskId);
         }
     }
-    else if (JOY_REPT(DPAD_DOWN))
+    else if (JOY_REPEAT(DPAD_DOWN))
     {
-        if (taskData[1] == taskData[3])
+        if (tSelectedRow == tMaxVisibleRow)
         {
-            if (taskData[2] + taskData[1] != taskData[0])
+            if (tScrollOffset + tSelectedRow != tNumBases)
             {
                 PlaySE(SE_SELECT);
-                taskData[2]++;
-                Task_SecretBasePC_DrawRegistryList(taskId);
+                tScrollOffset++;
+                BuildRegistryMenuItems(taskId);
             }
         }
         else
         {
             PlaySE(SE_SELECT);
-            taskData[1] = Menu_MoveCursor(1);
+            tSelectedRow = Menu_MoveCursor(MENU_CURSOR_DELTA_DOWN);
         }
     }
     else if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (taskData[1] + taskData[2] == taskData[0])
+        if (tSelectedRow + tScrollOffset == tNumBases)
         {
             Menu_EraseWindowRect(0, 0, 29, 19);
-            Task_SecretBasePC_CloseRegistry(taskId);
+            GoToSecretBasePCRegisterMenu(taskId);
         }
         else
         {
-            taskData[4] = SecretBase_GetRegistryDisplayIndex(taskData[1] + taskData[2]);
-            SecretBase_OpenRegistryMenu(taskId);
+            tSelectedBaseId = GetRegisteredSecretBaseIndex(tSelectedRow + tScrollOffset);
+            ShowRegistryMenuActions(taskId);
         }
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
         Menu_EraseWindowRect(0, 0, 29, 19);
-        Task_SecretBasePC_CloseRegistry(taskId);
+        GoToSecretBasePCRegisterMenu(taskId);
     }
 }
 
-u8 SecretBase_GetRegistryDisplayIndex(u8 a)
+u8 GetRegisteredSecretBaseIndex(u8 registryIndex)
 {
     u8 secretBaseIndex;
     u8 count = 0;
 
-    for (secretBaseIndex = 1; secretBaseIndex < MAX_SECRET_BASES; secretBaseIndex++)
+    for (secretBaseIndex = 1; secretBaseIndex < SECRET_BASES_COUNT; secretBaseIndex++)
     {
-        if (SecretBase_IsRegistered(secretBaseIndex) == TRUE)
+        if (IsSecretBaseRegistered(secretBaseIndex) == TRUE)
         {
-            if (a == count)
+            if (registryIndex == count)
             {
                 return secretBaseIndex;
             }
-            
+
             count++;
         }
     }
@@ -972,117 +1049,117 @@ u8 SecretBase_GetRegistryDisplayIndex(u8 a)
     return 0;
 }
 
-void SecretBase_OpenRegistryMenu(u8 taskId)
+static void ShowRegistryMenuActions(u8 taskId)
 {
-    PauseVerticalScrollIndicator(TOP_ARROW);
-    PauseVerticalScrollIndicator(BOTTOM_ARROW);
+    PauseScrollIndicatorArrow(SCROLL_ARROW_UP);
+    PauseScrollIndicatorArrow(SCROLL_ARROW_DOWN);
     Menu_DrawStdWindowFrame(1, 0, 12, 5);
-    Menu_PrintItems(3, 1, 2, (const struct MenuAction *)sSecretBaseRegistryMenuItems);
-    ((void (*)(u8, u8, u8, u8))InitMenu)(2, 1, 2, 0);
-    gTasks[taskId].func = Task_SecretBasePC_RegistryConfirm;
+    PrintMenuActionTextsAtPos(3, 1, ARRAY_COUNT(sRegistryMenuActions), sRegistryMenuActions);
+    InitMenu(2, 1, ARRAY_COUNT(sRegistryMenuActions), 0);
+    gTasks[taskId].func = HandleRegistryMenuActionsInput;
 }
 
-void Task_SecretBasePC_RegistryConfirm(u8 taskId)
+static void HandleRegistryMenuActionsInput(u8 taskId)
 {
-    if (JOY_REPT(DPAD_UP))
+    if (JOY_REPEAT(DPAD_UP))
     {
         if (Menu_GetCursorPos())
         {
             PlaySE(SE_SELECT);
-            Menu_MoveCursor(-1);
+            Menu_MoveCursor(MENU_CURSOR_DELTA_UP);
         }
     }
-    else if (JOY_REPT(DPAD_DOWN))
+    else if (JOY_REPEAT(DPAD_DOWN))
     {
-        if (Menu_GetCursorPos() != 1)
+        if (Menu_GetCursorPos() != (s32)ARRAY_COUNT(sRegistryMenuActions) - 1)
         {
             PlaySE(SE_SELECT);
-            Menu_MoveCursor(1);
+            Menu_MoveCursor(MENU_CURSOR_DELTA_DOWN);
         }
     }
     else if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
-        sSecretBaseRegistryMenuItems[Menu_GetCursorPos()].func(taskId);
+        sRegistryMenuActions[Menu_GetCursorPos()].func.void_u8(taskId);
     }
     else if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        Task_SecretBasePC_ExitRegistry(taskId);
+        ReturnToMainRegistryMenu(taskId);
     }
 }
 
-void SecretBase_DeleteRegistryEntry(u8 taskId)
+static void ShowRegistryMenuDeleteConfirmation(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
 
-    DestroyVerticalScrollIndicator(TOP_ARROW);
-    DestroyVerticalScrollIndicator(BOTTOM_ARROW);
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_UP);
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_DOWN);
     Menu_EraseWindowRect(0, 0, 29, 19);
 
-    SecretBase_BufferMapName(gStringVar1, taskData[4]);
-    StringExpandPlaceholders(gStringVar4, gOtherText_OkayToDeleteFromRegistry);
-    DisplayItemMessageOnField(taskId, gStringVar4, Task_SecretBasePC_DeleteConfirm, 0);
+    GetSecretBaseName(gStringVar1, tSelectedBaseId);
+    StringExpandPlaceholders(gStringVar4, gText_OkayToDeleteFromRegistry);
+    DisplayItemMessageOnField(taskId, gStringVar4, ShowRegistryMenuDeleteYesNo, 0);
 }
 
-void Task_SecretBasePC_DeleteConfirm(u8 taskId)
+static void ShowRegistryMenuDeleteYesNo(u8 taskId)
 {
     DisplayYesNoMenu(20, 8);
     DoYesNoFuncWithChoice(taskId, &sDeleteRegistryYesNoFuncs);
 }
 
-void Task_SecretBasePC_AfterDelete(u8 taskId)
+void DeleteRegistry_Yes_Callback(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
 
     Menu_EraseWindowRect(0, 0, 29, 19);
 
-    gSaveBlock1.secretBases[taskData[4]].registryStatus = 0;
-    taskData[0]--;
+    gSaveBlock1.secretBases[tSelectedBaseId].registryStatus = UNREGISTERED;
+    tNumBases--;
 
-    if (taskData[2] > 0)
-        taskData[2]--;
+    if (tScrollOffset > 0)
+        tScrollOffset--;
 
-    if (taskData[0] < 8)
-        taskData[3]--;
+    if (tNumBases < 8)
+        tMaxVisibleRow--;
 
-    Task_SecretBasePC_RegistrySetup(taskId);
-    gTasks[taskId].func = Task_SecretBasePC_RegistryInput;
+    FinalizeRegistryMenu(taskId);
+    gTasks[taskId].func = HandleRegistryMenuInput;
 }
 
-void Task_SecretBasePC_ShowDeletedMessage(u8 taskId)
+static void DeleteRegistry_Yes(u8 taskId)
 {
     Menu_EraseWindowRect(20, 8, 26, 13);
-    DisplayItemMessageOnField(taskId, gOtherText_RegisteredDataDeleted, Task_SecretBasePC_AfterDelete, 0);
+    DisplayItemMessageOnField(taskId, gText_RegisteredDataDeleted, DeleteRegistry_Yes_Callback, 0);
 }
 
-void Task_SecretBasePC_RedrawRegistry(u8 taskId)
+static void DeleteRegistry_No(u8 taskId)
 {
     Menu_EraseWindowRect(0, 0, 29, 19);
 
-    Task_SecretBasePC_RegistrySetup(taskId);
-    gTasks[taskId].func = Task_SecretBasePC_RegistryInput;
+    FinalizeRegistryMenu(taskId);
+    gTasks[taskId].func = HandleRegistryMenuInput;
 }
 
-void Task_SecretBasePC_ExitRegistry(u8 taskId)
+static void ReturnToMainRegistryMenu(u8 taskId)
 {
-    s16 *taskData = gTasks[taskId].data;
+    s16 *data = gTasks[taskId].data;
 
-    ((void (*)(u8, u8, u8, u8))InitMenu)(18, 2, taskData[3] + 1, taskData[1]);
+    InitMenu(18, 2, tMaxVisibleRow + 1, tSelectedRow);
     Menu_EraseWindowRect(1, 0, 12, 5);
-    StartVerticalScrollIndicators(TOP_ARROW);
-    StartVerticalScrollIndicators(BOTTOM_ARROW);
+    StartScrollIndicatorArrow(SCROLL_ARROW_UP);
+    StartScrollIndicatorArrow(SCROLL_ARROW_DOWN);
 
-    gTasks[taskId].func = Task_SecretBasePC_RegistryInput;
+    gTasks[taskId].func = HandleRegistryMenuInput;
 }
 
-void Task_SecretBasePC_CloseRegistry(u8 taskId)
+static void GoToSecretBasePCRegisterMenu(u8 taskId)
 {
     u16 curBaseIndex = VarGet(VAR_CURRENT_SECRET_BASE);
 
-    BuyMenuFreeMemory();
-    DestroyVerticalScrollIndicator(TOP_ARROW);
-    DestroyVerticalScrollIndicator(BOTTOM_ARROW);
+    FreeScrollIndicatorPalette();
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_UP);
+    DestroyScrollIndicatorArrow(SCROLL_ARROW_DOWN);
 
     if (curBaseIndex == 0)
         ScriptContext_SetupScript(SecretBase_EventScript_PCCancel);
@@ -1092,156 +1169,185 @@ void Task_SecretBasePC_CloseRegistry(u8 taskId)
     DestroyTask(taskId);
 }
 
-static u8 GetSecretBaseOwnerType(u8 secretBaseIndex)
+#undef tNumBases
+#undef tSelectedRow
+#undef tScrollOffset
+#undef tMaxVisibleRow
+#undef tSelectedBaseId
+
+static u8 GetSecretBaseOwnerType(u8 secretBaseIdx)
 {
-    return (gSaveBlock1.secretBases[secretBaseIndex].playerName[OT_NAME_LENGTH] % 5) 
-        + gSaveBlock1.secretBases[secretBaseIndex].gender * 5;
+    return (gSaveBlock1.secretBases[secretBaseIdx].trainerId[0] % 5)
+         + (gSaveBlock1.secretBases[secretBaseIdx].gender * 5);
 }
 
 const u8 *GetSecretBaseTrainerLoseText(void)
 {
-    u8 param = GetSecretBaseOwnerType(VarGet(VAR_CURRENT_SECRET_BASE));
-    if (param == 0) return sSecretBaseData001;
-    if (param == 1) return sSecretBaseData003;
-    if (param == 2) return sSecretBaseData005;
-    if (param == 3) return sSecretBaseData007;
-    if (param == 4) return sSecretBaseData009;
-    if (param == 5) return sSecretBaseData002;
-    if (param == 6) return sSecretBaseData004;
-    if (param == 7) return sSecretBaseData006;
-    if (param == 8) return sSecretBaseData008;
-    return sSecretBaseData010;
+    u8 ownerType = GetSecretBaseOwnerType(VarGet(VAR_CURRENT_SECRET_BASE));
+    if (ownerType == 0)
+        return SecretBase_Text_Trainer0Defeated;
+    else if (ownerType == 1)
+        return SecretBase_Text_Trainer1Defeated;
+    else if (ownerType == 2)
+        return SecretBase_Text_Trainer2Defeated;
+    else if (ownerType == 3)
+        return SecretBase_Text_Trainer3Defeated;
+    else if (ownerType == 4)
+        return SecretBase_Text_Trainer4Defeated;
+    else if (ownerType == 5)
+        return SecretBase_Text_Trainer5Defeated;
+    else if (ownerType == 6)
+        return SecretBase_Text_Trainer6Defeated;
+    else if (ownerType == 7)
+        return SecretBase_Text_Trainer7Defeated;
+    else if (ownerType == 8)
+        return SecretBase_Text_Trainer8Defeated;
+    else
+        return SecretBase_Text_Trainer9Defeated;
 }
 
 // Debugging function to test secret base battles.
-void SecretBase_DebugFillParty(u8 secretBaseIndex)
+void Debug_SetSecretBaseTestMon(u8 secretBaseIndex)
 {
-    u16 i;
+    u16 monIndex;
 
-    for (i = 0; i < 1; i++)
+    for (monIndex = 0; monIndex < 1; monIndex++)
     {
-        gSaveBlock1.secretBases[secretBaseIndex].party.personality[i] = i + 1;
-        gSaveBlock1.secretBases[secretBaseIndex].party.moves[i * 4] = i + 1;
-        gSaveBlock1.secretBases[secretBaseIndex].party.species[i] = SPECIES_TREECKO;
-        gSaveBlock1.secretBases[secretBaseIndex].party.heldItems[i] = i + 1;
-        gSaveBlock1.secretBases[secretBaseIndex].party.levels[i] = i + 5;
-        gSaveBlock1.secretBases[secretBaseIndex].party.EVs[i] = i * 5;
+        gSaveBlock1.secretBases[secretBaseIndex].party.personality[monIndex] = monIndex + 1;
+        gSaveBlock1.secretBases[secretBaseIndex].party.moves[monIndex * MAX_MON_MOVES] = monIndex + 1;
+        gSaveBlock1.secretBases[secretBaseIndex].party.species[monIndex] = SPECIES_TREECKO;
+        gSaveBlock1.secretBases[secretBaseIndex].party.heldItems[monIndex] = monIndex + 1;
+        gSaveBlock1.secretBases[secretBaseIndex].party.levels[monIndex] = monIndex + 5;
+        gSaveBlock1.secretBases[secretBaseIndex].party.EVs[monIndex] = monIndex * 5;
     }
 }
 
-void SecretBase_CreateEnemyParty(void)
+void PrepSecretBaseBattle(void)
 {
     u16 curBaseIndex = VarGet(VAR_CURRENT_SECRET_BASE);
 
-    TryGainNewFanFromCounter(1);
+    TryGainNewFanFromCounter(FANCOUNTER_BATTLED_AT_BASE);
     CreateSecretBaseEnemyParty(&gSaveBlock1.secretBases[curBaseIndex]);
 }
 
-void SecretBase_SetBattledOwnerToday()
+void SetBattledOwnerFromResult(void)
 {
     gSaveBlock1.secretBases[VarGet(VAR_CURRENT_SECRET_BASE)].battledOwnerToday = gSpecialVar_Result;
 }
 
-void SecretBase_GetOwnerBattleStatus()
+void GetSecretBaseOwnerAndState(void)
 {
-    u16 curBaseIndex = VarGet(VAR_CURRENT_SECRET_BASE);
+    u16 secretBaseIdx;
+    u8 i;
 
-    if (!FlagGet(FLAG_DAILY_UNKNOWN_8C2))
+    secretBaseIdx = VarGet(VAR_CURRENT_SECRET_BASE);
+    if (!FlagGet(FLAG_DAILY_SECRET_BASE))
     {
-        u8 i;
+        for (i = 0; i < SECRET_BASES_COUNT; i++)
+            gSaveBlock1.secretBases[i].battledOwnerToday = FALSE;
 
-        for (i = 0; i < MAX_SECRET_BASES; i++)
-            gSaveBlock1.secretBases[i].battledOwnerToday = 0;
-
-        FlagSet(FLAG_DAILY_UNKNOWN_8C2);
+        FlagSet(FLAG_DAILY_SECRET_BASE);
     }
-
-    gSpecialVar_0x8004 = GetSecretBaseOwnerType(curBaseIndex);
-    gSpecialVar_Result = gSaveBlock1.secretBases[curBaseIndex].battledOwnerToday;
+    gSpecialVar_0x8004 = GetSecretBaseOwnerType(secretBaseIdx);
+    gSpecialVar_Result = gSaveBlock1.secretBases[secretBaseIdx].battledOwnerToday;
 }
 
-void Task_SecretBase_StartBattle(u8 taskId)
+#define tStepCb  data[0] // See Task_RunPerStepCallback
+#define tState   data[1]
+#define tPlayerX data[2]
+#define tPlayerY data[3]
+#define tFldEff  data[4]
+
+void SecretBasePerStepCallback(u8 taskId)
 {
     s16 x, y;
-    u32 metatileBehavior;
-    s16 *taskData = gTasks[taskId].data;
+    u32 behavior;
+    s16 *data = gTasks[taskId].data;
 
-    switch (taskData[1])
+    switch (tState)
     {
     case 0:
-        PlayerGetDestCoords(&taskData[2], &taskData[3]);
-        taskData[1] = 1;
+        PlayerGetDestCoords(&tPlayerX, &tPlayerY);
+        tState = 1;
         break;
     case 1:
         PlayerGetDestCoords(&x, &y);
-        if (x != taskData[2] || y != taskData[3])
+        if (x != tPlayerX || y != tPlayerY)
         {
-            taskData[2] = x;
-            taskData[3] = y;
+            tPlayerX = x;
+            tPlayerY = y;
 
-            metatileBehavior = MapGridGetMetatileBehaviorAt(x, y);
-            if (MetatileBehavior_IsSecretBaseGlitterMat(metatileBehavior) == TRUE)
+            behavior = MapGridGetMetatileBehaviorAt(x, y);
+            if (MetatileBehavior_IsSecretBaseGlitterMat(behavior) == TRUE)
                 DoSecretBaseGlitterMatSparkle();
-            else if (MetatileBehavior_IsSecretBaseBalloon(metatileBehavior) == TRUE)
+            else if (MetatileBehavior_IsSecretBaseBalloon(behavior) == TRUE)
                 PopSecretBaseBalloon(MapGridGetMetatileIdAt(x, y), x, y);
-            else if (MetatileBehavior_IsSecretBaseBreakableDoor(metatileBehavior) == TRUE)
+            else if (MetatileBehavior_IsSecretBaseBreakableDoor(behavior) == TRUE)
                 ShatterSecretBaseBreakableDoor(x, y);
-            else if (MetatileBehavior_IsSecretBaseMusicNoteMat(metatileBehavior) == TRUE)
+            else if (MetatileBehavior_IsSecretBaseSoundMat(behavior) == TRUE)
                 PlaySecretBaseMusicNoteMatSound(MapGridGetMetatileIdAt(x, y));
         }
         break;
     case 2:
-        if (!FieldEffectActiveListContains(taskData[4]))
-            taskData[1] = 1;
+        // This callback never sets tFldEff or advances to state 2.
+        if (!FieldEffectActiveListContains(tFldEff))
+            tState = 1;
         break;
     }
 }
 
-void SecretBase_SetRecord(u8 i, struct SecretBaseRecord *secretBase)
+#undef tStepCb
+#undef tState
+#undef tPlayerX
+#undef tPlayerY
+#undef tFldEff
+
+static void SaveSecretBase(u8 secretBaseIdx, struct SecretBase *secretBase)
 {
-    gSaveBlock1.secretBases[i] = *secretBase;
-    gSaveBlock1.secretBases[i].registryStatus = 2;
+    gSaveBlock1.secretBases[secretBaseIdx] = *secretBase;
+    gSaveBlock1.secretBases[secretBaseIdx].registryStatus = NEW;
 }
 
-bool8 SecretBase_CompareTrainerIds(struct SecretBaseRecord *baseA, struct SecretBaseRecord *baseB)
+static bool8 SecretBasesHaveSameTrainerId(struct SecretBase *secretBase1, struct SecretBase *secretBase2)
 {
     u8 i;
-
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < TRAINER_ID_LENGTH; i++)
     {
-        if (baseA->trainerId[i] != baseB->trainerId[i])
+        if (secretBase1->trainerId[i] != secretBase2->trainerId[i])
             return FALSE;
     }
 
     return TRUE;
 }
 
-bool8 SecretBase_ComparePlayerNames(struct SecretBaseRecord *baseA, struct SecretBaseRecord *baseB)
+static bool8 SecretBasesHaveSameTrainerName(struct SecretBase *sbr1, struct SecretBase *sbr2)
 {
     u8 i;
-
-    for (i = 0; i < OT_NAME_LENGTH && (baseA->playerName[i] != 0xFF || baseB->playerName[i] != 0xFF); i++)
+    for (i = 0; i < PLAYER_NAME_LENGTH && (sbr1->trainerName[i] != EOS || sbr2->trainerName[i] != EOS); i++)
     {
-        if (baseA->playerName[i] != baseB->playerName[i])
+        if (sbr1->trainerName[i] != sbr2->trainerName[i])
             return FALSE;
     }
 
     return TRUE;
 }
 
-bool8 SecretBase_RecordsMatch(struct SecretBaseRecord *baseA, struct SecretBaseRecord *baseB)
+static bool8 SecretBasesBelongToSamePlayer(struct SecretBase *secretBase1, struct SecretBase *secretBase2)
 {
-    if (baseA->gender == baseB->gender && SecretBase_CompareTrainerIds(baseA, baseB) && SecretBase_ComparePlayerNames(baseA, baseB))
+    if (secretBase1->gender == secretBase2->gender
+     && SecretBasesHaveSameTrainerId(secretBase1, secretBase2)
+     && SecretBasesHaveSameTrainerName(secretBase1, secretBase2))
+    {
         return TRUE;
-    else
-        return FALSE;
+    }
+
+    return FALSE;
 }
 
-s16 SecretBase_FindRecordIndexById(u8 secretBaseId)
+static s16 GetSecretBaseIndexFromId(u8 secretBaseId)
 {
     s16 i;
-
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
         if (gSaveBlock1.secretBases[i].secretBaseId == secretBaseId)
             return i;
@@ -1250,11 +1356,10 @@ s16 SecretBase_FindRecordIndexById(u8 secretBaseId)
     return -1;
 }
 
-u8 SecretBase_FindEmptySlot(void)
+static u8 FindAvailableSecretBaseIndex(void)
 {
     s16 i;
-
-    for (i = 1; i < MAX_SECRET_BASES; i++)
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
         if (gSaveBlock1.secretBases[i].secretBaseId == 0)
             return i;
@@ -1263,73 +1368,81 @@ u8 SecretBase_FindEmptySlot(void)
     return 0;
 }
 
-u8 SecretBase_FindUnregisteredSlot(void)
+static u8 FindUnregisteredSecretBaseIndex(void)
 {
     s16 i;
-
-    for (i = 1; i < MAX_SECRET_BASES; i++)
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
-        if (gSaveBlock1.secretBases[i].registryStatus == 0 && gSaveBlock1.secretBases[i].toRegister == 0)
+        if (gSaveBlock1.secretBases[i].registryStatus == UNREGISTERED && gSaveBlock1.secretBases[i].toRegister == FALSE)
             return i;
     }
 
     return 0;
 }
 
-u8 SecretBase_TryRegisterRecord(struct SecretBaseRecord *secretBase)
+static u8 TrySaveFriendsSecretBase(struct SecretBase *secretBase)
 {
-    s16 secretBaseIndex;
+    s16 index;
 
-    if (secretBase->secretBaseId == 0)
+    // Secret base has no location
+    if (!secretBase->secretBaseId)
         return 0;
 
-    secretBaseIndex = SecretBase_FindRecordIndexById(secretBase->secretBaseId);
-    if (secretBaseIndex != 0)
+    index = GetSecretBaseIndexFromId(secretBase->secretBaseId);
+    if (index != 0)
     {
-        if (secretBaseIndex != -1)
+        // An existing secret base is using this location
+        if (index != -1)
         {
-            if (gSaveBlock1.secretBases[secretBaseIndex].toRegister == 1)
+            if (gSaveBlock1.secretBases[index].toRegister == TRUE)
                 return 0;
-            if (gSaveBlock1.secretBases[secretBaseIndex].registryStatus != 2
-             || secretBase->toRegister == 1)
+
+            if (gSaveBlock1.secretBases[index].registryStatus != NEW || secretBase->toRegister == TRUE)
             {
-                SecretBase_SetRecord(secretBaseIndex, secretBase);
-                return secretBaseIndex;
+                // A base marked for registration can replace a newly mixed base.
+                SaveSecretBase(index, secretBase);
+                return index;
             }
         }
+        // No secret base is using this location, find a spot to save it
         else
         {
-            secretBaseIndex = SecretBase_FindEmptySlot();
-            if (secretBaseIndex != 0)
+            index = FindAvailableSecretBaseIndex();
+            if (index != 0)
             {
-                SecretBase_SetRecord(secretBaseIndex, secretBase);
-                return secretBaseIndex;
+                // Save in empty space
+                SaveSecretBase(index, secretBase);
+                return index;
             }
-            secretBaseIndex = SecretBase_FindUnregisteredSlot();
-            if (secretBaseIndex)
+
+            index = FindUnregisteredSecretBaseIndex();
+            if (index != 0)
             {
-                SecretBase_SetRecord(secretBaseIndex, secretBase);
-                return secretBaseIndex;
+                // Overwrite unregistered base
+                SaveSecretBase(index, secretBase);
+                return index;
             }
         }
     }
 
+    // The location is protected or no eligible slot remains.
     return 0;
 }
 
-void SecretBase_SortRecords(void)
+// Put registered bases first after the player's base, and newly mixed bases last.
+static void SortSecretBasesByRegistryStatus(void)
 {
     u8 i;
     u8 j;
-    struct SecretBaseRecord temp;
-    struct SecretBaseRecord *secretBases = gSaveBlock1.secretBases;
+    struct SecretBase temp;
+    struct SecretBase *secretBases = gSaveBlock1.secretBases;
 
-    for (i = 1; i < MAX_SECRET_BASES - 1; i++)
+    for (i = 1; i < SECRET_BASES_COUNT - 1; i++)
     {
-        for (j = i + 1; j < MAX_SECRET_BASES; j++)
+        for (j = i + 1; j < SECRET_BASES_COUNT; j++)
         {
-            if ((!secretBases[i].registryStatus && secretBases[j].registryStatus == 1)
-             || (secretBases[i].registryStatus == 2 && secretBases[j].registryStatus != 2))
+            if ((!secretBases[i].registryStatus && secretBases[j].registryStatus == REGISTERED)
+             || (secretBases[i].registryStatus == NEW && secretBases[j].registryStatus != NEW))
             {
                 temp = secretBases[i];
                 secretBases[i] = secretBases[j];
@@ -1339,107 +1452,115 @@ void SecretBase_SortRecords(void)
     }
 }
 
-void SecretBase_ReregisterRecordsByStatus(struct SecretBaseRecord *secretBases, u8 b)
+static void TrySaveFriendsSecretBases(struct SecretBase *secretBases, u8 registryStatus)
 {
     u16 i;
-
-    for (i = 1; i < MAX_SECRET_BASES; i++)
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
-        if (secretBases[i].registryStatus == b)
-            SecretBase_TryRegisterRecord(&secretBases[i]);
+        if (secretBases[i].registryStatus == registryStatus)
+            TrySaveFriendsSecretBase(&secretBases[i]);
     }
 }
 
-bool8 SecretBase_RecordBelongsToPlayer(struct SecretBaseRecord *secretBase)
+static bool8 SecretBaseBelongsToPlayer(struct SecretBase *secretBase)
 {
     u8 i;
 
-    if (!secretBase->secretBaseId)
+    if (secretBase->secretBaseId == 0)
         return FALSE;
 
     if (secretBase->secretBaseId && secretBase->gender != gSaveBlock2.playerGender)
         return FALSE;
 
-    // Check if the player's trainer Id matches the secret base's id.
-    for (i = 0; i < 4; i++)
+    // Check if the player's trainer ID matches the owner's trainer ID.
+    for (i = 0; i < TRAINER_ID_LENGTH; i++)
     {
         if (secretBase->trainerId[i] != gSaveBlock2.playerTrainerId[i])
             return FALSE;
     }
 
-    for (i = 0; i < OT_NAME_LENGTH && (secretBase->playerName[i] != 0xFF || gSaveBlock2.playerName[i] != 0xFF); i++)
+    for (i = 0; i < PLAYER_NAME_LENGTH && (secretBase->trainerName[i] != EOS || gSaveBlock2.playerName[i] != EOS); i++)
     {
-        if (secretBase->playerName[i] != gSaveBlock2.playerName[i])
+        if (secretBase->trainerName[i] != gSaveBlock2.playerName[i])
             return FALSE;
     }
 
     return TRUE;
 }
 
-void SecretBase_ClearOwnRecords(struct SecretBaseRecord *basesA, struct SecretBaseRecord *basesB, struct SecretBaseRecord *basesC)
+#define DELETED_BASE_A  (1 << 0)
+#define DELETED_BASE_B  (1 << 1)
+#define DELETED_BASE_C  (1 << 2)
+
+static void DeleteFirstOldBaseFromPlayerInRecordMixingFriendsRecords(struct SecretBase *basesA, struct SecretBase *basesB, struct SecretBase *basesC)
 {
     u8 i;
-    u8 var1 = 0;
+    u8 sbFlags = 0;
 
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
-        if ((var1 & 1) == 0)
+        if ((sbFlags & DELETED_BASE_A) == 0)
         {
-            if (SecretBase_RecordBelongsToPlayer(&basesA[i]) == TRUE)
+            if (SecretBaseBelongsToPlayer(&basesA[i]) == TRUE)
             {
                 ClearSecretBase(&basesA[i]);
-                var1 |= 1;
+                sbFlags |= DELETED_BASE_A;
             }
         }
 
-        if ((var1 & 2) == 0)
+        if ((sbFlags & DELETED_BASE_B) == 0)
         {
-            if (SecretBase_RecordBelongsToPlayer(&basesB[i]) == TRUE)
+            if (SecretBaseBelongsToPlayer(&basesB[i]) == TRUE)
             {
                 ClearSecretBase(&basesB[i]);
-                var1 |= 2;
+                sbFlags |= DELETED_BASE_B;
             }
         }
 
-        if ((var1 & 4) == 0)
+        if ((sbFlags & DELETED_BASE_C) == 0)
         {
-            if (SecretBase_RecordBelongsToPlayer(&basesC[i]) == TRUE)
+            if (SecretBaseBelongsToPlayer(&basesC[i]) == TRUE)
             {
                 ClearSecretBase(&basesC[i]);
-                var1 |= 4;
+                sbFlags |= DELETED_BASE_C;
             }
         }
 
-        if (var1 == 7)
+        if (sbFlags == (DELETED_BASE_A | DELETED_BASE_B | DELETED_BASE_C))
+        {
             break;
+        }
     }
 }
 
-bool8 SecretBase_RecordExistsInList(struct SecretBaseRecord *base, struct SecretBaseRecord *secretBases, u8 c)
+#undef DELETED_BASE_A
+#undef DELETED_BASE_B
+#undef DELETED_BASE_C
+
+static bool8 ClearDuplicateOwnedSecretBase(struct SecretBase *secretBase, struct SecretBase *secretBases, u8 idx)
 {
     u8 i;
 
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
-        if (secretBases[i].secretBaseId)
+        if (secretBases[i].secretBaseId != 0)
         {
-            if (SecretBase_RecordsMatch(base, &secretBases[i]) == TRUE)
+            if (SecretBasesBelongToSamePlayer(secretBase, &secretBases[i]) == TRUE)
             {
-                if (c == 0)
+                if (idx == 0)
                 {
                     ClearSecretBase(&secretBases[i]);
                     return FALSE;
                 }
 
-                if (base->numSecretBasesReceived > secretBases[i].numSecretBasesReceived)
+                if (secretBase->numSecretBasesReceived > secretBases[i].numSecretBasesReceived)
                 {
                     ClearSecretBase(&secretBases[i]);
                     return FALSE;
                 }
 
-                secretBases[i].toRegister = base->toRegister;
-
-                ClearSecretBase(base);
+                secretBases[i].toRegister = secretBase->toRegister;
+                ClearSecretBase(secretBase);
                 return TRUE;
             }
         }
@@ -1448,68 +1569,75 @@ bool8 SecretBase_RecordExistsInList(struct SecretBaseRecord *base, struct Secret
     return FALSE;
 }
 
-void SecretBase_MergeRecords(struct SecretBaseRecord *basesA, struct SecretBaseRecord *basesB, struct SecretBaseRecord *basesC, struct SecretBaseRecord *basesD)
+static void ClearDuplicateOwnedSecretBases(struct SecretBase *playersBases, struct SecretBase *friendsBasesA, struct SecretBase *friendsBasesB, struct SecretBase *friendsBasesC)
 {
     u8 i;
 
-    for (i = 1; i < MAX_SECRET_BASES; i++)
+    for (i = 1; i < SECRET_BASES_COUNT; i++)
     {
-        if (basesA[i].secretBaseId)
+        if (playersBases[i].secretBaseId)
         {
-            if (basesA[i].registryStatus == 1)
-                basesA[i].toRegister = 1;
-
-            if (!SecretBase_RecordExistsInList(&basesA[i], basesB, i))
+            if (playersBases[i].registryStatus == REGISTERED)
             {
-                if (!SecretBase_RecordExistsInList(&basesA[i], basesC, i))
-                    SecretBase_RecordExistsInList(&basesA[i], basesD, i);
+                // Carry the registration over if a duplicate replaces this base.
+                playersBases[i].toRegister = TRUE;
+            }
+            if (!ClearDuplicateOwnedSecretBase(&playersBases[i], friendsBasesA, i))
+            {
+                if (!ClearDuplicateOwnedSecretBase(&playersBases[i], friendsBasesB, i))
+                {
+                    ClearDuplicateOwnedSecretBase(&playersBases[i], friendsBasesC, i);
+                }
             }
         }
     }
-
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
-        if (basesB[i].secretBaseId)
+        if (friendsBasesA[i].secretBaseId)
         {
-            basesB[i].battledOwnerToday = 0;
-
-            if (!SecretBase_RecordExistsInList(&basesB[i], basesC, i))
-                SecretBase_RecordExistsInList(&basesB[i], basesD, i);
+            friendsBasesA[i].battledOwnerToday = FALSE;
+            if (!ClearDuplicateOwnedSecretBase(&friendsBasesA[i], friendsBasesB, i))
+            {
+                ClearDuplicateOwnedSecretBase(&friendsBasesA[i], friendsBasesC, i);
+            }
         }
     }
-
-    for (i = 0; i < MAX_SECRET_BASES; i++)
+    for (i = 0; i < SECRET_BASES_COUNT; i++)
     {
-        if (basesC[i].secretBaseId)
+        if (friendsBasesB[i].secretBaseId)
         {
-            basesC[i].battledOwnerToday = 0;
-            SecretBase_RecordExistsInList(&basesC[i], basesD, i);
+            friendsBasesB[i].battledOwnerToday = FALSE;
+            ClearDuplicateOwnedSecretBase(&friendsBasesB[i], friendsBasesC, i);
         }
-
-        if (basesD[i].secretBaseId)
-            basesD[i].battledOwnerToday = 0;
+        if (friendsBasesC[i].secretBaseId)
+        {
+            friendsBasesC[i].battledOwnerToday = FALSE;
+        }
     }
 }
 
-void SecretBase_MixRecords(struct SecretBaseRecord *basesA, struct SecretBaseRecord *basesB, struct SecretBaseRecord *basesC)
+static void SaveRecordMixBases(struct SecretBase *basesA, struct SecretBase *basesB, struct SecretBase *basesC)
 {
-    SecretBase_ClearOwnRecords(basesA, basesB, basesC);
-    SecretBase_MergeRecords(gSaveBlock1.secretBases, basesA, basesB, basesC);
+    DeleteFirstOldBaseFromPlayerInRecordMixingFriendsRecords(basesA, basesB, basesC);
+    ClearDuplicateOwnedSecretBases(gSaveBlock1.secretBases, basesA, basesB, basesC);
 
-    SecretBase_TryRegisterRecord(basesA);
-    SecretBase_TryRegisterRecord(basesB);
-    SecretBase_TryRegisterRecord(basesC);
+    // First try to save the record mixing friends' own bases
+    TrySaveFriendsSecretBase(basesA);
+    TrySaveFriendsSecretBase(basesB);
+    TrySaveFriendsSecretBase(basesC);
 
-    SecretBase_ReregisterRecordsByStatus(basesA, 1);
-    SecretBase_ReregisterRecordsByStatus(basesB, 1);
-    SecretBase_ReregisterRecordsByStatus(basesC, 1);
+    // Then try to save as many of their registered bases as possible
+    TrySaveFriendsSecretBases(basesA, REGISTERED);
+    TrySaveFriendsSecretBases(basesB, REGISTERED);
+    TrySaveFriendsSecretBases(basesC, REGISTERED);
 
-    SecretBase_ReregisterRecordsByStatus(basesA, 0);
-    SecretBase_ReregisterRecordsByStatus(basesB, 0);
-    SecretBase_ReregisterRecordsByStatus(basesC, 0);
-} 
+    // Lastly save as many of their unregistered bases as possible
+    TrySaveFriendsSecretBases(basesA, UNREGISTERED);
+    TrySaveFriendsSecretBases(basesB, UNREGISTERED);
+    TrySaveFriendsSecretBases(basesC, UNREGISTERED);
+}
 
-void ReceiveSecretBasesData(void *playerRecords, u32 size, u8 c)
+void ReceiveSecretBasesData(void *secretBases, size_t recordSize, u8 linkIdx)
 {
     if (
      FlagGet(FLAG_RECEIVED_SECRET_POWER))
@@ -1520,134 +1648,49 @@ void ReceiveSecretBasesData(void *playerRecords, u32 size, u8 c)
         switch (numLinkedPlayers)
         {
         case 2:
-            memset(playerRecords + size * 2, 0, size);
-            memset(playerRecords + size * 3, 0, size);
+            memset(secretBases + recordSize * 2, 0, recordSize);
+            memset(secretBases + recordSize * 3, 0, recordSize);
             break;
         case 3:
-            memset(playerRecords + size * 3, 0, size);
+            memset(secretBases + recordSize * 3, 0, recordSize);
             break;
         }
 
-        switch (c)
+        switch (linkIdx)
         {
         case 0:
-            SecretBase_MixRecords(playerRecords + size, playerRecords + size * 2, playerRecords + size * 3);
+            SaveRecordMixBases(secretBases + recordSize, secretBases + recordSize * 2, secretBases + recordSize * 3);
             break;
         case 1:
-            SecretBase_MixRecords(playerRecords + size * 2, playerRecords + size * 3, playerRecords);
+            SaveRecordMixBases(secretBases + recordSize * 2, secretBases + recordSize * 3, secretBases);
             break;
         case 2:
-            SecretBase_MixRecords(playerRecords + size * 3, playerRecords, playerRecords + size);
+            SaveRecordMixBases(secretBases + recordSize * 3, secretBases, secretBases + recordSize);
             break;
         case 3:
-            SecretBase_MixRecords(playerRecords, playerRecords + size, playerRecords + size * 2);
+            SaveRecordMixBases(secretBases, secretBases + recordSize, secretBases + recordSize * 2);
             break;
         }
 
-        for (i = 1; i < MAX_SECRET_BASES; i++)
+        for (i = 1; i < SECRET_BASES_COUNT; i++)
         {
-            if (gSaveBlock1.secretBases[i].toRegister == 1)
+            // Restore registration for bases that survived the exchange.
+            if (gSaveBlock1.secretBases[i].toRegister == TRUE)
             {
-                gSaveBlock1.secretBases[i].registryStatus = 1;
-                gSaveBlock1.secretBases[i].toRegister = 0;
+                gSaveBlock1.secretBases[i].registryStatus = REGISTERED;
+                gSaveBlock1.secretBases[i].toRegister = FALSE;
             }
         }
 
-        SecretBase_SortRecords();
-
-        for (i = 1; i < MAX_SECRET_BASES; i++)
+        SortSecretBasesByRegistryStatus();
+        for (i = 1; i < SECRET_BASES_COUNT; i++)
         {
-            if (gSaveBlock1.secretBases[i].registryStatus == 2)
-                gSaveBlock1.secretBases[i].registryStatus = 0;
+            // Unmark "new" bases, they've been saved now and are no longer important
+            if (gSaveBlock1.secretBases[i].registryStatus == NEW)
+                gSaveBlock1.secretBases[i].registryStatus = UNREGISTERED;
         }
 
         if (gSaveBlock1.secretBases[0].numSecretBasesReceived != 0xFFFF)
             gSaveBlock1.secretBases[0].numSecretBasesReceived++;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

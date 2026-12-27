@@ -14,30 +14,28 @@ Route102_Text_LetsGoBack::
 	.string "{PLAYER}さん　ありがとう！\n"
 	.string "ジムに　もどろうよ！$"
 
-Route102_Text_16D431::
+Route102_Text_ImNotVeryTall:
 	.string "ぼく‥‥　せが　ひくいから\n"
 	.string "くさむらを　あるくと　もぐっちゃうんだ\p"
 	.string "ハッパが　はなの　あなに　はいって\n"
 	.string "ふぁ　ふぁ　ふぁ　ふぁ‥‥\p"
 	.string "ぶわっくしょーん！$"
 
-sTextData125::
+Route102_Text_WatchMe:
 	.string "ふふふ　みてて　ごらん！$"
 
-sTextData126::
+Route102_Text_CanJumpDownLedges:
 	.string "どうだ？　すごいだろ！\p"
 	.string "あがれない　だんさも　うえから　ならば\n"
 	.string "とびおりる　ことが　できるのだ！$"
 
-Route102_Text_16D51A::
+Route102_Text_CatchWholeBunchOfPokemon:
 	.string "ポケモン　たくさん　つかまえよーっと！$"
 
-Route102_Text_16D547::
+Route102_Text_RouteSignOldale:
 	.string "ここは　102ばん　どうろ\n"
-	.string "{ESCAPE}\l"
-	.string "　コトキタウン$"
+	.string "{RIGHT_ARROW}　コトキタウン$"
 
-Route102_Text_16D55F::
+Route102_Text_RouteSignPetalburg:
 	.string "ここは　102ばん　どうろ\n"
-	.string "{ESCAPE}{ARROW_F9}　トウカシティ$"
-
+	.string "{LEFT_ARROW}　トウカシティ$"

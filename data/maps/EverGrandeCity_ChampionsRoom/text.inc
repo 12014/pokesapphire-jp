@@ -1,4 +1,4 @@
-EverGrandeCity_ChampionsRoom_Text_IntroSpeech::
+EverGrandeCity_ChampionsRoom_Text_IntroSpeech:
 	.string "ダイゴ『ようこそ　{PLAYER}{KUN}\p"
 	.string "いつ　きみが　ここまで　くるのか\n"
 	.string "たのしみに　していたよ\p"
@@ -10,14 +10,14 @@ EverGrandeCity_ChampionsRoom_Text_IntroSpeech::
 	.string "その　すべてを　ボクに　ぶつけてほしい！\p"
 	.string "さあ　はじめよう！！$"
 
-EverGrandeCity_ChampionsRoom_Text_Defeat::
+EverGrandeCity_ChampionsRoom_Text_Defeat:
 	.string "チャンピオンである\n"
 	.string "ボクが　まける　とはね‥‥\p"
 	.string "さすがだ　{PLAYER}{KUN}！\p"
 	.string "きみは　ほんとうに　すばらしい\n"
 	.string "ポケモン　トレーナー　だよ！$"
 
-EverGrandeCity_ChampionsRoom_Text_PostBattleSpeech::
+EverGrandeCity_ChampionsRoom_Text_PostBattleSpeech:
 	.string "ダイゴ『おめでとう！\p"
 	.string "きみの　ポケモンを　おもう　きもち\p"
 	.string "そして　その　きもちに　こたえるため\n"
@@ -29,28 +29,28 @@ EverGrandeCity_ChampionsRoom_Text_PostBattleSpeech::
 	.string "きみこそ　ホウエンちほうの\n"
 	.string "あたらしい‥‥$"
 
-EverGrandeCity_ChampionsRoom_Text_MayAdvice::
+EverGrandeCity_ChampionsRoom_Text_MayAdvice:
 	.string "ハルカ『{PLAYER}{KUN}！\p"
 	.string "チャンピオンに　ちょうせん　するまえに\n"
 	.string "アドバイス‥‥！$"
 
-EverGrandeCity_ChampionsRoom_Text_MayItsAlreadyOver::
+EverGrandeCity_ChampionsRoom_Text_MayItsAlreadyOver:
 	.string "ハルカ『あれ？　あれれ？\p"
 	.string "{PLAYER}{KUN}‥‥\n"
 	.string "ひょっとして‥‥\l"
 	.string "もう　おわっちゃった‥‥？$"
 
-EverGrandeCity_ChampionsRoom_Text_BrendanAdvice::
+EverGrandeCity_ChampionsRoom_Text_BrendanAdvice:
 	.string "ユウキ『{PLAYER}！\p"
 	.string "チャンピオンに　ちょうせん　するまえに\n"
 	.string "オレが　アドバイス　してやろうか‥‥$"
 
-EverGrandeCity_ChampionsRoom_Text_BrendanYouveWon::
+EverGrandeCity_ChampionsRoom_Text_BrendanYouveWon:
 	.string "ユウキ『{PLAYER}‥‥\p"
 	.string "おまえ　ひょっとして\n"
 	.string "チャンピオンに　かったのか？$"
 
-EverGrandeCity_ChampionsRoom_Text_BirchArriveRatePokedex::
+EverGrandeCity_ChampionsRoom_Text_BirchArriveRatePokedex:
 	.string "オダマキ『ほれみろ　{RIVAL}！\p"
 	.string "{PLAYER}{KUN}なら　しんぱい　いらんと\n"
 	.string "わたしが　いったとおり　だろう！\p"
@@ -65,24 +65,24 @@ EverGrandeCity_ChampionsRoom_Text_BirchArriveRatePokedex::
 	.string "きみの　ポケモンずかんは　どうなった？\n"
 	.string "わたしに　みせて　ごらん！$"
 
-EverGrandeCity_ChampionsRoom_Text_BirchCongratulations::
+EverGrandeCity_ChampionsRoom_Text_BirchCongratulations:
 	.string "オダマキ『とにかく　おめでとう！\p"
 	.string "さあ　むねをはって　おくの　へやに\n"
 	.string "いってくるが　いいよ！$"
 
-EverGrandeCity_ChampionsRoom_Text_StevenComeWithMe::
+EverGrandeCity_ChampionsRoom_Text_StevenComeWithMe:
 	.string "ダイゴ『{PLAYER}{KUN}\p"
 	.string "いや　あたらしい　チャンピオン！\p"
 	.string "ボクに　ついてきなよ$"
 
-EverGrandeCity_ChampionsRoom_Text_StevenWaitOutside::
+EverGrandeCity_ChampionsRoom_Text_StevenWaitOutside:
 	.string "ダイゴ『もうしわけないけど‥‥\p"
 	.string "ここから　さきは　チャンピオンに　なった\n"
 	.string "トレーナー　だけが　はいれる　ばしょ！\p"
 	.string "きみは　そこで　はかせと　いっしょに\n"
 	.string "まっていて　くれないか$"
 
-EverGrandeCity_ChampionsRoom_Text_MayCongratulations::
+EverGrandeCity_ChampionsRoom_Text_MayCongratulations:
 	.string "ハルカ『‥‥がーん！\p"
 	.string "‥‥　‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥　‥‥\p"
@@ -91,7 +91,7 @@ EverGrandeCity_ChampionsRoom_Text_MayCongratulations::
 	.string "{PLAYER}{KUN}！\n"
 	.string "ほんとうに　おめでとう！！$"
 
-EverGrandeCity_ChampionsRoom_Text_BrendanCongratulations::
+EverGrandeCity_ChampionsRoom_Text_BrendanCongratulations:
 	.string "ユウキ『‥‥　‥‥　‥‥　‥‥\n"
 	.string "‥‥　‥‥　‥‥　‥‥\p"
 	.string "しかたないか\n"

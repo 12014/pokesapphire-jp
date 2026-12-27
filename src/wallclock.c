@@ -1,566 +1,577 @@
 #include "global.h"
-
-const u16 gMiscClockMale_Pal[] =
-    INCBIN_U16("graphics/misc/clock1.gbapal");
-const u16 gMiscClockFemale_Pal[] =
-    INCBIN_U16("graphics/misc/clock2.gbapal");
-const u8 gWallclockEditTilemap[] =
-    INCBIN_U8("graphics/misc/wallclock_edit.bin.lz");
-const u8 gWallclockViewTilemap[] =
-    INCBIN_U8("graphics/misc/wallclock_view.bin.lz");
-const u8 gMiscClock_Gfx[] =
-    INCBIN_U8("graphics/misc/clock.4bpp.lz");
-
 #include "decompress.h"
+#include "event_data.h"
+#include "graphics.h"
 #include "main.h"
 #include "menu.h"
 #include "palette.h"
 #include "rtc.h"
 #include "scanline_effect.h"
 #include "sound.h"
+#include "sprite.h"
 #include "strings.h"
 #include "task.h"
 #include "trig.h"
 #include "wallclock.h"
+#include "constants/rgb.h"
 #include "constants/songs.h"
 
-extern u16 gSpecialVar_0x8004;
-
-static void WallClockMainCallback(void);
+static void CB2_WallClock(void);
 static void WallClockInit(void);
-static void Task_SetClock1(u8 taskId);
-static void Task_SetClock2(u8 taskId);
-static void Task_SetClock3(u8 taskId);
-static void Task_SetClock4(u8 taskId);
-static void Task_SetClock5(u8 taskId);
-static void Task_SetClock6(u8 taskId);
-static void Task_ViewClock1(u8 taskId);
-static void Task_ViewClock2(u8 taskId);
-static void Task_ViewClock3(u8 taskId);
-static void Task_ViewClock4(u8 taskId);
+static void Task_SetClock_WaitFadeIn(u8 taskId);
+static void Task_SetClock_HandleInput(u8 taskId);
+static void Task_SetClock_AskConfirm(u8 taskId);
+static void Task_SetClock_HandleConfirmInput(u8 taskId);
+static void Task_SetClock_Confirmed(u8 taskId);
+static void Task_SetClock_Exit(u8 taskId);
+static void Task_ViewClock_WaitFadeIn(u8 taskId);
+static void Task_ViewClock_HandleInput(u8 taskId);
+static void Task_ViewClock_FadeOut(u8 taskId);
+static void Task_ViewClock_Exit(u8 taskId);
 static u8 CalcMinHandDelta(u16 speed);
 static u16 CalcNewMinHandAngle(u16 angle, u8 direction, u8 speed);
-static u8 AdvanceClock(u8 taskId, u8 direction);
+static bool32 AdvanceClock(u8 taskId, u8 direction);
 static void UpdateClockPeriod(u8 taskId, u8 direction);
 static void InitClockWithRtc(u8 taskId);
 static void SpriteCB_MinuteHand(struct Sprite *sprite);
 static void SpriteCB_HourHand(struct Sprite *sprite);
-static void SpriteCB_AMIndicator(struct Sprite *sprite);
 static void SpriteCB_PMIndicator(struct Sprite *sprite);
+static void SpriteCB_AMIndicator(struct Sprite *sprite);
 
-#define TAG_GFX_WALL_CLOCK_HAND 0x1000
-#define TAG_PAL_WALL_CLOCK_HAND 0x1000
+#define sTaskId data[0]
+#define sAngle data[1]
 
-enum
-{
+#define tMinuteHandAngle data[0]
+#define tHourHandAngle   data[1]
+#define tHours           data[2]
+#define tMinutes         data[3]
+#define tMoveDir         data[4]
+#define tPeriod          data[5]
+#define tMoveSpeed       data[6]
+
+#define GFXTAG_WALL_CLOCK_HAND   0x1000
+#define PALTAG_WALL_CLOCK_MALE   0x1000
+#define PALTAG_WALL_CLOCK_FEMALE 0x1001
+
+enum {
     PERIOD_AM,
     PERIOD_PM,
 };
 
-enum
-{
-    MVMT_NONE,
-    MVMT_BACKWARD,
-    MVMT_FORWARD,
+enum {
+    MOVE_NONE,
+    MOVE_BACKWARD,
+    MOVE_FORWARD,
 };
 
-//--------------------------------------------------
-// Graphics Data
-//--------------------------------------------------
+static const u32 sHand_Gfx[] = INCGFX_U32("graphics/wallclock/hand.png", ".4bpp.lz");
 
-static const u8 ClockGfx_Misc[] = INCBIN_U8("graphics/misc/clock_misc.4bpp.lz");
-const u8 gOtherText_CorrectTimePrompt[20] = _("この　じかんで　よろしいですか？");
-static const struct CompressedSpriteSheet sWallclockSpriteSheet[] =
+static const struct CompressedSpriteSheet sSpriteSheet_ClockHand[] =
 {
-    {ClockGfx_Misc, 0x2000, 0x1000},
+    {sHand_Gfx, 0x2000, GFXTAG_WALL_CLOCK_HAND},
     {NULL},
 };
-static const struct SpritePalette sWallclockSpritePalettes[] =
+
+static const struct SpritePalette sSpritePalettes_Clock[] =
 {
-    {gMiscClockMale_Pal, 0x1000},
-    {gMiscClockFemale_Pal, 0x1001},
+    {
+        .data = gWallClockMale_Pal,
+        .tag = PALTAG_WALL_CLOCK_MALE
+    },
+    {
+        .data = gWallClockFemale_Pal,
+        .tag = PALTAG_WALL_CLOCK_FEMALE
+    },
     {NULL},
 };
-static const struct OamData gOamData_AffineOff_ObjNormal_64x64_9 =
+
+static const struct OamData sOam_ClockHand =
 {
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x64),
     .x = 0,
     .matrixNum = 0,
-    .size = 3,
+    .size = SPRITE_SIZE(64x64),
     .tileNum = 0,
     .priority = 1,
     .paletteNum = 0,
     .affineParam = 0,
 };
-static const union AnimCmd gWallclockSpriteAnim001[] =
+
+static const union AnimCmd sAnim_MinuteHand[] =
 {
     ANIMCMD_FRAME(0, 30),
     ANIMCMD_END,
 };
-static const union AnimCmd gWallclockSpriteAnim002[] =
+
+static const union AnimCmd sAnim_HourHand[] =
 {
     ANIMCMD_FRAME(64, 30),
     ANIMCMD_END,
 };
-static const union AnimCmd *const gWallclockSpriteAnimTable001[] =
+
+static const union AnimCmd *const sAnims_MinuteHand[] =
 {
-    gWallclockSpriteAnim001,
-};
-static const union AnimCmd *const gWallclockSpriteAnimTable002[] =
-{
-    gWallclockSpriteAnim002,
+    sAnim_MinuteHand
 };
 
-static const struct SpriteTemplate gWallclockSpriteTemplate001 =
+static const union AnimCmd *const sAnims_HourHand[] =
 {
-    .tileTag = TAG_GFX_WALL_CLOCK_HAND,
-    .paletteTag = TAG_PAL_WALL_CLOCK_HAND,
-    .oam = &gOamData_AffineOff_ObjNormal_64x64_9,
-    .anims = gWallclockSpriteAnimTable001,
+    sAnim_HourHand
+};
+
+static const struct SpriteTemplate sSpriteTemplate_MinuteHand =
+{
+    .tileTag = GFXTAG_WALL_CLOCK_HAND,
+    .paletteTag = PALTAG_WALL_CLOCK_MALE,
+    .oam = &sOam_ClockHand,
+    .anims = sAnims_MinuteHand,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_MinuteHand,
 };
 
-static const struct SpriteTemplate gWallclockSpriteTemplate002 =
+static const struct SpriteTemplate sSpriteTemplate_HourHand =
 {
-    .tileTag = TAG_GFX_WALL_CLOCK_HAND,
-    .paletteTag = TAG_PAL_WALL_CLOCK_HAND,
-    .oam = &gOamData_AffineOff_ObjNormal_64x64_9,
-    .anims = gWallclockSpriteAnimTable002,
+    .tileTag = GFXTAG_WALL_CLOCK_HAND,
+    .paletteTag = PALTAG_WALL_CLOCK_MALE,
+    .oam = &sOam_ClockHand,
+    .anims = sAnims_HourHand,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
     .callback = SpriteCB_HourHand,
 };
-static const struct OamData gOamData_AffineOff_ObjNormal_16x16_15 =
+
+static const struct OamData sOam_PeriodIndicator =
 {
-    .y = 160,
-    .affineMode = 0,
-    .objMode = 0,
-    .mosaic = 0,
-    .bpp = 0,
-    .shape = 0,
+    .y = DISPLAY_HEIGHT,
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .mosaic = FALSE,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(16x16),
     .x = 0,
     .matrixNum = 0,
-    .size = 1,
+    .size = SPRITE_SIZE(16x16),
     .tileNum = 0,
     .priority = 2,
     .paletteNum = 0,
     .affineParam = 0,
 };
-static const union AnimCmd gWallclockSpriteAnim003[] =
+
+static const union AnimCmd sAnim_PM[] =
 {
     ANIMCMD_FRAME(132, 30),
     ANIMCMD_END,
 };
-static const union AnimCmd gWallclockSpriteAnim004[] =
+
+static const union AnimCmd sAnim_AM[] =
 {
     ANIMCMD_FRAME(128, 30),
     ANIMCMD_END,
 };
-static const union AnimCmd *const gWallclockSpriteAnimTable003[] =
+
+static const union AnimCmd *const sAnims_PM[] =
 {
-    gWallclockSpriteAnim003,
-};
-static const union AnimCmd *const gWallclockSpriteAnimTable004[] =
-{
-    gWallclockSpriteAnim004,
+    sAnim_PM
 };
 
-static const struct SpriteTemplate gWallclockSpriteTemplate003 =
+static const union AnimCmd *const sAnims_AM[] =
 {
-    .tileTag = TAG_GFX_WALL_CLOCK_HAND,
-    .paletteTag = TAG_PAL_WALL_CLOCK_HAND,
-    .oam = &gOamData_AffineOff_ObjNormal_16x16_15,
-    .anims = gWallclockSpriteAnimTable003,
-    .images = NULL,
-    .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_AMIndicator,
+    sAnim_AM
 };
 
-static const struct SpriteTemplate gWallclockSpriteTemplate004 =
+static const struct SpriteTemplate sSpriteTemplate_PM =
 {
-    .tileTag = TAG_GFX_WALL_CLOCK_HAND,
-    .paletteTag = TAG_PAL_WALL_CLOCK_HAND,
-    .oam = &gOamData_AffineOff_ObjNormal_16x16_15,
-    .anims = gWallclockSpriteAnimTable004,
+    .tileTag = GFXTAG_WALL_CLOCK_HAND,
+    .paletteTag = PALTAG_WALL_CLOCK_MALE,
+    .oam = &sOam_PeriodIndicator,
+    .anims = sAnims_PM,
     .images = NULL,
     .affineAnims = gDummySpriteAffineAnimTable,
-    .callback = SpriteCB_PMIndicator,
+    .callback = SpriteCB_PMIndicator
+};
+
+static const struct SpriteTemplate sSpriteTemplate_AM =
+{
+    .tileTag = GFXTAG_WALL_CLOCK_HAND,
+    .paletteTag = PALTAG_WALL_CLOCK_MALE,
+    .oam = &sOam_PeriodIndicator,
+    .anims = sAnims_AM,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_AMIndicator
 };
 
 static const s8 sClockHandCoords[][2] =
 {
-    {  0, -24},
-    {  1, -25},
-    {  1, -25},
-    {  2, -25},
-    {  2, -25},
-    {  2, -25},
-    {  3, -24},
-    {  3, -25},
-    {  4, -25},
-    {  4, -25},
-    {  4, -25},
-    {  5, -25},
-    {  5, -25},
-    {  6, -24},
-    {  6, -24},
-    {  6, -24},
-    {  7, -24},
-    {  7, -24},
-    {  7, -24},
-    {  8, -24},
-    {  8, -24},
-    {  9, -24},
-    {  9, -24},
-    { 10, -23},
-    { 10, -23},
-    { 11, -22},
-    { 11, -22},
-    { 11, -22},
-    { 12, -22},
-    { 12, -21},
-    { 13, -21},
-    { 13, -21},
-    { 13, -21},
-    { 14, -21},
-    { 14, -21},
-    { 14, -20},
-    { 14, -20},
-    { 15, -20},
-    { 15, -19},
-    { 16, -19},
-    { 16, -19},
-    { 16, -19},
-    { 16, -18},
-    { 16, -18},
-    { 17, -18},
-    { 17, -17},
-    { 17, -17},
-    { 18, -17},
-    { 18, -17},
-    { 18, -16},
-    { 18, -16},
-    { 19, -16},
-    { 19, -15},
-    { 19, -15},
-    { 20, -15},
-    { 20, -14},
-    { 20, -14},
-    { 20, -13},
-    { 20, -13},
-    { 21, -13},
-    { 21, -13},
-    { 21, -12},
-    { 22, -12},
-    { 22, -12},
-    { 22, -11},
-    { 22, -11},
-    { 22, -10},
-    { 23, -10},
-    { 23,  -9},
-    { 23,  -9},
-    { 23,  -9},
-    { 23,  -9},
-    { 23,  -8},
-    { 23,  -8},
-    { 23,  -7},
-    { 23,  -7},
-    { 23,  -6},
-    { 24,  -6},
-    { 24,  -6},
-    { 25,  -5},
-    { 25,  -5},
-    { 24,  -4},
-    { 25,  -4},
-    { 24,  -3},
-    { 25,  -3},
-    { 25,  -3},
-    { 25,  -2},
-    { 25,  -2},
-    { 24,  -1},
-    { 25,  -1},
-    { 24,   0},
-    { 24,   0},
-    { 24,   0},
-    { 24,   1},
-    { 24,   1},
-    { 25,   2},
-    { 24,   2},
-    { 25,   2},
-    { 24,   3},
-    { 24,   3},
-    { 25,   4},
-    { 24,   4},
-    { 24,   5},
-    { 24,   5},
-    { 24,   5},
-    { 24,   6},
-    { 23,   6},
-    { 23,   6},
-    { 23,   7},
-    { 23,   8},
-    { 23,   8},
-    { 23,   8},
-    { 23,   9},
-    { 23,   9},
-    { 23,  10},
-    { 22,  10},
-    { 22,  10},
-    { 22,  11},
-    { 22,  11},
-    { 22,  11},
-    { 22,  12},
-    { 21,  12},
-    { 21,  12},
-    { 21,  13},
-    { 20,  13},
-    { 20,  13},
-    { 19,  13},
-    { 19,  13},
-    { 19,  14},
-    { 19,  14},
-    { 19,  15},
-    { 19,  15},
-    { 18,  15},
-    { 18,  16},
-    { 17,  16},
-    { 17,  16},
-    { 17,  17},
-    { 17,  17},
-    { 16,  17},
-    { 16,  18},
-    { 16,  18},
-    { 15,  18},
-    { 14,  18},
-    { 15,  19},
-    { 14,  19},
-    { 14,  19},
-    { 13,  19},
-    { 13,  20},
-    { 13,  20},
-    { 13,  20},
-    { 12,  20},
-    { 12,  20},
-    { 12,  21},
-    { 11,  21},
-    { 11,  21},
-    { 11,  21},
-    { 10,  21},
-    { 10,  22},
-    { 10,  22},
-    {  9,  22},
-    {  9,  22},
-    {  8,  22},
-    {  7,  22},
-    {  7,  23},
-    {  7,  23},
-    {  6,  23},
-    {  6,  23},
-    {  5,  23},
-    {  5,  23},
-    {  5,  24},
-    {  4,  24},
-    {  4,  24},
-    {  4,  24},
-    {  3,  24},
-    {  2,  24},
-    {  2,  24},
-    {  1,  24},
-    {  1,  24},
-    {  0,  24},
-    {  0,  24},
-    { -1,  23},
-    {  0,  24},
-    {  0,  24},
-    { -1,  24},
-    { -1,  24},
-    { -2,  24},
-    { -2,  24},
-    { -3,  24},
-    { -3,  24},
-    { -4,  24},
-    { -4,  24},
-    { -5,  24},
-    { -5,  23},
-    { -5,  23},
-    { -6,  23},
-    { -6,  23},
-    { -7,  23},
-    { -7,  23},
-    { -7,  23},
-    { -8,  23},
-    { -8,  22},
-    { -9,  22},
-    { -9,  22},
-    {-10,  22},
-    {-10,  22},
-    {-10,  21},
-    {-11,  21},
-    {-11,  21},
-    {-11,  21},
-    {-11,  20},
-    {-12,  20},
-    {-12,  20},
-    {-13,  20},
-    {-13,  20},
-    {-13,  19},
-    {-14,  19},
-    {-14,  19},
-    {-14,  19},
-    {-14,  18},
-    {-15,  18},
-    {-15,  18},
-    {-15,  17},
-    {-16,  17},
-    {-16,  17},
-    {-17,  17},
-    {-17,  16},
-    {-17,  16},
-    {-18,  16},
-    {-17,  15},
-    {-18,  15},
-    {-18,  15},
-    {-19,  15},
-    {-19,  14},
-    {-19,  14},
-    {-19,  13},
-    {-19,  13},
-    {-20,  13},
-    {-20,  12},
-    {-20,  12},
-    {-21,  12},
-    {-21,  12},
-    {-21,  11},
-    {-21,  11},
-    {-21,  10},
-    {-21,  10},
-    {-21,   9},
-    {-22,   9},
-    {-22,   9},
-    {-22,   8},
-    {-22,   8},
-    {-22,   7},
-    {-23,   7},
-    {-23,   7},
-    {-23,   6},
-    {-23,   6},
-    {-23,   5},
-    {-24,   5},
-    {-23,   4},
-    {-23,   4},
-    {-24,   4},
-    {-24,   4},
-    {-24,   3},
-    {-24,   3},
-    {-24,   2},
-    {-24,   2},
-    {-24,   1},
-    {-24,   1},
-    {-24,   1},
-    {-24,   0},
-    {-25,   0},
-    {-24,  -1},
-    {-25,  -1},
-    {-24,  -1},
-    {-24,  -2},
-    {-24,  -2},
-    {-24,  -3},
-    {-24,  -3},
-    {-24,  -4},
-    {-24,  -4},
-    {-24,  -4},
-    {-24,  -5},
-    {-24,  -5},
-    {-24,  -6},
-    {-24,  -6},
-    {-23,  -6},
-    {-23,  -7},
-    {-23,  -7},
-    {-23,  -8},
-    {-23,  -8},
-    {-23,  -9},
-    {-23,  -9},
-    {-22,  -9},
-    {-22,  -9},
-    {-22, -10},
-    {-22, -10},
-    {-21, -10},
-    {-21, -11},
-    {-22, -11},
-    {-22, -12},
-    {-21, -12},
-    {-21, -13},
-    {-21, -13},
-    {-20, -13},
-    {-21, -14},
-    {-20, -14},
-    {-20, -14},
-    {-19, -14},
-    {-19, -15},
-    {-19, -15},
-    {-18, -16},
-    {-18, -16},
-    {-18, -16},
-    {-18, -17},
-    {-18, -17},
-    {-17, -17},
-    {-17, -18},
-    {-17, -18},
-    {-16, -18},
-    {-16, -18},
-    {-16, -19},
-    {-16, -19},
-    {-15, -19},
-    {-15, -19},
-    {-15, -20},
-    {-14, -20},
-    {-14, -20},
-    {-14, -21},
-    {-13, -21},
-    {-13, -21},
-    {-13, -21},
-    {-12, -21},
-    {-12, -22},
-    {-11, -22},
-    {-11, -22},
-    {-11, -22},
-    {-10, -22},
-    {-10, -22},
-    { -9, -22},
-    { -9, -23},
-    { -9, -23},
-    { -8, -23},
-    { -8, -23},
-    { -7, -23},
-    { -7, -23},
-    { -7, -24},
-    { -6, -24},
-    { -6, -24},
-    { -5, -24},
-    { -5, -24},
-    { -4, -24},
-    { -4, -24},
-    { -4, -24},
-    { -4, -25},
-    { -3, -25},
-    { -2, -25},
-    { -2, -24},
-    { -2, -24},
-    { -1, -25},
-    { -1, -25},
-    {  0, -25},
+    { 0x00, -0x18},
+    { 0x01, -0x19},
+    { 0x01, -0x19},
+    { 0x02, -0x19},
+    { 0x02, -0x19},
+    { 0x02, -0x19},
+    { 0x03, -0x18},
+    { 0x03, -0x19},
+    { 0x04, -0x19},
+    { 0x04, -0x19},
+    { 0x04, -0x19},
+    { 0x05, -0x19},
+    { 0x05, -0x19},
+    { 0x06, -0x18},
+    { 0x06, -0x18},
+    { 0x06, -0x18},
+    { 0x07, -0x18},
+    { 0x07, -0x18},
+    { 0x07, -0x18},
+    { 0x08, -0x18},
+    { 0x08, -0x18},
+    { 0x09, -0x18},
+    { 0x09, -0x18},
+    { 0x0a, -0x17},
+    { 0x0a, -0x17},
+    { 0x0b, -0x16},
+    { 0x0b, -0x16},
+    { 0x0b, -0x16},
+    { 0x0c, -0x16},
+    { 0x0c, -0x15},
+    { 0x0d, -0x15},
+    { 0x0d, -0x15},
+    { 0x0d, -0x15},
+    { 0x0e, -0x15},
+    { 0x0e, -0x15},
+    { 0x0e, -0x14},
+    { 0x0e, -0x14},
+    { 0x0f, -0x14},
+    { 0x0f, -0x13},
+    { 0x10, -0x13},
+    { 0x10, -0x13},
+    { 0x10, -0x13},
+    { 0x10, -0x12},
+    { 0x10, -0x12},
+    { 0x11, -0x12},
+    { 0x11, -0x11},
+    { 0x11, -0x11},
+    { 0x12, -0x11},
+    { 0x12, -0x11},
+    { 0x12, -0x10},
+    { 0x12, -0x10},
+    { 0x13, -0x10},
+    { 0x13, -0x0f},
+    { 0x13, -0x0f},
+    { 0x14, -0x0f},
+    { 0x14, -0x0e},
+    { 0x14, -0x0e},
+    { 0x14, -0x0d},
+    { 0x14, -0x0d},
+    { 0x15, -0x0d},
+    { 0x15, -0x0d},
+    { 0x15, -0x0c},
+    { 0x16, -0x0c},
+    { 0x16, -0x0c},
+    { 0x16, -0x0b},
+    { 0x16, -0x0b},
+    { 0x16, -0x0a},
+    { 0x17, -0x0a},
+    { 0x17, -0x09},
+    { 0x17, -0x09},
+    { 0x17, -0x09},
+    { 0x17, -0x09},
+    { 0x17, -0x08},
+    { 0x17, -0x08},
+    { 0x17, -0x07},
+    { 0x17, -0x07},
+    { 0x17, -0x06},
+    { 0x18, -0x06},
+    { 0x18, -0x06},
+    { 0x19, -0x05},
+    { 0x19, -0x05},
+    { 0x18, -0x04},
+    { 0x19, -0x04},
+    { 0x18, -0x03},
+    { 0x19, -0x03},
+    { 0x19, -0x03},
+    { 0x19, -0x02},
+    { 0x19, -0x02},
+    { 0x18, -0x01},
+    { 0x19, -0x01},
+    { 0x18,  0x00},
+    { 0x18,  0x00},
+    { 0x18,  0x00},
+    { 0x18,  0x01},
+    { 0x18,  0x01},
+    { 0x19,  0x02},
+    { 0x18,  0x02},
+    { 0x19,  0x02},
+    { 0x18,  0x03},
+    { 0x18,  0x03},
+    { 0x19,  0x04},
+    { 0x18,  0x04},
+    { 0x18,  0x05},
+    { 0x18,  0x05},
+    { 0x18,  0x05},
+    { 0x18,  0x06},
+    { 0x17,  0x06},
+    { 0x17,  0x06},
+    { 0x17,  0x07},
+    { 0x17,  0x08},
+    { 0x17,  0x08},
+    { 0x17,  0x08},
+    { 0x17,  0x09},
+    { 0x17,  0x09},
+    { 0x17,  0x0a},
+    { 0x16,  0x0a},
+    { 0x16,  0x0a},
+    { 0x16,  0x0b},
+    { 0x16,  0x0b},
+    { 0x16,  0x0b},
+    { 0x16,  0x0c},
+    { 0x15,  0x0c},
+    { 0x15,  0x0c},
+    { 0x15,  0x0d},
+    { 0x14,  0x0d},
+    { 0x14,  0x0d},
+    { 0x13,  0x0d},
+    { 0x13,  0x0d},
+    { 0x13,  0x0e},
+    { 0x13,  0x0e},
+    { 0x13,  0x0f},
+    { 0x13,  0x0f},
+    { 0x12,  0x0f},
+    { 0x12,  0x10},
+    { 0x11,  0x10},
+    { 0x11,  0x10},
+    { 0x11,  0x11},
+    { 0x11,  0x11},
+    { 0x10,  0x11},
+    { 0x10,  0x12},
+    { 0x10,  0x12},
+    { 0x0f,  0x12},
+    { 0x0e,  0x12},
+    { 0x0f,  0x13},
+    { 0x0e,  0x13},
+    { 0x0e,  0x13},
+    { 0x0d,  0x13},
+    { 0x0d,  0x14},
+    { 0x0d,  0x14},
+    { 0x0d,  0x14},
+    { 0x0c,  0x14},
+    { 0x0c,  0x14},
+    { 0x0c,  0x15},
+    { 0x0b,  0x15},
+    { 0x0b,  0x15},
+    { 0x0b,  0x15},
+    { 0x0a,  0x15},
+    { 0x0a,  0x16},
+    { 0x0a,  0x16},
+    { 0x09,  0x16},
+    { 0x09,  0x16},
+    { 0x08,  0x16},
+    { 0x07,  0x16},
+    { 0x07,  0x17},
+    { 0x07,  0x17},
+    { 0x06,  0x17},
+    { 0x06,  0x17},
+    { 0x05,  0x17},
+    { 0x05,  0x17},
+    { 0x05,  0x18},
+    { 0x04,  0x18},
+    { 0x04,  0x18},
+    { 0x04,  0x18},
+    { 0x03,  0x18},
+    { 0x02,  0x18},
+    { 0x02,  0x18},
+    { 0x01,  0x18},
+    { 0x01,  0x18},
+    { 0x00,  0x18},
+    { 0x00,  0x18},
+    {-0x01,  0x17},
+    { 0x00,  0x18},
+    { 0x00,  0x18},
+    {-0x01,  0x18},
+    {-0x01,  0x18},
+    {-0x02,  0x18},
+    {-0x02,  0x18},
+    {-0x03,  0x18},
+    {-0x03,  0x18},
+    {-0x04,  0x18},
+    {-0x04,  0x18},
+    {-0x05,  0x18},
+    {-0x05,  0x17},
+    {-0x05,  0x17},
+    {-0x06,  0x17},
+    {-0x06,  0x17},
+    {-0x07,  0x17},
+    {-0x07,  0x17},
+    {-0x07,  0x17},
+    {-0x08,  0x17},
+    {-0x08,  0x16},
+    {-0x09,  0x16},
+    {-0x09,  0x16},
+    {-0x0a,  0x16},
+    {-0x0a,  0x16},
+    {-0x0a,  0x15},
+    {-0x0b,  0x15},
+    {-0x0b,  0x15},
+    {-0x0b,  0x15},
+    {-0x0b,  0x14},
+    {-0x0c,  0x14},
+    {-0x0c,  0x14},
+    {-0x0d,  0x14},
+    {-0x0d,  0x14},
+    {-0x0d,  0x13},
+    {-0x0e,  0x13},
+    {-0x0e,  0x13},
+    {-0x0e,  0x13},
+    {-0x0e,  0x12},
+    {-0x0f,  0x12},
+    {-0x0f,  0x12},
+    {-0x0f,  0x11},
+    {-0x10,  0x11},
+    {-0x10,  0x11},
+    {-0x11,  0x11},
+    {-0x11,  0x10},
+    {-0x11,  0x10},
+    {-0x12,  0x10},
+    {-0x11,  0x0f},
+    {-0x12,  0x0f},
+    {-0x12,  0x0f},
+    {-0x13,  0x0f},
+    {-0x13,  0x0e},
+    {-0x13,  0x0e},
+    {-0x13,  0x0d},
+    {-0x13,  0x0d},
+    {-0x14,  0x0d},
+    {-0x14,  0x0c},
+    {-0x14,  0x0c},
+    {-0x15,  0x0c},
+    {-0x15,  0x0c},
+    {-0x15,  0x0b},
+    {-0x15,  0x0b},
+    {-0x15,  0x0a},
+    {-0x15,  0x0a},
+    {-0x15,  0x09},
+    {-0x16,  0x09},
+    {-0x16,  0x09},
+    {-0x16,  0x08},
+    {-0x16,  0x08},
+    {-0x16,  0x07},
+    {-0x17,  0x07},
+    {-0x17,  0x07},
+    {-0x17,  0x06},
+    {-0x17,  0x06},
+    {-0x17,  0x05},
+    {-0x18,  0x05},
+    {-0x17,  0x04},
+    {-0x17,  0x04},
+    {-0x18,  0x04},
+    {-0x18,  0x04},
+    {-0x18,  0x03},
+    {-0x18,  0x03},
+    {-0x18,  0x02},
+    {-0x18,  0x02},
+    {-0x18,  0x01},
+    {-0x18,  0x01},
+    {-0x18,  0x01},
+    {-0x18,  0x00},
+    {-0x19,  0x00},
+    {-0x18, -0x01},
+    {-0x19, -0x01},
+    {-0x18, -0x01},
+    {-0x18, -0x02},
+    {-0x18, -0x02},
+    {-0x18, -0x03},
+    {-0x18, -0x03},
+    {-0x18, -0x04},
+    {-0x18, -0x04},
+    {-0x18, -0x04},
+    {-0x18, -0x05},
+    {-0x18, -0x05},
+    {-0x18, -0x06},
+    {-0x18, -0x06},
+    {-0x17, -0x06},
+    {-0x17, -0x07},
+    {-0x17, -0x07},
+    {-0x17, -0x08},
+    {-0x17, -0x08},
+    {-0x17, -0x09},
+    {-0x17, -0x09},
+    {-0x16, -0x09},
+    {-0x16, -0x09},
+    {-0x16, -0x0a},
+    {-0x16, -0x0a},
+    {-0x15, -0x0a},
+    {-0x15, -0x0b},
+    {-0x16, -0x0b},
+    {-0x16, -0x0c},
+    {-0x15, -0x0c},
+    {-0x15, -0x0d},
+    {-0x15, -0x0d},
+    {-0x14, -0x0d},
+    {-0x15, -0x0e},
+    {-0x14, -0x0e},
+    {-0x14, -0x0e},
+    {-0x13, -0x0e},
+    {-0x13, -0x0f},
+    {-0x13, -0x0f},
+    {-0x12, -0x10},
+    {-0x12, -0x10},
+    {-0x12, -0x10},
+    {-0x12, -0x11},
+    {-0x12, -0x11},
+    {-0x11, -0x11},
+    {-0x11, -0x12},
+    {-0x11, -0x12},
+    {-0x10, -0x12},
+    {-0x10, -0x12},
+    {-0x10, -0x13},
+    {-0x10, -0x13},
+    {-0x0f, -0x13},
+    {-0x0f, -0x13},
+    {-0x0f, -0x14},
+    {-0x0e, -0x14},
+    {-0x0e, -0x14},
+    {-0x0e, -0x15},
+    {-0x0d, -0x15},
+    {-0x0d, -0x15},
+    {-0x0d, -0x15},
+    {-0x0c, -0x15},
+    {-0x0c, -0x16},
+    {-0x0b, -0x16},
+    {-0x0b, -0x16},
+    {-0x0b, -0x16},
+    {-0x0a, -0x16},
+    {-0x0a, -0x16},
+    {-0x09, -0x16},
+    {-0x09, -0x17},
+    {-0x09, -0x17},
+    {-0x08, -0x17},
+    {-0x08, -0x17},
+    {-0x07, -0x17},
+    {-0x07, -0x17},
+    {-0x07, -0x18},
+    {-0x06, -0x18},
+    {-0x06, -0x18},
+    {-0x05, -0x18},
+    {-0x05, -0x18},
+    {-0x04, -0x18},
+    {-0x04, -0x18},
+    {-0x04, -0x18},
+    {-0x04, -0x19},
+    {-0x03, -0x19},
+    {-0x02, -0x19},
+    {-0x02, -0x18},
+    {-0x02, -0x18},
+    {-0x01, -0x19},
+    {-0x01, -0x19},
+    { 0x00, -0x19}
 };
 
-// text
-
-static void WallClockVblankCallback(void)
+static void VBlankCB_WallClock(void)
 {
     LoadOam();
     ProcessSpriteCopyRequests();
@@ -583,23 +594,22 @@ static void LoadWallClockGraphics(void)
     REG_BG1VOFS = 0;
     REG_BG0HOFS = 0;
     REG_BG0VOFS = 0;
+    DmaClearLarge16(3, (void *)VRAM, VRAM_SIZE, 0x1000);
+    DmaClear32(3, (void *)OAM, OAM_SIZE);
+    DmaClear16(3, (void *)PLTT, PLTT_SIZE);
+    LZ77UnCompVram(gWallClock_Gfx, (void *)VRAM);
 
-    DmaFill16Large(3, 0, (void *)(VRAM + 0x0), 0x18000, 0x1000);
-    DmaClear32(3, OAM, OAM_SIZE);
-    DmaClear16(3, PLTT, PLTT_SIZE);
-
-    LZ77UnCompVram(gMiscClock_Gfx, (void *)VRAM);
     if (gSpecialVar_0x8004 == MALE)
-        LoadPalette(gMiscClockMale_Pal, 0, 32);
+        LoadPalette(gWallClockMale_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
     else
-        LoadPalette(gMiscClockFemale_Pal, 0, 32);
+        LoadPalette(gWallClockFemale_Pal, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
     ScanlineEffect_Stop();
     ResetTasks();
     ResetSpriteData();
     ResetPaletteFade();
     FreeAllSpritePalettes();
-    LoadCompressedObjectPic(&sWallclockSpriteSheet[0]);
-    LoadSpritePalettes(sWallclockSpritePalettes);
+    LoadCompressedSpriteSheet(&sSpriteSheet_ClockHand[0]);
+    LoadSpritePalettes(sSpritePalettes_Clock);
     Text_LoadWindowTemplate(0);
     InitMenuWindow(6);
 }
@@ -608,14 +618,14 @@ static void WallClockInit(void)
 {
     u16 ime;
 
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 16, 0, RGB(0, 0, 0));
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
     ime = REG_IME;
     REG_IME = 0;
     REG_IE |= INTR_FLAG_VBLANK;
     REG_IME = ime;
     REG_DISPSTAT |= DISPSTAT_VBLANK_INTR;
-    SetVBlankCallback(WallClockVblankCallback);
-    SetMainCallback2(WallClockMainCallback);
+    SetVBlankCallback(VBlankCB_WallClock);
+    SetMainCallback2(CB2_WallClock);
     REG_BLDCNT = 0;
     REG_BLDALPHA = 0;
     REG_BLDY = 0;
@@ -625,65 +635,55 @@ static void WallClockInit(void)
       DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
 }
 
-#define tMinuteHandAngle data[0]
-#define tHourHandAngle data[1]
-#define tHours data[2]
-#define tMinutes data[3]
-#define tMvmtDir data[4]
-#define tPeriod data[5]
-#define tMvmtSpeed data[6]
-
-//Allow player to set the clock
 void CB2_StartWallClock(void)
 {
     u8 taskId;
     u8 spriteId;
 
     LoadWallClockGraphics();
-    LZ77UnCompVram(&gWallclockEditTilemap, (void *)(VRAM + 0x3800));
+    LZ77UnCompVram(gWallClockStart_Tilemap, (u16 *)BG_SCREEN_ADDR(7));
 
-    taskId = CreateTask(Task_SetClock1, 0);
+    taskId = CreateTask(Task_SetClock_WaitFadeIn, 0);
     gTasks[taskId].tHours = 10;
     gTasks[taskId].tMinutes = 0;
-    gTasks[taskId].tMvmtDir = MVMT_NONE;
+    gTasks[taskId].tMoveDir = MOVE_NONE;
     gTasks[taskId].tPeriod = PERIOD_AM;
-    gTasks[taskId].tMvmtSpeed = 0;
+    gTasks[taskId].tMoveSpeed = 0;
     gTasks[taskId].tMinuteHandAngle = 0;
     gTasks[taskId].tHourHandAngle = 300;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate001, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 1);
-    gSprites[spriteId].data[0] = taskId;
+    spriteId = CreateSprite(&sSpriteTemplate_MinuteHand, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 1);
+    gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 0;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate002, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0);
-    gSprites[spriteId].data[0] = taskId;
+    spriteId = CreateSprite(&sSpriteTemplate_HourHand, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0);
+    gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 1;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate003, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = 45;
+    spriteId = CreateSprite(&sSpriteTemplate_PM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sAngle = 45;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate004, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = 90;
+    spriteId = CreateSprite(&sSpriteTemplate_AM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sAngle = 90;
 
     WallClockInit();
 }
 
-//View, but don't set, the clock
 void CB2_ViewWallClock(void)
 {
     u8 taskId;
-    s16 angle1;
-    s16 angle2;
     u8 spriteId;
+    u8 angle1;
+    u8 angle2;
 
     LoadWallClockGraphics();
-    LZ77UnCompVram(gWallclockViewTilemap, (void *)(VRAM + 0x3800));
+    LZ77UnCompVram(gWallClockView_Tilemap, (u16 *)BG_SCREEN_ADDR(7));
 
-    taskId = CreateTask(Task_ViewClock1, 0);
+    taskId = CreateTask(Task_ViewClock_WaitFadeIn, 0);
     InitClockWithRtc(taskId);
     if (gTasks[taskId].tPeriod == PERIOD_AM)
     {
@@ -696,28 +696,28 @@ void CB2_ViewWallClock(void)
         angle2 = 135;
     }
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate001, 120, 80, 1);
-    gSprites[spriteId].data[0] = taskId;
+    spriteId = CreateSprite(&sSpriteTemplate_MinuteHand, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 1);
+    gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 0;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate002, 120, 80, 0);
-    gSprites[spriteId].data[0] = taskId;
+    spriteId = CreateSprite(&sSpriteTemplate_HourHand, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 0);
+    gSprites[spriteId].sTaskId = taskId;
     gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
     gSprites[spriteId].oam.matrixNum = 1;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate003, 120, 80, 2);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = angle1;
+    spriteId = CreateSprite(&sSpriteTemplate_PM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sAngle = angle1;
 
-    spriteId = CreateSprite(&gWallclockSpriteTemplate004, 120, 80, 2);
-    gSprites[spriteId].data[0] = taskId;
-    gSprites[spriteId].data[1] = angle2;
+    spriteId = CreateSprite(&sSpriteTemplate_AM, DISPLAY_WIDTH / 2, DISPLAY_HEIGHT / 2, 2);
+    gSprites[spriteId].sTaskId = taskId;
+    gSprites[spriteId].sAngle = angle2;
 
     WallClockInit();
 }
 
-static void WallClockMainCallback(void)
+static void CB2_WallClock(void)
 {
     RunTasks();
     AnimateSprites();
@@ -725,153 +725,146 @@ static void WallClockMainCallback(void)
     UpdatePaletteFade();
 }
 
-static void Task_SetClock1(u8 taskId)
+static void Task_SetClock_WaitFadeIn(u8 taskId)
 {
     if (!gPaletteFade.active)
-        gTasks[taskId].func = Task_SetClock2;
+    {
+        gTasks[taskId].func = Task_SetClock_HandleInput;
+    }
 }
 
-//Handle keypresses when setting clock
-static void Task_SetClock2(u8 taskId)
+static void Task_SetClock_HandleInput(u8 taskId)
 {
     if (gTasks[taskId].tMinuteHandAngle % 6)
     {
-        gTasks[taskId].tMinuteHandAngle = CalcNewMinHandAngle(
-          gTasks[taskId].tMinuteHandAngle,
-          gTasks[taskId].tMvmtDir,
-          gTasks[taskId].tMvmtSpeed);
+        gTasks[taskId].tMinuteHandAngle = CalcNewMinHandAngle(gTasks[taskId].tMinuteHandAngle, gTasks[taskId].tMoveDir, gTasks[taskId].tMoveSpeed);
     }
     else
     {
         gTasks[taskId].tMinuteHandAngle = gTasks[taskId].tMinutes * 6;
-        gTasks[taskId].tHourHandAngle = (gTasks[taskId].tHours % 12) * 30 + (gTasks[taskId].tMinutes / 10) * 5;
+        gTasks[taskId].tHourHandAngle = (gTasks[taskId].tHours % (HOURS_PER_DAY / 2)) * 30 + (gTasks[taskId].tMinutes / 10) * 5;
         if (JOY_NEW(A_BUTTON))
         {
-            gTasks[taskId].func = Task_SetClock3;
-            return;
+            gTasks[taskId].func = Task_SetClock_AskConfirm;
         }
         else
         {
-            gTasks[taskId].tMvmtDir = JOY_NEW(A_BUTTON);
+            gTasks[taskId].tMoveDir = MOVE_NONE;
+
             if (JOY_HELD(DPAD_LEFT))
-                gTasks[taskId].tMvmtDir = MVMT_BACKWARD;
+                gTasks[taskId].tMoveDir = MOVE_BACKWARD;
+
             if (JOY_HELD(DPAD_RIGHT))
-                gTasks[taskId].tMvmtDir = MVMT_FORWARD;
-            if (gTasks[taskId].tMvmtDir)
+                gTasks[taskId].tMoveDir = MOVE_FORWARD;
+
+            if (gTasks[taskId].tMoveDir != MOVE_NONE)
             {
-                if (gTasks[taskId].tMvmtSpeed < 0xFF)
-                    gTasks[taskId].tMvmtSpeed++;
-                gTasks[taskId].tMinuteHandAngle = CalcNewMinHandAngle(
-                  gTasks[taskId].tMinuteHandAngle,
-                  gTasks[taskId].tMvmtDir,
-                  gTasks[taskId].tMvmtSpeed);
-                AdvanceClock(taskId, gTasks[taskId].tMvmtDir);
+                if (gTasks[taskId].tMoveSpeed < 0xFF)
+                    gTasks[taskId].tMoveSpeed++;
+
+                gTasks[taskId].tMinuteHandAngle = CalcNewMinHandAngle(gTasks[taskId].tMinuteHandAngle, gTasks[taskId].tMoveDir, gTasks[taskId].tMoveSpeed);
+                AdvanceClock(taskId, gTasks[taskId].tMoveDir);
             }
             else
             {
-                gTasks[taskId].tMvmtSpeed = 0;
+                gTasks[taskId].tMoveSpeed = 0;
             }
         }
     }
 }
 
-//Ask player "Is this the correct time?"
-static void Task_SetClock3(u8 taskId)
+static void Task_SetClock_AskConfirm(u8 taskId)
 {
     Menu_DrawStdWindowFrame(2, 16, 27, 19);
-    Menu_PrintText(gOtherText_CorrectTimePrompt, 3, 17);
+    Menu_PrintText(gText_IsThisTheCorrectTime, 3, 17);
     Menu_DrawStdWindowFrame(23, 8, 29, 13);
-    Menu_PrintItems(25, 9, 2, gMenuYesNoItems);
+    PrintMenuActionTextsAtPos(25, 9, 2, gMenuYesNoItems);
     InitMenu(24, 9, 2, 1);
-    gTasks[taskId].func = Task_SetClock4;
+    gTasks[taskId].func = Task_SetClock_HandleConfirmInput;
 }
 
-//Get menu selection
-static void Task_SetClock4(u8 taskId)
+static void Task_SetClock_HandleConfirmInput(u8 taskId)
 {
-    switch (Menu_ProcessInputNoWrap_())
+    switch (Menu_ProcessYesNoInputNoWrap())
     {
-    case 0:     //YES
+    case 0: // YES
         PlaySE(SE_SELECT);
-        gTasks[taskId].func = Task_SetClock5;   //Move on
-        return;
-    case -1:    //B button
-    case 1:     //NO
+        gTasks[taskId].func = Task_SetClock_Confirmed;
+        break;
+    case 1: // NO
+    case MENU_B_PRESSED:
         PlaySE(SE_SELECT);
         Menu_EraseWindowRect(23, 8, 29, 13);
         Menu_EraseWindowRect(2, 16, 27, 19);
-        gTasks[taskId].func = Task_SetClock2;   //Go back and let player adjust clock
+        gTasks[taskId].func = Task_SetClock_HandleInput;
+        break;
     }
 }
 
-//Set the time offset based on the wall clock's time
-static void Task_SetClock5(u8 taskId)
+static void Task_SetClock_Confirmed(u8 taskId)
 {
     RtcInitLocalTimeOffset(gTasks[taskId].tHours, gTasks[taskId].tMinutes);
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskId].func = Task_SetClock6;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_SetClock_Exit;
 }
 
-static void Task_SetClock6(u8 taskId)
+static void Task_SetClock_Exit(u8 taskId)
 {
     if (!gPaletteFade.active)
-        SetMainCallback2((MainCallback)gMain.savedCallback);
+        SetMainCallback2(gMain.savedCallback);
 }
 
-static void Task_ViewClock1(u8 taskId)
+static void Task_ViewClock_WaitFadeIn(u8 taskId)
 {
     if (!gPaletteFade.active)
-        gTasks[taskId].func = Task_ViewClock2;
+        gTasks[taskId].func = Task_ViewClock_HandleInput;
 }
 
-//Wait for A or B press
-static void Task_ViewClock2(u8 taskId)
+static void Task_ViewClock_HandleInput(u8 taskId)
 {
     InitClockWithRtc(taskId);
     if (JOY_NEW(A_BUTTON | B_BUTTON))
-        gTasks[taskId].func = Task_ViewClock3;
+        gTasks[taskId].func = Task_ViewClock_FadeOut;
 }
 
-static void Task_ViewClock3(u8 taskId)
+static void Task_ViewClock_FadeOut(u8 taskId)
 {
-    BeginNormalPaletteFade(0xFFFFFFFF, 0, 0, 16, RGB(0, 0, 0));
-    gTasks[taskId].func = Task_ViewClock4;
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+    gTasks[taskId].func = Task_ViewClock_Exit;
 }
 
-static void Task_ViewClock4(u8 taskId)
+static void Task_ViewClock_Exit(u8 taskId)
 {
     if (!gPaletteFade.active)
-        SetMainCallback2((MainCallback)gMain.savedCallback);
+        SetMainCallback2(gMain.savedCallback);
 }
 
 static u8 CalcMinHandDelta(u16 speed)
 {
     if (speed > 60)
         return 6;
-    else if (speed > 30)
+    if (speed > 30)
         return 3;
-    else if (speed > 10)
+    if (speed > 10)
         return 2;
-    else
-        return 1;
+
+    return 1;
 }
 
-//Calculates the new angle of the minute hand when setting the clock
 static u16 CalcNewMinHandAngle(u16 angle, u8 direction, u8 speed)
 {
     u8 delta = CalcMinHandDelta(speed);
-
     switch (direction)
     {
-    case MVMT_BACKWARD:
+    case MOVE_BACKWARD:
         if (angle)
             angle -= delta;
         else
-            angle = 360 - delta;
+            angle = (int)ARRAY_COUNT(sClockHandCoords) - delta;
         break;
-    case MVMT_FORWARD:
-        if (angle < 360 - delta)
-            angle = angle + delta;
+    case MOVE_FORWARD:
+        if (angle < (int)ARRAY_COUNT(sClockHandCoords) - delta)
+            angle += delta;
         else
             angle = 0;
         break;
@@ -879,66 +872,71 @@ static u16 CalcNewMinHandAngle(u16 angle, u8 direction, u8 speed)
     return angle;
 }
 
-//Advances clock forward or backward by 1 minute
-static u8 AdvanceClock(u8 taskId, u8 direction)
+static bool32 AdvanceClock(u8 taskId, u8 direction)
 {
     switch (direction)
     {
-    case MVMT_BACKWARD:
+    case MOVE_BACKWARD:
         if (gTasks[taskId].tMinutes > 0)
+        {
             gTasks[taskId].tMinutes--;
+        }
         else
         {
-            gTasks[taskId].tMinutes = 59;
+            gTasks[taskId].tMinutes = MINUTES_PER_HOUR - 1;
+
             if (gTasks[taskId].tHours > 0)
                 gTasks[taskId].tHours--;
             else
-                gTasks[taskId].tHours = 23;
+                gTasks[taskId].tHours = HOURS_PER_DAY - 1;
+
             UpdateClockPeriod(taskId, direction);
         }
         break;
-    case MVMT_FORWARD:
-        if (gTasks[taskId].tMinutes < 59)
+    case MOVE_FORWARD:
+        if (gTasks[taskId].tMinutes < MINUTES_PER_HOUR - 1)
+        {
             gTasks[taskId].tMinutes++;
+        }
         else
         {
             gTasks[taskId].tMinutes = 0;
-            if (gTasks[taskId].tHours < 23)
+
+            if (gTasks[taskId].tHours < HOURS_PER_DAY - 1)
                 gTasks[taskId].tHours++;
             else
                 gTasks[taskId].tHours = 0;
+
             UpdateClockPeriod(taskId, direction);
         }
         break;
     }
-    return 0;
+    return FALSE;
 }
 
-//Updates the clock period (AM/PM) if it needs to change
 static void UpdateClockPeriod(u8 taskId, u8 direction)
 {
     u8 hours = gTasks[taskId].tHours;
-
     switch (direction)
     {
-    case MVMT_BACKWARD:
+    case MOVE_BACKWARD:
         switch (hours)
         {
-        case 11:
+        case HOURS_PER_DAY / 2 - 1:
             gTasks[taskId].tPeriod = PERIOD_AM;
             break;
-        case 23:
+        case HOURS_PER_DAY - 1:
             gTasks[taskId].tPeriod = PERIOD_PM;
             break;
         }
         break;
-    case MVMT_FORWARD:
+    case MOVE_FORWARD:
         switch (hours)
         {
         case 0:
             gTasks[taskId].tPeriod = PERIOD_AM;
             break;
-        case 12:
+        case HOURS_PER_DAY / 2:
             gTasks[taskId].tPeriod = PERIOD_PM;
             break;
         }
@@ -952,8 +950,9 @@ static void InitClockWithRtc(u8 taskId)
     gTasks[taskId].tHours = gLocalTime.hours;
     gTasks[taskId].tMinutes = gLocalTime.minutes;
     gTasks[taskId].tMinuteHandAngle = gTasks[taskId].tMinutes * 6;
-    gTasks[taskId].tHourHandAngle = (gTasks[taskId].tHours % 12) * 30 + (gTasks[taskId].tMinutes / 10) * 5;
-    if (gLocalTime.hours <= 11)
+    gTasks[taskId].tHourHandAngle = (gTasks[taskId].tHours % (HOURS_PER_DAY / 2)) * 30 + (gTasks[taskId].tMinutes / 10) * 5;
+
+    if (gLocalTime.hours < HOURS_PER_DAY / 2)
         gTasks[taskId].tPeriod = PERIOD_AM;
     else
         gTasks[taskId].tPeriod = PERIOD_PM;
@@ -961,7 +960,7 @@ static void InitClockWithRtc(u8 taskId)
 
 static void SpriteCB_MinuteHand(struct Sprite *sprite)
 {
-    u16 angle = gTasks[sprite->data[0]].tMinuteHandAngle;
+    u16 angle = gTasks[sprite->sTaskId].tMinuteHandAngle;
     s16 sin = Sin2(angle) / 16;
     s16 cos = Cos2(angle) / 16;
     u16 x, y;
@@ -970,11 +969,10 @@ static void SpriteCB_MinuteHand(struct Sprite *sprite)
     x = sClockHandCoords[angle][0];
     y = sClockHandCoords[angle][1];
 
-    //Manual sign extension
-    if (x > 0x80)
-        x |= 0xFF00;
-    if (y > 0x80)
-        y |= 0xFF00;
+    if (x > 128)
+        x |= 0xff00;
+    if (y > 128)
+        y |= 0xff00;
 
     sprite->x2 = x;
     sprite->y2 = y;
@@ -982,7 +980,7 @@ static void SpriteCB_MinuteHand(struct Sprite *sprite)
 
 static void SpriteCB_HourHand(struct Sprite *sprite)
 {
-    u16 angle = gTasks[sprite->data[0]].tHourHandAngle;
+    u16 angle = gTasks[sprite->sTaskId].tHourHandAngle;
     s16 sin = Sin2(angle) / 16;
     s16 cos = Cos2(angle) / 16;
     u16 x, y;
@@ -991,52 +989,51 @@ static void SpriteCB_HourHand(struct Sprite *sprite)
     x = sClockHandCoords[angle][0];
     y = sClockHandCoords[angle][1];
 
-    //Manual sign extension
-    if (x > 0x80)
-        x |= 0xFF00;
-    if (y > 0x80)
-        y |= 0xFF00;
+    if (x > 128)
+        x |= 0xff00;
+    if (y > 128)
+        y |= 0xff00;
 
     sprite->x2 = x;
     sprite->y2 = y;
 }
 
-static void SpriteCB_AMIndicator(struct Sprite *sprite)
-{
-    if (gTasks[sprite->data[0]].tPeriod != PERIOD_AM)
-    {
-        if (sprite->data[1] >= 60 && sprite->data[1] < 90)
-            sprite->data[1] += 5;
-        if (sprite->data[1] < 60)
-            sprite->data[1]++;
-    }
-    else
-    {
-        if (sprite->data[1] > 45 && sprite->data[1] <= 75)
-            sprite->data[1] -= 5;
-        if (sprite->data[1] > 75)
-            sprite->data[1]--;
-    }
-    sprite->x2 =  Cos2(sprite->data[1]) * 30 / 4096;
-    sprite->y2 = Sin2(sprite->data[1]) * 30 / 4096;
-}
-
 static void SpriteCB_PMIndicator(struct Sprite *sprite)
 {
-    if (gTasks[sprite->data[0]].tPeriod != PERIOD_AM)
+    if (gTasks[sprite->sTaskId].tPeriod != PERIOD_AM)
     {
-        if (sprite->data[1] >= 105 && sprite->data[1] < 135)
-            sprite->data[1] += 5;
-        if (sprite->data[1] < 105)
-            sprite->data[1]++;
+        if (sprite->sAngle >= 60 && sprite->sAngle < 90)
+            sprite->sAngle += 5;
+        if (sprite->sAngle < 60)
+            sprite->sAngle++;
     }
     else
     {
-        if (sprite->data[1] > 90 && sprite->data[1] <= 120)
-            sprite->data[1] -= 5;
-        if (sprite->data[1] > 120)
-            sprite->data[1]--;
+        if (sprite->sAngle >= 46 && sprite->sAngle < 76)
+            sprite->sAngle -= 5;
+        if (sprite->sAngle > 75)
+            sprite->sAngle--;
     }
-    sprite->x2 = Cos2(sprite->data[1]) * 30 / 4096;
-    sprite->y2 = Sin2(sprite->data[1]) * 30 / 4096;
+    sprite->x2 = Cos2(sprite->sAngle) * 30 / 0x1000;
+    sprite->y2 = Sin2(sprite->sAngle) * 30 / 0x1000;
+}
+
+static void SpriteCB_AMIndicator(struct Sprite *sprite)
+{
+    if (gTasks[sprite->sTaskId].tPeriod != PERIOD_AM)
+    {
+        if (sprite->sAngle >= 105 && sprite->sAngle < 135)
+            sprite->sAngle += 5;
+        if (sprite->sAngle < 105)
+            sprite->sAngle++;
+    }
+    else
+    {
+        if (sprite->sAngle >= 91 && sprite->sAngle < 121)
+            sprite->sAngle -= 5;
+        if (sprite->sAngle > 120)
+            sprite->sAngle--;
+    }
+    sprite->x2 = Cos2(sprite->sAngle) * 30 / 0x1000;
+    sprite->y2 = Sin2(sprite->sAngle) * 30 / 0x1000;
 }
