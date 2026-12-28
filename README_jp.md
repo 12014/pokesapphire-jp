@@ -15,11 +15,12 @@
 * [**pokesapphire_jp_rev1.gba（後期版サファ、きのみ問題なし）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=2906) `sha1: 01f509671445965236ac4c6b5a354fe2f1e69f13`
 * [**pokeruby_jp_rev1.gba（後期版ルビー、きのみ問題なし）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=2907) `sha1: 971e0d670a95e5b32240b2deed20405b8daddf47`  
   
-また、NGCの『ポケモンボックス：ルビー・サファイア』における同梱版RS（初期版）では、四天王の部屋にあるライトの点滅間隔が異なっていると確認された。  
+また、NGCの『ポケモンボックス：ルビー・サファイア』における同梱版RS（初期版）では、四天王の部屋にあるライトの点滅間隔が異なっていると確認されました。  
   
 * [**pokesapphire_jp_rev0_box.gba（BOX同梱版サファ）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=x328) `sha1: 3df0c0c6142a9c2a6c632419ebc423ca0d5f42f7`
 * [**pokeruby_jp_rev0_box.gba（BOX同梱版ルビー）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=x327) `sha1: 910e90d3b90b83690ba12207f87091b67565d8ba`
 
+**インストール・ビルドの手順は、リポジトリにおける[INSTALL.md](INSTALL.md)をご参照ください。**  
 **初期設定で、初期版サファイア（きのみ問題あり）のROMがビルドされます。**  
 **全てのROMはデコンプデータからの編集・改造が可能です。**
 
