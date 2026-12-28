@@ -1,3 +1,5 @@
+[English](./README.md) | [日本語](./README_jp.md) | [简体中文](./README_chs.md)
+
 # Pocket Monsters - Ruby and Sapphire (J)
 
 This is a decompilation of Japanese Pokémon Ruby and Sapphire, based on [the disassembly work of English Pokemon Ruby](https://github.com/pret/pokeruby) by PRET.
