@@ -11,9 +11,11 @@
 * [**pokesapphire_jp.gba （日文版蓝宝石1.0，存在时钟问题）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=0741) `sha1: 3233342c2f3087e6ffe6c1791cd5867db07df842`
 * [**pokeruby_jp.gba （日文版红宝石1.0，存在时钟问题）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=0744) `sha1: 5c5e546720300b99ae45d2aa35c646c8b8ff5c56`
 * [**pokesapphire_jp_rev1.gba（日文版蓝宝石1.1，修复时钟问题）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=2906) `sha1: 01f509671445965236ac4c6b5a354fe2f1e69f13`
-* [**pokeruby_jp_rev1.gba（日文版红宝石1.1，修复时钟问题）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=2907) `sha1: 971e0d670a95e5b32240b2deed20405b8daddf47`  
+* [**pokeruby_jp_rev1.gba（日文版红宝石1.1，修复时钟问题）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=2907) `sha1: 971e0d670a95e5b32240b2deed20405b8daddf47`
+  
 同时，该源码还可以构建NGC游戏《口袋精灵存放盒：红蓝宝石》中内含的两类BOX版红蓝宝石ROM，该内含版为1.0：  
-**BOX版中，精灵联盟四天王房间里，灯光地图块的闪烁时间间隔与原版不同。**   
+**（BOX版中，精灵联盟四天王房间里，灯光地图块的闪烁时间间隔与原版不同。）**   
+  
 * [**pokesapphire_jp_rev0_box.gba（日文BOX版蓝宝石）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=x328) `sha1: 3df0c0c6142a9c2a6c632419ebc423ca0d5f42f7`
 * [**pokeruby_jp_rev0_box.gba（日文BOX版红宝石）**](https://datomatic.no-intro.org/index.php?page=show_record&s=23&n=x327) `sha1: 910e90d3b90b83690ba12207f87091b67565d8ba`  
   
